@@ -79,9 +79,9 @@ func (e *elab) ruleOf(st *proofState, h, ty *kernel.Expr, reverse bool, pos synt
 func (e *elab) abstractRule(st *proofState, q *eqRule, t *kernel.Expr, pos syntax.Pos) *kernel.Expr {
 	lhs := e.instantiate(q.lhs)
 	head, _ := kernel.AppArgs(lhs)
-	found := false
+	var found *kernel.Expr
 	forEachExpr(t, func(s *kernel.Expr) bool {
-		if found {
+		if found != nil {
 			return false
 		}
 		if s.HasLooseBVars() || s.Kind() == kernel.KSort {
@@ -93,16 +93,18 @@ func (e *elab) abstractRule(st *proofState, q *eqRule, t *kernel.Expr, pos synta
 				return true
 			}
 		}
-		if e.unify(pos, lhs, s) {
-			found = true
+		if e.matchKeyed(pos, lhs, s) {
+			found = s
 			return false
 		}
 		return true
 	})
-	if !found {
+	if found == nil {
 		e.tfail(st, pos, "rewrite: did not find %s in %s", e.str(e.instantiate(q.lhs)), e.str(t))
 	}
-	q.lhs, q.rhs, q.proof, q.A = e.instantiate(q.lhs), e.instantiate(q.rhs), e.instantiate(q.proof), e.instantiate(q.A)
+	// The occurrences are those of the instance found, which is the left
+	// side up to definitional equality.
+	q.lhs, q.rhs, q.proof, q.A = found, e.instantiate(q.rhs), e.instantiate(q.proof), e.instantiate(q.A)
 	if ms := e.metas(q.proof); len(ms) > 0 {
 		e.tfail(st, pos, "rewrite: cannot infer %s", ms[0].what)
 	}
@@ -113,6 +115,24 @@ func (e *elab) abstractRule(st *proofState, q *eqRule, t *kernel.Expr, pos synta
 		e.tfail(st, pos, "rewrite: the motive %s is not type correct", e.str(motive))
 	}
 	return motive
+}
+
+// matchKeyed unifies a pattern with a term of the same head: argument by
+// argument, so that the head is not unfolded to make them match.
+func (e *elab) matchKeyed(pos syntax.Pos, p, t *kernel.Expr) bool {
+	f, as := kernel.AppArgs(p)
+	g, bs := kernel.AppArgs(t)
+	if e.metaOf(f) != nil || len(as) != len(bs) || !sameHead(f, g) {
+		return e.unify(pos, p, t)
+	}
+	mk := e.mark()
+	for i := range as {
+		if !e.unify(pos, as[i], bs[i]) {
+			e.undo(mk)
+			return false
+		}
+	}
+	return true
 }
 
 // replaceTerm replaces the occurrences of u in t by x.

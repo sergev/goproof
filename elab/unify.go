@@ -185,6 +185,9 @@ func (u *unifier) unify(a, b *kernel.Expr) bool {
 	if ok, done := u.flexCase(a, b); done {
 		return ok
 	}
+	if ok, done := u.natOffset(a, b); done {
+		return ok
+	}
 	a2, b2 := u.whnfCore(a), u.whnfCore(b)
 	if a2 != a || b2 != b {
 		return u.unify(a2, b2)
@@ -710,4 +713,54 @@ func levelSub(l *kernel.Level, k int) *kernel.Level {
 		return nil
 	}
 	return kernel.LMax(a, b)
+}
+
+// natView views t as base + k on Nat: Nat.Succ and n + k with a numeral
+// k count in k, and a numeral is base nil. ok is false if k is 0.
+func natView(t *kernel.Expr) (base *kernel.Expr, k uint64, ok bool) {
+	for {
+		if t.Kind() == kernel.KNatLit && t.Nat().IsUint64() {
+			return nil, k + t.Nat().Uint64(), true
+		}
+		f, args := kernel.AppArgs(t)
+		switch {
+		case isPrelude(f, "Nat.Succ") && len(args) == 1:
+			t, k = args[0], k+1
+		case isPrelude(f, "Nat.Add") && len(args) == 2 && args[1].Kind() == kernel.KNatLit && args[1].Nat().IsUint64():
+			t, k = args[0], k+args[1].Nat().Uint64()
+		default:
+			return t, k, k > 0
+		}
+	}
+}
+
+// natOffset solves a + j =?= b + k on Nat by cancelling the smaller
+// offset, so that ?n + 1 =?= Nat.Succ(m) assigns ?n := m.
+func (u *unifier) natOffset(a, b *kernel.Expr) (ok, done bool) {
+	ba, ka, oka := natView(a)
+	bb, kb, okb := natView(b)
+	if !oka || !okb {
+		return false, false
+	}
+	m := min(ka, kb)
+	rebuild := func(base *kernel.Expr, k uint64) *kernel.Expr {
+		switch {
+		case base == nil:
+			return kernel.NatLitU(k)
+		case k == 0:
+			return base
+		}
+		return kernel.App(preludeConst("Nat.Add"), base, kernel.NatLitU(k))
+	}
+	if ba != nil && bb != nil || ka == kb {
+		return u.unify(rebuild(ba, ka-m), rebuild(bb, kb-m)), true
+	}
+	// A numeral against base + k: the base is the difference.
+	if ba == nil && ka >= kb {
+		return u.unify(kernel.NatLitU(ka-kb), bb), true
+	}
+	if bb == nil && kb >= ka {
+		return u.unify(ba, kernel.NatLitU(kb-ka)), true
+	}
+	return false, true
 }

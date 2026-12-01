@@ -67,10 +67,10 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files use `cases` on `||`, `exists`, `Bool`, `Nat`, and `Even(n + 2)`, with and without case blocks, and the failures of examples/errors/tactics.gp are reported.
 
 ## T9. Induction
-- [ ] `induction x`: like `cases x`, with an induction hypothesis for each recursive field, built from `T.Rec`. `x` must be a local of an inductive type.
-- [ ] `generalizing m`: revert `m` and the hypotheses that depend on `x`, and introduce them again in each case under their own names.
-- [ ] Induction on proofs of inductive predicates, as `induction h` for `h Even(n)`: `Rec` of a `Prop` type eliminates into `Prop`.
-- [ ] Clause names: the fields, then the induction hypotheses. Without a case block, the hypotheses are named `ih`, with primes.
+- [x] `induction x`: like `cases x`, with an induction hypothesis for each recursive field, built from `T.Rec`. `x` must be a local of an inductive type.
+- [x] `generalizing m`: revert `m` and the hypotheses that depend on `x`, and introduce them again in each case under their own names.
+- [x] Induction on proofs of inductive predicates, as `induction h` for `h Even(n)`: `Rec` of a `Prop` type eliminates into `Prop`.
+- [x] Clause names: the fields, then the induction hypotheses. Without a case block, the hypotheses are named `ih`, with primes.
 - Done when: `AddAccEq` of examples/tactics.gp checks, an induction on `Even(n)` proves a property of `n`, and "not an inductive type" is reported.
 
 ## T10. Recursion on proofs

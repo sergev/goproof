@@ -125,3 +125,15 @@ theorem casesOpen(h P || Q) Q || P {
 	case Inr(hq): left; exact hq
 	}
 }
+
+// §7.5: induction needs a variable of an inductive type.
+theorem inductionProp(hp P) P {
+	induction hp // ERROR "not an inductive type"
+}
+
+// Every case is needed.
+theorem inductionMissing(m Nat) m == m {
+	induction m { // ERROR "missing case Succ"
+	case Zero: rfl
+	}
+}

@@ -351,3 +351,80 @@ theorem NestedIntro() P && (Q && R) -> R {
 	intro {hp, {hq, hr}}
 	exact hr
 }
+
+// induction (§7.5).
+theorem ZeroAdd(a Nat) add(0, a) == a {
+	induction a {
+	case Zero: rfl
+	case Succ(k, ih):
+		unfold add
+		rewrite ih
+	}
+}
+
+theorem ZeroAddGoals(a Nat) add(0, a) == a {
+	induction a
+	rfl
+	unfold add
+	rewrite ih
+}
+
+// generalizing: the induction hypothesis holds for every accumulator.
+func addAcc(m, a Nat) Nat {
+	switch a {
+	case Zero:    m
+	case Succ(k): addAcc(Nat.Succ(m), k)
+	}
+}
+
+theorem SuccAdd(m, a Nat) add(Nat.Succ(m), a) == Nat.Succ(add(m, a)) {
+	induction a {
+	case Zero: rfl
+	case Succ(k, ih):
+		unfold add
+		rewrite ih
+	}
+}
+
+theorem AddAccEq(m, a Nat) addAcc(m, a) == add(m, a) {
+	induction a generalizing m {
+	case Zero:
+		rfl
+	case Succ(k, ih):
+		show addAcc(Nat.Succ(m), k) == Nat.Succ(add(m, k))
+		rewrite ih(Nat.Succ(m))
+		exact SuccAdd(m, k)
+	}
+}
+
+// Induction on lists, and on a proof of an inductive predicate.
+theorem AppNil(xs List[Nat]) xs.app(List.Nil) == xs {
+	induction xs {
+	case Nil: rfl
+	case Cons(x, r, ih):
+		unfold List.app
+		rewrite ih
+	}
+}
+
+func isEven(q Nat) Bool {
+	switch q {
+	case 0:     true
+	case 1:     false
+	case k + 2: isEven(k)
+	}
+}
+
+theorem EvenIsEven(h Even(n)) isEven(n) == true {
+	induction h {
+	case Zero:         rfl
+	case Step(h', ih): exact ih
+	}
+}
+
+// A hypothesis that depends on the variable is generalized.
+theorem DepHyp(a Nat, h a == a) a == a {
+	induction a
+	exact h
+	exact h
+}
