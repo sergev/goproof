@@ -46,6 +46,7 @@ The kernel (`kernel/`, about 3k lines) follows the Lean 4 kernel:
 - **Checking.** A `checker` per declaration does type inference (`check.go`), reduction (`reduce.go`), and definitional equality (`defeq.go`). Internal failures `panic(*Error)` and are recovered at the API boundary.
 - **Inductive types.** `inductive.go` checks inductive groups, and `rec.go` generates their eliminators.
 - **Built-ins.** `nat.go` builds Nat, Bool, and literal arithmetic; `str.go` handles string literals; `quot.go` adds quotients.
+- **API.** `api.go` gives the elaborator read access to terms and declarations, and a `TypeChecker` for open terms. It cannot add declarations.
 - **Tests.** Tests build terms with the closure DSL in `kernel/dsl_test.go` and the test prelude in `kernel/prelude_test.go`.
 
 The frontend follows Go's `go/scanner`, `go/parser`, and `go/printer`:

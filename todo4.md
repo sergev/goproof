@@ -18,10 +18,10 @@ The elaborator lives in the new package `elab/`, which is not trusted. M4 is *ex
 Do the tasks in order. Each one ends with something tested.
 
 ## T1. Kernel API for the elaborator
-- [ ] Export read access to terms and levels: the kind and the parts of each `Expr` (binder name, info, domain, body; function and argument; constant name and levels; and so on), and of each `Level`.
-- [ ] Export the operations on bound and free variables: abstracting free variables into `Pi`, `Lam`, and `Let`, and instantiating a body.
-- [ ] Add a `TypeChecker` for open terms: given the level parameters in scope, it infers types, computes weak head normal forms, and decides definitional equality of terms that contain free variables. Internal failures come back as `*Error`, as for the `Add` methods.
-- [ ] Export what the kernel knows about declarations: for an inductive type, its group, parameter and index counts, constructors, and whether it is a structure; for a constructor, its type, index, and field count; for an eliminator, the position of its motive, minors, and major premise.
+- [x] Export read access to terms and levels: the kind and the parts of each `Expr` (binder name, info, domain, body; function and argument; constant name and levels; and so on), and of each `Level`.
+- [x] Export the operations on bound and free variables: abstracting free variables into `Pi`, `Lam`, and `Let`, and instantiating a body.
+- [x] Add a `TypeChecker` for open terms: given the level parameters in scope, it infers types, computes weak head normal forms, and decides definitional equality of terms that contain free variables. Internal failures come back as `*Error`, as for the `Add` methods.
+- [x] Export what the kernel knows about declarations: for an inductive type, its group, parameter and index counts, constructors, and whether it is a structure; for a constructor, its type, index, and field count; for an eliminator, the position of its motive, minors, and major premise.
 - None of this can add a declaration: the `Add` methods stay the only way into the environment.
 - Done when: unit tests use each function on the test prelude, and `go test ./kernel` passes. The kernel stays within its size budget (Roadmap §4).
 
