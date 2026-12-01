@@ -53,8 +53,9 @@ type checker struct {
 type declInfo struct {
 	decl syntax.Decl
 	file *syntax.SourceFile
-	obj  *Object   // nil for directives
-	refs []*Object // the package objects it refers to
+	obj  *Object     // nil for directives
+	refs []*Object   // the package objects it refers to
+	vars []*variable // the variables in scope
 }
 
 // Check elaborates the files of one package, in order of their names, and

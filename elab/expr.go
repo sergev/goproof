@@ -17,12 +17,18 @@ type elab struct {
 	// resuming is set while pending elaboration resumes, and final at the
 	// end of the declaration, when nothing waits any more.
 	resuming, final bool
+
+	vars      []*variable           // the variables in scope (§6.4)
+	fileVars  []*variable           // all variables of the file so far
+	varLocals []*kernel.Expr        // the term variables, as locals
+	varUse    map[uint64]syntax.Pos // the first use of each variable
 }
 
 // binding is a local name in scope.
 type binding struct {
 	name string
 	fvar *kernel.Expr
+	v    *variable // for a variable
 }
 
 // bailout aborts the elaboration of a declaration after an error.
@@ -89,7 +95,7 @@ func (e *elab) isDefEq(pos syntax.Pos, a, b *kernel.Expr) bool {
 
 // push brings a local into scope.
 func (e *elab) push(name string, fvar *kernel.Expr) {
-	e.scope = append(e.scope, binding{name, fvar})
+	e.scope = append(e.scope, binding{name: name, fvar: fvar})
 }
 
 // pop removes the last n locals from scope.

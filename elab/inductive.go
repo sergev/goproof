@@ -35,8 +35,22 @@ func (c *checker) elabInductives(g *group) {
 			ok = false
 		}
 	}
-	e := c.newElab(lps)
-	ok = ok && e.protect(func() { e.inductives(types, lps) })
+	// The variables of all the types, which become their first
+	// parameters.
+	var vs, fileVars []*variable
+	for _, d := range g.decls {
+		for _, v := range varsOf(d) {
+			if !slices.Contains(vs, v) {
+				vs = append(vs, v)
+			}
+		}
+		fileVars = append(fileVars, d.vars...)
+	}
+	var e *elab
+	if ok {
+		e, ok = c.varElab(vs, fileVars, lps, first.Name.Pos())
+	}
+	ok = ok && e.protect(func() { e.inductives(types, e.lparams) })
 	for _, t := range types {
 		if ok {
 			t.obj.state = stateDone
@@ -58,6 +72,8 @@ func (e *elab) inductives(types []*indType, lps []string) {
 	c := e.c
 	// The parameters are those of the first type; the others must have
 	// the same ones.
+	e.pushVars()
+	vars := slices.Clone(e.varLocals)
 	_, ps0, _ := c.levelParams(types[0].decl.Params)
 	params := e.signature(ps0, nil)
 	paramNames := make([][]string, len(types))
@@ -72,6 +88,15 @@ func (e *elab) inductives(types []*indType, lps []string) {
 		if len(xs) != len(params) || !e.isDefEq(t.decl.Pos(), e.piOver(xs, sort), e.piOver(params, sort)) {
 			e.fail(types[0].decl.Name.Pos(), "types of a mutual group must have the same parameters: %s", typeNames(types))
 		}
+	}
+	// Variables come first (§6.4).
+	params = append(vars, params...)
+	for k := range paramNames {
+		var names []string
+		for _, x := range vars {
+			names = append(names, x.Name())
+		}
+		paramNames[k] = append(names, paramNames[k]...)
 	}
 	pushParams := func(k int) {
 		for i, x := range params {

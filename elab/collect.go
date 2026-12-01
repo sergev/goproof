@@ -1,6 +1,8 @@
 package elab
 
 import (
+	"slices"
+
 	"goproof/kernel"
 	"goproof/syntax"
 )
@@ -20,12 +22,14 @@ const (
 	ObjCtor
 	ObjRec
 	ObjField
+	ObjVar
 )
 
 var objKindNames = [...]string{
 	ObjFunc: "function", ObjTheorem: "theorem", ObjAxiom: "axiom", ObjAlias: "type",
 	ObjInductive: "type", ObjStruct: "type", ObjInterface: "interface",
 	ObjInstance: "instance", ObjCtor: "constructor", ObjRec: "eliminator", ObjField: "field",
+	ObjVar: "variable",
 }
 
 func (k ObjKind) String() string { return objKindNames[k] }
@@ -49,8 +53,20 @@ type Object struct {
 	Members map[string]*Object // namespace: constructors, eliminator, fields
 	Parent  *Object            // for members
 	Index   int                // for fields: position among the fields
+	Var     *variable          // for variables
 
 	state objState
+}
+
+// variable is a package-level variable (§6.4), in scope in its file from
+// its declaration on.
+type variable struct {
+	obj   *Object
+	id    *syntax.Ident
+	typ   syntax.Expr // nil for a level variable
+	bi    kernel.BinderInfo
+	level bool
+	info  *declInfo
 }
 
 // collect declares the top-level declarations and their namespaces in the
@@ -60,13 +76,57 @@ func (c *checker) collect() {
 		for _, d := range f.Imports {
 			c.unsupported(d.Pos(), "imports are", "M9")
 		}
+		var vars []*variable // in scope, in order
 		for _, d := range f.Decls {
-			c.collectDecl(f, d)
+			if v, ok := d.(*syntax.VarDecl); ok {
+				c.checkAttrs(d)
+				vars = c.collectVars(f, v, vars)
+				continue
+			}
+			c.collectDecl(f, d, vars)
 		}
 	}
 }
 
-func (c *checker) collectDecl(f *syntax.SourceFile, d syntax.Decl) {
+// collectVars declares the variables of a var declaration, after those
+// already in scope, and returns them all.
+func (c *checker) collectVars(f *syntax.SourceFile, d *syntax.VarDecl, vars []*variable) []*variable {
+	add := func(id *syntax.Ident, typ syntax.Expr, bi kernel.BinderInfo, level bool) {
+		obj := &Object{Kind: ObjVar, Name: id.Name, Pos: id.Pos()}
+		v := &variable{obj: obj, id: id, typ: typ, bi: bi, level: level}
+		obj.Var = v
+		for _, w := range vars {
+			if w.id.Name == id.Name {
+				c.errorf(id.Pos(), "variable %s redeclared", id.Name).Notef(w.id.Pos(), "other declaration of %s", id.Name)
+				obj.state = stateFailed
+			}
+		}
+		if id.Name == "_" {
+			c.errorf(id.Pos(), "cannot declare _")
+			obj.state = stateFailed
+		}
+		v.info = &declInfo{decl: d, file: f, obj: obj, vars: slices.Clone(vars)}
+		c.decls = append(c.decls, v.info)
+		vars = append(vars, v)
+	}
+	for _, spec := range d.Specs {
+		switch spec := spec.(type) {
+		case *syntax.ExplicitVar:
+			for _, id := range spec.Names {
+				add(id, spec.Type, kernel.BDefault, false)
+			}
+		case *syntax.ImplicitVar:
+			for _, p := range spec.Params {
+				for _, id := range p.Names {
+					add(id, p.Type, kernel.BImplicit, p.Level)
+				}
+			}
+		}
+	}
+	return vars
+}
+
+func (c *checker) collectDecl(f *syntax.SourceFile, d syntax.Decl, vars []*variable) {
 	c.checkAttrs(d)
 	var obj *Object
 	switch d := d.(type) {
@@ -74,9 +134,6 @@ func (c *checker) collectDecl(f *syntax.SourceFile, d syntax.Decl) {
 		return
 	case *syntax.Directive:
 		c.decls = append(c.decls, &declInfo{decl: d, file: f})
-		return
-	case *syntax.VarDecl:
-		c.unsupported(d.Pos(), "var declarations are", "M5")
 		return
 	case *syntax.FuncDecl:
 		obj = c.declare(ObjFunc, d.Name)
@@ -106,7 +163,7 @@ func (c *checker) collectDecl(f *syntax.SourceFile, d syntax.Decl) {
 		obj = c.collectType(d)
 	}
 	if obj != nil {
-		c.decls = append(c.decls, &declInfo{decl: d, file: f, obj: obj})
+		c.decls = append(c.decls, &declInfo{decl: d, file: f, obj: obj, vars: vars})
 	}
 }
 

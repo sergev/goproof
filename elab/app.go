@@ -298,6 +298,7 @@ func (e *elab) head(x syntax.Expr, expected *kernel.Expr, bracketFirst bool) *he
 	switch x := x.(type) {
 	case *syntax.Name:
 		if v := e.local(x.Name); v != nil {
+			e.noteUse(v, x.Pos())
 			return &head{term: v, ty: v.Type()}
 		}
 		obj := e.c.lookup(x.Name)
@@ -381,4 +382,17 @@ func (e *elab) waitsForType(x syntax.Expr, bracketFirst bool, expected *kernel.E
 		return false
 	}
 	return e.isMetaHead(x.Pos(), expected)
+}
+
+// noteUse records the first use of a variable.
+func (e *elab) noteUse(x *kernel.Expr, pos syntax.Pos) {
+	if !slices.Contains(e.varLocals, x) {
+		return
+	}
+	if e.varUse == nil {
+		e.varUse = map[uint64]syntax.Pos{}
+	}
+	if _, ok := e.varUse[x.ID()]; !ok {
+		e.varUse[x.ID()] = pos
+	}
 }

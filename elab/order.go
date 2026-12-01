@@ -29,7 +29,7 @@ func (c *checker) order() []*group {
 	edges := make([][]int, n)
 	self := make([]bool, n)
 	for i, d := range infos {
-		d.refs = c.refs(d.decl)
+		d.refs = c.refs(d)
 		for _, obj := range d.refs {
 			if j, ok := index[obj]; ok {
 				edges[i] = append(edges[i], j)
@@ -134,11 +134,18 @@ func (c *checker) classify(g *group) bool {
 	return false
 }
 
-// refs returns the package objects that a declaration refers to, in its
-// signature and its body.
-func (c *checker) refs(d syntax.Decl) []*Object {
-	w := &refWalker{c: c, locals: map[string]int{}, seen: map[*Object]bool{}}
-	switch d := d.(type) {
+// refs returns the package objects and variables that a declaration
+// refers to, in its signature and its body.
+func (c *checker) refs(di *declInfo) []*Object {
+	w := &refWalker{c: c, locals: map[string]int{}, seen: map[*Object]bool{}, vars: map[string]*variable{}}
+	for _, v := range di.vars {
+		w.vars[v.id.Name] = v
+	}
+	if di.obj != nil && di.obj.Kind == ObjVar {
+		w.expr(di.obj.Var.typ)
+		return w.out
+	}
+	switch d := di.decl.(type) {
 	case *syntax.FuncDecl:
 		n := w.sig(d.Sig)
 		w.expr(d.Result)
@@ -200,13 +207,18 @@ type refWalker struct {
 	scope  []string
 	seen   map[*Object]bool
 	out    []*Object
+	vars   map[string]*variable
 }
 
 func (w *refWalker) name(s string) {
 	if w.locals[s] > 0 {
 		return
 	}
-	if obj := w.c.pkg.Scope[s]; obj != nil && !w.seen[obj] {
+	obj := w.c.pkg.Scope[s]
+	if v := w.vars[s]; v != nil {
+		obj = v.obj
+	}
+	if obj != nil && !w.seen[obj] {
 		w.seen[obj] = true
 		w.out = append(w.out, obj)
 	}
@@ -288,6 +300,10 @@ func (w *refWalker) expr(e syntax.Expr) {
 	case nil:
 	case *syntax.Name:
 		w.name(e.Name)
+	case *syntax.Type:
+		w.level(e.Level)
+	case *syntax.Sort:
+		w.level(e.Level)
 	case *syntax.Paren:
 		w.expr(e.X)
 	case *syntax.Select:
@@ -395,4 +411,22 @@ func (w *refWalker) pattern(p syntax.Pattern, vars []*syntax.Ident) []*syntax.Id
 		vars = w.pattern(p.X, vars)
 	}
 	return vars
+}
+
+// level records the level variables of a level.
+func (w *refWalker) level(l syntax.Level) {
+	switch l := l.(type) {
+	case *syntax.LevelParam:
+		w.name(l.Name)
+	case *syntax.LevelAdd:
+		w.level(l.Base)
+	case *syntax.LevelMax:
+		w.level(l.X)
+		w.level(l.Y)
+	case *syntax.LevelIMax:
+		w.level(l.X)
+		w.level(l.Y)
+	case *syntax.LevelParen:
+		w.level(l.X)
+	}
 }

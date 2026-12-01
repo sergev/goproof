@@ -62,11 +62,11 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files cover each message, and `examples/errors/implicit.gp` reports its first three cases.
 
 ## T7. `var` declarations
-- [ ] Collect `var` specifications (§6.4): explicit `var x T` and implicit `var [A Type]`, alone or grouped in `var ( … )`. A variable is in scope from its declaration to the end of its file, and a later variable's type may use earlier ones.
-- [ ] Resolve names in the order of §5.1, with variables after locals. Count a variable's type as part of the signature of each declaration that includes it, in the dependency order (M4 T4).
-- [ ] Include variables in a declaration by the rules of §6.4: mentioned in the signature, or in the type of another included variable. They become leading parameters, in declaration order, with their binder kind.
-- [ ] Report a parameter that shadows a variable ("shadows variable B"), and a variable used only in the body ("variable k is used only in the body").
-- [ ] Instance variables (`var [M Monoid]`) stay unsupported until M10.
+- [x] Collect `var` specifications (§6.4): explicit `var x T` and implicit `var [A Type]`, alone or grouped in `var ( … )`. A variable is in scope from its declaration to the end of its file, and a later variable's type may use earlier ones.
+- [x] Resolve names in the order of §5.1, with variables after locals. Count a variable's type as part of the signature of each declaration that includes it, in the dependency order (M4 T4).
+- [x] Include variables in a declaration by the rules of §6.4: mentioned in the signature, or in the type of another included variable. They become leading parameters, in declaration order, with their binder kind.
+- [x] Report a parameter that shadows a variable ("shadows variable B"), and a variable used only in the body ("variable k is used only in the body").
+- [x] Instance variables (`var [M Monoid]`) stay unsupported until M10.
 - Done when: test files use variables in functions, theorems, and inductive types, and `examples/errors/implicit.gp` passes in full.
 
 ## T8. Methods

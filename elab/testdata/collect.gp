@@ -28,7 +28,6 @@ axiom E() Prop
 theorem S2() True { exact True.Intro }
 
 // Features of later milestones.
-var [X Type] // ERROR "var declarations are not supported yet \(M5\)"
 
 func (n Nat) double() Nat { n } // ERROR "methods are not supported yet \(M5\)"
 

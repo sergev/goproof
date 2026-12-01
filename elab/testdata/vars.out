@@ -1,0 +1,9 @@
+theorem Symm[u Level, A Sort(u), a, b A](h a == b) b == a
+theorem Self[u Level, A Sort(u), a A]() a == a
+theorem AddZero(n Nat) n + 0 == n
+theorem ConsNe(n Nat, xs List[Nat]) List.Cons(n, xs) == List.Cons(n, xs)
+type Tree[T Type]() Type {
+	Leaf[T Type](x T) Tree[T]
+	Node[T Type](l, r Tree[T]) Tree[T]
+}
+func Pred[T Type]() Type { T -> Prop }
