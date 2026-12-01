@@ -46,8 +46,8 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: table tests cover every literal form and escape, and the literal cases of `examples/errors/lexical.gp` are reported.
 
 ## T6. Look-alike letters
-- [ ] Warn when an identifier mixes Cyrillic with Latin or Greek letters (spec §4.4.1, rule 1).
-- [ ] Generate a skeleton table from the Unicode `confusables.txt` (UTS #39) with a `go generate` program, and commit the generated table. Implement the skeleton function for rule 2.
+- [x] Warn when an identifier mixes Cyrillic with Latin or Greek letters (spec §4.4.1, rule 1).
+- [x] Generate a skeleton table from the Unicode `confusables.txt` (UTS #39) with a `go generate` program, and commit the generated table. Implement the skeleton function for rule 2.
 - The comparison of skeletons across a package (rule 2) needs name resolution. It belongs to M5 and uses this function.
 - Done when: `x` and `𝐱` have the same skeleton, `cop` and `сор` do too, and the mixed-script case of `examples/errors/lookalike.gp` is reported.
 

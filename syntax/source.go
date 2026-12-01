@@ -2,10 +2,11 @@ package syntax
 
 import "os"
 
-// An Error is a lexical or syntax error.
+// An Error is a lexical or syntax error, or a warning.
 type Error struct {
-	Pos Pos
-	Msg string
+	Pos     Pos
+	Msg     string
+	Warning bool
 }
 
 func (e *Error) Error() string { return e.Msg }

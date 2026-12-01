@@ -71,10 +71,14 @@ func (l *List) add(pos syntax.Pos, sev Severity, msg string) *Diagnostic {
 	return d
 }
 
-// AddSyntax adds lexical or syntax errors.
+// AddSyntax adds lexical or syntax errors and warnings.
 func (l *List) AddSyntax(errs []*syntax.Error) {
 	for _, e := range errs {
-		l.add(e.Pos, Error, e.Msg)
+		if e.Warning {
+			l.add(e.Pos, Warning, e.Msg)
+		} else {
+			l.add(e.Pos, Error, e.Msg)
+		}
 	}
 }
 

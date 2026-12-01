@@ -6,8 +6,8 @@ import (
 	"unicode/utf8"
 )
 
-// An ErrorHandler receives lexical errors.
-type ErrorHandler func(pos Pos, msg string)
+// An ErrorHandler receives lexical errors and warnings.
+type ErrorHandler func(e *Error)
 
 // Mode controls the scanner.
 type Mode uint
@@ -29,6 +29,8 @@ type Scanner struct {
 
 	insertSemi bool // insert a semicolon before the next newline
 
+	mixed map[string]bool // identifiers warned about for mixed scripts
+
 	ErrorCount int
 }
 
@@ -45,7 +47,7 @@ func (s *Scanner) Init(f *File, err ErrorHandler, mode Mode) {
 
 func (s *Scanner) error(off int, msg string) {
 	if s.err != nil {
-		s.err(s.file.Pos(off), msg)
+		s.err(&Error{Pos: s.file.Pos(off), Msg: msg})
 	}
 	s.ErrorCount++
 }
@@ -105,6 +107,9 @@ scanAgain:
 	case isLetter(ch) || isForeignLetter(ch):
 		lit = s.scanIdentifier()
 		tok = Lookup(lit)
+		if tok == IDENT {
+			s.checkScripts(off, lit)
+		}
 		switch tok {
 		case IDENT, BREAK, CONTINUE, FALLTHROUGH, RETURN, SORRY, PROP, TYPEU, SORT:
 			insertSemi = true
@@ -243,6 +248,23 @@ scanAgain:
 	}
 	s.insertSemi = insertSemi
 	return pos, tok, lit
+}
+
+// checkScripts warns, once per file, about an identifier that mixes
+// Cyrillic with Latin or Greek letters (§4.4.1).
+func (s *Scanner) checkScripts(off int, name string) {
+	if s.mixed[name] {
+		return
+	}
+	if other := mixedScripts(name); other != "" {
+		if s.mixed == nil {
+			s.mixed = map[string]bool{}
+		}
+		s.mixed[name] = true
+		if s.err != nil {
+			s.err(&Error{Pos: s.file.Pos(off), Msg: "identifier " + name + " mixes Cyrillic with " + other + " letters", Warning: true})
+		}
+	}
 }
 
 // switch2 returns tok2 and consumes s.ch if it is ch2, and tok1 otherwise.

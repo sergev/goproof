@@ -19,8 +19,12 @@ func scanAll(src string, mode Mode) ([]scanned, []string) {
 	f := fset.AddFile("x.gp", []byte(src))
 	var errs []string
 	var s Scanner
-	s.Init(f, func(pos Pos, msg string) {
-		errs = append(errs, fmt.Sprintf("%d: %s", f.Offset(pos), msg))
+	s.Init(f, func(e *Error) {
+		if e.Warning {
+			errs = append(errs, fmt.Sprintf("%d: warning: %s", f.Offset(e.Pos), e.Msg))
+		} else {
+			errs = append(errs, fmt.Sprintf("%d: %s", f.Offset(e.Pos), e.Msg))
+		}
 	}, mode)
 	var toks []scanned
 	for {
@@ -409,8 +413,8 @@ func TestLexicalErrorsFile(t *testing.T) {
 	}
 	got := map[int]string{}
 	var s Scanner
-	s.Init(f, func(pos Pos, msg string) {
-		got[fset.Position(pos).Line] = msg
+	s.Init(f, func(e *Error) {
+		got[fset.Position(e.Pos).Line] = e.Msg
 	}, 0)
 	for {
 		if _, tok, _ := s.Scan(); tok == EOF {
