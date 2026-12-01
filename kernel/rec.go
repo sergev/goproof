@@ -261,28 +261,53 @@ func (c *checker) reduceRec(d *Decl, f *Expr, args []*Expr) *Expr {
 	return App(r, args[mi+1:]...)
 }
 
-// unfoldProof unfolds the theorems at the head of major, a proof eliminated
-// by ri, until it is a constructor application. Theorems unfold nowhere
-// else (spec §8.2). This is what makes well-founded recursion compute: its
-// eliminator, Acc.Rec, reduces only on Acc.Intro, and well-foundedness is
-// proved by theorems. Proof irrelevance makes it sound: any proof of the
-// same proposition would do.
+// unfoldProof unfolds the theorem at the head of major, a proof eliminated
+// by ri, possibly under projections, until it is a constructor
+// application. Theorems unfold nowhere else (spec §8.3). This is what
+// makes well-founded recursion compute: its eliminator, Acc.Rec, reduces
+// only on Acc.Intro, and well-foundedness is proved by theorems. Proof
+// irrelevance makes it sound: any proof of the same proposition would do.
 func (c *checker) unfoldProof(ri *recInfo, major *Expr) *Expr {
 	d := c.env.decls[ri.induct]
 	if d == nil || d.ind == nil || d.ind.level.kind != lZero {
 		return major
 	}
 	for {
-		f, args := appArgs(major)
-		if f.kind != KConst {
+		f, _ := appArgs(major)
+		if f.kind == KConst {
+			if _, ok := c.env.decls[f.cname]; ok && c.env.decls[f.cname].kind == DCtor {
+				return major
+			}
+		}
+		e, ok := c.unfoldHeadTheorem(major)
+		if !ok {
 			return major
 		}
-		t := c.env.decls[f.cname]
-		if t == nil || t.kind != DThm || len(f.levels) != len(t.lparams) {
-			return major
-		}
-		major = c.whnf(App(instantiateLevelParams(t.val, t.lparams, f.levels), args...))
+		major = c.whnf(e)
 	}
+}
+
+// unfoldHeadTheorem unfolds the theorem at the head of e, under
+// applications and projections.
+func (c *checker) unfoldHeadTheorem(e *Expr) (*Expr, bool) {
+	switch e.kind {
+	case KConst:
+		t := c.env.decls[e.cname]
+		if t == nil || t.kind != DThm || len(e.levels) != len(t.lparams) {
+			return e, false
+		}
+		return instantiateLevelParams(t.val, t.lparams, e.levels), true
+	case KApp:
+		f, args := appArgs(e)
+		if g, ok := c.unfoldHeadTheorem(f); ok {
+			return App(g, args...), true
+		}
+	case KProj:
+		if s, ok := c.unfoldHeadTheorem(e.arg); ok {
+			return Proj(e.cname, e.idx, s), true
+		}
+	}
+	return e, false
 }
 
 // toCtorWhenK replaces a proof of a K-like type, such as a == a, by the

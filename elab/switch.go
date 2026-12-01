@@ -38,6 +38,9 @@ type alt struct {
 	locals []*kernel.Expr // the pattern locals, in order
 	fn     *kernel.Expr   // λ(locals, deps). body
 	used   bool
+	// The pattern variables that the types determine, as let-bound
+	// locals for the body.
+	aliases []*kernel.Expr
 	// The scrutinees, and the indices of those of inductive families
 	// whose indices are variables, are replaced by from → to in the
 	// goal of the body.
@@ -77,7 +80,7 @@ func (e *elab) switchExpr(x *syntax.Switch, expected *kernel.Expr) (*kernel.Expr
 	for _, c := range cols {
 		idx := m.indexVars(c)
 		m.famIdx = append(m.famIdx, idx)
-		gen = append(gen, idx...)
+		gen = append(gen, nonNil(idx)...)
 	}
 	deps := e.dependents(gen)
 	for _, cl := range x.Clauses {
@@ -153,9 +156,10 @@ type matcher struct {
 	failed bool             // a case failed, or a missing case was reported
 }
 
-// indexVars returns the indices of the type of x if x is of an inductive
-// family whose indices are distinct local variables, not in its
-// parameters. Matching on x then generalizes them.
+// indexVars returns, for each index of the type of x if x is of an
+// inductive family, the index if it is a local variable, distinct from the
+// others and from x and not in the parameters, or nil. Matching on x
+// generalizes those variables. It returns nil if there are none.
 func (m *matcher) indexVars(x *kernel.Expr) []*kernel.Expr {
 	e := m.e
 	ii, _, args, ok := e.inductiveOf(m.sw.Pos(), e.instantiate(x.Type()))
@@ -163,19 +167,32 @@ func (m *matcher) indexVars(x *kernel.Expr) []*kernel.Expr {
 		return nil
 	}
 	idx := args[ii.NumParams:]
-	ids := map[uint64]bool{}
-	for _, i := range idx {
-		if i.Kind() != kernel.KFVar || i.Value() != nil || e.metaOf(i) != nil || ids[i.ID()] || i == x {
-			return nil
+	out := make([]*kernel.Expr, len(idx))
+	any := false
+	for k, i := range idx {
+		if i.Kind() != kernel.KFVar || i.Value() != nil || e.metaOf(i) != nil || i == x || slices.Contains(out, i) {
+			continue
 		}
-		ids[i.ID()] = true
+		if slices.ContainsFunc(args[:ii.NumParams], func(p *kernel.Expr) bool { return mentionsAny(p, map[uint64]bool{i.ID(): true}) }) {
+			continue
+		}
+		out[k], any = i, true
 	}
-	for _, p := range args[:ii.NumParams] {
-		if mentionsAny(p, ids) {
-			return nil
+	if !any {
+		return nil
+	}
+	return out
+}
+
+// nonNil returns the entries of xs that are not nil.
+func nonNil(xs []*kernel.Expr) []*kernel.Expr {
+	var out []*kernel.Expr
+	for _, x := range xs {
+		if x != nil {
+			out = append(out, x)
 		}
 	}
-	return idx
+	return out
 }
 
 // clause elaborates the alternatives of a case, and their bodies.
@@ -218,7 +235,7 @@ func (m *matcher) clause(cl syntax.SwitchClause, cols, deps []*kernel.Expr, goal
 		}
 		exp := e.replace(goal, append(slices.Clone(a.from), deps...), append(slices.Clone(a.to), altDeps...))
 		n := 0
-		for _, l := range a.locals {
+		for _, l := range append(slices.Clone(a.locals), a.aliases...) {
 			e.push(l.Name(), l)
 			n++
 		}
@@ -231,6 +248,7 @@ func (m *matcher) clause(cl syntax.SwitchClause, cols, deps []*kernel.Expr, goal
 			t = e.errorTerm(exp)
 			m.failed = true
 		})
+		t = e.lamOver(a.aliases, t)
 		e.pop(n)
 		a.fn = e.lamOver(append(slices.Clone(a.locals), altDeps...), t)
 		m.alts = append(m.alts, a)
@@ -244,7 +262,7 @@ func (m *matcher) sameNames(alts []*alt) {
 	e := m.e
 	names := func(a *alt) map[string]*kernel.Expr {
 		out := map[string]*kernel.Expr{}
-		for _, l := range a.locals {
+		for _, l := range append(slices.Clone(a.locals), a.aliases...) {
 			if l.Name() != "_" {
 				out[l.Name()] = l
 			}
@@ -296,23 +314,32 @@ func (m *matcher) patterns(r *syntax.PatternRow, cols []*kernel.Expr) *alt {
 		var q *pat
 		var t *kernel.Expr
 		if v, ok := varPattern(p); ok && idx != nil {
-			// A variable matches any indices.
+			// A variable matches any values of the variable indices.
 			ii, f, args, _ := e.inductiveOf(p.Pos(), ty)
 			ts, _ := open(instantiatePis(e.typeOfConst(f), args[:ii.NumParams]), ii.NumIndices)
-			is := fresh(ts, kernel.BDefault)
-			for k := range is {
-				is[k] = kernel.NewLocal("_", kernel.BDefault, is[k].Type())
+			is := make([]*kernel.Expr, len(ts))
+			vals := slices.Clone(args[ii.NumParams:])
+			for k := range ts {
+				if idx[k] != nil {
+					is[k] = kernel.NewLocal("_", kernel.BDefault, replace(ts[k].Type(), ts[:k], vals[:k]))
+					vals[k] = is[k]
+					a.locals = append(a.locals, is[k])
+					a.from, a.to = append(a.from, idx[k]), append(a.to, is[k])
+				}
 			}
-			a.locals = append(a.locals, is...)
-			q, t = pe.variable(p, v, kernel.App(f, append(slices.Clone(args[:ii.NumParams]), is...)...))
+			q, t = pe.variable(p, v, kernel.App(f, append(slices.Clone(args[:ii.NumParams]), vals...)...))
 			q.idx = is
-			a.from, a.to = append(a.from, idx...), append(a.to, is...)
 		} else {
 			q, t = pe.pattern(p, ty)
-			pe.agree(p, t, ty)
+			pe.agree(p, t, ty, idx)
 			if idx != nil {
 				_, _, args, _ := e.inductiveOf(p.Pos(), e.inferType(p.Pos(), e.instantiate(t)))
-				a.from, a.to = append(a.from, idx...), append(a.to, args[len(args)-len(idx):]...)
+				pidx := args[len(args)-len(idx):]
+				for k, g := range idx {
+					if g != nil {
+						a.from, a.to = append(a.from, g), append(a.to, pidx[k])
+					}
+				}
 			}
 		}
 		a.pats = append(a.pats, q)
@@ -353,8 +380,9 @@ func plural(n int, s string) string {
 type patElab struct {
 	e     *elab
 	a     *alt
-	names map[string]bool
-	metas map[*kernel.Expr]*pat // implicit fields, until settled
+	names  map[string]bool
+	metas  map[*kernel.Expr]*pat   // pattern variables, until settled
+	names2 map[*kernel.Expr]string // and their names
 }
 
 // implicitField makes a metavariable for an implicit field of a
@@ -363,27 +391,55 @@ type patElab struct {
 func (pe *patElab) implicitField(p syntax.Node, name string, ty *kernel.Expr) (*pat, *kernel.Expr) {
 	x := pe.e.newMeta(ty, p.Pos(), name, "the implicit field "+name)
 	q := &pat{pos: p.Pos(), local: x}
-	if pe.metas == nil {
-		pe.metas = map[*kernel.Expr]*pat{}
-	}
-	pe.metas[x] = q
-	pe.a.locals = append(pe.a.locals, x)
+	pe.hold(x, q, "_")
 	return q, x
 }
 
 // agree unifies the type of the pattern term t with ty, the type of the
-// scrutinee, if they unify without leaving constraints.
-func (pe *patElab) agree(p syntax.Node, t, ty *kernel.Expr) {
+// scrutinee, as far as they unify without leaving constraints: argument
+// by argument if they are the same inductive type. The indices that are
+// variables, those of vars, are skipped: they are generalized instead.
+func (pe *patElab) agree(p syntax.Node, t, ty *kernel.Expr, vars []*kernel.Expr) {
 	e := pe.e
-	pty := e.inferType(p.Pos(), e.instantiate(t))
-	mk := e.mark()
-	if !e.unify(p.Pos(), pty, ty) || len(e.mctx.postponed) > mk.postponed {
-		e.undo(mk)
+	pty := e.whnf(p.Pos(), e.inferType(p.Pos(), e.instantiate(t)))
+	ty = e.whnf(p.Pos(), ty)
+	try := func(a, b *kernel.Expr) {
+		mk := e.mark()
+		if !e.unify(p.Pos(), a, b) || len(e.mctx.postponed) > mk.postponed {
+			e.undo(mk)
+		}
 	}
+	// Descend into applications of the same constant: types, and the
+	// constructors in their indices.
+	var deep func(a, b *kernel.Expr, depth int)
+	deep = func(a, b *kernel.Expr, depth int) {
+		f, as := kernel.AppArgs(a)
+		g, bs := kernel.AppArgs(b)
+		if depth < 8 && f.Kind() == kernel.KConst && g.Kind() == kernel.KConst && f.ConstName() == g.ConstName() && len(as) == len(bs) {
+			for i := range as {
+				deep(e.instantiate(as[i]), e.instantiate(bs[i]), depth+1)
+			}
+			return
+		}
+		try(a, b)
+	}
+	f, as := kernel.AppArgs(pty)
+	g, bs := kernel.AppArgs(ty)
+	if len(vars) > 0 && f.Kind() == kernel.KConst && g.Kind() == kernel.KConst && f.ConstName() == g.ConstName() && len(as) == len(bs) {
+		np := len(as) - len(vars)
+		for i := range as {
+			if i < np || vars[i-np] == nil {
+				deep(e.instantiate(as[i]), e.instantiate(bs[i]), 1)
+			}
+		}
+		return
+	}
+	deep(pty, ty, 0)
 }
 
-// settle turns the implicit fields that unification did not determine
-// into pattern variables, and drops the others.
+// settle turns the pattern variables and implicit fields that
+// unification did not determine into pattern locals. A determined pattern
+// variable becomes an alias of its value.
 func (pe *patElab) settle() {
 	e := pe.e
 	var locals []*kernel.Expr
@@ -393,11 +449,15 @@ func (pe *patElab) settle() {
 			locals = append(locals, x)
 			continue
 		}
+		name := pe.names2[x]
 		if m := e.metaOf(x); m.val != nil {
 			q.local = nil
+			if name != "_" {
+				pe.a.aliases = append(pe.a.aliases, kernel.NewLetFVar(name, e.instantiate(x.Type()), e.instantiate(x)))
+			}
 			continue
 		}
-		l := kernel.NewLocal("_", kernel.BDefault, e.instantiate(x.Type()))
+		l := kernel.NewLocal(name, kernel.BDefault, e.instantiate(x.Type()))
 		e.assign(e.metaOf(x), l)
 		q.local = l
 		locals = append(locals, l)
@@ -413,9 +473,23 @@ func (pe *patElab) variable(id syntax.Node, name string, ty *kernel.Expr) (*pat,
 		}
 		pe.names[name] = true
 	}
-	l := kernel.NewLocal(name, kernel.BDefault, ty)
-	pe.a.locals = append(pe.a.locals, l)
-	return &pat{pos: id.Pos(), local: l}, l
+	// A metavariable until settled: the types may determine it.
+	x := pe.e.newMeta(ty, id.Pos(), name, "the pattern variable "+name)
+	q := &pat{pos: id.Pos(), local: x}
+	pe.hold(x, q, name)
+	return q, x
+}
+
+// hold records a metavariable that stands for a pattern variable named
+// name until settled, in its place among the pattern locals.
+func (pe *patElab) hold(x *kernel.Expr, q *pat, name string) {
+	if pe.metas == nil {
+		pe.metas = map[*kernel.Expr]*pat{}
+		pe.names2 = map[*kernel.Expr]string{}
+	}
+	pe.metas[x] = q
+	pe.names2[x] = name
+	pe.a.locals = append(pe.a.locals, x)
 }
 
 // pattern elaborates p, a pattern of type ty. It returns it with its

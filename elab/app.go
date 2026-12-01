@@ -91,7 +91,12 @@ func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.
 	}
 	f, fty := h.term, h.ty
 	if h.recv != nil {
-		// x.f(…) is T.f(x, …): x is the first explicit argument.
+		// x.f(…) is T.f(x, …): x is the first explicit argument. A
+		// bracket list right after x.f gives implicit arguments before it.
+		if len(groups) > 0 && !groups[0].isParen {
+			f, fty = e.bracketArgs(hx, groups[0], f, fty)
+			groups = groups[1:]
+		}
 		f, fty = e.implicitArgs(hx, f, fty, nil)
 		pi := e.whnf(hx.Pos(), fty)
 		if pi.Kind() != kernel.KPi || !e.unify(hx.Pos(), h.recvTy, pi.Type()) {

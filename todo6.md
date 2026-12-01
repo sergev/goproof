@@ -114,12 +114,14 @@ Do the tasks in order. Each one ends with something tested.
   - `go test ./kernel` passes.
 
 ## T9. Well-founded recursion prelude
-- [ ] Add to the prelude:
+- [x] Add to the prelude:
   - `Acc`, `WellFounded`, `WellFounded.Fix`, `InvImage`, and `PSum`;
   - well-foundedness of `<` on `Nat`;
   - the lexicographic order `Prod.Lex` and its well-foundedness.
-- [ ] Prove these with switch and structural recursion (T7), with no axioms.
-- [ ] Add the lemmas that the default discharger uses: `n < n + 1` (a successor is larger) and the transitivity of `<`, and the two constructors of `Prod.Lex`.
+- [x] Prove these with switch and structural recursion (T7), with no axioms.
+- [x] Add the lemmas that the default discharger uses: `n < n + 1` (`Nat.LtSuccSelf`) and `a < b → a < b + 1` (`Nat.LtSucc`), and the two constructors of the lexicographic order, `Lex` (a top-level type: a type cannot be declared in `Prod`'s namespace).
+- [x] Pattern variables are metavariables until the scrutinee's type determines them, as in Lean; a determined one names its value in the case. A switch generalizes the indices that are variables and takes equations for the others, so `LexAcc` can match on `Lex(p, {xa, xb})`.
+- [x] Fix bracket arguments of method calls, `x.f[C: …](…)`, a gap from M5.
 - Done when:
   - the prelude loads;
   - `#axioms` reports no axioms for these lemmas;

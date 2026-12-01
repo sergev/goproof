@@ -1166,7 +1166,9 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 | `Prod` (fields `fst`, `snd`), `Sigma` (fields `fst`, `snd`), `ULift`, `Quot` | pairs, dependent pairs, universe lifting, quotients |
 | `PUnit` (constructor `Mk`), `PProd` (fields `fst`, `snd`) | the unit type and pairs in any universe, `Prop` included, used by `Below` (§8.4) |
 | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, `OfNat`, `Index`, `Coe`, `Trans`, `WellFoundedRelation` | the interfaces behind operators, numerals, index notation, conversions, `calc`, and `decreasing` |
-| `Ite`, `Dite`, `WellFounded`, `SorryAx` | the targets of `if`, well-founded recursion, and `sorry` (§8.5) |
+| `Ite`, `Dite`, `SorryAx` | the targets of `if` and `sorry` (§8.5) |
+| `Acc` (constructor `Intro`), `WellFounded` (field `apply`, method `Fix`), `InvImage`, `InvImageWf`, `Lex` (constructors `Left`, `Right`), `LexWf`, `NatLtWf`, `PSum` (constructors `Inl`, `Inr`) | well-founded recursion (§6.9): accessibility, well-founded relations and the recursion they allow, inverse images, the lexicographic order, the order of `Nat`, and sums for mutual recursion. They need no axioms, so recursion through them computes (§8.3). |
+| `Nat.Lt`, `Nat.LeRefl`, `Nat.LeStep`, `Nat.LtSuccSelf`, `Nat.LtSucc`, `Nat.LtSuccCases`, `Nat.AccLt` | the order of `Nat` as a relation, and the lemmas behind `NatLtWf` and the default proof of `decreasing` obligations |
 
 Everything else in the standard library is imported explicitly, such as `std/logic` and `std/classical`.
 

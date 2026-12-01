@@ -180,6 +180,18 @@ func (m *matcher) compile(st state) *kernel.Expr {
 	return m.split(j, st)
 }
 
+// isAt returns the entries of is at the positions of the variables in
+// vars.
+func isAt(is, vars []*kernel.Expr) []*kernel.Expr {
+	var out []*kernel.Expr
+	for k, v := range vars {
+		if v != nil {
+			out = append(out, is[k])
+		}
+	}
+	return out
+}
+
 // impossibleCandidate reports whether x is a local of an inductive family
 // whose indices are not variables.
 func (m *matcher) impossibleCandidate(x *kernel.Expr) bool {
@@ -187,7 +199,15 @@ func (m *matcher) impossibleCandidate(x *kernel.Expr) bool {
 		return false
 	}
 	ii, _, _, ok := m.e.inductiveOf(m.sw.Pos(), m.e.instantiate(x.Type()))
-	return ok && ii.NumIndices > 0 && m.indexVars(x) == nil
+	return ok && ii.NumIndices > 0 && slices.Contains(m.indexVarsAll(x, ii.NumIndices), nil)
+}
+
+// indexVarsAll is indexVars, with an entry for each index.
+func (m *matcher) indexVarsAll(x *kernel.Expr, n int) []*kernel.Expr {
+	if vs := m.indexVars(x); vs != nil {
+		return vs
+	}
+	return make([]*kernel.Expr, n)
 }
 
 // assignVar records the value v of the variable pattern p in row r.
@@ -199,7 +219,9 @@ func (m *matcher) assignVar(r *row, p *pat, v *kernel.Expr) {
 		e := m.e
 		_, _, args, _ := e.inductiveOf(p.pos, e.inferType(p.pos, v))
 		for k, l := range p.idx {
-			r.assigned[l] = args[len(args)-len(p.idx)+k]
+			if l != nil {
+				r.assigned[l] = args[len(args)-len(p.idx)+k]
+			}
 		}
 	}
 }
@@ -309,9 +331,11 @@ func (m *matcher) split(j int, st state) *kernel.Expr {
 		e.fail(pos, "cannot switch on a value of type %s: it is not an inductive type", e.str(xty))
 	}
 	params, idx := targs[:ii.NumParams], targs[ii.NumParams:]
-	gen := m.indexVars(x)
-	direct := gen != nil || ii.NumIndices == 0
-	// Columns whose types depend on x or its indices are generalized too.
+	vars := m.indexVarsAll(x, ii.NumIndices) // per index: a variable, or nil
+	gen := nonNil(vars)
+	direct := !slices.Contains(vars, nil)
+	// Columns whose types depend on x or its variable indices are
+	// generalized too.
 	extra := dependentCols(st, j, append(slices.Clone(gen), x))
 	for _, g := range gen {
 		if k := slices.Index(st.cols, g); k >= 0 {
@@ -322,33 +346,38 @@ func (m *matcher) split(j int, st state) *kernel.Expr {
 			}
 		}
 	}
-
-	var eqs, refls []*kernel.Expr // equation mode: index equations
-	var is []*kernel.Expr         // and the indices they are about
-	if !direct {
-		if len(extra) > 0 || mentionsAny(e.instantiate(st.goal), map[uint64]bool{x.ID(): true}) || slices.ContainsFunc(st.deps, func(d *kernel.Expr) bool {
-			return mentionsAny(e.instantiate(d.Type()), map[uint64]bool{x.ID(): true})
-		}) {
-			e.fail(pos, "cannot switch on %s: the indices of its type %s are not variables, and the result depends on it", x.Name(), e.str(xty))
-		}
-		ts, _ := open(instantiatePis(e.typeOfConst(f), params), ii.NumIndices)
-		is = fresh(ts, kernel.BDefault)
-		ids := map[uint64]bool{}
-		for k, i := range is {
-			if mentionsAny(i.Type(), ids) {
-				e.fail(pos, "cannot switch on %s: the indices of its type depend on each other", x.Name())
-			}
-			ids[i.ID()] = true
-			l := e.sortOf(m.sw, i.Type())
-			eqs = append(eqs, kernel.NewLocal("h", kernel.BDefault, kernel.App(preludeConst("Eq", l), i.Type(), i, idx[k])))
-			refls = append(refls, kernel.App(preludeConst("Eq.Refl", l), i.Type(), idx[k]))
-		}
+	xid := map[uint64]bool{x.ID(): true}
+	if !direct && (slices.ContainsFunc(extra, func(c *kernel.Expr) bool { return mentionsAny(c.Type(), xid) }) ||
+		mentionsAny(e.instantiate(st.goal), xid) ||
+		slices.ContainsFunc(st.deps, func(d *kernel.Expr) bool { return mentionsAny(e.instantiate(d.Type()), xid) })) {
+		e.fail(pos, "cannot switch on %s: the indices of its type %s are not variables, and the result depends on it", x.Name(), e.str(xty))
 	}
 
-	motiveBody := e.piOver(extra, e.piOver(st.deps, st.goal))
-	if !direct {
-		motiveBody = e.piOver(eqs, motiveBody)
+	// The motive takes the indices is and the value y. The variable
+	// indices are generalized; the others are given by equations
+	// (is_k == idx_k), which each case solves.
+	ts, _ := open(instantiatePis(e.typeOfConst(f), params), ii.NumIndices)
+	is := make([]*kernel.Expr, len(ts))
+	for k, t := range ts {
+		name := t.Name()
+		if vars[k] != nil {
+			name = vars[k].Name()
+		}
+		is[k] = kernel.NewLocal(name, kernel.BDefault, replace(t.Type(), ts[:k], is[:k]))
 	}
+	y := kernel.NewLocal(x.Name(), kernel.BDefault, kernel.App(f, append(slices.Clone(params), is...)...))
+	var eqs, refls []*kernel.Expr
+	for k, g := range vars {
+		if g != nil {
+			continue
+		}
+		l := e.sortOf(m.sw, is[k].Type())
+		target := e.replace(idx[k], gen, isAt(is, vars))
+		eqs = append(eqs, kernel.NewLocal("h", kernel.BDefault, kernel.App(preludeConst("Eq", l), is[k].Type(), is[k], target)))
+		refls = append(refls, kernel.App(preludeConst("Eq.Refl", l), ts[k].Type(), idx[k]))
+	}
+	body0 := e.piOver(extra, e.piOver(st.deps, st.goal))
+	motiveBody := e.piOver(eqs, e.replace(body0, append(slices.Clone(gen), x), append(isAt(is, vars), y)))
 	level := e.sortLevel(m.sw, motiveBody, e.inferType(pos, motiveBody))
 	casesName := f.ConstName().Append("CasesOn")
 	cd, ok := e.c.env.Lookup(casesName)
@@ -362,19 +391,14 @@ func (m *matcher) split(j int, st state) *kernel.Expr {
 		e.fail(m.sw.Pos(), "cannot take apart a proof of %s to produce a value of type %s: a proof of a proposition (Prop) can only produce proofs (§8.4)",
 			e.str(xty), e.str(e.instantiate(st.goal)))
 	}
-	var motive *kernel.Expr
-	if direct {
-		motive = e.lamOver(append(slices.Clone(gen), x), motiveBody)
-	} else {
-		y := kernel.NewLocal(x.Name(), kernel.BDefault, kernel.App(f, append(slices.Clone(params), is...)...))
-		motive = e.lamOver(append(slices.Clone(is), y), motiveBody)
-	}
+	motive := e.lamOver(append(slices.Clone(is), y), motiveBody)
 
 	var minors []*kernel.Expr
 	for _, c := range ii.Ctors {
 		ct := instantiatePis(e.typeOfConst(kernel.Const(c, f.Levels()...)), params)
-		fields, res := open(ct, -1)
-		fields = m.nameFields(fields, st.rows, j, c)
+		fields0, res := open(ct, -1)
+		fields := m.nameFields(fields0, st.rows, j, c)
+		res = replace(res, fields0, fields)
 		_, rargs := kernel.AppArgs(res)
 		cidx := rargs[ii.NumParams:]
 		ctorApp := kernel.App(kernel.Const(c, f.Levels()...), append(slices.Clone(params), fields...)...)
@@ -393,10 +417,7 @@ func (m *matcher) split(j int, st state) *kernel.Expr {
 		sub.ex = ex
 		// The generalized columns, introduced again.
 		newExtra := make([]*kernel.Expr, len(extra))
-		from, to := []*kernel.Expr{x}, []*kernel.Expr{ctorApp}
-		if direct {
-			from, to = append(from, gen...), append(to, cidx...)
-		}
+		from, to := append([]*kernel.Expr{x}, gen...), append([]*kernel.Expr{ctorApp}, isAt(cidx, vars)...)
 		for k, c := range extra {
 			newExtra[k] = kernel.NewLocal(c.Name(), c.Info(), e.replace(c.Type(), from, to))
 			from, to = append(from, c), append(to, newExtra[k])
@@ -408,7 +429,7 @@ func (m *matcher) split(j int, st state) *kernel.Expr {
 		} else {
 			var pending []*kernel.Expr
 			for _, h := range eqs {
-				pending = append(pending, kernel.Instantiate(kernel.Abstract(h.Type(), is...), cidx...))
+				pending = append(pending, replace(h.Type(), is, cidx))
 			}
 			body = m.solve(sub, pending)
 		}
@@ -559,12 +580,14 @@ func (m *matcher) solvable(st state, v, t *kernel.Expr) *kernel.Expr {
 		return nil
 	}
 	// A local from outside the switch must have no dependents there,
-	// other than those the switch generalizes.
+	// other than those the switch generalizes, and the scrutinees, which
+	// the result does not depend on.
 	for _, b := range e.scope {
 		if b.fvar == v {
 			ids := map[uint64]bool{v.ID(): true}
 			for _, y := range e.scope {
-				if y.fvar != nil && y.fvar != v && !slices.Contains(st.deps, y.fvar) && mentionsAny(e.instantiate(y.fvar.Type()), ids) {
+				if y.fvar != nil && y.fvar != v && !slices.Contains(st.deps, y.fvar) && !slices.Contains(m.roots, y.fvar) &&
+					mentionsAny(e.instantiate(y.fvar.Type()), ids) {
 					return nil
 				}
 			}
