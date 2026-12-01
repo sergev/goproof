@@ -1,0 +1,59 @@
+// Package prelude declares the names that every package sees (spec
+// §6.13). The kernel declares Nat, Bool, and the operations on Nat; they
+// are in scope here.
+package prelude
+
+// The true proposition.
+type True inductive Prop {
+	Intro
+}
+
+// The false proposition: it has no proof.
+type False inductive Prop {
+}
+
+// Equality, written a == b. The left side is a parameter, so Refl has no
+// fields.
+type Eq[u Level, A Sort(u), a A] inductive(b A) Prop {
+	Refl : Eq[A, a](a)
+}
+
+// Negation, written !a.
+func Not(a Prop) Prop { a -> False }
+
+// Conjunction, written a && b.
+type And[a, b Prop] struct Prop {
+	left  a
+	right b
+}
+
+// Disjunction, written a || b.
+type Or[a, b Prop] inductive Prop {
+	Inl(h a)
+	Inr(h b)
+}
+
+// Equivalence, written a <-> b.
+type Iff[a, b Prop] struct Prop {
+	mp  a -> b
+	mpr b -> a
+}
+
+// The existential quantifier, written exists(x A) p(x).
+type Exists[u Level, A Sort(u), p func(A) Prop] inductive Prop {
+	Intro(w A, h p(w))
+}
+
+// A type with an element.
+type Nonempty[u Level, A Sort(u)] inductive Prop {
+	Intro(x A)
+}
+
+// A proposition decided.
+type Decidable[p Prop] inductive {
+	IsFalse(h Not(p))
+	IsTrue(h p)
+}
+
+// The axiom behind sorry (spec §8.7).
+axiom SorryAx[u Level, A Sort(u)]() A

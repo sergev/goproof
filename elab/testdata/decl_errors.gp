@@ -3,12 +3,12 @@
 package p
 
 // §7.4: a proof term of the wrong type.
-theorem WrongTerm(a, b Nat, h Eq[Nat](a, b)) Eq[Nat](b, a) {
+theorem WrongTerm(a, b Nat, h Eq[Nat, a](b)) Eq[Nat, b](a) {
 	exact h // ERROR "type mismatch"
 }
 
 // §6.5: a func whose result is a proposition must be a theorem.
-func proofFunc(n Nat) Eq[Nat](n, n) { // ERROR "use theorem"
+func proofFunc(n Nat) Eq[Nat, n](n) { // ERROR "use theorem"
 	Eq.Refl[Nat, n]
 }
 
@@ -18,11 +18,11 @@ theorem NotProp(n Nat) Nat { // ERROR "not a proposition"
 }
 
 // Until M7, a theorem's body is a lone exact or sorry.
-theorem Tactic(n Nat) Eq[Nat](n, n) {
+theorem Tactic(n Nat) Eq[Nat, n](n) {
 	rfl // ERROR "not supported yet \(M7\)"
 }
 
-theorem Later(n Nat) Eq[Nat](n, n) {
+theorem Later(n Nat) Eq[Nat, n](n) {
 	sorry // WARNING "declaration uses sorry"
 }
 

@@ -17,6 +17,8 @@ type Config struct {
 	// Universe is the package whose names every package sees (§6.13):
 	// the prelude. It is nil when checking the prelude itself.
 	Universe *Package
+
+	builtins []kernel.Name // kernel declarations in the package block
 }
 
 // Package is a checked package.
@@ -63,6 +65,9 @@ func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, co
 		return c.pkg
 	}
 	c.printer = Printer{Env: env, Pkg: c.pkg.Path}
+	for _, n := range conf.builtins {
+		declareKernel(env, c.pkg.Scope, n)
+	}
 	c.collect()
 	c.lookalikes()
 	for _, g := range c.order() {

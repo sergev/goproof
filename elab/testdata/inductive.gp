@@ -87,7 +87,7 @@ func len[A Type](xs List[A]) Nat {
 	List.Rec[A, func(xs List[A]) { Nat }](Nat.Zero, func(h A, t List[A], n Nat) { Nat.Succ(n) }, xs)
 }
 
-theorem LenNil() Eq[Nat](len[Nat](List.Nil[Nat]), Nat.Zero) {
+theorem LenNil() Eq[Nat, len[Nat](List.Nil[Nat])](Nat.Zero) {
 	exact Eq.Refl[Nat, Nat.Zero]
 }
 

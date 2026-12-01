@@ -178,7 +178,7 @@ func (e *elab) inductives(types []*indType, lps []string) {
 		for _, l := range fieldLevels {
 			level = kernel.LMax(level, kernel.InstantiateLevel(l, []string{resultLevel}, zero))
 		}
-		level = kernel.NormalizeLevel(level)
+		level = factorSucc(kernel.NormalizeLevel(level))
 		if r, n := level.Offset(); n > 0 {
 			subst = []*kernel.Level{succN(r, n-1)}
 		}
@@ -223,6 +223,22 @@ func (e *elab) inductives(types []*indType, lps []string) {
 		}
 		e.fail(p, "%s", msg)
 	}
+}
+
+// factorSucc rewrites max(a + 1, b + 1) as max(a, b) + 1, so that
+// universes read as Type(max(u, v)).
+func factorSucc(l *kernel.Level) *kernel.Level {
+	if l.Kind() != kernel.LevelMax {
+		return l
+	}
+	a, b := l.Args()
+	a, b = factorSucc(a), factorSucc(b)
+	if a.Kind() == kernel.LevelSucc && b.Kind() == kernel.LevelSucc {
+		pa, _ := a.Args()
+		pb, _ := b.Args()
+		return kernel.LSucc(factorSucc(kernel.LMax(pa, pb)))
+	}
+	return kernel.LMax(a, b)
 }
 
 // mentionsLevel reports whether t mentions the level parameter p.

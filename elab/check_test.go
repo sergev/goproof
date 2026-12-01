@@ -29,8 +29,12 @@ func checkSource(t *testing.T, fset *syntax.FileSet, paths ...string) *diag.List
 		files = append(files, f)
 	}
 	if diags.ErrorCount() == 0 {
-		env := testEnv(t)
-		Check(fset, files, env, &Config{Universe: testUniverse(env)}, diags)
+		env := kernel.NewEnv()
+		prelude, err := LoadPrelude(fset, env)
+		if err != nil {
+			t.Fatal(err)
+		}
+		Check(fset, files, env, &Config{Universe: prelude}, diags)
 	}
 	return diags
 }

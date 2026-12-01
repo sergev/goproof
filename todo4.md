@@ -94,22 +94,23 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files with `List`, `Vec`, `Even`, mutual types, and structures check, and the cases of `examples/errors/inductive.gp` and `universe.gp` are reported.
 
 ## T8. The prelude
-- [ ] Write `std/prelude` in Goproof (§6.13), limited to what M4 can elaborate:
+- [x] Write `std/prelude` in Goproof (§6.13), limited to what M4 can elaborate:
   - `True`, `False`, `Eq`, `And`, `Or`, `Not`, `Iff`, `Exists`, `Nonempty`, `Decidable`;
   - `List`, `Char` with `Char.OfNat`, `String`;
   - `Prod`, `Sigma`, `ULift`;
   - `and`, `or`, `not` on `Bool`, written with `Bool.Rec`;
-  - the order on `Nat`, behind `<` and `<=`;
   - `SorryAx`.
 
+  The order on `Nat` needs no declaration: `a <= b` is `Nat.Ble(a, b) == true` (T9), which the kernel decides on literals.
+
   The interfaces of §6.13, and `Ite`, `Dite`, and `WellFounded`, come with their milestones.
-- [ ] Embed it in the binary with `go:embed`, and elaborate it before the user's package, as the universe block.
-- [ ] Bring the kernel's built-in declarations into the prelude's scope: `Nat` and `Bool` (`InitNat`) first, string literals (`InitString`) after `String`, and quotients (`AddQuot`) after `Eq`.
+- [x] Embed it in the binary with `go:embed`, and elaborate it before the user's package, as the universe block.
+- [x] Bring the kernel's built-in declarations into the prelude's scope: `Nat` and `Bool` (`InitNat`) first, string literals (`InitString`) after `String`, and quotients (`AddQuot`) after `Eq`.
 - Done when: the prelude checks with no diagnostics, and its constants have the types the kernel expects.
 
 ## T9. Operators, literals, and composite literals
 - [ ] Elaborate the logical operators (§5.7, §8.5): `==`, `!=`, `&&`, `||`, `!`, `->`, and `<->`. The type and level of `Eq` come from the inferred type of an operand: the left operand first, or the right one if the left needs an expected type. Convert a `Bool` operand `b` to `b == true`. Report a non-proposition operand: "not a proposition".
-- [ ] Elaborate the arithmetic and comparison operators on `Nat`, with the kernel's operations and the prelude's order. Other types need interfaces (M10).
+- [ ] Elaborate the arithmetic and comparison operators on `Nat`, with the kernel's operations: `a <= b` is `Nat.Ble(a, b) == true`, and `a < b` is `Nat.Ble(a + 1, b) == true`. Other types need interfaces (M10).
 - [ ] Elaborate literals (§5.8): integers as `Nat`, characters as `Char.OfNat(n)`, and strings as kernel string literals.
 - [ ] Elaborate selectors (§5.1): `T.c` in a type's namespace, and field projections `x.f` of a structure, including single-constructor inductive types with named fields.
 - [ ] Elaborate composite literals (§5.9): positional and keyed elements, the anonymous form with an expected type, and extra elements nested into the last field.
