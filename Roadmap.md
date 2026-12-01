@@ -87,16 +87,18 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
 
 ## 3. Milestones
 
-- **M5. Full elaborator.** Metavariables, unification, implicit `[...]` args, `var` declarations, methods, and error messages with positions.
 - **M6. Pattern matching and recursion.**
   - Compile `switch` to `casesOn` and recursors.
   - Structural recursion first, then well-founded recursion with `decreasing` hints.
   - Mutual recursion.
-  - Later: nested inductive types, translated into mutual ones in the elaborator.
+- **M6b. Equation theorems and nested inductive types.**
+  - Equation theorems of recursive definitions (§8.6), for `unfold` and `simp`.
+  - Nested inductive types, translated into mutual ones in the elaborator.
 - **M7. Tactic framework.**
   - Proof-state monad and `proof { }` blocks.
   - Tactics: `intro`, `exact`, `apply`, `rfl`, `rewrite`, `cases`, `induction`, `have`, `show`, `calc`, `constructor`, `exists`, `contradiction`, and `sorry`.
   - Tactic combinators.
+  - Induction on proofs of inductive predicates.
 - **M8. Stdlib bootstrap.**
   - `std/logic`: And, Or, Not, Iff, Exists, classical axioms.
   - Data types: `std/nat`, `std/int`, `std/list`, `std/eq`.
