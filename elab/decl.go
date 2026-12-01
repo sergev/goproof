@@ -338,6 +338,12 @@ func (c *checker) addRecursive(ms []*member) bool {
 		for _, m := range part {
 			added[m.di.obj] = kernel.Const(m.di.obj.KName, ls...)
 		}
+		if ok && (len(part) > 1 || self[i]) && !slices.ContainsFunc(part, func(m *member) bool { return m.dec != nil }) {
+			for _, m := range part {
+				m.val = c.replaceCalls(m.val, added)
+			}
+			c.structuralEquations(part)
+		}
 	}
 	return ok
 }

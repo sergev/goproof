@@ -157,3 +157,30 @@ theorem LeRefl(i Nat) i <= i {
 #eval Vec.Cons(1, Vec.Cons(2, Vec.Nil)).append(Vec.Cons(3, Vec.Nil)).toList()
 #eval Tree.Node(1, Forest.Cons(Tree.Node(2, Forest.Nil), Forest.Nil)).size()
 #print add
+
+// Equations (§8.6), one per leaf of the case tree.
+#check add.Eq1
+#check add.Eq2
+#check fib.Eq1
+#check fib.Eq2
+#check fib.Eq3
+#check even2.Eq3
+#check beqNat.Eq1
+#check beqNat.Eq2
+#check beqNat.Eq3
+#check beqNat.Eq4
+#check isOdd.Eq2
+#check List.append.Eq2
+#check Vec.append.Eq1
+#check Vec.append.Eq2
+#check Tree.size.Eq1
+#check Forest.size.Eq2
+#axioms add.Eq2
+
+theorem AddSucc(a, k Nat) add(a, k+1) == Nat.Succ(add(a, k)) { exact add.Eq2 }
+
+theorem FibStep(k Nat) fib(k + 2) == fib(k) + fib(k+1) { exact fib.Eq3 }
+
+theorem AppendCons(x Nat, t Vec[Nat](n), ys Vec[Nat](m)) Vec.Cons(x, t).append(ys) == Vec.Cons(x, t.append(ys)) {
+	exact Vec.append.Eq2
+}

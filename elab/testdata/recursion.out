@@ -11,3 +11,20 @@ true
 [1, 2, 3]
 2
 func add(m, n Nat) Nat { Nat.BRecOn(n, func(n1 Nat, below Nat.Below(n1)) { Nat.CasesOn(n1, func(below1 Nat.Below(Nat.Zero)) { m }, func(k Nat, below1 Nat.Below(Nat.Succ(k))) { Nat.Succ(below1.fst.fst) }, below) }) }
+add.Eq1[m Nat]() add(m, 0) == m
+add.Eq2[m, k Nat]() add(m, k + 1) == Nat.Succ(add(m, k))
+fib.Eq1() fib(0) == 0
+fib.Eq2() fib(1) == 1
+fib.Eq3[k Nat]() fib(k + 2) == fib(k) + fib(k + 1)
+even2.Eq3[k Nat]() even2(k + 2) == even2(k)
+beqNat.Eq1() beqNat(0, 0) == Bool.true
+beqNat.Eq2[x Nat]() beqNat(0, x + 1) == Bool.false
+beqNat.Eq3[i Nat]() beqNat(i + 1, 0) == Bool.false
+beqNat.Eq4[i, j Nat]() beqNat(i + 1, j + 1) == beqNat(i, j)
+isOdd.Eq2[k Nat]() isOdd(k + 1) == isEven(k)
+List.append.Eq2[h Nat, t, ys List[Nat]]() List.append(List.Cons(h, t), ys) == List.Cons(h, List.append(t, ys))
+Vec.append.Eq1[A Type, m Nat, ys Vec[A](m)]() Vec.append(Vec.Nil, ys) == ys
+Vec.append.Eq2[A Type, m, n Nat, x A, t Vec[A](n), ys Vec[A](m)]() Vec.append(Vec.Cons(x, t), ys) == Vec.Cons(x, Vec.append(t, ys))
+Tree.size.Eq1[label Nat, cs Forest]() Tree.size(Tree.Node(label, cs)) == Forest.size(cs) + 1
+Forest.size.Eq2[t Tree, r Forest]() Forest.size(Forest.Cons(t, r)) == Tree.size(t) + Forest.size(r)
+add.Eq2 depends on no axioms

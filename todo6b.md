@@ -34,10 +34,10 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files resolve and `#check` equations declared by hand under these names, and the clashes are reported.
 
 ## T3. Equations of structural recursion
-- [ ] After a function compiled by structural recursion is added, walk the case tree of its elaborated body: the `CasesOn` applications on its parameters and on their fields, through the `let`s and the generalized locals of `switch`.
-- [ ] State one equation per leaf, `f(patterns) == value`, where the value's recursive calls are calls of the constant `f`.
-- [ ] Prove each equation by `Eq.Refl`. If the kernel rejects one, report an internal error.
-- [ ] Apply the limit (64 equations) from the design decisions.
+- [x] After a function compiled by structural recursion is added, walk the case tree of its elaborated body: the `CasesOn` applications on its parameters and on their fields, through the `let`s and the generalized locals of `switch`.
+- [x] State one equation per leaf, `f(patterns) == value`, where the value's recursive calls are calls of the constant `f`.
+- [x] Prove each equation by `Eq.Refl`. If the kernel rejects one, report an internal error.
+- [x] Apply the limit (64 equations) from the design decisions.
 - Done when:
   - `add`, `fib` (with `k + 2`), `beqNat` (with `default`), `even2` (literals), and Vec's `append` have their equations;
   - `#check` shows them in Goproof syntax, such as `add.Eq2[m, k Nat]() add(m, k + 1) == Nat.Succ(add(m, k))`;

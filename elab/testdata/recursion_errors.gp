@@ -54,3 +54,147 @@ func lenA[u Level, A Type(u)](xs List[A]) Nat {
 }
 
 func lenB[v Level, B Type(v)](xs List[B]) Nat { lenA(xs) } // ERROR "same universe levels"
+
+// More than 64 leaves: no leaf equations (§8.6).
+func many(n Nat) Nat {
+	switch n {
+	case 0:      0
+	case 1:      1
+	case 2:      2
+	case 3:      3
+	case 4:      4
+	case 5:      5
+	case 6:      6
+	case 7:      7
+	case 8:      8
+	case 9:      9
+	case 10:     10
+	case 11:     11
+	case 12:     12
+	case 13:     13
+	case 14:     14
+	case 15:     15
+	case 16:     16
+	case 17:     17
+	case 18:     18
+	case 19:     19
+	case 20:     20
+	case 21:     21
+	case 22:     22
+	case 23:     23
+	case 24:     24
+	case 25:     25
+	case 26:     26
+	case 27:     27
+	case 28:     28
+	case 29:     29
+	case 30:     30
+	case 31:     31
+	case 32:     32
+	case 33:     33
+	case 34:     34
+	case 35:     35
+	case 36:     36
+	case 37:     37
+	case 38:     38
+	case 39:     39
+	case 40:     40
+	case 41:     41
+	case 42:     42
+	case 43:     43
+	case 44:     44
+	case 45:     45
+	case 46:     46
+	case 47:     47
+	case 48:     48
+	case 49:     49
+	case 50:     50
+	case 51:     51
+	case 52:     52
+	case 53:     53
+	case 54:     54
+	case 55:     55
+	case 56:     56
+	case 57:     57
+	case 58:     58
+	case 59:     59
+	case 60:     60
+	case 61:     61
+	case 62:     62
+	case 63:     63
+	case k + 64: many(k)
+	}
+}
+
+func few(n Nat) Nat {
+	switch n {
+	case 0:      0
+	case 1:      1
+	case 2:      2
+	case 3:      3
+	case 4:      4
+	case 5:      5
+	case 6:      6
+	case 7:      7
+	case 8:      8
+	case 9:      9
+	case 10:     10
+	case 11:     11
+	case 12:     12
+	case 13:     13
+	case 14:     14
+	case 15:     15
+	case 16:     16
+	case 17:     17
+	case 18:     18
+	case 19:     19
+	case 20:     20
+	case 21:     21
+	case 22:     22
+	case 23:     23
+	case 24:     24
+	case 25:     25
+	case 26:     26
+	case 27:     27
+	case 28:     28
+	case 29:     29
+	case 30:     30
+	case 31:     31
+	case 32:     32
+	case 33:     33
+	case 34:     34
+	case 35:     35
+	case 36:     36
+	case 37:     37
+	case 38:     38
+	case 39:     39
+	case 40:     40
+	case 41:     41
+	case 42:     42
+	case 43:     43
+	case 44:     44
+	case 45:     45
+	case 46:     46
+	case 47:     47
+	case 48:     48
+	case 49:     49
+	case 50:     50
+	case 51:     51
+	case 52:     52
+	case 53:     53
+	case 54:     54
+	case 55:     55
+	case 56:     56
+	case 57:     57
+	case 58:     58
+	case 59:     59
+	case 60:     60
+	case 61:     61
+	case 62:     62
+	case k + 63: few(k)
+	}
+}
+
+theorem Many() many(0) == 0 { exact many.Eq1 } // ERROR "undefined: many.Eq1"
+
+theorem Few() few(64) == few(1) { exact few.Eq64 }
