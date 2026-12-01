@@ -428,3 +428,37 @@ theorem DepHyp(a Nat, h a == a) a == a {
 	exact h
 	exact h
 }
+
+// calc (§7.6): == chains, == with another relation, and <= with < on Nat.
+theorem AddZeroR(a Nat) add(a, 0) == a { exact add.Eq1 }
+
+theorem CalcDemo(a, b Nat, h a == b) add(a, 0) == add(0, b) {
+	calc {
+		add(a, 0) == a : AddZeroR(a)
+		_ == b         : h
+		_ == add(0, b) : ZeroAdd(b).Symm()
+	}
+}
+
+theorem CalcLe(a, b, c Nat, h1 a <= b, h2 b < c, h3 c == 7) a < 7 {
+	calc {
+		a <= b : h1
+		_ < c  : h2
+		_ == 7 : h3
+	}
+}
+
+theorem CalcLt(a, b, c Nat, h1 a < b, h2 b < c) a < c {
+	calc {
+		a < b : h1
+		_ < c : h2
+	}
+}
+
+theorem CalcLtLe(a, b, c, d Nat, h1 a < b, h2 b <= c, h3 d == a) d < c {
+	calc {
+		d == a : h3
+		_ < b  : h1
+		_ <= c : h2
+	}
+}

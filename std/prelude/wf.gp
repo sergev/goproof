@@ -155,6 +155,15 @@ theorem (i Nat) LeStep(j Nat, h i <= j) i <= j + 1 {
 	}
 }
 
+theorem (i Nat) LeTrans(j, k Nat, h1 i <= j, h2 j <= k) i <= k {
+	exact switch i, j, k {
+	case Zero, _, _:                Eq.Refl
+	case Succ(_), Zero, _:          Bool.NoConfusion(h1)
+	case Succ(_), Succ(_), Zero:    Bool.NoConfusion(h2)
+	case Succ(a), Succ(b), Succ(c): a.LeTrans(b, c, h1, h2)
+	}
+}
+
 // A successor is larger.
 theorem (n Nat) LtSuccSelf() n < n + 1 { exact (n + 1).LeRefl() }
 

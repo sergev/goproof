@@ -6,6 +6,7 @@ package p
 #axioms InvImageWf
 #axioms Nat.LtSuccSelf
 #axioms Nat.LtSucc
+#axioms Nat.LeTrans
 #axioms Eq.Symm
 #axioms Eq.Trans
 #axioms CongrArg

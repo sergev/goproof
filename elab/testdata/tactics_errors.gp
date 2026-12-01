@@ -137,3 +137,19 @@ theorem inductionMissing(m Nat) m == m {
 	case Zero: rfl
 	}
 }
+
+// §7.6: a calc step with a proof of the wrong relation.
+theorem calcMismatch(a, b, c Nat, h1 a == b, h2 b == c) a == c {
+	calc {
+		a == b : h1
+		_ == c : h1 // ERROR "type mismatch"
+	}
+}
+
+// Chains that need the Trans interface.
+theorem calcIff(h P <-> Q, h2 Q <-> P) P <-> P {
+	calc {
+		P <-> Q : h
+		_ <-> P : h2 // ERROR "M10"
+	}
+}

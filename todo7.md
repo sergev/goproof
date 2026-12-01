@@ -80,9 +80,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: a recursive theorem on `h Even(n)` checks, and so does one by mutual recursion on two predicates.
 
 ## T11. Calculations
-- [ ] `calc`: elaborate each step, with `_` as the previous right-hand side. Chain the steps, then close the goal up to definitional equality.
-- [ ] Chain `==` with any relation through `Eq.Rec`, and `<=` and `<` on `Nat` with each other. Add the `Nat` transitivity lemmas to the prelude, without axioms. Report other chains as an error that names M10.
-- [ ] Report a step whose proof has the wrong type.
+- [x] `calc`: elaborate each step, with `_` as the previous right-hand side. Chain the steps, then close the goal up to definitional equality.
+- [x] Chain `==` with any relation through `Eq.Rec`, and `<=` and `<` on `Nat` with each other. Add the `Nat` transitivity lemmas to the prelude, without axioms. Report other chains as an error that names M10.
+- [x] Report a step whose proof has the wrong type.
 - Done when: `CalcDemo` of examples/tactics.gp checks, a `Nat` chain mixing `<=` and `<` checks, and the failure is reported.
 
 ## T12. Combinators

@@ -3,6 +3,7 @@ LexWf depends on no axioms
 InvImageWf depends on no axioms
 Nat.LtSuccSelf depends on no axioms
 Nat.LtSucc depends on no axioms
+Nat.LeTrans depends on no axioms
 Eq.Symm depends on no axioms
 Eq.Trans depends on no axioms
 CongrArg depends on no axioms
