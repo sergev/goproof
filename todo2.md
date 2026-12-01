@@ -60,7 +60,7 @@ The kernel is the whole trust base, so keep it small: about 3–5k lines of Go, 
 - Done when: `add(2, 3)` reduces to `5`, and large literal arithmetic is fast. The literal code is in place; its tests run in T11, once the built-in `Nat` exists.
 
 ## T9. Definitional equality
-- [ ] Implement the equality check of spec §8.3:
+- [x] Implement the equality check of spec §8.3:
   - quick structural and pointer checks;
   - sorts, compared by level equality;
   - binders;
@@ -69,8 +69,8 @@ The kernel is the whole trust base, so keep it small: about 3–5k lines of Go, 
   - η for functions, and η for structures;
   - proof irrelevance;
   - literals against constructor applications.
-- [ ] Cache successful and failed comparisons.
-- [ ] Never unfold theorems (spec §8.2).
+- [x] Cache successful and failed comparisons.
+- [x] Never unfold theorems (spec §8.2).
 - Done when: a table of equal and unequal pairs passes, including η and proof-irrelevance cases.
 
 ## T10. Inductive types

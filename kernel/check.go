@@ -11,6 +11,7 @@ type checker struct {
 	inferCache    [2]map[*Expr]*Expr // [0]: infer-only, [1]: checking
 	whnfCoreCache map[*Expr]*Expr
 	whnfCache     map[*Expr]*Expr
+	eqCache       map[eqKey]bool
 }
 
 func newChecker(env *Env, decl Name, lparams []string) *checker {
@@ -19,6 +20,7 @@ func newChecker(env *Env, decl Name, lparams []string) *checker {
 		inferCache:    [2]map[*Expr]*Expr{{}, {}},
 		whnfCoreCache: map[*Expr]*Expr{},
 		whnfCache:     map[*Expr]*Expr{},
+		eqCache:       map[eqKey]bool{},
 	}
 }
 
@@ -214,7 +216,3 @@ func (c *checker) ensurePi(t, e *Expr) *Expr {
 	}
 	return t
 }
-
-// isDefEq reports whether a and b are definitionally equal. Implemented in
-// T9; for now only structural equality.
-func (c *checker) isDefEq(a, b *Expr) bool { return exprEqual(a, b) }
