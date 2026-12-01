@@ -1116,7 +1116,7 @@ Decreasing = "decreasing" Expr [ ProofExpr ] .
     - a goal that computes to true;
     - `n < n + 1`, and `a < b + 1` from `a < b`;
     - the constructors of the lexicographic order.
-  - **An explicit proof.** Until M7, the `proof { … }` must be a lone `exact` or `sorry`. It is elaborated at each call, against that call's obligation.
+  - **An explicit proof.** The `proof { … }` is elaborated at each call, against that call's obligation.
 - **Compilation.** The definition is compiled through `WellFounded.Fix`, with its parameters packed in nested `PSigma`s and ordered by the inverse image of the measure's order (§8.6).
 - **Header context.** The measure is a header context.
 - **Mutual recursion.** In a mutually recursive group (§6.2), either every call is structurally decreasing, or every member has a `decreasing` clause with measures of the same type. Well-founded recursion then packs the members' parameters in a `PSum`, and their results must be in the same universe.
@@ -1199,7 +1199,7 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, `OfNat`, `Index`, `Coe`, `Trans`, `WellFoundedRelation` | the interfaces behind operators, numerals, index notation, conversions, `calc`, and `decreasing` |
 | `Ite`, `Dite`, `SorryAx` | the targets of `if` and `sorry` (§8.5) |
 | `Acc` (constructor `Intro`, methods `Inv`, `Fix`, `FixEq`), `WellFounded` (field `apply`, methods `Fix`, `FixEq`), `InvImage`, `InvImageWf`, `Lex` (constructors `Left`, `Right`), `LexWf`, `NatLtWf`, `PSum` (constructors `Inl`, `Inr`) | well-founded recursion (§6.9): accessibility, well-founded relations and the recursion they allow with its unfolding, inverse images, the lexicographic order, the order of `Nat`, and sums for mutual recursion. They need no axioms, so recursion through them computes (§8.3). |
-| `Nat.Lt`, `Nat.LeRefl`, `Nat.LeStep`, `Nat.LtSuccSelf`, `Nat.LtSucc`, `Nat.LtSuccCases`, `Nat.AccLt` | the order of `Nat` as a relation, and the lemmas behind `NatLtWf` and the default proof of `decreasing` obligations |
+| `Nat.Lt`, `Nat.LeRefl`, `Nat.LeStep`, `Nat.LeTrans`, `Nat.LtSuccSelf`, `Nat.LtSucc`, `Nat.LtSuccCases`, `Nat.AccLt` | the order of `Nat` as a relation, and the lemmas behind `NatLtWf`, the default proof of `decreasing` obligations, and `calc` (§7.6) |
 
 Everything else in the standard library is imported explicitly, such as `std/logic` and `std/classical`.
 
@@ -1215,12 +1215,12 @@ The proof state is a list of *goals*. Each goal consists of:
 
 The first goal is the *main goal*. Unless stated otherwise, a tactic works on the main goal. It may close the goal, replace it with new goals, or change its context or target.
 
-The checker displays goals as follows, in ASCII form (§4.6):
+The checker displays goals as follows, in ASCII form (§4.6): each hypothesis on a line of its own, with its name and type, a let-bound one with its value after `=`, then the target after `|-`. In a diagnostic, each line is a note, and several goals are numbered.
 
 ```
-k  Nat
-ih add(Zero, k) == k
-⊢ add(Zero, Succ(k)) == Succ(k)
+k Nat
+ih add(0, k) == k
+|- add(0, Nat.Succ(k)) == Nat.Succ(k)
 ```
 
 The proof state starts and ends as follows:
@@ -1285,6 +1285,7 @@ Each tactic is listed with its syntax, its effect on the main goal, and when it 
 
 **`rewrite`**: `rewrite h1, <-h2` and `rewrite h at h3`
 - **Effect.** Each rule is an equation `a == b`, an equivalence `a <-> b`, or a lemma ending in one, whose parameters are filled in by the first match. The rule replaces every occurrence of `a` with `b`. With `<-`, it replaces `b` with `a`. The rules apply in order. With `at`, they apply to the named hypotheses instead of the target. Afterwards, `rewrite` tries `rfl`.
+- **Matching.** The first match is found in the order of the subterms, outermost first. A subterm matches if it has the same head as `a`, and its arguments unify with `a`'s: the head is not unfolded to make them match. Its occurrences, which are definitionally equal to `a`, are the ones replaced. An equivalence needs the axiom `Propext` of `std/logic` (§8.7), and waits for it (M8).
 - **Fails if** the left-hand side does not occur, or if replacing it would make the goal ill-typed.
 
 **`show`**: `show P`
@@ -1355,10 +1356,13 @@ TacticCase      = ( "case" identifier [ "(" [ IdentifierList ] ")" ] | "default"
 **`cases e`** splits the main goal by the constructors of `e`'s type. `e` is any term of an inductive type: a variable, a hypothesis, or a compound term. There is one new goal per constructor that can produce `e`.
 - **Indices.** Constructors that are impossible because of the indices are left out automatically. For example, `cases` on a proof of `Even(1)` leaves no goals.
 - **Substitution.** In each goal, `e` is replaced by the constructor applied to new variables. Equations between indices are solved by substitution.
+- **Terms.** A term that is not a variable is generalized first: its occurrences in the target are replaced by a new variable, which the cases replace in turn.
 - **Fails if** the type of `e` is not inductive, or if `e`'s type is a proposition and the target is not.
 
+`cases` and destructuring are compiled like `switch` (§5.11), so they treat indices the same way, and `intro` patterns and local destructuring may nest.
+
 **`induction x`** works like `cases x`, but for each recursive field it also adds an *induction hypothesis*: the target with `x` replaced by that field.
-- **Variable only.** `x` must be a local variable of an inductive type.
+- **Variable only.** `x` must be a local variable of an inductive type, whose indices are distinct variables. They are generalized with `x`, as are the hypotheses that depend on them. `x` may be a proof of an inductive predicate.
 - **Generalizing.** `generalizing m` first reverts `m`, along with the hypotheses that depend on `x`, so the induction hypothesis holds for all values of `m`. In each new goal, `m` and the reverted hypotheses are introduced again under their original names.
 - **Fails if** `x` is not a local variable of an inductive type.
 
@@ -1388,7 +1392,7 @@ CalcStep   = Expr ":" Expr .
 ```
 
 - **Steps.** Each step is a relation, a colon, and a proof of the relation. The proof is a term, or `proof { … }`. In every step after the first, `_` stands for the right-hand side of the previous step.
-- **Chaining.** Consecutive steps are combined by transitivity. The combination is defined by an interface of the standard library: for example, `==` with `<` gives `<`, and `<=` with `<` gives `<`.
+- **Chaining.** Consecutive steps are combined by transitivity. The combination is defined by an interface of the standard library: for example, `==` with `<` gives `<`, and `<=` with `<` gives `<`. Until interfaces (M10), `==` chains with any relation, by substitution, and `<=` and `<` on `Nat` chain with each other, through `Nat.LeTrans`; other chains are an error.
 - **Result.** The chain proves the first left-hand side related to the last right-hand side, and `calc` closes the main goal with it.
 - **Fails if** a step's proof has the wrong type, two relations cannot be chained, or the result is not definitionally equal to the target.
 

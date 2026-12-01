@@ -106,12 +106,12 @@ Do the tasks in order. Each one ends with something tested.
   - a limited fuzz run (CLAUDE.md) finds nothing.
 
 ## T15. Review
-- [ ] Review `elab/` against spec §5.11, §5.13, §6.9, §7, §8.4, and §8.6.
-- [ ] Record in `doc/spec.md` what M7 decided:
+- [x] Review `elab/` against spec §5.11, §5.13, §6.9, §7, §8.4, and §8.6.
+- [x] Record in `doc/spec.md` what M7 decided:
   - the goal display;
   - `calc` chains before interfaces;
   - any tactic behavior that the spec leaves open.
-- [ ] Update `Roadmap.md` if M7 moved anything. Update `CLAUDE.md` for the tactic files of `elab/`, which replace the planned `tactic/` package.
+- [x] Update `Roadmap.md` if M7 moved anything. Update `CLAUDE.md` for the tactic files of `elab/`, which replace the planned `tactic/` package.
 - Done when:
   - `go vet ./...` and `go test ./...` pass;
   - the documents agree with the code.

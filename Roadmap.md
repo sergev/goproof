@@ -75,8 +75,8 @@ kernel/           TRUSTED: terms (de Bruijn + locally nameless), levels,
 elab/             surface → core: metavariables, unification (pattern
                   fragment + heuristics), implicit args, coercions,
                   instance resolution, switch → casesOn/recursors,
-                  structural & well-founded recursion, termination check
-tactic/           proof state, goals, tactic interpreter; core tactics
+                  structural & well-founded recursion, termination check,
+                  and the tactics: proof state, goals, core tactics
 module/           package loading, dependency graph, .gpo cache of
                   checked declarations
 std/              standard library written in Goproof
@@ -92,7 +92,7 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
   - Tactics: `intro`, `exact`, `apply`, `rfl`, `rewrite`, `cases`, `induction`, `have`, `show`, `calc`, `constructor`, `exists`, `contradiction`, and `sorry`.
   - Tactic combinators.
   - Induction on proofs of inductive predicates, and `switch` on a value whose type's indices are not variables when the result depends on it (`HEq`).
-  - Equation theorems for bodies whose case splits are below the head of a leaf, or need index equations (§8.6).
+  - Equation theorems for bodies whose case splits are below the head of a leaf, or need index equations (§8.6). Left: the unfolding equation of a body whose split needs index equations.
 - **M8. Stdlib bootstrap.**
   - `std/logic`: And, Or, Not, Iff, Exists, classical axioms.
   - Data types: `std/nat`, `std/int`, `std/list`, `std/eq`.

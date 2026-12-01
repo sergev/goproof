@@ -33,7 +33,7 @@ doc/spec.md is the source of truth for the language, and Roadmap.md for mileston
 
 ## Architecture: the trust boundary
 
-Only `kernel/` is trusted. The parser (`syntax/`), the elaborator (`elab/`), and the tactics (`tactic/`) all produce core terms. The kernel re-checks every declaration before adding it to the environment. Two consequences:
+Only `kernel/` is trusted. The parser (`syntax/`) and the elaborator (`elab/`), with its tactics, all produce core terms. The kernel re-checks every declaration before adding it to the environment. Two consequences:
 
 - Never add shortcuts that let the elaborator or tactics put declarations into the environment without kernel checking.
 - Keep the kernel small. Unification, type class resolution, `switch` compilation, and termination checking belong in `elab/`, not in the kernel.
@@ -59,8 +59,10 @@ The frontend follows Go's `go/scanner`, `go/parser`, and `go/printer`:
   - **Recursion** (`decl.go`, `structural.go`, `wellfounded.go`, `recrewrite.go`): a recursive group's bodies are elaborated with each use of a member as a local of its own, recorded in `recOccs`; then the group is split by its real calls. Structural recursion compiles through `BRecOn`, and `decreasing` through `WellFounded.Fix`. Both rewrite the body with `rewriter`, which generalizes the `Below` or induction hypothesis at every `CasesOn` it mentions.
   - **Equations** (`equations.go`): after a recursive group is added, the leaf equations `f.Eq1`, … and `f.Unfold` of each function, from the case tree of its body, in the function's namespace. Structural ones are proved by `Eq.Refl`, well-founded ones by `WellFounded.FixEq`.
   - **Nested inductive types** (`nested.go`, `nestedconv.go`): each nested occurrence, as `List[Tree[A]]`, becomes an auxiliary type `Tree.List` of the group, which the printer shows as the occurrence; the kernel sees a mutual group. Conversions `ToList`/`OfList` and their inverse theorems are built from the eliminators.
+  - **Tactics** (`tactic*.go`): a proof state is a list of goals, which are metavariables that only tactics assign; a tactic that introduces locals assigns its goal by delayed abstraction (`delay` in `meta.go`), resolved once the new goals are. `cases` and destructuring split goals through the case tree of `switch` (`splitGoal`), `induction` through `T.Rec`; `try` and `for` restore snapshots of the proof state.
+  - **Recursion on proofs** (`proofrec.go`): inductive predicates have no `BRecOn`, so a theorem recursing on a proof compiles through `T.Rec`, with calls on the immediate subproofs as induction hypotheses.
   - **Metavariables** (`meta.go`) are free variables owned by the elaborator, with a per-declaration assignment table; level metavariables are level parameters named `?…`. Abstracting a local raises the metavariables that may depend on it. `refresh` gives the kernel copies of locals whose types have assignments, since free variables keep the types they were created with. No metavariable may reach an `Add` method: `finish` settles a declaration's terms, and `closed` checks.
-  - **Unification** (`unify.go`) handles metavariables itself (patterns, lazy δ by height, η, proof irrelevance, levels), defers to the kernel's `IsDefEq` for terms without them, and postpones the rest. Terms that need a known expected type wait in `postpone.go`.
+  - **Unification** (`unify.go`) handles metavariables itself (patterns, lazy δ by height, η, proof irrelevance, offsets on `Nat`, levels), defers to the kernel's `IsDefEq` for terms without them, and postpones the rest. Terms that need a known expected type wait in `postpone.go`.
   - **Errors** `panic(bailout{})`. `check` and `typ` recover with an error term (a metavariable) so that independent errors in one declaration are all reported; `protect` recovers per declaration.
 - **`cmd/goproof/`.** `goproof check` and `goproof fmt`. `errorcheck_test.go` checks `examples/errors/` against its `// ERROR` comments; add a file to its list when its milestone is done.
 
