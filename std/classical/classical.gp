@@ -14,9 +14,11 @@ var (
 
 // A witness with its property, chosen.
 func IndefiniteDescription(h exists(x A) p(x)) PSigma[A, p] {
-	Choice(switch h {
-	case Intro(w, hw): Nonempty.Intro(PSigma.Mk(w, hw))
-	})
+	Choice(
+		switch h {
+		case Intro(w, hw): Nonempty.Intro(PSigma.Mk(w, hw))
+		},
+	)
 }
 
 // An element with the property, chosen.
