@@ -108,14 +108,14 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: `examples/errors/lexical.gp` and `examples/errors/syntax.gp` produce exactly their expected diagnostics, and every other file in `examples/errors/` parses cleanly.
 
 ## T13. Formatter
-- [ ] Create the package `format/`, which prints an AST as source text in a single canonical style, in the manner of `gofmt`:
+- [x] Create the package `format/`, which prints an AST as source text in a single canonical style, in the manner of `gofmt`:
   - tabs for indentation;
   - alignment of case clauses, fields, and trailing comments with `text/tabwriter`;
   - Go's spacing around binary operators by precedence.
-- [ ] Rewrite the Unicode aliases to ASCII (§4.6).
-- [ ] Insert only the parentheses the grammar needs, and keep those the author wrote.
-- [ ] Keep all comments in place, including doc comments and trailing comments.
-- [ ] Preserve blank lines between declarations and statements, collapsing runs of them to one, as `gofmt` does.
+- [x] Rewrite the Unicode aliases to ASCII (§4.6).
+- [x] Insert only the parentheses the grammar needs, and keep those the author wrote.
+- [x] Keep all comments in place, including doc comments and trailing comments.
+- [x] Preserve blank lines between declarations and statements, collapsing runs of them to one, as `gofmt` does.
 - Done when: every file in `examples/` formats without losing a comment, and formatting is idempotent.
 
 ## T14. Golden tests and fuzzing
