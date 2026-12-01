@@ -73,7 +73,11 @@ func (p *printer) expr(e *Expr, arg bool) {
 		p.body(e)
 	case KPi:
 		if !hasLooseBVar(e.body, 0) && e.binfo == BDefault {
-			p.expr(e.ty, true)
+			if k := e.ty.kind; k == KPi || k == KLam || k == KLet {
+				p.expr(e.ty, true)
+			} else {
+				p.expr(e.ty, false)
+			}
 			p.str(" → ")
 			p.names = append(p.names, "_")
 			p.expr(e.body, false)

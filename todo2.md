@@ -31,8 +31,8 @@ The kernel is the whole trust base, so keep it small: about 3–5k lines of Go, 
 - Done when: the operations pass unit tests, including capture-avoidance cases.
 
 ## T5. Term builder for tests
-- [ ] Write a small Go DSL for building terms and declarations by hand, with named binders converted to de Bruijn indices. For example: `Pi("n", Nat, Eq(App(add, n, zero), n))`.
-- [ ] Build a test prelude with it: `Nat`, `Eq`, `True`, `False`, `And`, `Or`, `Exists`, `Bool`, and a few functions such as `add`.
+- [x] Write a small Go DSL for building terms and declarations by hand, with named binders converted to de Bruijn indices. For example: `Pi("n", Nat, Eq(App(add, n, zero), n))`.
+- [x] Build a test prelude with it: `Nat`, `Eq`, `True`, `False`, `And`, `Or`, `Exists`, `Bool`, and a few functions such as `add`.
 - Done when: the test prelude can be built, and printed in readable form.
 
 ## T6. Environment and declarations
