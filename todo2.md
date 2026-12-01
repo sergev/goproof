@@ -11,8 +11,8 @@ The kernel is the whole trust base, so keep it small: about 3–5k lines of Go, 
 - Done when: the module builds and an empty test runs.
 
 ## T2. Names
-- [ ] Represent fully qualified names: an import path followed by name components, as in `"std/nat".Nat.Succ` (spec §8.9).
-- [ ] Intern names so they compare by pointer, and give them a stable string form for printing and errors.
+- [x] Represent fully qualified names: an import path followed by name components, as in `"std/nat".Nat.Succ` (spec §8.9).
+- [x] Intern names so they compare by pointer, and give them a stable string form for printing and errors.
 - Done when: names are constructed, compared, and printed in unit tests.
 
 ## T3. Universe levels
