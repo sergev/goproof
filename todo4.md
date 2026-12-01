@@ -36,12 +36,12 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: table tests print terms built with the kernel API, and every printed term parses back.
 
 ## T3. Packages and declarations
-- [ ] Create the package `elab/`. The entry point takes the parsed files of one package and a kernel environment, and reports to a `diag.List`.
-- [ ] Check that all files have the same package clause. Until M9 defines import paths, kernel names (§8.9) use the package name as the path.
-- [ ] Collect the top-level declarations into the package block (§6.2), with their namespaces: constructors, eliminators, and fields under their type. Report a redeclaration at the later declaration.
-- [ ] Check attributes (§6.10): `@simp` only on theorems, `@priority(n)` only on instances, and anything else is unknown.
-- [ ] Report the features listed above under "Not yet supported", with their milestones.
-- [ ] Warn about confusable identifiers (§4.4.1, rule 2), using `syntax.Skeleton`: top-level names, parameters, and local names, across all files, in file name order.
+- [x] Create the package `elab/`. The entry point takes the parsed files of one package and a kernel environment, and reports to a `diag.List`.
+- [x] Check that all files have the same package clause. Until M9 defines import paths, kernel names (§8.9) use the package name as the path.
+- [x] Collect the top-level declarations into the package block (§6.2), with their namespaces: constructors, eliminators, and fields under their type. Report a redeclaration at the later declaration.
+- [x] Check attributes (§6.10): `@simp` only on theorems, `@priority(n)` only on instances, and anything else is unknown.
+- [x] Report the features listed above under "Not yet supported", with their milestones.
+- [x] Warn about confusable identifiers (§4.4.1, rule 2), using `syntax.Skeleton`: top-level names, parameters, and local names, across all files, in file name order.
 - Done when: tests cover redeclarations, attributes, and the look-alike cases of `examples/errors/lookalike.gp`.
 
 ## T4. Dependency order

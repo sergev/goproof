@@ -1,0 +1,107 @@
+// Package elab is the elaborator: it translates the AST of a package into
+// core terms, and adds them to the kernel environment (spec §8.5). It is
+// not trusted: the kernel checks everything it adds.
+package elab
+
+import (
+	"goproof/diag"
+	"goproof/kernel"
+	"goproof/syntax"
+)
+
+// Config configures the check of a package.
+type Config struct {
+	// Path is the import path of the package, used in kernel names
+	// (§8.9). Until M9, it defaults to the package name.
+	Path string
+	// Universe is the package whose names every package sees (§6.13):
+	// the prelude. It is nil when checking the prelude itself.
+	Universe *Package
+}
+
+// Package is a checked package.
+type Package struct {
+	Name  string
+	Path  string
+	Scope map[string]*Object // the package block
+}
+
+// checker checks one package.
+type checker struct {
+	fset     *syntax.FileSet
+	files    []*syntax.SourceFile
+	env      *kernel.Env
+	conf     *Config
+	diags    *diag.List
+	pkg      *Package
+	decls    []*declInfo // in source order
+	printer  Printer
+	universe map[string]*Object
+}
+
+// declInfo is a top-level declaration to elaborate.
+type declInfo struct {
+	decl syntax.Decl
+	file *syntax.SourceFile
+	obj  *Object // nil for directives
+}
+
+// Check elaborates the files of one package, in order of their names, and
+// adds their declarations to env. It reports problems to diags.
+func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, conf *Config, diags *diag.List) *Package {
+	c := &checker{fset: fset, files: files, env: env, conf: conf, diags: diags}
+	c.pkg = &Package{Scope: map[string]*Object{}}
+	if conf.Universe != nil {
+		c.universe = conf.Universe.Scope
+	}
+	if !c.packageClause() {
+		return c.pkg
+	}
+	c.printer = Printer{Env: env, Pkg: c.pkg.Path}
+	c.collect()
+	c.lookalikes()
+	return c.pkg
+}
+
+func (c *checker) errorf(pos syntax.Pos, format string, args ...any) *diag.Diagnostic {
+	return c.diags.Errorf(pos, format, args...)
+}
+
+func (c *checker) warningf(pos syntax.Pos, format string, args ...any) *diag.Diagnostic {
+	return c.diags.Warningf(pos, format, args...)
+}
+
+// unsupported reports a feature of a later milestone.
+func (c *checker) unsupported(pos syntax.Pos, what, milestone string) {
+	c.errorf(pos, "%s not supported yet (%s)", what, milestone)
+}
+
+// packageClause checks that all files belong to one package, and sets
+// its name and path.
+func (c *checker) packageClause() bool {
+	if len(c.files) == 0 {
+		return false
+	}
+	name := c.files[0].Name.Name
+	ok := true
+	for _, f := range c.files[1:] {
+		if f.Name.Name != name {
+			c.errorf(f.Name.Pos(), "package %s; expected package %s", f.Name.Name, name)
+			ok = false
+		}
+	}
+	c.pkg.Name = name
+	c.pkg.Path = c.conf.Path
+	if c.pkg.Path == "" {
+		c.pkg.Path = name
+	}
+	return ok
+}
+
+// lookup resolves a name in the package block, then the universe block.
+func (c *checker) lookup(name string) *Object {
+	if obj := c.pkg.Scope[name]; obj != nil {
+		return obj
+	}
+	return c.universe[name]
+}

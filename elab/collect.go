@@ -1,0 +1,210 @@
+package elab
+
+import (
+	"goproof/kernel"
+	"goproof/syntax"
+)
+
+// ObjKind is the kind of a named object.
+type ObjKind uint8
+
+const (
+	ObjFunc ObjKind = iota
+	ObjTheorem
+	ObjAxiom
+	ObjAlias
+	ObjInductive
+	ObjStruct
+	ObjInterface
+	ObjInstance
+	ObjCtor
+	ObjRec
+	ObjField
+)
+
+var objKindNames = [...]string{
+	ObjFunc: "function", ObjTheorem: "theorem", ObjAxiom: "axiom", ObjAlias: "type",
+	ObjInductive: "type", ObjStruct: "type", ObjInterface: "interface",
+	ObjInstance: "instance", ObjCtor: "constructor", ObjRec: "eliminator", ObjField: "field",
+}
+
+func (k ObjKind) String() string { return objKindNames[k] }
+
+// objState tracks the elaboration of an object.
+type objState uint8
+
+const (
+	statePending objState = iota
+	stateDone
+	stateFailed // reported; uses are skipped silently
+)
+
+// Object is a named entity of a package: a top-level declaration, or a
+// member of a type's namespace.
+type Object struct {
+	Kind    ObjKind
+	Name    string
+	KName   kernel.Name // the kernel constant; for a field, its structure
+	Pos     syntax.Pos
+	Members map[string]*Object // namespace: constructors, eliminator, fields
+	Parent  *Object            // for members
+	Index   int                // for fields: position among the fields
+
+	state objState
+}
+
+// collect declares the top-level declarations and their namespaces in the
+// package block, and checks their attributes.
+func (c *checker) collect() {
+	for _, f := range c.files {
+		for _, d := range f.Imports {
+			c.unsupported(d.Pos(), "imports are", "M9")
+		}
+		for _, d := range f.Decls {
+			c.collectDecl(f, d)
+		}
+	}
+}
+
+func (c *checker) collectDecl(f *syntax.SourceFile, d syntax.Decl) {
+	c.checkAttrs(d)
+	var obj *Object
+	switch d := d.(type) {
+	case *syntax.BadDecl:
+		return
+	case *syntax.Directive:
+		c.decls = append(c.decls, &declInfo{decl: d, file: f})
+		return
+	case *syntax.VarDecl:
+		c.unsupported(d.Pos(), "var declarations are", "M5")
+		return
+	case *syntax.FuncDecl:
+		obj = c.declare(ObjFunc, d.Name)
+		if d.Recv != nil {
+			c.unsupported(d.Pos(), "methods are", "M5")
+			obj.state = stateFailed
+		} else if d.Decreasing != nil {
+			c.unsupported(d.Decreasing.Pos(), "decreasing is", "M6")
+			obj.state = stateFailed
+		}
+	case *syntax.TheoremDecl:
+		obj = c.declare(ObjTheorem, d.Name)
+		if d.Recv != nil {
+			c.unsupported(d.Pos(), "methods are", "M5")
+			obj.state = stateFailed
+		} else if d.Decreasing != nil {
+			c.unsupported(d.Decreasing.Pos(), "decreasing is", "M6")
+			obj.state = stateFailed
+		}
+	case *syntax.AxiomDecl:
+		obj = c.declare(ObjAxiom, d.Name)
+	case *syntax.InstanceDecl:
+		obj = c.declare(ObjInstance, d.Name)
+		c.unsupported(d.Pos(), "instances are", "M10")
+		obj.state = stateFailed
+	case *syntax.TypeDecl:
+		obj = c.collectType(d)
+	}
+	if obj != nil {
+		c.decls = append(c.decls, &declInfo{decl: d, file: f, obj: obj})
+	}
+}
+
+// collectType declares a type and its namespace.
+func (c *checker) collectType(d *syntax.TypeDecl) *Object {
+	switch spec := d.Spec.(type) {
+	case *syntax.Alias:
+		return c.declare(ObjAlias, d.Name)
+	case *syntax.Interface:
+		obj := c.declare(ObjInterface, d.Name)
+		c.unsupported(spec.Pos(), "interfaces are", "M10")
+		obj.state = stateFailed
+		return obj
+	case *syntax.Inductive:
+		obj := c.declare(ObjInductive, d.Name)
+		for _, ct := range spec.Ctors {
+			c.member(obj, ObjCtor, ct.Name)
+		}
+		c.member(obj, ObjRec, &syntax.Ident{NamePos: d.Name.Pos(), Name: "Rec"})
+		return obj
+	case *syntax.Struct:
+		obj := c.declare(ObjStruct, d.Name)
+		c.member(obj, ObjCtor, &syntax.Ident{NamePos: d.Name.Pos(), Name: "Mk"})
+		c.member(obj, ObjRec, &syntax.Ident{NamePos: d.Name.Pos(), Name: "Rec"})
+		i := 0
+		for _, fd := range spec.Fields {
+			switch fd := fd.(type) {
+			case *syntax.EmbeddedField:
+				c.unsupported(fd.Pos(), "embedded fields are", "M10")
+				obj.state = stateFailed
+			case *syntax.NamedField:
+				for _, n := range fd.Names {
+					m := c.member(obj, ObjField, n)
+					m.KName = obj.KName
+					m.Index = i
+					i++
+				}
+			}
+		}
+		return obj
+	}
+	return nil
+}
+
+// declare adds a top-level object to the package block.
+func (c *checker) declare(kind ObjKind, id *syntax.Ident) *Object {
+	obj := &Object{Kind: kind, Name: id.Name, KName: kernel.MkName(c.pkg.Path, id.Name), Pos: id.Pos()}
+	if id.Name == "_" {
+		c.errorf(id.Pos(), "cannot declare _")
+		obj.state = stateFailed
+		return obj
+	}
+	if prev := c.pkg.Scope[id.Name]; prev != nil {
+		c.errorf(id.Pos(), "%s redeclared in this package", id.Name).
+			Notef(prev.Pos, "other declaration of %s", id.Name)
+		obj.state = stateFailed
+		return obj
+	}
+	c.pkg.Scope[id.Name] = obj
+	return obj
+}
+
+// member adds an object to the namespace of a type.
+func (c *checker) member(parent *Object, kind ObjKind, id *syntax.Ident) *Object {
+	obj := &Object{Kind: kind, Name: id.Name, KName: parent.KName.Append(id.Name), Pos: id.Pos(), Parent: parent}
+	if parent.Members == nil {
+		parent.Members = map[string]*Object{}
+	}
+	if prev := parent.Members[id.Name]; prev != nil {
+		c.errorf(id.Pos(), "%s redeclared in %s", id.Name, parent.Name).
+			Notef(prev.Pos, "other declaration of %s", id.Name)
+		parent.state = stateFailed
+		return obj
+	}
+	parent.Members[id.Name] = obj
+	return obj
+}
+
+// checkAttrs checks the attributes of a declaration (§6.10).
+func (c *checker) checkAttrs(d syntax.Decl) {
+	for _, a := range d.Common().Attrs {
+		switch a.Name.Name {
+		case "simp":
+			if _, ok := d.(*syntax.TheoremDecl); !ok {
+				c.errorf(a.Pos(), "@simp applies only to theorems")
+			} else if len(a.Args) > 0 {
+				c.errorf(a.Pos(), "@simp takes no arguments")
+			}
+		case "priority":
+			if _, ok := d.(*syntax.InstanceDecl); !ok {
+				c.errorf(a.Pos(), "@priority applies only to instances")
+			} else if len(a.Args) != 1 {
+				c.errorf(a.Pos(), "@priority takes one argument")
+			} else if _, ok := a.Args[0].(*syntax.IntLit); !ok {
+				c.errorf(a.Args[0].Pos(), "@priority takes an integer literal")
+			}
+		default:
+			c.errorf(a.Pos(), "unknown attribute @%s", a.Name.Name)
+		}
+	}
+}
