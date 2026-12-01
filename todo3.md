@@ -85,14 +85,14 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: the examples' function bodies parse, and the `if`, `goto`, and `fallthrough` cases of `examples/errors/syntax.gp` are reported.
 
 ## T10. Parser: declarations
-- [ ] Parse source files (§6.1, §6.12): the package clause, imports, and top-level declarations in any order.
-- [ ] Parse `var` declarations (§6.4), and `func` and `theorem` with receivers and `decreasing` clauses (§6.5, §6.6, §6.9). Parse `axiom` declarations.
-- [ ] Parse type declarations (§6.7):
+- [x] Parse source files (§6.1, §6.12): the package clause, imports, and top-level declarations in any order.
+- [x] Parse `var` declarations (§6.4), and `func` and `theorem` with receivers and `decreasing` clauses (§6.5, §6.6, §6.9). Parse `axiom` declarations.
+- [x] Parse type declarations (§6.7):
   - aliases;
   - inductive types with indices and constructor result types;
   - structs with embedded fields;
   - interfaces.
-- [ ] Parse instances (§6.8), attributes with arguments (§6.10), and directives (§6.11).
+- [x] Parse instances (§6.8), attributes with arguments (§6.10), and directives (§6.11).
 - Done when: every file in `examples/` parses, and the declaration cases of `examples/errors/syntax.gp` are reported, including the brace on the next line.
 
 ## T11. Parser: tactics

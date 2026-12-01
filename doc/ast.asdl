@@ -140,6 +140,7 @@ module AST {
          | CharLit(string text, rune value)         -- 'a'
          | StringLit(string text, string value)     -- "abc", `raw`
          | Prop                                     -- §5.2
+         | LevelType                                -- Level, of level parameters
          | Type(Level? level)                       -- Type, Type(1)
          | Sort(Level level)
          | Paren(Expr x)

@@ -248,6 +248,9 @@ func (p *parser) operand() Expr {
 		}
 		x.Span = p.span(pos)
 		return x
+	case LEVEL:
+		p.next()
+		return &LevelType{p.span(pos)}
 	case SORT:
 		p.next()
 		if p.tok != LPAREN {

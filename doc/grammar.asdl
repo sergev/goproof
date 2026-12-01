@@ -90,6 +90,7 @@ module Grammar {
          | Sorry                                    -- §5.13
          | Lit(Literal lit)                         -- §5.8
          | Prop                                     -- §5.2
+         | LevelType                                -- Level, of level parameters
          | Type(Level? level)                       -- Type, Type(1)
          | Sort(Level level)
          | Select(Expr x, identifier sel)           -- x.f (§5.1)

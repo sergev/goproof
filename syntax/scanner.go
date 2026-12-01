@@ -253,8 +253,8 @@ scanAgain:
 // checkScripts warns, once per file, about an identifier that mixes
 // Cyrillic with Latin or Greek letters (§4.4.1).
 func (s *Scanner) checkScripts(off int, name string) {
-	if s.mixed[name] {
-		return
+	if s.mixed[name] || s.err == nil {
+		return // a lookahead copy, without a handler, leaves the map alone
 	}
 	if other := mixedScripts(name); other != "" {
 		if s.mixed == nil {

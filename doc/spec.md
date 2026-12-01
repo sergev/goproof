@@ -383,7 +383,7 @@ Level parameters are declared first in a bracketed parameter list (§5.3), with 
 func id[u Level, A Sort(u)](x A) A { x }
 ```
 
-`Level` is a keyword. Level arguments are normally inferred.
+`Level` is a keyword. It is an operand of the grammar, but it may only be the type of a bracket parameter. Level arguments are normally inferred.
 - **Explicit levels.** Sometimes nothing determines a level, typically when it appears only in the result type. Then give it with a keyed bracket argument (§5.6), whose value is a level: `ULift[v: 2](A)`, `Category[v: 0](C)`.
 - **Positional arguments.** Positional bracket arguments skip level parameters, so `id[Nat]` gives `A`, not `u`.
 - **Undetermined levels.** If a level is still undetermined after a declaration has been elaborated, it is an error at that declaration. The message suggests a keyed argument. Levels are never set to a default, and they never silently become new level parameters of the declaration. Either would quietly change what the declaration states.
@@ -717,7 +717,7 @@ PrimaryExpr = Operand
             | PrimaryExpr TypeArgs
             | PrimaryExpr Arguments
             | PrimaryExpr LiteralValue .
-Operand     = Literal | identifier | "sorry" | Universe
+Operand     = Literal | identifier | "sorry" | Universe | "Level"
             | "(" Expr ")" | LiteralValue | FuncLit
             | IfExpr | SwitchExpr | ProofExpr .
 Selector    = "." identifier .

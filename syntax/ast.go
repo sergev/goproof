@@ -369,7 +369,9 @@ type (
 	}
 
 	Prop struct{ Span }
-	Type struct {
+	// LevelType is Level, the type of level parameters (§5.2).
+	LevelType struct{ Span }
+	Type      struct {
 		Span
 		Level Level // or nil
 	}
@@ -474,6 +476,7 @@ func (*IntLit) expr()       {}
 func (*CharLit) expr()      {}
 func (*StringLit) expr()    {}
 func (*Prop) expr()         {}
+func (*LevelType) expr()    {}
 func (*Type) expr()         {}
 func (*Sort) expr()         {}
 func (*Paren) expr()        {}

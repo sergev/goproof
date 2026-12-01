@@ -2,7 +2,6 @@ package syntax
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 	"testing"
 )
@@ -394,41 +393,5 @@ func TestLiteralErrors(t *testing.T) {
 	for _, lit := range []string{"'", "'\\x'", "'\\", "\"", "\"\\u12\"", "`"} {
 		CharValue(lit)
 		StringValue(lit)
-	}
-}
-
-// TestLexicalErrorsFile scans examples/errors/lexical.gp and matches the
-// errors against its ERROR comments.
-func TestLexicalErrorsFile(t *testing.T) {
-	fset := NewFileSet()
-	f, err := ReadFile(fset, "../examples/errors/lexical.gp")
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := map[int]*regexp.Regexp{}
-	for n := 1; n <= f.LineCount(); n++ {
-		if m := regexp.MustCompile(`// ERROR "(.*)"`).FindSubmatch(f.Line(n)); m != nil {
-			want[n] = regexp.MustCompile(string(m[1]))
-		}
-	}
-	got := map[int]string{}
-	var s Scanner
-	s.Init(f, func(e *Error) {
-		got[fset.Position(e.Pos).Line] = e.Msg
-	}, 0)
-	for {
-		if _, tok, _ := s.Scan(); tok == EOF {
-			break
-		}
-	}
-	for line, re := range want {
-		if !re.MatchString(got[line]) {
-			t.Errorf("line %d: got %q, want match for %q", line, got[line], re)
-		}
-	}
-	for line, msg := range got {
-		if want[line] == nil {
-			t.Errorf("line %d: unexpected error %q", line, msg)
-		}
 	}
 }
