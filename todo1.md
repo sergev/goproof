@@ -49,16 +49,16 @@ Do the tasks in order. Each one ends with something written down.
 - Done when: the spec has a Semantics section that relates each construct to M2's kernel.
 
 ## T6. Example files (`examples/`)
-- [ ] `logic.gp`: And, Or, Not, Iff, Exists, and basic proofs of each.
-- [ ] `eq.gp`: Eq, symmetry, transitivity, congruence, and rewriting.
-- [ ] `bool.gp`: Bool, decidable equality, and a small `decide`-style proof.
-- [ ] `nat.gp`: Nat, add, mul, plus commutativity and associativity proved by induction.
-- [ ] `list.gp`: List, append, length, reverse, and `length(append(xs, ys))`.
-- [ ] `vec.gp`: Vec as an inductive family, safe `head`, and `append` with the length in the type.
-- [ ] `monoid.gp`: a `Monoid` interface, instances for Nat, and a generic lemma.
-- [ ] `parity.gp`: mutual `even`/`odd` and a proof about them.
-- [ ] `gcd.gp`: gcd by well-founded recursion with a `decreasing` clause, and one lemma about it.
-- [ ] `tactics.gp`: an example of every M7 tactic, including `calc`, `have`, and `show`.
+- [x] `logic.gp`: And, Or, Not, Iff, Exists, and basic proofs of each.
+- [x] `eq.gp`: Eq, symmetry, transitivity, congruence, and rewriting.
+- [x] `bool.gp`: Bool, decidable equality, and a small `decide`-style proof.
+- [x] `nat.gp`: Nat, add, mul, plus commutativity and associativity proved by induction.
+- [x] `list.gp`: List, append, length, reverse, and `length(append(xs, ys))`.
+- [x] `vec.gp`: Vec as an inductive family, safe `head`, and `append` with the length in the type.
+- [x] `monoid.gp`: a `Monoid` interface, instances for Nat, and a generic lemma.
+- [x] `parity.gp`: mutual `even`/`odd` and a proof about them.
+- [x] `gcd.gp`: gcd by well-founded recursion with a `decreasing` clause, and one lemma about it.
+- [x] `tactics.gp`: an example of every M7 tactic, including `calc`, `have`, and `show`.
 - Done when: every construct in the spec appears in at least one example.
 
 ## T7. Negative examples (`examples/errors/`)

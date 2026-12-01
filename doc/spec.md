@@ -348,7 +348,7 @@ An operand name is an identifier. It is resolved in this order:
 1. a local name: a parameter, local definition, or pattern variable;
 2. a `var` variable (§6.4);
 3. a declaration of the current package, or of a package imported with `.`;
-4. a predeclared name;
+4. a predeclared name (§6.13);
 5. a constructor of the expected type. If the expected type is known and its head is an inductive type `T` with a constructor `c`, then an unqualified `c` means `T.c`. This also applies in patterns, where the expected type is the type of the value being matched. It generalizes Go's elision of types in composite literals (§5.9). An unqualified constructor with no expected type is an error. The blank identifier `_` as an expression is a *hole*: a term the elaborator must infer, as in `f[_, Nat](x)`. An unsolved hole is an error.
 
 A *selector* `x.f` has these meanings, tried in order:
@@ -1065,7 +1065,7 @@ Every function and theorem must terminate. There are no partial functions. A rec
 
 **Structural recursion.** This is the default. Every recursive call must pass, for some fixed parameter, a value that is structurally smaller: a variable bound by a constructor pattern when matching on that parameter, possibly through several levels. The checker tries each parameter in turn. `add` above recurses structurally on `n`.
 
-**Well-founded recursion.** A `decreasing` clause after the result type gives a *measure*: an expression over the parameters whose type has a well-founded order, such as `Nat`. Lexicographic orders on pairs are written as an anonymous constructor, as in `{m, n}`. Every recursive call must make the measure smaller:
+**Well-founded recursion.** A `decreasing` clause after the result type gives a *measure*: an expression over the parameters whose type has a well-founded order, such as `Nat`. Lexicographic orders on pairs are written as an anonymous constructor. Since the measure is a header context (§5.12), the constructor must be parenthesized: `decreasing ({m, n})`. Every recursive call must make the measure smaller:
 
 ```go
 func gcd(a, b Nat) Nat decreasing b {
@@ -1134,6 +1134,28 @@ InterfaceType = "interface" [ Expr ] "{" { MemberDecl ";" } "}" .
 ```
 
 The remaining productions are given in §6.1–§6.11 and §5.
+
+### 6.13 Predeclared names
+
+As in Go, a *universe block* encloses all packages. It holds the declarations of the prelude, the package `std/prelude`, and every package sees them without importing it.
+- **Shadowing.** A package-level declaration may shadow a predeclared name, as in Go.
+- **Capitalization.** The capitalization rule (§6.3) does not apply to predeclared names, so the Boolean constructors are `true` and `false`, as in Go.
+- **Builtins.** The prelude contains the types and interfaces that built-in syntax refers to (§8.5).
+
+| Names | Meaning |
+|---|---|
+| `True` (constructor `Intro`), `False` | the true and the false proposition |
+| `Eq` (constructor `Refl`) | equality, written `==` |
+| `And` (fields `left`, `right`), `Or` (constructors `Inl`, `Inr`), `Not`, `Iff` (fields `mp`, `mpr`) | connectives, written `&&`, `\|\|`, `!`, `<->` |
+| `Exists` (constructor `Intro`) | existential quantifier, written `exists` |
+| `Nonempty`, `Decidable` (constructors `IsFalse`, `IsTrue`) | inhabitedness and decidability |
+| `Bool` (constructors `false`, `true`), `and`, `or`, `not`, `decide` | Booleans (§5.7) |
+| `Nat` (constructors `Zero`, `Succ`) | natural numbers, with the arithmetic operators and decidable `==`, `<`, `<=` |
+| `Int`, `Char`, `String` | integers, characters, strings |
+| `Prod` (fields `fst`, `snd`), `Sigma` (fields `fst`, `snd`), `ULift`, `Quot` | pairs, dependent pairs, universe lifting, quotients |
+| `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, `OfNat`, `Index`, `Coe`, `Trans`, `WellFoundedRelation` | the interfaces behind operators, numerals, index notation, conversions, `calc`, and `decreasing` |
+
+Everything else in the standard library is imported explicitly, such as `std/logic` and `std/classical`.
 
 ## 7. Tactics
 
@@ -1240,7 +1262,7 @@ Each tactic is listed with its syntax, its effect on the main goal, and when it 
 - **Fails if** there is no such hypothesis.
 
 **`contradiction`**: `contradiction`
-- **Effect.** Closes the main goal if the context is contradictory. That is the case if it contains:
+- **Effect.** Closes the main goal if the context is contradictory. Hypotheses are examined after unfolding definitions, so `h isOdd(0) == true` counts as `false == true`. The context is contradictory if it contains:
   - a proof of `False`;
   - proofs of both `P` and `!P`;
   - a proof of `a != a`;
@@ -1251,8 +1273,8 @@ Each tactic is listed with its syntax, its effect on the main goal, and when it 
 - **Effect.** Replaces the target with `False`.
 - **Fails:** never.
 
-**`unfold`**: `unfold f, g` and `unfold f at h`
-- **Effect.** Replaces the named definitions with their bodies in the target, or in the named hypotheses. A recursive function is unfolded by one step, using its defining equations.
+**`unfold`**: `unfold f, List.append` and `unfold f at h`
+- **Effect.** Replaces the named definitions with their bodies in the target, or in the named hypotheses. A recursive function is unfolded by one step, using its defining equations. So only occurrences whose arguments select a case are unfolded: `unfold add` turns `add(m, Succ(k))` into `Succ(add(m, k))`, but leaves `add(Succ(k), m)` unchanged.
 - **Fails if** none of the names occurs.
 
 **`revert`**: `revert x, h`
@@ -1379,7 +1401,7 @@ Tactic      = LocalDecl
             | "constructor" | "left" | "right"
             | "exists" ExprList
             | "assumption" | "contradiction" | "exfalso"
-            | "unfold" IdentifierList [ Location ]
+            | "unfold" QualifiedName { "," QualifiedName } [ Location ]
             | "revert" IdentifierList
             | "sorry"
             | CasesTactic | InductionTactic | CalcTactic
@@ -1387,6 +1409,7 @@ Tactic      = LocalDecl
             | SimpTactic | "decide" | "omega" .
 RewriteRule = [ "<-" ] Expr .
 Location    = "at" IdentifierList .
+QualifiedName = identifier { "." identifier } .
 SimpTactic  = "simp" [ "only" ] [ ExprList ] [ Location ] .
 ```
 
