@@ -27,10 +27,10 @@ import (
 )
 
 const (
-	version         = "16.0.0"
-	unicodeDataURL  = "https://www.unicode.org/Public/" + version + "/ucd/UnicodeData.txt"
-	confusablesURL  = "https://www.unicode.org/Public/security/" + version + "/confusables.txt"
-	output          = "confusables_table.go"
+	version        = "16.0.0"
+	unicodeDataURL = "https://www.unicode.org/Public/" + version + "/ucd/UnicodeData.txt"
+	confusablesURL = "https://www.unicode.org/Public/security/" + version + "/confusables.txt"
+	output         = "confusables_table.go"
 )
 
 func fetch(url string) []byte {
