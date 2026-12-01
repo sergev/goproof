@@ -134,6 +134,14 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		e.rewrite(st, t)
 	case *syntax.Unfold:
 		e.unfold(st, t)
+	case *syntax.Focus:
+		e.focus(st, t.Block)
+	case *syntax.Try:
+		e.try(st, t)
+	case *syntax.For:
+		e.repeat(st, t.Block)
+	case *syntax.All:
+		e.all(st, t.Block)
 	case *syntax.Calc:
 		e.calcTactic(st, t)
 	case *syntax.Induction:

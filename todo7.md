@@ -86,8 +86,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `CalcDemo` of examples/tactics.gp checks, a `Nat` chain mixing `<=` and `<` checks, and the failure is reported.
 
 ## T12. Combinators
-- [ ] The focus block `{ … }`, `try { … }`, `try { … } else { … }` with chains, `for { … }` (until it fails or changes nothing), and `all { … }`.
-- [ ] Snapshots of the proof state for `try` and `for`, including the metavariable assignments and the diagnostics that a failed alternative reported.
+- [x] The focus block `{ … }`, `try { … }`, `try { … } else { … }` with chains, `for { … }` (until it fails or changes nothing), and `all { … }`.
+- [x] Snapshots of the proof state for `try` and `for`, including the metavariable assignments and the diagnostics that a failed alternative reported.
 - Done when: `TryDemo`, `ForDemo`, `AllDemo`, and the focus blocks of examples/tactics.gp check.
 
 ## T13. The remaining equation theorems

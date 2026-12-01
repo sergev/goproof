@@ -462,3 +462,33 @@ theorem CalcLtLe(a, b, c, d Nat, h1 a < b, h2 b <= c, h3 d == a) d < c {
 		_ <= c : h2
 	}
 }
+
+// Combinators (§7.7): focus blocks, try with alternatives, for, and all.
+theorem FocusDemo() P && Q -> Q && P {
+	intro {hp, hq}
+	constructor
+	{ exact hq }
+	{ exact hp }
+}
+
+theorem TryDemo(hp P) Q || P {
+	try { left; assumption } else { right; assumption }
+}
+
+theorem TryChain(hp P) Q || (R || P) {
+	try { left; assumption } else try { right; left; assumption } else { right; right; assumption }
+}
+
+theorem TryAlone(hp P) P {
+	try { exfalso; assumption }
+	exact hp
+}
+
+theorem ForDemo(hp P, hq Q, hr R) P && Q && R {
+	for { try { constructor } else { assumption } }
+}
+
+theorem AllDemo(b Bool) negb(negb(negb(b))) == negb(b) {
+	cases b
+	all { rfl }
+}

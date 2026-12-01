@@ -22,6 +22,7 @@ var errorFiles = []string{
 	"names.gp",
 	"sorry.gp",
 	"switch.gp",
+	"tactics.gp",
 	"syntax.gp",
 	"termination.gp",
 	"types.gp",

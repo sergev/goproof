@@ -153,3 +153,18 @@ theorem calcIff(h P <-> Q, h2 Q <-> P) P <-> P {
 		_ <-> P : h2 // ERROR "M10"
 	}
 }
+
+// §7.7: a focus block must close its goal.
+theorem focusOpen(hp P, hq Q) P && Q {
+	constructor
+	{
+		exfalso
+	} // ERROR "unsolved goals"
+	exact hq
+}
+
+// all fails if the block fails on any goal.
+theorem allFails(hp P) P && Q {
+	constructor
+	all { exact hp } // ERROR "type mismatch"
+}
