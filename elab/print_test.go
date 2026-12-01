@@ -49,6 +49,8 @@ func TestPrint(t *testing.T) {
 		{pow(pow(n, m), n), "(n^m)^n"},
 		{eqT(tNat, add(n, k.NatLitU(0)), n), "n + 0 == n"},
 		{not(eqT(tNat, n, m)), "n != m"},
+		{eqT(cn("Bool"), k.App(cn("Nat.Ble"), n, m), cn("Bool.true")), "n <= m"},
+		{eqT(cn("Bool"), k.App(cn("Nat.Ble"), add(n, k.NatLitU(1)), m), cn("Bool.true")), "n < m"},
 		{and(a, and(b, c)), "a && b && c"},
 		{and(and(a, b), c), "(a && b) && c"},
 		{or(and(a, b), c), "a && b || c"},

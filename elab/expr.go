@@ -167,12 +167,21 @@ func (e *elab) elab(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel
 	case *syntax.Forall:
 		return e.pi(x.Sig, x.Body, true)
 	case *syntax.Binary:
-		if x.Op == syntax.Implies {
-			a, _ := e.typ(x.X)
-			b, _ := e.typ(x.Y)
-			t := kernel.Pi("_", kernel.BDefault, a, kernel.LiftLoose(b, 0, 1))
-			return t, e.inferType(x.Pos(), t)
-		}
+		return e.binary(x)
+	case *syntax.Unary:
+		return e.unary(x)
+	case *syntax.IntLit:
+		return e.intLit(x, expected)
+	case *syntax.CharLit:
+		e.requirePrelude(x.Pos(), "Char")
+		return kernel.App(preludeConst("Char.OfNat"), kernel.NatLitU(uint64(x.Value))), preludeConst("Char")
+	case *syntax.StringLit:
+		e.requirePrelude(x.Pos(), "String")
+		return kernel.StrLit(x.Value), preludeConst("String")
+	case *syntax.Exists:
+		return e.exists(x)
+	case *syntax.CompositeLit:
+		return e.compositeLit(x, expected)
 	case *syntax.FuncLit:
 		return e.funcLit(x, expected)
 	case *syntax.Sorry:
@@ -190,8 +199,7 @@ func (e *elab) elab(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel
 		e.c.unsupported(x.Pos(), "proof is", "M7")
 		panic(bailout{})
 	}
-	e.fail(x.Pos(), "not implemented yet")
-	return nil, nil
+	panic("unknown expression")
 }
 
 // level elaborates a universe level.

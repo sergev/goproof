@@ -2,6 +2,7 @@ package elab
 
 import (
 	"fmt"
+	"math/big"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -65,8 +66,6 @@ var binops = map[string]binop{
 	"Nat.Div": {"/", precMul, left, 2},
 	"Nat.Mod": {"%", precMul, left, 2},
 	"Nat.Pow": {"^", precPow, right, 2},
-	"Nat.Lt":  {"<", precCmp, none, 2},
-	"Nat.Le":  {"<=", precCmp, none, 2},
 }
 
 // String returns e in Goproof syntax.
@@ -254,6 +253,19 @@ func (p *Printer) fieldName(s kernel.Name, i int) string {
 func (p *Printer) app(b *strings.Builder, e *kernel.Expr, prec int) {
 	f, args := kernel.AppArgs(e)
 	name := shortName(f)
+	// a <= b is Nat.Ble(a, b) == true, and a < b is Nat.Ble(a + 1, b) == true.
+	if name == "Eq" && len(args) == 3 && shortName(args[2]) == "Bool.true" {
+		if g, xs := kernel.AppArgs(args[1]); shortName(g) == "Nat.Ble" && len(xs) == 2 {
+			op := binop{"<=", precCmp, none, 2}
+			a := xs[0]
+			if h, ys := kernel.AppArgs(a); shortName(h) == "Nat.Add" && len(ys) == 2 &&
+				ys[1].Kind() == kernel.KNatLit && ys[1].Nat().Cmp(big.NewInt(1)) == 0 {
+				op.op, a = "<", ys[0]
+			}
+			p.binary(b, op, a, xs[1], prec)
+			return
+		}
+	}
 	if op, ok := binops[name]; ok && len(args) == op.nargs {
 		x, y := args[op.nargs-2], args[op.nargs-1]
 		p.binary(b, op, x, y, prec)

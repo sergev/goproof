@@ -191,13 +191,22 @@ func (lv *levelVars) matchLevel(p, l *kernel.Level) {
 // app elaborates a name, a selector, or an application (§5.6).
 func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	hx, groups := spine(x)
-	h := e.head(hx)
+	bracketFirst := len(groups) > 0 && !groups[0].isParen
+	h := e.head(hx, expected, bracketFirst)
 	lv := &levelVars{}
 	var givenLevels []*kernel.Level
+	// A constructor without bracket arguments takes the parameters and
+	// levels of its type from the expected type (§5.1).
+	var params []*kernel.Expr
+	if h.obj != nil && h.obj.Kind == ObjCtor && !bracketFirst && expected != nil {
+		params, givenLevels = e.paramsFromExpected(h.obj, expected)
+	}
 	if len(h.lparams) > 0 {
 		// Keyed level arguments come in the first bracket list.
-		givenLevels = make([]*kernel.Level, len(h.lparams))
-		if len(groups) > 0 && !groups[0].isParen {
+		if givenLevels == nil {
+			givenLevels = make([]*kernel.Level, len(h.lparams))
+		}
+		if bracketFirst {
 			groups[0].bracket = e.levelArgs(h, groups[0].bracket, givenLevels)
 			if groups[0].bracket == nil {
 				groups = groups[1:]
@@ -223,6 +232,10 @@ func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.
 		h.ty = kernel.InstantiateLevelParams(h.ty, h.lparams, levels)
 	}
 	f, fty := h.term, h.ty
+	for _, p := range params {
+		pi := e.whnf(hx.Pos(), fty)
+		f, fty = kernel.App(f, p), kernel.Instantiate(pi.Body(), p)
+	}
 	if len(groups) > 0 && groups[0].isParen {
 		if r, rty, ok := e.conversion(hx, f, fty, groups[0], lv); ok {
 			if len(groups) > 1 {
@@ -425,13 +438,16 @@ func (e *elab) conversion(hx syntax.Expr, f, fty *kernel.Expr, g argGroup, lv *l
 
 // head elaborates the head of an application: a local, a constant, a
 // member of a type's namespace, or any other term.
-func (e *elab) head(x syntax.Expr) *head {
+func (e *elab) head(x syntax.Expr, expected *kernel.Expr, bracketFirst bool) *head {
 	switch x := x.(type) {
 	case *syntax.Name:
 		if v := e.local(x.Name); v != nil {
 			return &head{term: v, ty: v.Type()}
 		}
 		obj := e.c.lookup(x.Name)
+		if obj == nil && expected != nil && !bracketFirst {
+			obj = e.ctorOf(expected, x.Name)
+		}
 		if obj == nil {
 			e.fail(x.Pos(), "undefined: %s", x.Name)
 		}
@@ -444,10 +460,44 @@ func (e *elab) head(x syntax.Expr) *head {
 			}
 			return e.constant(x, m)
 		}
-		e.fail(x.Sel.Pos(), "not implemented yet")
+		t, ty := e.projection(x)
+		return &head{term: t, ty: ty}
 	}
 	t, ty := e.elab(x, nil)
 	return &head{term: t, ty: ty}
+}
+
+// ctorOf returns the constructor name of the type expected, whose head is
+// an inductive type, or nil.
+func (e *elab) ctorOf(expected *kernel.Expr, name string) *Object {
+	f, _ := kernel.AppArgs(e.whnf(syntax.NoPos, expected))
+	if f.Kind() != kernel.KConst {
+		return nil
+	}
+	if t := e.c.object(f.ConstName()); t != nil {
+		if m := t.Members[name]; m != nil && m.Kind == ObjCtor {
+			return m
+		}
+	}
+	return nil
+}
+
+// paramsFromExpected returns the parameters and levels of a constructor's
+// type, read off the expected type, or nil if it is not that type.
+func (e *elab) paramsFromExpected(ctor *Object, expected *kernel.Expr) ([]*kernel.Expr, []*kernel.Level) {
+	f, args := kernel.AppArgs(e.whnf(syntax.NoPos, expected))
+	if f.Kind() != kernel.KConst || ctor.Parent == nil || f.ConstName() != ctor.Parent.KName {
+		return nil, nil
+	}
+	d, ok := e.c.env.Lookup(ctor.KName)
+	if !ok {
+		return nil, nil
+	}
+	ci, _ := d.Ctor()
+	if len(args) < ci.NumParams {
+		return nil, nil
+	}
+	return args[:ci.NumParams], f.Levels()
 }
 
 // namespace returns the type that x names, if x is a name of a type that

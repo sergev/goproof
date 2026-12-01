@@ -132,6 +132,24 @@ func (c *checker) packageClause() bool {
 	return ok
 }
 
+// object returns the object of a kernel name of the package or the
+// prelude, or nil.
+func (c *checker) object(n kernel.Name) *Object {
+	scope := c.universe
+	if n.Pkg() == c.pkg.Path {
+		scope = c.pkg.Scope
+	}
+	parts := n.Parts()
+	obj := scope[parts[0]]
+	for _, p := range parts[1:] {
+		if obj == nil {
+			return nil
+		}
+		obj = obj.Members[p]
+	}
+	return obj
+}
+
 // lookup resolves a name in the package block, then the universe block.
 func (c *checker) lookup(name string) *Object {
 	if obj := c.pkg.Scope[name]; obj != nil {

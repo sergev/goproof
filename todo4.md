@@ -109,12 +109,12 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: the prelude checks with no diagnostics, and its constants have the types the kernel expects.
 
 ## T9. Operators, literals, and composite literals
-- [ ] Elaborate the logical operators (§5.7, §8.5): `==`, `!=`, `&&`, `||`, `!`, `->`, and `<->`. The type and level of `Eq` come from the inferred type of an operand: the left operand first, or the right one if the left needs an expected type. Convert a `Bool` operand `b` to `b == true`. Report a non-proposition operand: "not a proposition".
-- [ ] Elaborate the arithmetic and comparison operators on `Nat`, with the kernel's operations: `a <= b` is `Nat.Ble(a, b) == true`, and `a < b` is `Nat.Ble(a + 1, b) == true`. Other types need interfaces (M10).
-- [ ] Elaborate literals (§5.8): integers as `Nat`, characters as `Char.OfNat(n)`, and strings as kernel string literals.
-- [ ] Elaborate selectors (§5.1): `T.c` in a type's namespace, and field projections `x.f` of a structure, including single-constructor inductive types with named fields.
-- [ ] Elaborate composite literals (§5.9): positional and keyed elements, the anonymous form with an expected type, and extra elements nested into the last field.
-- [ ] Resolve an unqualified constructor by the expected type (§5.1, rule 5), and take the type's parameters from the expected type.
+- [x] Elaborate the logical operators (§5.7, §8.5): `==`, `!=`, `&&`, `||`, `!`, `->`, and `<->`. The type and level of `Eq` come from the inferred type of an operand: the left operand first, or the right one if the left needs an expected type. Convert a `Bool` operand `b` to `b == true`. Report a non-proposition operand: "not a proposition".
+- [x] Elaborate the arithmetic and comparison operators on `Nat`, with the kernel's operations: `a <= b` is `Nat.Ble(a, b) == true`, and `a < b` is `Nat.Ble(a + 1, b) == true`. Other types need interfaces (M10).
+- [x] Elaborate literals (§5.8): integers as `Nat`, characters as `Char.OfNat(n)`, and strings as kernel string literals.
+- [x] Elaborate selectors (§5.1): `T.c` in a type's namespace, and field projections `x.f` of a structure, including single-constructor inductive types with named fields.
+- [x] Elaborate composite literals (§5.9): positional and keyed elements, the anonymous form with an expected type, and extra elements nested into the last field.
+- [x] Resolve an unqualified constructor by the expected type (§5.1, rule 5), and take the type's parameters from the expected type.
 - Done when: test files using each operator, literal, and selector form check, and the operator and conversion cases of `examples/errors/types.gp` are reported.
 
 ## T10. Directives
