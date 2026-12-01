@@ -41,10 +41,7 @@ func (d *Decl) Type() *Expr           { return d.ty }
 func (d *Decl) Value() *Expr          { return d.val }
 
 // Filled in by later parts of the kernel.
-type (
-	recInfo  struct{}
-	quotKind uint8
-)
+type quotKind uint8
 
 // Env is the environment: the declarations checked so far. The only way to
 // add a declaration is through the Add methods, which check it first.

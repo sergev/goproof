@@ -281,6 +281,3 @@ func (ic *indChecker) checkPositive(t *Expr) bool {
 	ic.fail("non-positive occurrence of the inductive type", t)
 	return false
 }
-
-// addRecursors generates the eliminators. Implemented in T11.
-func (ic *indChecker) addRecursors() {}

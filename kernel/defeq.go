@@ -72,11 +72,23 @@ func (c *checker) isDefEqCore(t, s *Expr) bool {
 	}
 	if c.env.natReady {
 		if t.kind == KNatLit && s.kind != KNatLit {
-			return c.isDefEq(natLitToCtor(t), s)
+			return c.natLitEq(t, s)
 		}
 		if s.kind == KNatLit && t.kind != KNatLit {
-			return c.isDefEq(t, natLitToCtor(s))
+			return c.natLitEq(s, t)
 		}
+	}
+	return false
+}
+
+// natLitEq compares a literal with a term in constructor form, Zero or
+// Succ x, without folding Succ back into a literal.
+func (c *checker) natLitEq(lit, s *Expr) bool {
+	switch {
+	case s.kind == KConst && s.cname == natZero:
+		return lit.nat.Sign() == 0
+	case s.kind == KApp && s.fn.kind == KConst && s.fn.cname == natSucc:
+		return lit.nat.Sign() > 0 && c.isDefEq(natLitToCtor(lit).arg, s.arg)
 	}
 	return false
 }
@@ -151,6 +163,9 @@ func (c *checker) lazyDelta(t, s *Expr) (*Expr, *Expr, tribool) {
 		}
 		if r := c.reduceNat(s); r != nil {
 			s = r
+		}
+		if r := c.quickDefEq(t, s); r != unknown {
+			return t, s, r
 		}
 		dt, ds := c.defHead(t), c.defHead(s)
 		switch {

@@ -57,7 +57,7 @@ The kernel is the whole trust base, so keep it small: about 3–5k lines of Go, 
   - **Arithmetic.** The kernel computes `+`, `-`, `*`, `/`, `%`, `==`, and `<=` on literals directly, recognizing the prelude's functions by name.
 - [x] Add a full normalizer for `#reduce`.
 - [x] Cache weak head normal forms.
-- Done when: `add(2, 3)` reduces to `5`, and large literal arithmetic is fast. The literal code is in place; its tests run in T11, once the built-in `Nat` exists.
+- Done when: `add(2, 3)` reduces to `5`, and large literal arithmetic is fast. Literal tests are in T11 (`kernel/rec_test.go`).
 
 ## T9. Definitional equality
 - [x] Implement the equality check of spec §8.3:
@@ -87,7 +87,7 @@ The kernel is the whole trust base, so keep it small: about 3–5k lines of Go, 
 - [x] Generate `T.Rec` for each type of a group: motives, one minor premise per constructor with induction hypotheses for recursive fields, indices, and the major premise. For a mutual group, generate joint motives.
 - [x] Apply the elimination restriction for `Prop`, which allows large elimination only for subsingletons: `False`, `And`, and `Eq` qualify; `Or` and `Exists` do not (spec §8.4).
 - [x] Implement ι-reduction: `T.Rec` applied to a constructor, including a literal standing for `Zero` or `Succ`.
-- [x] Decide whether to support K-like reduction for `Eq`-like types, as Lean does. It makes `Eq.Rec` reduce on any proof of `a == a`. Record the decision in the spec.
+- [x] Decide whether to support K-like reduction for `Eq`-like types, as Lean does. It makes `Eq.Rec` reduce on any proof of `a == a`. Record the decision in the spec. Decided: yes (spec §8.4).
 - Done when: `add` written with `Nat.Rec` computes, and the Prop-elimination cases of `examples/errors/elim.gp` are rejected.
 
 ## T12. Structures and projections

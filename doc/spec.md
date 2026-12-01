@@ -1501,6 +1501,8 @@ For each type `T`, the kernel generates an eliminator `T.Rec`:
 
 **Elimination from `Prop`.** A type in `Prop` may in general be eliminated only into `Prop`: its motive must have `w = 0`. The exception is a type with at most one constructor, all of whose fields are proofs or appear in the indices of the constructor's result. Such a type may be eliminated into any universe. `False`, `And`, and `Eq` qualify. `Or` and `Exists` do not. So a proof of `exists(n Nat) P(n)` cannot be taken apart to compute a natural number. That is why destructuring an existential requires a propositional target (§5.10, §7.3).
 
+**K-like reduction.** Some types in `Prop` have one constructor with no fields, such as `Eq`, whose left side is a parameter. For these, `T.Rec` reduces on *any* proof of the right type, not only on the constructor: a proof `h` of `a == a` is treated as `Eq.Refl`. This follows Lean 4, and makes `Eq.Rec` compute on proofs built from axioms or theorems.
+
 The elaborator derives further constants from `T.Rec`: `T.CasesOn`, and the injectivity and distinctness lemmas used by `cases` and `contradiction`. These are ordinary definitions and theorems, checked by the kernel like any other.
 
 **Structures** (§6.7.3) are inductive types with one constructor, `T.Mk`. Field access `x.f` is the primitive projection `x.i`, with structure η.

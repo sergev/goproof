@@ -25,11 +25,14 @@ func preludeInductives() []indDecl {
 			{nm("True", "Intro"), true_},
 		}}}},
 		{nil, 0, []IndType{{nm("False"), prop, nil}}},
-		{[]string{"u"}, 1, []IndType{{nm("Eq"),
-			ipi("A", sortL(u), func(a *Expr) *Expr { return arrow(a, arrow(a, prop)) }),
+		// As in Lean, the left side of Eq is a parameter: Refl has no fields.
+		{[]string{"u"}, 2, []IndType{{nm("Eq"),
+			ipi("A", sortL(u), func(a *Expr) *Expr {
+				return pi("x", a, func(*Expr) *Expr { return arrow(a, prop) })
+			}),
 			[]Ctor{{nm("Eq", "Refl"),
 				ipi("A", sortL(u), func(a *Expr) *Expr {
-					return pi("x", a, func(x *Expr) *Expr { return eq(a, x, x, u) })
+					return ipi("x", a, func(x *Expr) *Expr { return eq(a, x, x, u) })
 				})}}}}},
 		{nil, 2, []IndType{{nm("And"),
 			arrow(prop, arrow(prop, prop)),
@@ -84,7 +87,7 @@ func TestPreludePrint(t *testing.T) {
 	want := map[string]string{
 		"Nat.Succ":     "Nat → Nat",
 		"Eq":           "Π{A : Sort(u)}. A → A → Prop",
-		"Eq.Refl":      "Π{A : Sort(u)}. Π(x : A). Eq[u] A x x",
+		"Eq.Refl":      "Π{A : Sort(u)}. Π{x : A}. Eq[u] A x x",
 		"And.Mk":       "Π{a : Prop}. Π{b : Prop}. a → b → And a b",
 		"Or.Inr":       "Π{a : Prop}. Π{b : Prop}. b → Or a b",
 		"Exists.Intro": "Π{A : Sort(u)}. Π{p : A → Prop}. Π(w : A). p w → Exists[u] A p",

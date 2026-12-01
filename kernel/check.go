@@ -12,6 +12,7 @@ type checker struct {
 	whnfCoreCache map[*Expr]*Expr
 	whnfCache     map[*Expr]*Expr
 	eqCache       map[eqKey]bool
+	noNatOps      bool // tests only: unfold Nat operations instead of computing
 }
 
 func newChecker(env *Env, decl Name, lparams []string) *checker {

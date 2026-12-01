@@ -170,5 +170,24 @@ func collectLevelParams(e *Expr) []string {
 func (c *checker) reduceProj(e *Expr) *Expr { return nil }
 
 // reduceElim reduces an eliminator or quotient primitive applied to a
-// constructor. Implemented in T11 and T13.
-func (c *checker) reduceElim(e *Expr) *Expr { return nil }
+// constructor, or returns nil.
+func (c *checker) reduceElim(e *Expr) *Expr {
+	f, args := appArgs(e)
+	if f.kind != KConst {
+		return nil
+	}
+	d := c.env.decls[f.cname]
+	if d == nil {
+		return nil
+	}
+	switch d.kind {
+	case DRec:
+		return c.reduceRec(d, f, args)
+	case DQuot:
+		return c.reduceQuot(d, args)
+	}
+	return nil
+}
+
+// reduceQuot reduces Quot.Lift and Quot.Ind. Implemented in T13.
+func (c *checker) reduceQuot(d *Decl, args []*Expr) *Expr { return nil }
