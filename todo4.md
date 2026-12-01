@@ -118,10 +118,10 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files using each operator, literal, and selector form check, and the operator and conversion cases of `examples/errors/types.gp` are reported.
 
 ## T10. Directives
-- [ ] Run directives after the whole package has been checked, in file order, with output on standard output (§6.11).
-- [ ] `#check e` prints the type of `e`. For the bare name of a declaration, it prints the signature, with implicit and level parameters.
-- [ ] `#reduce e` prints the kernel's normal form, and `#eval e` prints closed values of `Nat`, `Bool`, `List`, and `String` as values.
-- [ ] `#print name` prints a declaration, and `#axioms name` lists the axioms it depends on, through all the declarations it uses, including `SorryAx`.
+- [x] Run directives after the whole package has been checked, in file order, with output on standard output (§6.11).
+- [x] `#check e` prints the type of `e`. For the bare name of a declaration, it prints the signature, with implicit and level parameters.
+- [x] `#reduce e` prints the kernel's normal form, and `#eval e` prints closed values of `Nat`, `Bool`, `List`, and `String` as values.
+- [x] `#print name` prints a declaration, and `#axioms name` lists the axioms it depends on, through all the declarations it uses, including `SorryAx`.
 - Done when: golden tests in `elab/testdata` show the output of each directive.
 
 ## T11. `goproof check`

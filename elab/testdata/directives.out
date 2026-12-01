@@ -1,0 +1,27 @@
+double(n Nat) Nat
+id[u Level, A Sort(u)](x A) A
+Point.Mk(x, y Nat) Point
+Vec.Cons[A Type, n Nat](x A, xs Vec[A](n)) Vec[A](n + 1)
+double(2) : Nat
+1 + 1 == 2 : Prop
+List.Cons(1, List.Nil) : List[Nat]
+func(x Nat) { x } : Nat -> Nat
+42
+func(x Nat) { Nat.Rec(x, func(k, ih Nat) { Nat.Succ(ih) }, x) }
+42
+1267650600228229401496703205376
+"héllo"
+'λ'
+true
+[1, 2]
+Point.Mk(1, 2)
+func double(n Nat) Nat { n + n }
+theorem Twice(n Nat) double(n) == n + n
+axiom Choice[u Level, A Sort(u)](h Nonempty[A]) A
+type Vec[A Type](n Nat) Type {
+	Nil[A Type]() Vec[A](0)
+	Cons[A Type, n Nat](x A, xs Vec[A](n)) Vec[A](n + 1)
+}
+Twice depends on no axioms
+Sorry depends on axioms: SorryAx
+useChoice depends on axioms: Choice

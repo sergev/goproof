@@ -4,6 +4,8 @@
 package elab
 
 import (
+	"io"
+
 	"goproof/diag"
 	"goproof/kernel"
 	"goproof/syntax"
@@ -17,6 +19,8 @@ type Config struct {
 	// Universe is the package whose names every package sees (§6.13):
 	// the prelude. It is nil when checking the prelude itself.
 	Universe *Package
+	// Out receives the output of directives, or nil.
+	Out io.Writer
 
 	builtins []kernel.Name // kernel declarations in the package block
 }
@@ -73,6 +77,7 @@ func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, co
 	for _, g := range c.order() {
 		c.checkGroup(g)
 	}
+	c.directives()
 	return c.pkg
 }
 

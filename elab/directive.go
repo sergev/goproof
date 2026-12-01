@@ -1,0 +1,357 @@
+package elab
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"goproof/kernel"
+	"goproof/syntax"
+)
+
+// directives runs the directives of the package, in file order, after
+// the whole package has been checked (§6.11).
+func (c *checker) directives() {
+	for _, d := range c.decls {
+		if dir, ok := d.decl.(*syntax.Directive); ok {
+			e := c.newElab(nil)
+			e.protect(func() { e.directive(dir) })
+		}
+	}
+}
+
+func (c *checker) printf(format string, args ...any) {
+	if c.conf.Out != nil {
+		fmt.Fprintf(c.conf.Out, format, args...)
+	}
+}
+
+func (e *elab) directive(d *syntax.Directive) {
+	name := d.Name.Name
+	switch name {
+	case "check", "reduce", "eval", "print", "axioms":
+	default:
+		e.fail(d.Name.Pos(), "unknown directive #%s", name)
+	}
+	if d.Arg == nil {
+		e.fail(d.End(), "#%s needs an argument", name)
+	}
+	switch name {
+	case "check":
+		if obj := e.declName(d.Arg); obj != nil {
+			decl := e.kernelDecl(d.Arg, obj)
+			e.c.printf("%s\n", e.sigString(e.qualifiedName(d.Arg), decl.LevelParams(), decl.Type()))
+			return
+		}
+		t, ty := e.elab(d.Arg, nil)
+		e.c.printf("%s : %s\n", e.str(t), e.str(ty))
+	case "reduce":
+		t, _ := e.elab(d.Arg, nil)
+		r, err := e.tc.Reduce(t)
+		if err != nil {
+			e.kernelError(d.Arg.Pos(), err)
+		}
+		e.c.printf("%s\n", e.str(r))
+	case "eval":
+		t, ty := e.elab(d.Arg, nil)
+		if s := e.sortOf(d.Arg, ty); kernel.LevelEquiv(s, kernel.LZero()) {
+			e.fail(d.Arg.Pos(), "cannot evaluate a proof")
+		}
+		if e.whnf(d.Arg.Pos(), ty).Kind() == kernel.KSort {
+			e.fail(d.Arg.Pos(), "cannot evaluate a type")
+		}
+		r, err := e.tc.Reduce(t)
+		if err != nil {
+			e.kernelError(d.Arg.Pos(), err)
+		}
+		e.c.printf("%s\n", e.value(r))
+	case "print":
+		obj := e.declName(d.Arg)
+		if obj == nil {
+			e.fail(d.Arg.Pos(), "#print needs the name of a declaration")
+		}
+		e.c.printf("%s\n", e.printDecl(e.qualifiedName(d.Arg), e.kernelDecl(d.Arg, obj)))
+	case "axioms":
+		obj := e.declName(d.Arg)
+		if obj == nil {
+			e.fail(d.Arg.Pos(), "#axioms needs the name of a declaration")
+		}
+		decl := e.kernelDecl(d.Arg, obj)
+		axioms := e.axioms(decl.Name())
+		if len(axioms) == 0 {
+			e.c.printf("%s depends on no axioms\n", e.qualifiedName(d.Arg))
+		} else {
+			e.c.printf("%s depends on axioms: %s\n", e.qualifiedName(d.Arg), strings.Join(axioms, ", "))
+		}
+	}
+}
+
+// declName returns the object that x names, if x is the bare name of a
+// declaration, or of a member of a type's namespace.
+func (e *elab) declName(x syntax.Expr) *Object {
+	switch x := x.(type) {
+	case *syntax.Name:
+		return e.c.lookup(x.Name)
+	case *syntax.Select:
+		if obj := e.namespace(x.X); obj != nil {
+			return obj.Members[x.Sel.Name]
+		}
+	}
+	return nil
+}
+
+func (e *elab) qualifiedName(x syntax.Expr) string {
+	switch x := x.(type) {
+	case *syntax.Name:
+		return x.Name
+	case *syntax.Select:
+		return e.qualifiedName(x.X) + "." + x.Sel.Name
+	}
+	return ""
+}
+
+// kernelDecl returns the kernel declaration of obj. A declaration that
+// failed has been reported: the directive is skipped.
+func (e *elab) kernelDecl(x syntax.Expr, obj *Object) *kernel.Decl {
+	if obj.state == stateFailed {
+		panic(bailout{})
+	}
+	if obj.Kind == ObjField {
+		e.fail(x.Pos(), "%s is a field", obj.Name)
+	}
+	d, ok := e.c.env.Lookup(obj.KName)
+	if !ok {
+		panic(bailout{})
+	}
+	return d
+}
+
+// sigString prints a declaration's type as a signature: name, level and
+// bracket parameters, parameters, and result.
+func (e *elab) sigString(name string, lparams []string, ty *kernel.Expr) string {
+	var b strings.Builder
+	b.WriteString(name)
+	type param struct{ name, ty string }
+	var implicit, explicit []param
+	p := &e.c.printer
+	p.taken = map[string]int{}
+	p.collect(ty)
+	t := ty
+	for t.Kind() == kernel.KPi {
+		if t.Info() != kernel.BDefault && len(explicit) > 0 {
+			break
+		}
+		name := p.bind(t.Name(), true)
+		q := param{name, p.String1(t.Type())}
+		if t.Info() == kernel.BDefault {
+			explicit = append(explicit, q)
+		} else {
+			implicit = append(implicit, q)
+		}
+		t = kernel.Instantiate(t.Body(), kernel.NewLocal(name, t.Info(), t.Type()))
+	}
+	// Consecutive parameters of the same type share it: x, y Nat.
+	list := func(ps []param) string {
+		var parts []string
+		for i, q := range ps {
+			if i+1 < len(ps) && ps[i+1].ty == q.ty {
+				parts = append(parts, q.name)
+			} else {
+				parts = append(parts, q.name+" "+q.ty)
+			}
+		}
+		return strings.Join(parts, ", ")
+	}
+	var brackets []string
+	if len(lparams) > 0 {
+		brackets = append(brackets, strings.Join(lparams, ", ")+" Level")
+	}
+	if len(implicit) > 0 {
+		brackets = append(brackets, list(implicit))
+	}
+	if len(brackets) > 0 {
+		b.WriteString("[" + strings.Join(brackets, ", ") + "]")
+	}
+	b.WriteString("(" + list(explicit) + ") ")
+	b.WriteString(p.String1(t))
+	return b.String()
+}
+
+// printDecl prints a declaration for #print.
+func (e *elab) printDecl(name string, d *kernel.Decl) string {
+	switch d.Kind() {
+	case kernel.DDef:
+		sig := e.sigString(name, d.LevelParams(), d.Type())
+		return "func " + sig + " { " + e.body(d) + " }"
+	case kernel.DThm:
+		return "theorem " + e.sigString(name, d.LevelParams(), d.Type())
+	case kernel.DAxiom:
+		return "axiom " + e.sigString(name, d.LevelParams(), d.Type())
+	case kernel.DInduct:
+		var b strings.Builder
+		b.WriteString("type " + e.sigString(name, d.LevelParams(), d.Type()) + " {\n")
+		ii, _ := d.Inductive()
+		for _, cn := range ii.Ctors {
+			cd, _ := e.c.env.Lookup(cn)
+			b.WriteString("\t" + e.sigString(cn.Last(), nil, cd.Type()) + "\n")
+		}
+		b.WriteString("}")
+		return b.String()
+	}
+	return e.sigString(name, d.LevelParams(), d.Type())
+}
+
+// body prints the value of a definition under its parameters.
+func (e *elab) body(d *kernel.Decl) string {
+	p := &e.c.printer
+	p.taken = map[string]int{}
+	p.collect(d.Value())
+	t, v := d.Type(), d.Value()
+	for t.Kind() == kernel.KPi && v.Kind() == kernel.KLam {
+		if t.Info() != kernel.BDefault && v.Info() == kernel.BDefault {
+			break
+		}
+		name := p.bind(t.Name(), true)
+		x := kernel.NewLocal(name, t.Info(), t.Type())
+		t, v = kernel.Instantiate(t.Body(), x), kernel.Instantiate(v.Body(), x)
+	}
+	return p.String1(v)
+}
+
+// value prints a normal form as a value for #eval: numbers, Booleans,
+// characters, strings, and lists, which have no literal syntax, as
+// [a, b, c].
+func (e *elab) value(t *kernel.Expr) string {
+	switch t.Kind() {
+	case kernel.KNatLit:
+		return t.Nat().String()
+	case kernel.KStrLit:
+		return strconv.Quote(t.Str())
+	}
+	f, args := kernel.AppArgs(t)
+	switch shortName(f) {
+	case "Bool.true":
+		return "true"
+	case "Bool.false":
+		return "false"
+	case "Nat.Zero":
+		return "0"
+	case "Char.OfNat":
+		if len(args) == 1 && args[0].Kind() == kernel.KNatLit {
+			if n := args[0].Nat(); n.IsInt64() && utf8.ValidRune(rune(n.Int64())) {
+				return strconv.QuoteRune(rune(n.Int64()))
+			}
+		}
+	case "String.Mk":
+		if len(args) == 1 {
+			if s, ok := e.stringValue(args[0]); ok {
+				return strconv.Quote(s)
+			}
+		}
+	case "List.Nil", "List.Cons":
+		var elems []string
+		for {
+			g, xs := kernel.AppArgs(t)
+			if shortName(g) == "List.Nil" {
+				return "[" + strings.Join(elems, ", ") + "]"
+			}
+			if shortName(g) != "List.Cons" || len(xs) != 3 {
+				break
+			}
+			elems = append(elems, e.value(xs[1]))
+			t = xs[2]
+		}
+	}
+	return e.str(t)
+}
+
+// stringValue decodes a list of characters.
+func (e *elab) stringValue(t *kernel.Expr) (string, bool) {
+	var b strings.Builder
+	for {
+		g, xs := kernel.AppArgs(t)
+		switch shortName(g) {
+		case "List.Nil":
+			return b.String(), true
+		case "List.Cons":
+			if len(xs) != 3 {
+				return "", false
+			}
+			c, cs := kernel.AppArgs(xs[1])
+			if shortName(c) != "Char.OfNat" || len(cs) != 1 || cs[0].Kind() != kernel.KNatLit || !cs[0].Nat().IsInt64() {
+				return "", false
+			}
+			b.WriteRune(rune(cs[0].Nat().Int64()))
+			t = xs[2]
+		default:
+			return "", false
+		}
+	}
+}
+
+// axioms returns the axioms that the declaration n depends on, through
+// the types and values of all the declarations it uses.
+func (e *elab) axioms(n kernel.Name) []string {
+	seen := map[kernel.Name]bool{}
+	walked := map[*kernel.Expr]bool{}
+	var out []string
+	var visit func(n kernel.Name)
+	var walk func(t *kernel.Expr)
+	walk = func(t *kernel.Expr) {
+		if walked[t] {
+			return
+		}
+		walked[t] = true
+		switch t.Kind() {
+		case kernel.KConst:
+			visit(t.ConstName())
+		case kernel.KApp:
+			walk(t.Fn())
+			walk(t.Arg())
+		case kernel.KLam, kernel.KPi:
+			walk(t.Type())
+			walk(t.Body())
+		case kernel.KLet:
+			walk(t.Type())
+			walk(t.Value())
+			walk(t.Body())
+		case kernel.KProj:
+			walk(t.Arg())
+		}
+	}
+	visit = func(n kernel.Name) {
+		if seen[n] {
+			return
+		}
+		seen[n] = true
+		d, ok := e.c.env.Lookup(n)
+		if !ok {
+			return
+		}
+		if d.Kind() == kernel.DAxiom {
+			out = append(out, e.c.printer.constName(n))
+		}
+		walk(d.Type())
+		if v := d.Value(); v != nil {
+			walk(v)
+		}
+		switch d.Kind() {
+		case kernel.DCtor:
+			ci, _ := d.Ctor()
+			visit(ci.Induct)
+		case kernel.DRec:
+			ri, _ := d.Rec()
+			visit(ri.Induct)
+		case kernel.DInduct:
+			ii, _ := d.Inductive()
+			for _, c := range ii.Ctors {
+				visit(c)
+			}
+		}
+	}
+	visit(n)
+	slices.Sort(out)
+	return out
+}

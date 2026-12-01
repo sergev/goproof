@@ -2,7 +2,9 @@ package elab
 
 import (
 	"bytes"
+	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,8 +16,11 @@ import (
 	"goproof/syntax"
 )
 
-// checkSource parses and checks the files of one package.
-func checkSource(t *testing.T, fset *syntax.FileSet, paths ...string) *diag.List {
+var update = flag.Bool("update", false, "update golden files")
+
+// checkSource parses and checks the files of one package. The output of
+// directives goes to out.
+func checkSource(t *testing.T, fset *syntax.FileSet, out io.Writer, paths ...string) *diag.List {
 	t.Helper()
 	diags := diag.NewList(fset)
 	var files []*syntax.SourceFile
@@ -34,7 +39,7 @@ func checkSource(t *testing.T, fset *syntax.FileSet, paths ...string) *diag.List
 		if err != nil {
 			t.Fatal(err)
 		}
-		Check(fset, files, env, &Config{Universe: prelude}, diags)
+		Check(fset, files, env, &Config{Universe: prelude, Out: out}, diags)
 	}
 	return diags
 }
@@ -53,7 +58,19 @@ func TestCheck(t *testing.T) {
 			t.Fatal(err)
 		}
 		fset := syntax.NewFileSet()
-		diags := checkSource(t, fset, path).Diagnostics()
+		var out bytes.Buffer
+		diags := checkSource(t, fset, &out, path).Diagnostics()
+		golden := strings.TrimSuffix(path, ".gp") + ".out"
+		if *update && out.Len() > 0 {
+			if err := os.WriteFile(golden, out.Bytes(), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if want, err := os.ReadFile(golden); err == nil || out.Len() > 0 {
+			if !bytes.Equal(out.Bytes(), want) {
+				t.Errorf("%s: output differs from %s; run go test -update and inspect the diff:\n%s", path, golden, out.Bytes())
+			}
+		}
 		if !bytes.HasPrefix(src, []byte("// errorcheck\n")) {
 			for _, d := range diags {
 				p := fset.Position(d.Pos)
@@ -122,7 +139,7 @@ func TestPackageClause(t *testing.T) {
 	os.WriteFile(a, []byte("package p\n\naxiom A() Prop\n"), 0o644)
 	os.WriteFile(b, []byte("package q\n\naxiom A() Prop\n"), 0o644)
 	fset := syntax.NewFileSet()
-	ds := checkSource(t, fset, a, b).Diagnostics()
+	ds := checkSource(t, fset, nil, a, b).Diagnostics()
 	if len(ds) != 1 || ds[0].Msg != "package q; expected package p" {
 		t.Errorf("got %s", describe(ds))
 	}
