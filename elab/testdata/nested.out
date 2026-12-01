@@ -18,3 +18,17 @@ LTree.List.Cons(head List[LTree], tail List[List[LTree]]) List[List[LTree]]
 LTree.List2.Cons(head LTree, tail List[LTree]) List[LTree]
 Tree.List.CasesOn[u Level, A Type, motive List[Tree[A]] -> Sort(u)](t List[Tree[A]], Nil motive(Tree.List.Nil), Cons func(head Tree[A], tail List[Tree[A]]) motive(Tree.List.Cons(head, tail))) motive(t)
 Tree.BRecOn[u Level, A Type, motive_1 Tree[A] -> Sort(u), motive_2 List[Tree[A]] -> Sort(u)](t Tree[A], F_1 func(t1 Tree[A]) Tree.Below(t1) -> motive_1(t1), F_2 func(t1 List[Tree[A]]) Tree.List.Below(t1) -> motive_2(t1)) motive_1(t)
+Tree.List.ToList[A Type](x List[Tree[A]]) List[Tree[A]]
+Tree.List.OfList[A Type](x List[Tree[A]]) List[Tree[A]]
+Tree.List.ToListOfList[A Type](x List[Tree[A]]) Tree.List.ToList(Tree.List.OfList(x)) == x
+Tree.List.OfListToList[A Type](x List[Tree[A]]) Tree.List.OfList(Tree.List.ToList(x)) == x
+Tree.List.ToListOfList depends on no axioms
+Tree.List.OfListToList depends on no axioms
+PTree.Prod.ToProd(x Prod[PTree, PTree]) Prod[PTree, PTree]
+PTree.Prod.ToProdOfProd(x Prod[PTree, PTree]) PTree.Prod.ToProd(PTree.Prod.OfProd(x)) == x
+LTree.List.ToList(x List[List[LTree]]) List[List[LTree]]
+LTree.List.ToListOfList(x List[List[LTree]]) LTree.List.ToList(LTree.List.OfList(x)) == x
+LTree.List.OfListToList(x List[List[LTree]]) LTree.List.OfList(LTree.List.ToList(x)) == x
+[Tree.Node(2, Tree.List.Nil), Tree.Node(3, Tree.List.Nil)]
+[Tree.Node(4, Tree.List.Nil)]
+[[LTree.Node(LTree.List.Nil)]]

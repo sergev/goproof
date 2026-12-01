@@ -64,6 +64,7 @@ func (c *checker) elabInductives(g *group) {
 	if ok {
 		objs = append(objs, c.declareAux(types[0].obj, auxs)...)
 		c.deriveGroup(objs)
+		c.conversions(auxs)
 	}
 }
 
@@ -293,7 +294,11 @@ func (e *elab) inductives(types []*indType, lps []string) []*auxType {
 		e.fail(p, "%s", msg)
 	}
 	for _, a := range auxs {
-		a.occTerm = kernel.LamOver(params, kernel.Instantiate(kernel.Abstract(a.occ.term(), fvars...), consts...))
+		t := kernel.LamOver(params, kernel.Instantiate(kernel.Abstract(a.occ.term(), fvars...), consts...))
+		if result != nil {
+			t = kernel.InstantiateLevelParams(t, []string{result.name}, subst)
+		}
+		a.occTerm = e.finish(t)[0]
 	}
 	return auxs
 }

@@ -72,9 +72,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: rose trees, trees with `Prod` children, and `List[List[Tree[A]]]` are accepted, with `#check` and `#print` of their types and constructors.
 
 ## T8. Conversions
-- [ ] Generate, for each auxiliary type, conversions to and from the original occurrence, by structural recursion, as in `Tree.List.ToList` and `Tree.List.OfList`.
-- [ ] Generate the theorems that the two conversions are inverse to each other, proved by structural recursion.
-- [ ] Name all of them in the auxiliary type's namespace, and record the names in §6.7.2.
+- [x] Generate, for each auxiliary type, conversions to and from the original occurrence, by structural recursion, as in `Tree.List.ToList` and `Tree.List.OfList`.
+- [x] Generate the theorems that the two conversions are inverse to each other, proved by structural recursion.
+- [x] Name all of them in the auxiliary type's namespace, and record the names in §6.7.2.
 - Done when:
   - `#eval` of a round trip computes;
   - the theorems are accepted, and `#axioms` reports no axioms.

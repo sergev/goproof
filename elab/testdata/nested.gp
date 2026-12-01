@@ -44,3 +44,20 @@ type LTree inductive {
 // The derived constants.
 #check Tree.List.CasesOn
 #check Tree.BRecOn
+
+// Conversions to and from the occurrences, and their inverse theorems.
+#check Tree.List.ToList
+#check Tree.List.OfList
+#check Tree.List.ToListOfList
+#check Tree.List.OfListToList
+#axioms Tree.List.ToListOfList
+#axioms Tree.List.OfListToList
+#check PTree.Prod.ToProd
+#check PTree.Prod.ToProdOfProd
+#check LTree.List.ToList
+#check LTree.List.ToListOfList
+#check LTree.List.OfListToList
+
+#eval Tree.List.ToList(Cons(leaf(2), Cons(leaf(3), Nil)))
+#eval Tree.List.ToList(Tree.List.OfList(List.Cons(leaf(4), List.Nil)))
+#eval LTree.List.ToList(LTree.List.OfList(List.Cons(List.Cons(LTree.Node(LTree.List.Nil), List.Nil), List.Nil)))
