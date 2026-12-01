@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"goproof/diag"
-	"goproof/kernel"
 	"goproof/syntax"
 )
 
@@ -28,7 +27,8 @@ func checkSource(t *testing.T, fset *syntax.FileSet, paths ...string) *diag.List
 		files = append(files, f)
 	}
 	if diags.ErrorCount() == 0 {
-		Check(fset, files, kernel.NewEnv(), &Config{}, diags)
+		env := testEnv(t)
+		Check(fset, files, env, &Config{Universe: testUniverse(env)}, diags)
 	}
 	return diags
 }

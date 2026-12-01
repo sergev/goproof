@@ -104,6 +104,8 @@ func testEnv(t testing.TB) *k.Env {
 			})},
 		},
 	}}))
+	mustT(t, env.AddInductive(nil, 0, []k.IndType{{Name: pn("True"), Type: tProp,
+		Ctors: []k.Ctor{{Name: pn("True", "Intro"), Type: cn("True")}}}}))
 	mustT(t, env.AddAxiom(pn("SorryAx"), []string{"u"}, ipiT("A", k.Sort(u), func(a *k.Expr) *k.Expr { return a })))
 	return env
 }
@@ -111,7 +113,7 @@ func testEnv(t testing.TB) *k.Env {
 // testUniverse returns a universe block with the declarations of testEnv.
 func testUniverse(env *k.Env) *Package {
 	scope := map[string]*Object{}
-	for _, n := range []string{"Nat", "Bool", "Eq", "And", "List", "SorryAx"} {
+	for _, n := range []string{"Nat", "Bool", "Eq", "And", "List", "True", "SorryAx"} {
 		declareKernel(env, scope, pn(n))
 	}
 	for _, n := range []string{"Add", "Sub", "Mul", "Div", "Mod", "Pow", "Beq", "Ble", "Pred"} {

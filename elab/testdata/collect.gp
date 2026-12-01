@@ -13,7 +13,7 @@ type T inductive {
 
 // Attributes.
 @simp
-theorem S() True { sorry }
+theorem S() True { exact True.Intro }
 
 @simp // ERROR "only to theorems"
 axiom B() Prop
@@ -25,7 +25,7 @@ axiom D() Prop
 axiom E() Prop
 
 @simp(1) // ERROR "no arguments"
-theorem S2() True { sorry }
+theorem S2() True { exact True.Intro }
 
 // Features of later milestones.
 var [X Type] // ERROR "var declarations are not supported yet \(M5\)"

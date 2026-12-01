@@ -39,6 +39,15 @@ func spine(x syntax.Expr) (syntax.Expr, []argGroup) {
 	return x, groups
 }
 
+// apply applies f to arg, reducing at once if f is a function literal,
+// as an unfolded alias is.
+func apply(f, arg *kernel.Expr) *kernel.Expr {
+	if f.Kind() == kernel.KLam {
+		return kernel.Instantiate(f.Body(), arg)
+	}
+	return kernel.App(f, arg)
+}
+
 // head is the elaborated head of an application.
 type head struct {
 	term, ty *kernel.Expr
@@ -231,7 +240,7 @@ func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.
 					e.fail(a.Pos(), "too many arguments: %s is not a function", e.str(lv.subst(f)))
 				}
 				arg := e.argument(a, pi.Type(), lv)
-				f, fty = kernel.App(f, arg), kernel.Instantiate(pi.Body(), arg)
+				f, fty = apply(f, arg), kernel.Instantiate(pi.Body(), arg)
 			}
 			continue
 		}
@@ -310,7 +319,7 @@ func (e *elab) bracketArgs(hx syntax.Expr, g argGroup, f, fty *kernel.Expr, lv *
 				e.fail(a.Value.Pos(), "too many bracket arguments")
 			}
 			arg := e.argument(a.Value, pi.Type(), lv)
-			f, fty = kernel.App(f, arg), kernel.Instantiate(pi.Body(), arg)
+			f, fty = apply(f, arg), kernel.Instantiate(pi.Body(), arg)
 		}
 		return f, fty
 	}
@@ -345,7 +354,7 @@ func (e *elab) bracketArgs(hx syntax.Expr, g argGroup, f, fty *kernel.Expr, lv *
 		}
 		used[idx] = true
 		arg := e.argument(g.bracket[idx].Value, pi.Type(), lv)
-		f, fty = kernel.App(f, arg), kernel.Instantiate(pi.Body(), arg)
+		f, fty = apply(f, arg), kernel.Instantiate(pi.Body(), arg)
 	}
 	for i, a := range g.bracket {
 		if !used[i] {

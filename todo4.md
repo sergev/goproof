@@ -72,12 +72,12 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: tests elaborate terms in a hand-built environment and compare the printed core terms, and the mismatch errors show the right positions and notes.
 
 ## T6. Functions, theorems, and axioms
-- [ ] Elaborate signatures: bracket and ordinary parameters become leading `Π` binders, with their binder info.
-- [ ] `func` (§6.5): elaborate the body against the result type and add a definition. If the result type is a proposition, report "use theorem".
-- [ ] `theorem` (§6.6): the statement must be a proposition. Until M7, the body must be a lone `exact e` or `sorry`. Add a theorem.
-- [ ] `axiom`: add an axiom.
-- [ ] Type aliases (§6.7.1): add a definition, and unfold it in the elaborator wherever it is used.
-- [ ] If the kernel rejects a declaration, report it at the declaration as an internal error. That is a bug in the elaborator, since it checks every term first.
+- [x] Elaborate signatures: bracket and ordinary parameters become leading `Π` binders, with their binder info.
+- [x] `func` (§6.5): elaborate the body against the result type and add a definition. If the result type is a proposition, report "use theorem".
+- [x] `theorem` (§6.6): the statement must be a proposition. Until M7, the body must be a lone `exact e` or `sorry`. Add a theorem.
+- [x] `axiom`: add an axiom.
+- [x] Type aliases (§6.7.1): add a definition, and unfold it in the elaborator wherever it is used.
+- [x] If the kernel rejects a declaration, report it at the declaration as an internal error. That is a bug in the elaborator, since it checks every term first.
 - Done when: test files with definitions, theorems, axioms, and aliases check, and the cases of `examples/errors/types.gp` for theorems and functions are reported.
 
 ## T7. Inductive types and structures
