@@ -6,3 +6,4 @@ Point.sum(p Point) Nat
 theorem Point.SwapSum(p Point) Point.sum(Point.swap(p)) == p.y + p.x
 func Vec.cons[A Type, n Nat](v Vec[A](n), x A) Vec[A](n + 1) { Vec.Cons(x, v) }
 func two() Vec[Nat](2) { Vec.cons(Vec.cons(Vec.Nil, 1), 2) }
+3

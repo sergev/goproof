@@ -84,13 +84,13 @@ Do the tasks in order. Each one ends with something tested.
   - examples/errors/switch.gp and elim.gp report their destructuring cases.
 
 ## T6. Recursive groups
-- [ ] Remove the "recursion is not supported yet" error.
-- [ ] Elaborate a group of mutually recursive functions and theorems:
+- [x] Remove the "recursion is not supported yet" error.
+- [x] Elaborate a group of mutually recursive functions and theorems:
   - first all signatures;
   - then the bodies, with the members in scope as local constants of their signatures.
-- [ ] After elaboration, split the group by the calls that its bodies actually make. The conservative method rule of M5 (T8) may have joined declarations that do not call each other, and those are compiled separately.
-- [ ] Report a recursive group that contains an axiom or a type alias (§6.2).
-- [ ] Report a theorem whose proof uses only itself, such as `circular` (examples/errors/termination.gp), as a termination error.
+- [x] After elaboration, split the group by the calls that its bodies actually make. The conservative method rule of M5 (T8) may have joined declarations that do not call each other, and those are compiled separately.
+- [x] Report a recursive group that contains an axiom or a type alias (§6.2), as M4 did. The members of a recursive group must have the same universe levels.
+- [x] Report a theorem whose proof uses only itself, such as `circular` (examples/errors/termination.gp), as a termination error.
 - Done when:
   - test files with recursive groups reach the termination check of T7;
   - a false method cycle (M5's methods_errors.gp) elaborates without recursion.

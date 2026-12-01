@@ -2,6 +2,7 @@ package elab
 
 import (
 	"slices"
+	"strings"
 
 	"goproof/kernel"
 	"goproof/syntax"
@@ -10,19 +11,18 @@ import (
 // elabGroup elaborates a group of declarations and adds them to the
 // environment. A recursive group here is a group of inductive types.
 func (c *checker) elabGroup(g *group) {
-	if g.recursive || isInductive(g.decls[0].obj) {
+	if isInductive(g.decls[0].obj) {
 		c.elabInductives(g)
 		return
 	}
 	d := g.decls[0]
 	ok := false
 	switch d.decl.(type) {
+	case *syntax.FuncDecl, *syntax.TheoremDecl:
+		c.elabDefs(g)
+		return
 	case *syntax.VarDecl:
 		ok = c.elabVar(d)
-	case *syntax.FuncDecl:
-		ok = c.elabFunc(d)
-	case *syntax.TheoremDecl:
-		ok = c.elabTheorem(d)
 	case *syntax.AxiomDecl:
 		ok = c.elabAxiom(d)
 	case *syntax.TypeDecl:
@@ -107,62 +107,232 @@ func (e *elab) isProp(x syntax.Node, ty *kernel.Expr) bool {
 	return kernel.LevelEquiv(e.sortOf(x, ty), kernel.LZero())
 }
 
-// elabFunc elaborates a function declaration into a definition (§6.5).
-func (c *checker) elabFunc(di *declInfo) bool {
-	d := di.decl.(*syntax.FuncDecl)
-	own, implicit, ok := c.levelParams(d.Sig.Implicit)
+// member is a function or theorem being elaborated, alone or in a
+// recursive group (§6.5, §6.6, §6.9).
+type member struct {
+	di      *declInfo
+	e       *elab
+	thm     bool
+	lps     []string
+	xs      []*kernel.Expr // its parameters
+	binders []*kernel.Expr // its variables and parameters
+	r       *kernel.Expr   // its result type, or statement
+	ty      *kernel.Expr   // Π(binders). r, closed
+	val     *kernel.Expr   // λ(binders). body: closed, but for the group's locals
+	fvar    *kernel.Expr   // stands for it in the bodies of its group
+}
+
+// elabDefs elaborates a group of functions and theorems: first all
+// signatures, then the bodies, in which the members of a recursive group
+// are locals. Then it adds them, compiling recursion away.
+func (c *checker) elabDefs(g *group) {
+	var ms []*member
+	for _, d := range g.decls {
+		if m := c.defSignature(d); m != nil {
+			ms = append(ms, m)
+		}
+	}
+	failAll := func() {
+		for _, d := range g.decls {
+			d.obj.state = stateFailed
+		}
+	}
+	if len(ms) < len(g.decls) {
+		failAll()
+		return
+	}
+	if g.recursive {
+		for _, m := range ms[1:] {
+			if !slices.Equal(m.lps, ms[0].lps) {
+				c.errorf(m.di.obj.Pos, "the declarations of a recursive group must have the same universe levels: %s has %s, %s has %s",
+					ms[0].di.obj.Name, levelList(ms[0].lps), m.di.obj.Name, levelList(m.lps))
+				failAll()
+				return
+			}
+		}
+		if c.groupLocals == nil {
+			c.groupLocals = map[*Object]*kernel.Expr{}
+		}
+		for _, m := range ms {
+			m.fvar = kernel.NewLocal(m.di.obj.Name, kernel.BDefault, m.ty)
+			c.groupLocals[m.di.obj] = m.fvar
+		}
+	}
+	ok := true
+	for _, m := range ms {
+		ok = c.defBody(m) && ok
+	}
+	for _, m := range ms {
+		delete(c.groupLocals, m.di.obj)
+	}
 	if !ok {
-		return false
+		failAll()
+		return
+	}
+	if !g.recursive {
+		ok = c.addMembers(ms)
+	} else {
+		ok = c.addRecursive(ms)
+	}
+	for _, d := range g.decls {
+		if ok {
+			d.obj.state = stateDone
+		} else {
+			d.obj.state = stateFailed
+		}
+	}
+}
+
+func levelList(lps []string) string {
+	if len(lps) == 0 {
+		return "none"
+	}
+	return "[" + strings.Join(lps, ", ") + "]"
+}
+
+// defSignature elaborates the signature of a function or theorem. Its
+// parameters stay in scope for the body.
+func (c *checker) defSignature(di *declInfo) *member {
+	var recv *syntax.Receiver
+	var sig *syntax.Signature
+	var result syntax.Expr
+	m := &member{di: di}
+	switch d := di.decl.(type) {
+	case *syntax.FuncDecl:
+		recv, sig, result = d.Recv, d.Sig, d.Result
+	case *syntax.TheoremDecl:
+		recv, sig, result, m.thm = d.Recv, d.Sig, d.Statement, true
+	}
+	own, implicit, ok := c.levelParams(sig.Implicit)
+	if !ok {
+		return nil
 	}
 	e, ok := c.declElab(di, own)
-	return ok && e.protect(func() {
+	if !ok {
+		return nil
+	}
+	m.e = e
+	ok = e.protect(func() {
 		e.pushVars()
-		xs := e.declSignature(d.Recv, implicit, d.Sig.Explicit)
-		r, _ := e.typ(d.Result)
-		vs, lps := e.include(e.finish(e.piOver(xs, r))[0]) // the signature is settled before the body
-		if e.isProp(d.Result, r) {
-			e.fail(d.Name.Pos(), "the result type of %s is a proposition: use theorem, not func", d.Name.Name)
+		m.xs = e.declSignature(recv, implicit, sig.Explicit)
+		m.r, _ = e.typ(result)
+		vs, lps := e.include(e.finish(e.piOver(m.xs, m.r))[0]) // the signature is settled before the body
+		name := di.obj.Name
+		if !m.thm && e.isProp(result, m.r) {
+			e.fail(di.obj.Pos, "the result type of %s is a proposition: use theorem, not func", name)
 		}
-		body := e.block(d.Body, r)
-		e.pop(len(xs))
-		e.addDef(di, append(lps, own...), append(vs, xs...), r, body, false)
+		if m.thm && !e.isProp(result, m.r) {
+			e.fail(di.obj.Pos, "the statement of %s is not a proposition", name)
+		}
+		m.lps = append(lps, own...)
+		m.binders = append(vs, m.xs...)
+		m.ty = e.finish(e.piOver(m.binders, m.r))[0]
+		e.closed(di.obj.Pos, m.ty)
+	})
+	if !ok {
+		return nil
+	}
+	return m
+}
+
+// defBody elaborates the body of a function or theorem.
+func (c *checker) defBody(m *member) bool {
+	e := m.e
+	return e.protect(func() {
+		var body *kernel.Expr
+		switch d := m.di.decl.(type) {
+		case *syntax.FuncDecl:
+			body = e.block(d.Body, m.r)
+		case *syntax.TheoremDecl:
+			body = e.proof(d.Body, m.r)
+		}
+		e.pop(len(m.xs))
+		ts := e.finish(e.piOver(m.binders, m.r), e.lamOver(m.binders, body))
+		e.bodyOnly(m.di.obj.Pos, ts[1], m.lps)
+		m.ty, m.val = ts[0], ts[1]
 	})
 }
 
-// addDef adds a definition or a theorem: λxs. val of type Πxs. ty.
-func (e *elab) addDef(di *declInfo, lps []string, xs []*kernel.Expr, ty, val *kernel.Expr, thm bool) {
+// addMembers adds members that do not call each other, except through
+// constants already added.
+func (c *checker) addMembers(ms []*member) bool {
+	ok := true
+	for _, m := range ms {
+		ok = m.e.protect(func() {
+			pos := m.di.obj.Pos
+			m.e.closed(pos, m.ty, m.val)
+			if m.thm {
+				m.e.add(pos, c.env.AddTheorem(m.di.obj.KName, m.lps, m.ty, m.val))
+			} else {
+				m.e.add(pos, c.env.AddDefinition(m.di.obj.KName, m.lps, m.ty, m.val))
+			}
+		}) && ok
+	}
+	return ok
+}
+
+// addRecursive adds the members of a recursive group. The conservative
+// dependency order (§6.2) may have joined declarations that do not call
+// each other, so the group is split by the calls that the bodies make;
+// each part that is not recursive is added as it is.
+func (c *checker) addRecursive(ms []*member) bool {
+	n := len(ms)
+	edges := make([][]int, n)
+	self := make([]bool, n)
+	for i, m := range ms {
+		for j, o := range ms {
+			if occurs(o.fvar, m.val) {
+				edges[i] = append(edges[i], j)
+				self[i] = self[i] || i == j
+			}
+		}
+	}
+	comp := tarjan(n, edges)
+	ncomp := 0
+	for _, k := range comp {
+		ncomp = max(ncomp, k+1)
+	}
+	parts := make([][]*member, ncomp)
+	for i, k := range comp {
+		parts[k] = append(parts[k], ms[i])
+	}
+	// Members added so far become constants in the others.
+	var from, to []*kernel.Expr
+	ls := make([]*kernel.Level, len(ms[0].lps))
+	for i, p := range ms[0].lps {
+		ls[i] = kernel.LParam(p)
+	}
+	ok := true
+	for _, part := range parts {
+		for _, m := range part {
+			m.val = kernel.Instantiate(kernel.Abstract(m.val, from...), to...)
+		}
+		i := slices.Index(ms, part[0])
+		if len(part) == 1 && !self[i] {
+			ok = c.addMembers(part) && ok
+		} else {
+			ok = c.compileRecursion(part) && ok
+		}
+		for _, m := range part {
+			from, to = append(from, m.fvar), append(to, kernel.Const(m.di.obj.KName, ls...))
+		}
+	}
+	return ok
+}
+
+// compileRecursion compiles a recursive part of a group, and adds it.
+func (c *checker) compileRecursion(ms []*member) bool {
+	c.unsupported(ms[0].di.obj.Pos, "recursion is", "M6")
+	return false
+}
+
+// addDef adds a definition: λxs. val of type Πxs. ty.
+func (e *elab) addDef(di *declInfo, lps []string, xs []*kernel.Expr, ty, val *kernel.Expr) {
 	ts := e.finish(e.piOver(xs, ty), e.lamOver(xs, val))
 	pos := di.obj.Pos
 	e.bodyOnly(pos, ts[1], lps)
 	e.closed(pos, ts...)
-	if thm {
-		e.add(pos, e.c.env.AddTheorem(di.obj.KName, lps, ts[0], ts[1]))
-	} else {
-		e.add(pos, e.c.env.AddDefinition(di.obj.KName, lps, ts[0], ts[1]))
-	}
-}
-
-// elabTheorem elaborates a theorem (§6.6). Until M7, its proof is a lone
-// exact or sorry.
-func (c *checker) elabTheorem(di *declInfo) bool {
-	d := di.decl.(*syntax.TheoremDecl)
-	own, implicit, ok := c.levelParams(d.Sig.Implicit)
-	if !ok {
-		return false
-	}
-	e, ok := c.declElab(di, own)
-	return ok && e.protect(func() {
-		e.pushVars()
-		xs := e.declSignature(d.Recv, implicit, d.Sig.Explicit)
-		stmt, _ := e.typ(d.Statement)
-		vs, lps := e.include(e.finish(e.piOver(xs, stmt))[0])
-		if !e.isProp(d.Statement, stmt) {
-			e.fail(d.Name.Pos(), "the statement of %s is not a proposition", d.Name.Name)
-		}
-		proof := e.proof(d.Body, stmt)
-		e.pop(len(xs))
-		e.addDef(di, append(lps, own...), append(vs, xs...), stmt, proof, true)
-	})
+	e.add(pos, e.c.env.AddDefinition(di.obj.KName, lps, ts[0], ts[1]))
 }
 
 // proof elaborates a tactic block that proves goal. Until M7, the block
@@ -222,6 +392,6 @@ func (c *checker) elabAlias(di *declInfo) bool {
 		t, l := e.typ(d.Spec.(*syntax.Alias).Type)
 		e.pop(len(xs))
 		vs, lps := e.include(e.finish(e.lamOver(xs, t))[0])
-		e.addDef(di, append(lps, own...), append(vs, xs...), kernel.Sort(l), t, false)
+		e.addDef(di, append(lps, own...), append(vs, xs...), kernel.Sort(l), t)
 	})
 }

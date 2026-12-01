@@ -56,3 +56,22 @@ func two() Vec[Nat](2) { Vec.Nil[Nat].cons(1).cons(2) }
 #print Point.SwapSum
 #print Vec.cons
 #print two
+
+// g(q).f() names the method f of a type the dependency order cannot see,
+// so it counts as a call of every method f, Q.f included. The group is
+// split by the calls that the bodies make: Q.f calls P.f, not itself.
+type P2 struct {
+	n Nat
+}
+
+type Q2 struct {
+	n Nat
+}
+
+func (p P2) f() Nat { p.n }
+
+func (q Q2) f() Nat { toP(q).f() }
+
+func toP(q Q2) P2 { P2{q.n} }
+
+#eval Q2{3}.f()

@@ -104,9 +104,10 @@ func tarjan(n int, edges [][]int) []int {
 	return comp
 }
 
-// classify checks that a recursive group is one M4 can elaborate: a
-// group of inductive types and structures. It reports other groups at
-// their first declaration, and marks them failed.
+// classify checks that a recursive group is one that can be elaborated:
+// a group of inductive types and structures, or of functions and
+// theorems. It reports other groups at their first declaration, and marks
+// them failed.
 func (c *checker) classify(g *group) bool {
 	if !g.recursive {
 		return true
@@ -128,8 +129,6 @@ func (c *checker) classify(g *group) bool {
 		c.errorf(pos, "invalid recursion through %s", strings.Join(others, ", "))
 	case len(types) > 0 && len(funcs) > 0:
 		c.errorf(pos, "cycle mixes types and functions: %s", strings.Join(append(types, funcs...), ", "))
-	case len(funcs) > 0:
-		c.unsupported(pos, "recursion is", "M6")
 	default:
 		return true
 	}
