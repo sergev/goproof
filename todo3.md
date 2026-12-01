@@ -119,14 +119,14 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: every file in `examples/` formats without losing a comment, and formatting is idempotent.
 
 ## T14. Golden tests and fuzzing
-- [ ] Add golden tests over `syntax/testdata/*.gp` and `format/testdata/*.gp`:
+- [x] Add golden tests over `syntax/testdata/*.gp` and `format/testdata/*.gp`:
   - the AST dump matches a `.golden` file;
   - the formatted output matches a `.golden` file;
   - parsing the formatted output gives the same AST, ignoring positions;
   - formatting it again changes nothing.
-- [ ] Add an `-update` flag to regenerate the golden files.
-- [ ] Reformat `examples/` with the formatter, so they are fixed points of it.
-- [ ] Fuzz the lexer and the parser, with the resource limits in CLAUDE.md. They must never panic, and accepted input must round-trip through the formatter.
+- [x] Add an `-update` flag to regenerate the golden files.
+- [x] Reformat `examples/` with the formatter, so they are fixed points of it.
+- [x] Fuzz the lexer and the parser, with the resource limits in CLAUDE.md. They must never panic, and accepted input must round-trip through the formatter.
 - Done when: `go test ./syntax/... ./format/...` passes, and fuzzing runs for several minutes without failures.
 
 ## T15. Command line

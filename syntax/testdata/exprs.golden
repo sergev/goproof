@@ -1,0 +1,370 @@
+SourceFile @1:1-30:1
+  Filename: "testdata/exprs.gp"
+  Package: 1:1
+  Name: exprs @1:9
+  Decls:
+    - FuncDecl @3:1-3:55
+        Name: ops @3:6
+        Sig: Signature
+        Result: Prop @3:12-3:16
+        Body: Block @3:17-3:55
+          Value: Binary @3:19-3:53
+            Op: <->
+            OpPos: 3:48
+            X: Binary @3:19-3:47
+              Op: ->
+              OpPos: 3:43
+              X: Binary @3:19-3:42
+                Op: ||
+                OpPos: 3:38
+                X: Binary @3:19-3:37
+                  Op: &&
+                  OpPos: 3:32
+                  X: Binary @3:19-3:31
+                    Op: ==
+                    OpPos: 3:27
+                    X: Binary @3:19-3:26
+                      Op: +
+                      OpPos: 3:21
+                      X: Name @3:19-3:20
+                        Name: "a"
+                      Y: Binary @3:23-3:26
+                        Op: *
+                        OpPos: 3:24
+                        X: Name @3:23-3:24
+                          Name: "b"
+                        Y: Name @3:25-3:26
+                          Name: "c"
+                    Y: Name @3:30-3:31
+                      Name: "d"
+                  Y: Unary @3:35-3:37
+                    Op: !
+                    X: Name @3:36-3:37
+                      Name: "e"
+                Y: Name @3:41-3:42
+                  Name: "f"
+              Y: Name @3:46-3:47
+                Name: "g"
+            Y: Name @3:52-3:53
+              Name: "h"
+    - FuncDecl @5:1-5:26
+        Name: pow @5:6
+        Sig: Signature
+        Result: Name @5:12-5:15
+          Name: "Nat"
+        Body: Block @5:16-5:26
+          Value: Unary @5:18-5:24
+            Op: -
+            X: Binary @5:19-5:24
+              Op: ^
+              OpPos: 5:20
+              X: Name @5:19-5:20
+                Name: "x"
+              Y: Binary @5:21-5:24
+                Op: ^
+                OpPos: 5:22
+                X: IntLit @5:21-5:22
+                  Text: "2"
+                  Value: 2
+                Y: Name @5:23-5:24
+                  Name: "y"
+    - FuncDecl @7:1-7:71
+        Name: types @7:6
+        Sig: Signature
+          Implicit:
+            - ParamDecl
+                Names:
+                  - u @7:12
+                Type: LevelType @7:14-7:19
+          Explicit:
+            - ParamDecl
+                Names:
+                  - f @7:21
+                Type: FuncType @7:23-7:44
+                  Sig: Signature
+                    Explicit:
+                      - ParamDecl
+                          Names:
+                            - n @7:28
+                          Type: Name @7:30-7:33
+                            Name: "Nat"
+                  Result: Call @7:35-7:44
+                    Fun: Bracket @7:35-7:41
+                      X: Name @7:35-7:38
+                        Name: "Vec"
+                      Lbrack: 7:38
+                      Args:
+                        - TypeArg
+                            Value: Name @7:39-7:40
+                              Name: "A"
+                    Lparen: 7:41
+                    Args:
+                      - Name @7:42-7:43
+                          Name: "n"
+        Result: Sort @7:46-7:65
+          Level: LevelAdd @7:51-7:64
+            Base: LevelMax @7:51-7:60
+              X: LevelParam @7:55-7:56
+                Name: "u"
+              Y: LevelNum @7:58-7:59
+                Text: "1"
+                Value: 1
+            Text: "1"
+            Offset: 1
+        Body: Block @7:66-7:71
+          Value: Name @7:68-7:69
+            Name: "f"
+    - FuncDecl @9:1-9:65
+        Name: quants @9:6
+        Sig: Signature
+        Result: Prop @9:15-9:19
+        Body: Block @9:20-9:65
+          Value: Forall @9:22-9:63
+            Sig: Signature
+              Implicit:
+                - ParamDecl
+                    Names:
+                      - A @9:29
+                    Type: Type @9:31-9:35
+              Explicit:
+                - ParamDecl
+                    Names:
+                      - x @9:37
+                    Type: Name @9:39-9:40
+                      Name: "A"
+            Body: Exists @9:42-9:63
+              Params:
+                - ParamDecl
+                    Names:
+                      - y @9:49
+                      - z @9:52
+                    Type: Name @9:54-9:55
+                      Name: "A"
+              Body: Binary @9:57-9:63
+                Op: ==
+                OpPos: 9:59
+                X: Name @9:57-9:58
+                  Name: "x"
+                Y: Name @9:62-9:63
+                  Name: "y"
+    - FuncDecl @11:1-11:53
+        Name: lits @11:6
+        Sig: Signature
+        Result: Name @11:13-11:16
+          Name: "Nat"
+        Body: Block @11:17-11:53
+          Value: Call @11:19-11:51
+            Fun: Name @11:19-11:20
+              Name: "f"
+            Lparen: 11:20
+            Args:
+              - IntLit @11:21-11:25
+                  Text: "0xFF"
+                  Value: 255
+              - CharLit @11:27-11:30
+                  Text: "'a'"
+                  Value: 97
+              - StringLit @11:32-11:35
+                  Text: "\"s\""
+                  Value: "s"
+              - StringLit @11:37-11:40
+                  Text: "`r`"
+                  Value: "r"
+              - Sorry @11:42-11:47
+              - Hole @11:49-11:50
+    - FuncDecl @13:1-13:45
+        Name: comp @13:6
+        Sig: Signature
+        Result: Name @13:13-13:18
+          Name: "Point"
+        Body: Block @13:19-13:45
+          Value: CompositeLit @13:21-13:43
+            Type: Name @13:21-13:26
+              Name: "Point"
+            Lbrace: 13:26
+            Elems:
+              - Element
+                  Key: x @13:27
+                  Value: IntLit @13:30-13:31
+                    Text: "1"
+                    Value: 1
+              - Element
+                  Key: y @13:33
+                  Value: CompositeLit @13:36-13:42
+                    Lbrace: 13:36
+                    Elems:
+                      - Element
+                          Value: IntLit @13:37-13:38
+                            Text: "2"
+                            Value: 2
+                      - Element
+                          Value: IntLit @13:40-13:41
+                            Text: "3"
+                            Value: 3
+    - FuncDecl @15:1-15:51
+        Name: lam @15:6
+        Sig: Signature
+        Result: Name @15:12-15:15
+          Name: "Nat"
+        Body: Block @15:16-15:51
+          Value: Call @15:18-15:49
+            Fun: FuncLit @15:18-15:31
+              Sig: Signature
+                Explicit:
+                  - ParamDecl
+                      Names:
+                        - x @15:23
+              Body: Block @15:26-15:31
+                Value: Name @15:28-15:29
+                  Name: "x"
+            Lparen: 15:31
+            Args:
+              - Call @15:32-15:48
+                  Fun: Bracket @15:32-15:46
+                    X: Select @15:32-15:41
+                      X: Name @15:32-15:34
+                        Name: "xs"
+                      Sel: length @15:35
+                    Lbrack: 15:41
+                    Args:
+                      - TypeArg
+                          Value: Name @15:42-15:45
+                            Name: "Nat"
+                  Lparen: 15:46
+    - FuncDecl @17:1-21:2
+        Name: blocks @17:6
+        Sig: Signature
+          Explicit:
+            - ParamDecl
+                Names:
+                  - n @17:13
+                Type: Name @17:15-17:18
+                  Name: "Nat"
+        Result: Name @17:20-17:23
+          Name: "Nat"
+        Body: Block @17:24-21:2
+          Decls:
+            - Define @18:2-18:14
+                Names:
+                  - m @18:2
+                  - k @18:5
+                Values:
+                  - Name @18:10-18:11
+                      Name: "n"
+                  - Name @18:13-18:14
+                      Name: "n"
+            - VarDef @19:2-19:15
+                Names:
+                  - j @19:6
+                Type: Name @19:8-19:11
+                  Name: "Nat"
+                Values:
+                  - Name @19:14-19:15
+                      Name: "m"
+          Value: If @20:2-20:54
+            Name: h @20:5
+            Cond: Binary @20:10-20:16
+              Op: ==
+              OpPos: 20:12
+              X: Name @20:10-20:11
+                Name: "j"
+              Y: IntLit @20:15-20:16
+                Text: "0"
+                Value: 0
+            Then: Block @20:17-20:22
+              Value: IntLit @20:19-20:20
+                Text: "1"
+                Value: 1
+            ElsePos: 20:23
+            Else: ElseIf @20:28-20:54
+              If: If @20:28-20:54
+                Cond: Binary @20:31-20:37
+                  Op: ==
+                  OpPos: 20:33
+                  X: Name @20:31-20:32
+                    Name: "j"
+                  Y: IntLit @20:36-20:37
+                    Text: "1"
+                    Value: 1
+                Then: Block @20:38-20:43
+                  Value: IntLit @20:40-20:41
+                    Text: "2"
+                    Value: 2
+                ElsePos: 20:44
+                Else: ElseBlock @20:49-20:54
+                  Block: Block @20:49-20:54
+                    Value: IntLit @20:51-20:52
+                      Text: "3"
+                      Value: 3
+    - FuncDecl @23:1-29:2
+        Name: sw @23:6
+        Sig: Signature
+          Explicit:
+            - ParamDecl
+                Names:
+                  - n @23:9
+                Type: Name @23:11-23:14
+                  Name: "Nat"
+        Result: Name @23:16-23:19
+          Name: "Nat"
+        Body: Block @23:20-29:2
+          Value: Switch @24:2-28:3
+            Scrutinees:
+              - Name @24:9-24:10
+                  Name: "n"
+              - Name @24:12-24:13
+                  Name: "m"
+            Lbrace: 24:14
+            Clauses:
+              - SwitchCase @25:2-25:27
+                  Alts:
+                    - PatternRow
+                        Patterns:
+                          - NamePat @25:7-25:11
+                              Name: Zero
+                          - WildPat @25:13-25:14
+                    - PatternRow
+                        Patterns:
+                          - WildPat @25:17-25:18
+                          - NamePat @25:20-25:24
+                              Name: Zero
+                  Colon: 25:24
+                  Body: Block @25:26-25:27
+                    Value: IntLit @25:26-25:27
+                      Text: "0"
+                      Value: 0
+              - SwitchCase @26:2-26:35
+                  Alts:
+                    - PatternRow
+                        Patterns:
+                          - NamePat @26:7-26:25
+                              Name: Cons
+                              Implicit:
+                                - PatternArg
+                                    Pattern: NamePat @26:12-26:13
+                                      Name: k
+                              Args:
+                                - NamePat @26:15-26:16
+                                    Name: x
+                                - AnonPat @26:18-26:24
+                                    Elems:
+                                      - NamePat @26:19-26:20
+                                          Name: a
+                                      - NamePat @26:22-26:23
+                                          Name: b
+                          - AddPat @26:27-26:32
+                              Base: NamePat @26:27-26:28
+                                Name: n
+                              Text: "1"
+                              Offset: 1
+                  Colon: 26:32
+                  Body: Block @26:34-26:35
+                    Value: Name @26:34-26:35
+                      Name: "x"
+              - SwitchDefault @27:2-27:24
+                  Colon: 27:9
+                  Body: Block @27:11-27:24
+                    Value: ProofExpr @27:11-27:24
+                      Block: TacticBlock @27:17-27:24
+                        Tactics:
+                          - Rfl @27:19-27:22

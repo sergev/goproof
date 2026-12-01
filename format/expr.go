@@ -230,6 +230,14 @@ func (p *printer) level(l syntax.Level) {
 	}
 }
 
+func exprNodes(list []syntax.Expr) []syntax.Node {
+	var nodes []syntax.Node
+	for _, x := range list {
+		nodes = append(nodes, x)
+	}
+	return nodes
+}
+
 func (p *printer) exprs(list []syntax.Expr, depth int) {
 	for i, x := range list {
 		if i > 0 {
@@ -243,7 +251,7 @@ func (p *printer) exprs(list []syntax.Expr, depth int) {
 // the source, and otherwise one item per line with trailing commas.
 func (p *printer) list(open syntax.Pos, o string, items []syntax.Expr, c string, end syntax.Pos, depth int) {
 	p.write(o)
-	if len(items) == 0 || !p.multiLine(open, end) {
+	if len(items) == 0 || !p.multiLine(open, end, exprNodes(items)...) {
 		p.exprs(items, depth)
 		p.write(c)
 		return
@@ -262,7 +270,11 @@ func (p *printer) list(open syntax.Pos, o string, items []syntax.Expr, c string,
 // several lines, keyed values are aligned.
 func (p *printer) elements(lbrace syntax.Pos, elems []*syntax.Element, end syntax.Pos) {
 	p.write("{")
-	if len(elems) == 0 || !p.multiLine(lbrace, end) {
+	var nodes []syntax.Node
+	for _, e := range elems {
+		nodes = append(nodes, e.Value)
+	}
+	if len(elems) == 0 || !p.multiLine(lbrace, end, nodes...) {
 		for i, e := range elems {
 			if i > 0 {
 				p.write(", ")
@@ -337,7 +349,11 @@ func blockItems(p *printer, b *syntax.Block) []item {
 func (p *printer) braces(lbrace syntax.Pos, items []item, end syntax.Pos) {
 	p.at(lbrace)
 	p.write("{")
-	if !p.multiLine(lbrace, end) {
+	var nodes []syntax.Node
+	for _, it := range items {
+		nodes = append(nodes, it.node)
+	}
+	if !p.multiLine(lbrace, end, nodes...) {
 		if len(items) > 0 {
 			p.write(" ")
 			p.sequence(items)

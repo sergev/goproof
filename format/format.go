@@ -200,10 +200,33 @@ func (p *printer) commentsIn(from, to syntax.Pos) bool {
 	return false
 }
 
-// multiLine reports whether a bracketed construct spans lines in the
-// source, or contains comments, and is so written on several lines.
-func (p *printer) multiLine(from, to syntax.Pos) bool {
-	return !p.sameLine(from, to) || p.commentsIn(from, to)
+// multiLine reports whether a bracketed construct is written on several
+// lines: if it spans lines in the source, contains comments, or contains
+// a construct that is always written on several lines.
+func (p *printer) multiLine(from, to syntax.Pos, items ...syntax.Node) bool {
+	if !p.sameLine(from, to) || p.commentsIn(from, to) {
+		return true
+	}
+	for _, n := range items {
+		if alwaysMultiLine(n) {
+			return true
+		}
+	}
+	return false
+}
+
+// alwaysMultiLine reports whether n contains a switch, a case block, or a
+// calc, which have one clause or step per line.
+func alwaysMultiLine(n syntax.Node) bool {
+	found := false
+	syntax.Inspect(n, func(n syntax.Node) bool {
+		switch n.(type) {
+		case *syntax.Switch, *syntax.CaseBlock, *syntax.Calc:
+			found = true
+		}
+		return !found
+	})
+	return found
 }
 
 // Source files and declarations.
@@ -306,7 +329,7 @@ func (p *printer) decl(d syntax.Decl) {
 	case *syntax.VarDecl:
 		p.write("var ")
 		if !d.Grouped {
-			p.varSpec(d.Specs[0])
+			p.varSpec(d.Specs[0], false)
 			break
 		}
 		p.write("(")
@@ -314,7 +337,7 @@ func (p *printer) decl(d syntax.Decl) {
 		p.indent++
 		for i, s := range d.Specs {
 			p.linebreak(s.Pos(), i == 0)
-			p.varSpec(s)
+			p.varSpec(s, true)
 		}
 		p.closing(d.End())
 	case *syntax.FuncDecl:
@@ -411,12 +434,17 @@ func (p *printer) decreasing(d *syntax.Decreasing) {
 	}
 }
 
-func (p *printer) varSpec(s syntax.VarSpec) {
+// varSpec writes a variable specification; in a group, the types align.
+func (p *printer) varSpec(s syntax.VarSpec, grouped bool) {
 	p.at(s.Pos())
 	switch s := s.(type) {
 	case *syntax.ExplicitVar:
 		p.write(idents(s.Names))
-		p.cell()
+		if grouped {
+			p.cell()
+		} else {
+			p.write(" ")
+		}
 		p.expr(s.Type)
 	case *syntax.ImplicitVar:
 		p.params("[", s.Params, "]")

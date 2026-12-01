@@ -76,7 +76,9 @@ func TestExamples(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		check(t, name, src)
+		if out := check(t, name, src); !bytes.Equal(out, src) {
+			t.Errorf("%s is not formatted", name)
+		}
 	}
 }
 
