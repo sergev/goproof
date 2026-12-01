@@ -52,6 +52,10 @@ type checker struct {
 	groupLocals map[*Object]*kernel.Expr
 
 	later []func() // collection steps that need all declarations
+
+	// pendingDerived are inductive groups whose derived constants wait
+	// for the prelude types they need.
+	pendingDerived [][]*Object
 }
 
 // declInfo is a top-level declaration to elaborate.
@@ -76,7 +80,9 @@ func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, co
 	}
 	c.printer = Printer{Env: env, Pkg: c.pkg.Path}
 	for _, n := range conf.builtins {
-		declareKernel(env, c.pkg.Scope, n)
+		if obj := declareKernel(env, c.pkg.Scope, n); obj != nil && obj.Kind == ObjInductive {
+			c.pendingDerived = append(c.pendingDerived, []*Object{obj})
+		}
 	}
 	c.collect()
 	c.lookalikes()

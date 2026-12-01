@@ -1,6 +1,7 @@
 package elab
 
 import (
+	"slices"
 	"strings"
 
 	"goproof/syntax"
@@ -28,8 +29,12 @@ func (c *checker) order() []*group {
 	n := len(infos)
 	edges := make([][]int, n)
 	self := make([]bool, n)
+	core := c.coreObjects()
 	for i, d := range infos {
 		d.refs = c.refs(d)
+		if isInductive(d.obj) && core != nil && !slices.Contains(core, d.obj) {
+			d.refs = append(d.refs, core...)
+		}
 		for _, obj := range d.refs {
 			if j, ok := index[obj]; ok {
 				edges[i] = append(edges[i], j)
@@ -492,4 +497,20 @@ func (w *refWalker) level(l syntax.Level) {
 	case *syntax.LevelParen:
 		w.level(l.X)
 	}
+}
+
+// coreObjects returns, in the prelude, the types that derived constants
+// need (derived.go). Every other inductive type of the prelude comes after
+// them, so that its derived constants exist when it does.
+func (c *checker) coreObjects() []*Object {
+	if c.conf.Universe != nil {
+		return nil
+	}
+	var objs []*Object
+	for _, n := range coreNames {
+		if obj := c.pkg.Scope[n]; obj != nil {
+			objs = append(objs, obj)
+		}
+	}
+	return objs
 }

@@ -950,7 +950,7 @@ type Forest[A Type] inductive {
     Cons(t Tree[A], rest Forest[A])
 }
 ```
-- **Eliminators.** Declaring an inductive type also declares its eliminators (recursors) in the type's namespace (§8.4). `switch` and recursion are compiled to them.
+- **Eliminators.** Declaring an inductive type also declares its eliminator `Rec` (§8.4) and the constants derived from it: `CasesOn`, `Below`, `BRecOn`, `NoConfusionType`, and `NoConfusion`. A type in `Prop`, or one that can only be eliminated into `Prop`, gets only `CasesOn`. All six names are reserved in every type's namespace, so no constructor or method may use them. `switch` and recursion are compiled to these constants.
 
 #### 6.7.3 Structures
 
@@ -1155,6 +1155,7 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 |---|---|
 | `True` (constructor `Intro`), `False` | the true and the false proposition |
 | `Eq` (constructor `Refl`) | equality, written `==` |
+| `HEq` (constructor `Refl`) | heterogeneous equality, for constructor fields whose types depend on earlier fields (§8.4) |
 | `And` (fields `left`, `right`), `Or` (constructors `Inl`, `Inr`), `Not`, `Iff` (fields `mp`, `mpr`) | connectives, written `&&`, `\|\|`, `!`, `<->` |
 | `Exists` (constructor `Intro`) | existential quantifier, written `exists` |
 | `Nonempty`, `Decidable` (constructors `IsFalse`, `IsTrue`) | inhabitedness and decidability |
@@ -1163,6 +1164,7 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 | `List` (constructors `Nil`, `Cons`) | lists |
 | `Int`, `Char` (constructor `OfNat`, field `val`), `String` (field `data`, a `List[Char]`) | integers, characters, strings |
 | `Prod` (fields `fst`, `snd`), `Sigma` (fields `fst`, `snd`), `ULift`, `Quot` | pairs, dependent pairs, universe lifting, quotients |
+| `PUnit` (constructor `Mk`), `PProd` (fields `fst`, `snd`) | the unit type and pairs in any universe, `Prop` included, used by `Below` (§8.4) |
 | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, `OfNat`, `Index`, `Coe`, `Trans`, `WellFoundedRelation` | the interfaces behind operators, numerals, index notation, conversions, `calc`, and `decreasing` |
 | `Ite`, `Dite`, `WellFounded`, `SorryAx` | the targets of `if`, well-founded recursion, and `sorry` (§8.5) |
 
@@ -1510,7 +1512,14 @@ For each type `T`, the kernel generates an eliminator `T.Rec`:
 
 **K-like reduction.** Some types in `Prop` have one constructor with no fields, such as `Eq`, whose left side is a parameter. For these, `T.Rec` reduces on *any* proof of the right type, not only on the constructor: a proof `h` of `a == a` is treated as `Eq.Refl`. This follows Lean 4, and makes `Eq.Rec` compute on proofs built from axioms or theorems.
 
-The elaborator derives further constants from `T.Rec`: `T.CasesOn`, and the injectivity and distinctness lemmas used by `cases` and `contradiction`. These are ordinary definitions and theorems, checked by the kernel like any other.
+The elaborator derives further constants from `T.Rec`, as Lean 4 does. They are ordinary definitions, checked by the kernel like any other:
+- **`T.CasesOn`** is `T.Rec` without induction hypotheses: its arguments are the parameters, the motive, the indices, the value, and one case per constructor, which receives the fields. `switch` and destructuring compile to it.
+- **`T.Below(t)`** is the type of the results of recursion on the values structurally smaller than `t`: for each recursive field `f` of `t`, the motive at `f` paired with `T.Below(f)`, nested in `PProd`s that end with `PUnit`.
+- **`T.BRecOn(t, F)`** is course-of-values recursion: `F` computes the result for a value from the results in its `Below`. Structural recursion compiles to it (§6.9).
+- **`T.NoConfusionType(P, v1, v2)`** reduces, for values built by the same constructor, to `(equal fields → P) → P`, and for different constructors to `P`. Fields whose types depend on earlier fields are compared with `HEq`, and proofs are not compared.
+- **`T.NoConfusion(h)`**, given `h` proving `v1 == v2`, proves `T.NoConfusionType(P, v1, v2)`. So equal constructor applications have equal fields, and different constructors are never equal. Pattern matching on inductive families and the tactics `cases` and `contradiction` use it.
+
+For a mutual group, `Below` and `BRecOn` take a motive for every type of the group, and `BRecOn` one function `F` for each. Types in `Prop`, and types that eliminate only into `Prop`, get only `CasesOn`.
 
 **Structures** (§6.7.3) are inductive types with one constructor, `T.Mk`. Field access `x.f` is the primitive projection `x.i`, with structure η.
 

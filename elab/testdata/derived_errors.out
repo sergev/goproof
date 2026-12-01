@@ -1,0 +1,1 @@
+P.CasesOn[u Level, motive P -> Sort(u)](t P, Intro motive(P.Intro)) motive(t)

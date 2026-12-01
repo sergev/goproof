@@ -189,11 +189,13 @@ func (c *checker) collectType(d *syntax.TypeDecl) *Object {
 			c.member(obj, ObjCtor, ct.Name)
 		}
 		c.member(obj, ObjRec, &syntax.Ident{NamePos: d.Name.Pos(), Name: "Rec"})
+		c.reserveDerived(obj)
 		return obj
 	case *syntax.Struct:
 		obj := c.declare(ObjStruct, d.Name)
 		c.member(obj, ObjCtor, &syntax.Ident{NamePos: d.Name.Pos(), Name: "Mk"})
 		c.member(obj, ObjRec, &syntax.Ident{NamePos: d.Name.Pos(), Name: "Rec"})
+		c.reserveDerived(obj)
 		i := 0
 		for _, fd := range spec.Fields {
 			switch fd := fd.(type) {

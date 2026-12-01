@@ -18,6 +18,12 @@ type Eq[u Level, A Sort(u), a A] inductive(b A) Prop {
 	Refl : Eq[A, a](a)
 }
 
+// Heterogeneous equality: a and b may have different types. NoConfusion
+// uses it for fields whose types depend on earlier fields.
+type HEq[u Level, A Sort(u), a A] inductive(B Sort(u), b B) Prop {
+	Refl : HEq[A, a](A, a)
+}
+
 // Negation, written !a.
 func Not(a Prop) Prop { a -> False }
 

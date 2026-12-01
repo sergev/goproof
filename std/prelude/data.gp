@@ -39,3 +39,13 @@ type Sigma[u, v Level, A Type(u), B func(A) Type(v)] struct {
 type ULift[v, u Level, A Type(u)] struct Type(max(u, v)) {
 	down A
 }
+
+// A type with one element, in any universe. Below uses it (spec §8.4).
+type PUnit[u Level] struct Sort(u) {
+}
+
+// Pairs of types in any universe, propositions included. Below uses them.
+type PProd[u, v Level, A Sort(u), B Sort(v)] struct Sort(max(max(1, u), v)) {
+	fst A
+	snd B
+}

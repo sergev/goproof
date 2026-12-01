@@ -51,12 +51,17 @@ func (c *checker) elabInductives(g *group) {
 		e, ok = c.varElab(vs, fileVars, lps, first.Name.Pos())
 	}
 	ok = ok && e.protect(func() { e.inductives(types, e.lparams) })
+	var objs []*Object
 	for _, t := range types {
 		if ok {
 			t.obj.state = stateDone
 		} else {
 			t.obj.state = stateFailed
 		}
+		objs = append(objs, t.obj)
+	}
+	if ok {
+		c.deriveGroup(objs)
 	}
 }
 

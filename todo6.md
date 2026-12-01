@@ -16,14 +16,14 @@ Design decisions:
 Do the tasks in order. Each one ends with something tested.
 
 ## T1. Derived constants
-- [ ] For each inductive type `T` not in `Prop`, and each type in `Prop` that allows large elimination, generate after its group is added:
+- [x] For each inductive type `T` not in `Prop` that eliminates into any universe, generate after its group is added:
   - `T.CasesOn`, the non-recursive eliminator;
   - `T.NoConfusionType` and `T.NoConfusion`, which give injectivity of constructors and disjointness of different constructors;
   - `T.Below` and `T.BRecOn`, the course-of-values eliminator.
-- [ ] For a type in `Prop` that does not allow large elimination, generate only `T.CasesOn` into `Prop`.
-- [ ] Add `PUnit` and `PProd` to the prelude, which `Below` needs.
-- [ ] Generate the same constants for `Nat` and `Bool` when the prelude loads.
-- [ ] The names live in the type's namespace: report a clash with a method, and list them in §6.7.2.
+- [x] For a type in `Prop`, or one that eliminates only into `Prop`, generate only `T.CasesOn`. Recursion on proofs needs another construction, which waits for M7.
+- [x] Add `PUnit` and `PProd` to the prelude, which `Below` needs, and `HEq`, which `NoConfusionType` needs for fields whose types depend on earlier fields.
+- [x] Generate the same constants for `Nat` and `Bool` when the prelude loads.
+- [x] The names live in the type's namespace: report a clash with a method, and list them in §6.7.2.
 - Done when:
   - `#check` and `#print` show them for `Nat`, `List`, `Vec`, `Eq`, and a mutual group;
   - `#reduce` on `CasesOn` and `BRecOn` applied to constructors gives the expected values;

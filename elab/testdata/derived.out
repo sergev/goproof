@@ -1,0 +1,30 @@
+Nat.CasesOn[u Level, motive Nat -> Sort(u)](t Nat, Zero motive(Nat.Zero), Succ func(x Nat) motive(Nat.Succ(x))) motive(t)
+Nat.Below[u Level, motive Nat -> Sort(u)](t Nat) Sort(max(1, u))
+Nat.BRecOn[u Level, motive Nat -> Sort(u)](t Nat, F func(t1 Nat) Nat.Below(t1) -> motive(t1)) motive(t)
+Nat.NoConfusionType[u Level](P Sort(u), v1, v2 Nat) Sort(u)
+Nat.NoConfusion[u Level, P Sort(u), v1, v2 Nat](h v1 == v2) Nat.NoConfusionType(P, v1, v2)
+Bool.CasesOn[u Level, motive Bool -> Sort(u)](t Bool, false motive(Bool.false), true motive(Bool.true)) motive(t)
+List.CasesOn[u_1, u Level, A Type(u), motive List[A] -> Sort(u_1)](t List[A], Nil motive(List.Nil), Cons func(head A, tail List[A]) motive(List.Cons(head, tail))) motive(t)
+List.BRecOn[u_1, u Level, A Type(u), motive List[A] -> Sort(u_1)](t List[A], F func(t1 List[A]) List.Below(t1) -> motive(t1)) motive(t)
+Vec.CasesOn[u Level, A Type, motive func(n Nat) Vec[A](n) -> Sort(u), n Nat](t Vec[A](n), Nil motive(0, Vec.Nil), Cons func(n1 Nat, x A, xs Vec[A](n1)) motive(n1 + 1, Vec.Cons(x, xs))) motive(n, t)
+Vec.Below[u Level, A Type, motive func(n Nat) Vec[A](n) -> Sort(u), n Nat](t Vec[A](n)) Sort(max(1, u))
+Vec.BRecOn[u Level, A Type, motive func(n Nat) Vec[A](n) -> Sort(u), n Nat](t Vec[A](n), F func[n1 Nat](t1 Vec[A](n1)) Vec.Below(t1) -> motive(n1, t1)) motive(n, t)
+Vec.NoConfusionType[u Level, A Type, n Nat](P Sort(u), v1, v2 Vec[A](n)) Sort(u)
+Vec.NoConfusion[u Level, A Type, n Nat, P Sort(u), v1, v2 Vec[A](n)](h v1 == v2) Vec.NoConfusionType(P, v1, v2)
+Tree.BRecOn[u Level, A Type, motive_1 Tree[A] -> Sort(u), motive_2 Forest[A] -> Sort(u)](t Tree[A], F_1 func(t1 Tree[A]) Tree.Below(t1) -> motive_1(t1), F_2 func(t1 Forest[A]) Forest.Below(t1) -> motive_2(t1)) motive_1(t)
+Forest.Below[u Level, A Type, motive_1 Tree[A] -> Sort(u), motive_2 Forest[A] -> Sort(u)](t Forest[A]) Sort(max(1, u))
+Ord.Below[u Level, motive Ord -> Sort(u)](t Ord) Sort(max(max(1, u), 1))
+Eq.CasesOn[u_1, u Level, A Sort(u), a A, motive func(b A) a == b -> Sort(u_1), b A](t a == b, Refl motive(a, Eq.Refl)) motive(b, t)
+And.CasesOn[u Level, a, b Prop, motive a && b -> Sort(u)](t a && b, Mk func(left a, right b) motive(And.Mk(left, right))) motive(t)
+Or.CasesOn[a, b Prop, motive a || b -> Prop](t a || b, Inl func(h a) motive(Or.Inl(h)), Inr func(h b) motive(Or.Inr(h))) motive(t)
+Even.CasesOn[motive func(n Nat) Even(n) -> Prop, n Nat](t Even(n), Zero motive(0, Even.Zero), Succ func(n1 Nat, h Odd(n1)) motive(n1 + 1, Even.Succ(h))) motive(n, t)
+Point.NoConfusionType[u Level](P Sort(u), v1, v2 Point) Sort(u)
+func Nat.Below[u Level, motive Nat -> Sort(u)](t Nat) Sort(max(1, u)) { Nat.Rec(PUnit, func(x Nat, __ih func(t1 Nat) { Sort(max(1, u)) }(x)) { PProd[PProd[motive(x), __ih], PUnit] }, t) }
+PProd[PProd[Nat, PProd[PProd[Nat, PUnit], PUnit]], PUnit]
+4
+False
+(0 == 1 -> False) -> False
+(1 == 1 -> 2 == 3 -> False) -> False
+(1 == 1 -> HEq[Nat, 2](Nat, 3) -> False) -> False
+Nat.NoConfusion depends on no axioms
+55
