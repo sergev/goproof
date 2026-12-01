@@ -1,0 +1,8 @@
+5
+Vec.Cons(6, Vec.Nil)
+6
+Vec.Cons(5, Vec.Cons(7, Vec.Nil))
+3
+1
+Vec.Cons(5, Vec.Nil)
+4

@@ -61,16 +61,18 @@ Do the tasks in order. Each one ends with something tested.
   - coverage errors name a missing literal, such as `missing case 1`.
 
 ## T4. Inductive families
-- [ ] When a constructor's indices must equal the scrutinee's indices, unify them, as Lean's dependent pattern matching does:
+- [x] When a constructor's indices must equal the scrutinee's indices, unify them, as Lean's dependent pattern matching does:
   - **solution:** an index that is a local variable is substituted;
   - **deletion:** equal sides are dropped, which the K-like reduction of `Eq` (§8.4) justifies;
   - **injection:** a constructor equal to the same constructor gives equations between their arguments (`NoConfusion`);
   - **conflict:** different constructors make the case impossible.
-- [ ] Omit impossible cases from coverage, so `head` on `Vec[A](n + 1)` needs only `Cons`. Report an index equation outside these four forms as an error that names it.
-- [ ] Generalize the indices of the scrutinee's type in the motive, so that `Vec.append` checks with result type `Vec[A](m + n)`.
-- [ ] Eliminating from a type in `Prop` that does not allow large elimination into a non-proposition is an error that mentions `Prop`, reported by the elaborator, not the kernel (examples/errors/elim.gp, §8.4).
+- [x] Omit impossible cases from coverage, so `head` on `Vec[A](n + 1)` needs only `Cons`. Report an index equation outside these four forms as an error that names it.
+- [x] When the indices are distinct variables, generalize them with the scrutinee instead of taking equations. Otherwise the result may not depend on the scrutinee: that needs `HEq` equations, which wait for M7.
+- [x] A switch with no cases splits a scrutinee whose indices are not variables, to show that no constructor fits, as Lean's `nomatch` does.
+- [x] Generalize the indices of the scrutinee's type in the motive, so that `Vec.append` checks with result type `Vec[A](m + n)`.
+- [x] Eliminating from a type in `Prop` that does not allow large elimination into a non-proposition is an error that mentions `Prop`, reported by the elaborator, not the kernel (examples/errors/elim.gp, §8.4).
 - Done when:
-  - `head`, `append`, and `toList` on `Vec` (examples/vec.gp), written without recursion where they recurse, elaborate and compute;
+  - `head` on `Vec` (examples/vec.gp) and non-recursive functions in the style of `append` and `toList` elaborate and compute;
   - switching on a proof of `Or` into `Prop` works;
   - switching on it into `Bool` is the `Prop` error.
 

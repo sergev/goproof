@@ -5,7 +5,6 @@ import (
 	"maps"
 	"math/big"
 	"slices"
-	"strconv"
 	"strings"
 
 	"goproof/kernel"
@@ -22,9 +21,12 @@ import (
 // pat is an elaborated pattern.
 type pat struct {
 	pos   syntax.Pos
-	local *kernel.Expr // a variable: its local, or nil for a wildcard the compiler made
+	local *kernel.Expr // a variable: its local, or nil if the types determine it
 	ctor  kernel.Name  // a constructor pattern
 	args  []*pat       // its fields, implicit ones included
+	// For a variable that matches a scrutinee of an inductive family whose
+	// indices are variables: locals for the indices of its type.
+	idx []*kernel.Expr
 }
 
 func (p *pat) isVar() bool { return p.ctor == kernel.Name{} }
@@ -34,9 +36,12 @@ type alt struct {
 	pos    syntax.Pos
 	pats   []*pat
 	locals []*kernel.Expr // the pattern locals, in order
-	terms  []*kernel.Expr // the patterns as terms, one per scrutinee
 	fn     *kernel.Expr   // λ(locals, deps). body
 	used   bool
+	// The scrutinees, and the indices of those of inductive families
+	// whose indices are variables, are replaced by from → to in the
+	// goal of the body.
+	from, to []*kernel.Expr
 }
 
 // row is a row of the matrix that the case tree splits.
@@ -67,19 +72,24 @@ func (e *elab) switchExpr(x *syntax.Switch, expected *kernel.Expr) (*kernel.Expr
 		l := kernel.NewLocal("x", kernel.BDefault, ty)
 		cols, vals, fresh = append(cols, l), append(vals, v), append(fresh, l)
 	}
-	deps := e.dependents(cols)
-
 	m := &matcher{e: e, sw: x, roots: cols}
+	gen := slices.Clone(cols)
+	for _, c := range cols {
+		idx := m.indexVars(c)
+		m.famIdx = append(m.famIdx, idx)
+		gen = append(gen, idx...)
+	}
+	deps := e.dependents(gen)
 	for _, cl := range x.Clauses {
 		m.clause(cl, cols, deps, goal)
 	}
-	t := m.compile(cols, m.rows, deps, goal, map[*kernel.Expr]example{})
+	t := m.compile(state{cols: cols, rows: m.rows, deps: deps, goal: goal, ex: map[*kernel.Expr]example{}})
 	if len(deps) > 0 {
 		t = kernel.App(t, deps...)
 	}
 	for _, a := range m.alts {
 		if !a.used && !m.failed {
-			e.c.errorf(a.pos, "case can never match: the cases before it cover its values")
+			e.c.errorf(a.pos, "case can never match")
 			e.failed = true
 		}
 	}
@@ -138,8 +148,34 @@ type matcher struct {
 	sw     *syntax.Switch
 	alts   []*alt
 	rows   []*row
-	roots  []*kernel.Expr // the columns of the scrutinees
-	failed bool           // a case failed, or a missing case was reported
+	roots  []*kernel.Expr   // the columns of the scrutinees
+	famIdx [][]*kernel.Expr // for each, its indices if they are variables
+	failed bool             // a case failed, or a missing case was reported
+}
+
+// indexVars returns the indices of the type of x if x is of an inductive
+// family whose indices are distinct local variables, not in its
+// parameters. Matching on x then generalizes them.
+func (m *matcher) indexVars(x *kernel.Expr) []*kernel.Expr {
+	e := m.e
+	ii, _, args, ok := e.inductiveOf(m.sw.Pos(), e.instantiate(x.Type()))
+	if !ok || ii.NumIndices == 0 {
+		return nil
+	}
+	idx := args[ii.NumParams:]
+	ids := map[uint64]bool{}
+	for _, i := range idx {
+		if i.Kind() != kernel.KFVar || i.Value() != nil || e.metaOf(i) != nil || ids[i.ID()] || i == x {
+			return nil
+		}
+		ids[i.ID()] = true
+	}
+	for _, p := range args[:ii.NumParams] {
+		if mentionsAny(p, ids) {
+			return nil
+		}
+	}
+	return idx
 }
 
 // clause elaborates the alternatives of a case, and their bodies.
@@ -161,9 +197,14 @@ func (m *matcher) clause(cl syntax.SwitchClause, cols, deps []*kernel.Expr, goal
 		m.sameNames(alts)
 	case *syntax.SwitchDefault:
 		body = cl.Body
-		a := &alt{pos: cl.Pos(), terms: cols}
+		r := &syntax.PatternRow{}
 		for range cols {
-			a.pats = append(a.pats, &pat{pos: cl.Pos()})
+			r.Patterns = append(r.Patterns, &syntax.WildPat{Span: syntax.Span{From: cl.Pos(), To: cl.Pos()}})
+		}
+		var a *alt
+		e.recovering(func() { a = m.patterns(r, cols) }, func() { m.failed = true })
+		if a == nil {
+			return
 		}
 		alts = append(alts, a)
 	}
@@ -172,10 +213,10 @@ func (m *matcher) clause(cl syntax.SwitchClause, cols, deps []*kernel.Expr, goal
 	for _, a := range alts {
 		altDeps := make([]*kernel.Expr, len(deps))
 		for i, d := range deps {
-			ty := e.replace(d.Type(), append(slices.Clone(cols), deps[:i]...), append(slices.Clone(a.terms), altDeps[:i]...))
+			ty := e.replace(d.Type(), append(slices.Clone(a.from), deps[:i]...), append(slices.Clone(a.to), altDeps[:i]...))
 			altDeps[i] = kernel.NewLocal(d.Name(), d.Info(), ty)
 		}
-		exp := e.replace(goal, append(slices.Clone(cols), deps...), append(slices.Clone(a.terms), altDeps...))
+		exp := e.replace(goal, append(slices.Clone(a.from), deps...), append(slices.Clone(a.to), altDeps...))
 		n := 0
 		for _, l := range a.locals {
 			e.push(l.Name(), l)
@@ -235,7 +276,11 @@ func nameList(names map[string]*kernel.Expr) string {
 	return strings.Join(ks, ", ")
 }
 
-// patterns elaborates a pattern row against the scrutinees.
+// patterns elaborates a pattern row against the scrutinees. The types of
+// the patterns must agree with those of the scrutinees: unifying them
+// determines the implicit fields of constructors, which are metavariables
+// until then, as inaccessible patterns. Those not determined become
+// pattern variables.
 func (m *matcher) patterns(r *syntax.PatternRow, cols []*kernel.Expr) *alt {
 	e := m.e
 	pos := r.Patterns[0].Pos()
@@ -246,12 +291,55 @@ func (m *matcher) patterns(r *syntax.PatternRow, cols []*kernel.Expr) *alt {
 	pe := &patElab{e: e, a: a, names: map[string]bool{}}
 	for i, p := range r.Patterns {
 		// Later scrutinees' types may mention earlier ones.
-		ty := e.replace(e.instantiate(cols[i].Type()), cols[:i], a.terms)
-		q, t := pe.pattern(p, ty)
+		ty := e.replace(e.instantiate(cols[i].Type()), a.from, a.to)
+		idx := m.famIdx[i]
+		var q *pat
+		var t *kernel.Expr
+		if v, ok := varPattern(p); ok && idx != nil {
+			// A variable matches any indices.
+			ii, f, args, _ := e.inductiveOf(p.Pos(), ty)
+			ts, _ := open(instantiatePis(e.typeOfConst(f), args[:ii.NumParams]), ii.NumIndices)
+			is := fresh(ts, kernel.BDefault)
+			for k := range is {
+				is[k] = kernel.NewLocal("_", kernel.BDefault, is[k].Type())
+			}
+			a.locals = append(a.locals, is...)
+			q, t = pe.variable(p, v, kernel.App(f, append(slices.Clone(args[:ii.NumParams]), is...)...))
+			q.idx = is
+			a.from, a.to = append(a.from, idx...), append(a.to, is...)
+		} else {
+			q, t = pe.pattern(p, ty)
+			pe.agree(p, t, ty)
+			if idx != nil {
+				_, _, args, _ := e.inductiveOf(p.Pos(), e.inferType(p.Pos(), e.instantiate(t)))
+				a.from, a.to = append(a.from, idx...), append(a.to, args[len(args)-len(idx):]...)
+			}
+		}
 		a.pats = append(a.pats, q)
-		a.terms = append(a.terms, t)
+		a.from, a.to = append(a.from, cols[i]), append(a.to, t)
+	}
+	pe.settle()
+	for i, t := range a.to {
+		a.to[i] = e.instantiate(t)
 	}
 	return a
+}
+
+// typeOfConst returns the type of the constant f, at its levels.
+func (e *elab) typeOfConst(f *kernel.Expr) *kernel.Expr {
+	d, _ := e.c.env.Lookup(f.ConstName())
+	return kernel.InstantiateLevelParams(d.Type(), d.LevelParams(), f.Levels())
+}
+
+// varPattern returns the name of p if it is a variable or a wildcard.
+func varPattern(p syntax.Pattern) (string, bool) {
+	switch p := p.(type) {
+	case *syntax.ParenPat:
+		return varPattern(p.X)
+	case *syntax.WildPat:
+		return "_", true
+	}
+	return "", false
 }
 
 func plural(n int, s string) string {
@@ -266,6 +354,55 @@ type patElab struct {
 	e     *elab
 	a     *alt
 	names map[string]bool
+	metas map[*kernel.Expr]*pat // implicit fields, until settled
+}
+
+// implicitField makes a metavariable for an implicit field of a
+// constructor pattern that gives none. It holds its place among the
+// pattern locals until settled.
+func (pe *patElab) implicitField(p syntax.Node, name string, ty *kernel.Expr) (*pat, *kernel.Expr) {
+	x := pe.e.newMeta(ty, p.Pos(), name, "the implicit field "+name)
+	q := &pat{pos: p.Pos(), local: x}
+	if pe.metas == nil {
+		pe.metas = map[*kernel.Expr]*pat{}
+	}
+	pe.metas[x] = q
+	pe.a.locals = append(pe.a.locals, x)
+	return q, x
+}
+
+// agree unifies the type of the pattern term t with ty, the type of the
+// scrutinee, if they unify without leaving constraints.
+func (pe *patElab) agree(p syntax.Node, t, ty *kernel.Expr) {
+	e := pe.e
+	pty := e.inferType(p.Pos(), e.instantiate(t))
+	mk := e.mark()
+	if !e.unify(p.Pos(), pty, ty) || len(e.mctx.postponed) > mk.postponed {
+		e.undo(mk)
+	}
+}
+
+// settle turns the implicit fields that unification did not determine
+// into pattern variables, and drops the others.
+func (pe *patElab) settle() {
+	e := pe.e
+	var locals []*kernel.Expr
+	for _, x := range pe.a.locals {
+		q, ok := pe.metas[x]
+		if !ok {
+			locals = append(locals, x)
+			continue
+		}
+		if m := e.metaOf(x); m.val != nil {
+			q.local = nil
+			continue
+		}
+		l := kernel.NewLocal("_", kernel.BDefault, e.instantiate(x.Type()))
+		e.assign(e.metaOf(x), l)
+		q.local = l
+		locals = append(locals, l)
+	}
+	pe.a.locals = locals
 }
 
 // variable makes a pattern variable named name, of type ty.
@@ -436,9 +573,6 @@ func (pe *patElab) structCtor(p syntax.Node, ty *kernel.Expr) *kernel.Name {
 func (pe *patElab) ctor(p syntax.Pattern, c *kernel.Name, ty *kernel.Expr, implicit []*syntax.PatternArg, args []syntax.Pattern) (*pat, *kernel.Expr) {
 	e := pe.e
 	ii, f, targs, _ := e.inductiveOf(p.Pos(), ty)
-	if ii.NumIndices > 0 {
-		e.fail(p.Pos(), "switch on an inductive family is not supported yet")
-	}
 	d, _ := e.c.env.Lookup(*c)
 	ct := kernel.InstantiateLevelParams(d.Type(), d.LevelParams(), f.Levels())
 	params := targs[:ii.NumParams]
@@ -481,7 +615,7 @@ func (pe *patElab) ctor(p syntax.Pattern, c *kernel.Name, ty *kernel.Expr, impli
 		var fp *pat
 		var ft *kernel.Expr
 		if sub == nil {
-			fp, ft = pe.variable(p, "_", t.Type())
+			fp, ft = pe.implicitField(p, t.Name(), t.Type())
 		} else {
 			fp, ft = pe.pattern(sub, t.Type())
 		}
@@ -498,210 +632,3 @@ func (pe *patElab) ctor(p syntax.Pattern, c *kernel.Name, ty *kernel.Expr, impli
 	return q, kernel.App(kernel.Const(*c, f.Levels()...), append(slices.Clone(params), fields...)...)
 }
 
-// example describes a value that a case tree path stands for: a local
-// split into a constructor with fields.
-type example struct {
-	ctor   kernel.Name
-	fields []*kernel.Expr // the explicit ones
-}
-
-func renderExample(x *kernel.Expr, ex map[*kernel.Expr]example) string {
-	c, ok := ex[x]
-	if !ok {
-		return "_"
-	}
-	switch c.ctor {
-	case kernel.MkName(preludePath, "Char", "OfNat"):
-		if r, ok := exampleChar(c, ex); ok {
-			return strconv.QuoteRune(r)
-		}
-		return "_"
-	case kernel.MkName(preludePath, "String", "Mk"):
-		var b strings.Builder
-		l, ok := ex[c.fields[0]]
-		for ok && l.ctor == kernel.MkName(preludePath, "List", "Cons") {
-			ch, ok2 := ex[l.fields[0]]
-			r, ok3 := exampleChar(ch, ex)
-			if !ok2 || !ok3 {
-				return "_"
-			}
-			b.WriteRune(r)
-			l, ok = ex[l.fields[1]]
-		}
-		if !ok {
-			return "_"
-		}
-		return strconv.Quote(b.String())
-	}
-	// Natural numbers as n or _ + n.
-	succ := kernel.MkName(preludePath, "Nat", "Succ")
-	if c.ctor == succ || c.ctor == kernel.MkName(preludePath, "Nat", "Zero") {
-		n := 0
-		for ok && c.ctor == succ {
-			n++
-			x = c.fields[0]
-			c, ok = ex[x]
-		}
-		switch {
-		case ok:
-			return fmt.Sprint(n)
-		case n == 0:
-			return "_"
-		}
-		return fmt.Sprintf("_ + %d", n)
-	}
-	if len(c.fields) == 0 {
-		return c.ctor.Last()
-	}
-	var args []string
-	for _, f := range c.fields {
-		args = append(args, renderExample(f, ex))
-	}
-	return c.ctor.Last() + "(" + strings.Join(args, ", ") + ")"
-}
-
-// exampleChar returns the character that c, Char.OfNat(n), stands for,
-// if n is known.
-func exampleChar(c example, ex map[*kernel.Expr]example) (rune, bool) {
-	if c.ctor != kernel.MkName(preludePath, "Char", "OfNat") {
-		return 0, false
-	}
-	n, x := 0, c.fields[0]
-	for {
-		d, found := ex[x]
-		if !found {
-			return 0, false
-		}
-		if d.ctor == kernel.MkName(preludePath, "Nat", "Zero") {
-			return rune(n), true
-		}
-		n++
-		x = d.fields[0]
-	}
-}
-
-// compile builds the case tree for rows, whose patterns match the locals
-// cols, under the generalized locals deps, at type goal.
-func (m *matcher) compile(cols []*kernel.Expr, rows []*row, deps []*kernel.Expr, goal *kernel.Expr, ex map[*kernel.Expr]example) *kernel.Expr {
-	e := m.e
-	if len(rows) == 0 {
-		if !m.failed {
-			var parts []string
-			for _, x := range m.roots {
-				parts = append(parts, renderExample(x, ex))
-			}
-			e.c.errorf(m.sw.Pos(), "missing case %s", strings.Join(parts, ", "))
-			e.failed, m.failed = true, true
-		}
-		return kernel.LamOver(deps, e.errorTerm(goal))
-	}
-	r := rows[0]
-	j := slices.IndexFunc(r.pats, func(p *pat) bool { return !p.isVar() })
-	if j < 0 {
-		// The first row matches.
-		r.alt.used = true
-		for i, p := range r.pats {
-			if p.local != nil {
-				r.assigned[p.local] = cols[i]
-			}
-		}
-		var args []*kernel.Expr
-		for _, l := range r.alt.locals {
-			args = append(args, r.assigned[l])
-		}
-		return kernel.LamOver(deps, headBeta(r.alt.fn, append(args, deps...)))
-	}
-	return m.split(j, cols, rows, deps, goal, ex)
-}
-
-// split splits column j by the constructors of its type.
-func (m *matcher) split(j int, cols []*kernel.Expr, rows []*row, deps []*kernel.Expr, goal *kernel.Expr, ex map[*kernel.Expr]example) *kernel.Expr {
-	e := m.e
-	pos := rows[0].pats[j].pos
-	x := cols[j]
-	ii, f, targs, ok := e.inductiveOf(pos, e.instantiate(x.Type()))
-	if !ok {
-		e.fail(pos, "cannot switch on a value of type %s: it is not an inductive type", e.str(e.instantiate(x.Type())))
-	}
-	params := targs[:ii.NumParams]
-	motiveBody := e.piOver(deps, goal)
-	level := e.sortLevel(m.sw, motiveBody, e.inferType(pos, motiveBody))
-	casesName := f.ConstName().Append("CasesOn")
-	cd, ok := e.c.env.Lookup(casesName)
-	if !ok {
-		e.fail(pos, "%s is not declared", casesName.Last())
-	}
-	ls := f.Levels()
-	if len(cd.LevelParams()) > len(ls) {
-		ls = append([]*kernel.Level{level}, ls...)
-	} else if !kernel.LevelEquiv(e.instLevel(level), kernel.LZero()) {
-		e.fail(pos, "cannot switch on a proof of %s to produce a value of type %s: a proof of a proposition (Prop) can only produce proofs (§8.4)",
-			e.str(e.instantiate(x.Type())), e.str(e.instantiate(goal)))
-	}
-	motive := e.lamOver([]*kernel.Expr{x}, motiveBody)
-	var minors []*kernel.Expr
-	for _, c := range ii.Ctors {
-		d, _ := e.c.env.Lookup(c)
-		ct := instantiatePis(kernel.InstantiateLevelParams(d.Type(), d.LevelParams(), f.Levels()), params)
-		fields, _ := open(ct, -1)
-		ctorApp := kernel.App(kernel.Const(c, f.Levels()...), append(slices.Clone(params), fields...)...)
-
-		var sub []*row
-		for _, r := range rows {
-			p := r.pats[j]
-			var args []*pat
-			switch {
-			case p.isVar():
-				for range fields {
-					args = append(args, &pat{pos: p.pos})
-				}
-			case p.ctor == c:
-				args = p.args
-			default:
-				continue
-			}
-			nr := &row{alt: r.alt, assigned: map[*kernel.Expr]*kernel.Expr{}}
-			for l, v := range r.assigned {
-				nr.assigned[l] = kernel.Instantiate(kernel.Abstract(v, x), ctorApp)
-			}
-			if p.isVar() && p.local != nil {
-				nr.assigned[p.local] = ctorApp
-			}
-			nr.pats = append(append(slices.Clone(r.pats[:j]), args...), r.pats[j+1:]...)
-			sub = append(sub, nr)
-		}
-		newDeps := make([]*kernel.Expr, len(deps))
-		for i, d := range deps {
-			ty := e.replace(d.Type(), append([]*kernel.Expr{x}, deps[:i]...), append([]*kernel.Expr{ctorApp}, newDeps[:i]...))
-			newDeps[i] = kernel.NewLocal(d.Name(), d.Info(), ty)
-		}
-		g := e.replace(goal, append([]*kernel.Expr{x}, deps...), append([]*kernel.Expr{ctorApp}, newDeps...))
-		newCols := append(append(slices.Clone(cols[:j]), fields...), cols[j+1:]...)
-		ex2 := maps.Clone(ex)
-		var explicit []*kernel.Expr
-		for _, fl := range fields {
-			if fl.Info() == kernel.BDefault {
-				explicit = append(explicit, fl)
-			}
-		}
-		ex2[x] = example{ctor: c, fields: explicit}
-		t := m.compile(newCols, sub, newDeps, g, ex2)
-		// t is λ(newDeps). …: the minor premise takes the fields first.
-		minors = append(minors, e.lamOver(fields, t))
-	}
-	cases := kernel.Const(casesName, ls...)
-	t := kernel.App(cases, append(append(slices.Clone(params), motive), targs[ii.NumParams:]...)...)
-	t = kernel.App(t, x)
-	t = kernel.App(t, minors...)
-	return kernel.LamOver(deps, kernel.App(t, deps...))
-}
-
-// headBeta applies f to args, reducing the β-redexes at the head.
-func headBeta(f *kernel.Expr, args []*kernel.Expr) *kernel.Expr {
-	n := 0
-	for n < len(args) && f.Kind() == kernel.KLam {
-		f = f.Body()
-		n++
-	}
-	return kernel.App(kernel.Instantiate(f, args[:n]...), args[n:]...)
-}

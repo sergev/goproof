@@ -1,0 +1,106 @@
+package p
+
+// Switch on inductive families (§5.11).
+
+type Vec[A Type] inductive(n Nat) {
+	Nil                     : Vec[A](0)
+	Cons(x A, xs Vec[A](n)) : Vec[A](n + 1)
+}
+
+var (
+	[A Type]
+	[n, m Nat]
+)
+
+// The index n + 1 is not a variable: each case solves an equation for
+// it. Nil is impossible, so one case covers every value.
+func (v Vec[A](n + 1)) head() A {
+	switch v {
+	case Cons(x, _): x
+	}
+}
+
+func (v Vec[A](n + 1)) tail() Vec[A](n) {
+	switch v {
+	case Cons(_, t): t
+	}
+}
+
+func (v Vec[A](n + 2)) second() A {
+	switch v {
+	case Cons(_, Cons(y, _)): y
+	}
+}
+
+// The index n is a variable: the cases see it replaced, 0 for Nil and
+// k + 1 for Cons.
+func (xs Vec[A](n)) appendOne(x A) Vec[A](n + 1) {
+	switch xs {
+	case Nil:        Cons(x, Nil)
+	case Cons(y, t): Cons(y, Cons(x, t))
+	}
+}
+
+func (xs Vec[A](n)) firstOr(d A) A {
+	switch xs {
+	case Nil:        d
+	case Cons(x, _): x
+	}
+}
+
+// Implicit fields in brackets.
+func (xs Vec[A](n)) prevLength() Nat {
+	switch xs {
+	case Nil:           0
+	case Cons[k](_, _): k
+	}
+}
+
+// A variable matches any vector; the case sees its length.
+func (xs Vec[A](n)) same() Vec[A](n) {
+	switch xs {
+	case Cons(y, t): Cons(y, t)
+	case v:          v
+	}
+}
+
+// h mentions the index n: it is generalized, so for Nil it says 0 > 0.
+func (xs Vec[A](n)) first(h n > 0) A {
+	switch xs {
+	case Nil:        False.Rec[motive: func(f False) { A }](Bool.NoConfusion(h))
+	case Cons(x, _): x
+	}
+}
+
+type Even inductive(n Nat) Prop {
+	Zero            : Even(0)
+	Step(h Even(n)) : Even(n + 2)
+}
+
+theorem EvenPred(h Even(n + 2)) Even(n) {
+	exact switch h {
+	case Step(k): k
+	}
+}
+
+// No case: no constructor builds Even(1).
+theorem NotEvenOne(h Even(1)) False {
+	exact switch h {
+	}
+}
+
+// Switch on an equation generalizes its right side.
+theorem Symm[a, b A](h a == b) b == a {
+	exact switch h {
+	case Refl: Eq.Refl
+	}
+}
+
+#reduce Vec.Cons(5, Vec.Cons(6, Vec.Nil)).head()
+#reduce Vec.Cons(5, Vec.Cons(6, Vec.Nil)).tail()
+#reduce Vec.Cons(5, Vec.Cons(6, Vec.Nil)).second()
+#reduce Vec.Cons(5, Vec.Nil).appendOne(7)
+#reduce Vec.Nil[A: Nat].firstOr(3)
+#reduce Vec.Cons(5, Vec.Cons(6, Vec.Nil)).prevLength()
+#reduce Vec.Cons(5, Vec.Nil).same()
+#reduce Vec.Cons(4, Vec.Nil).first(Eq.Refl)
