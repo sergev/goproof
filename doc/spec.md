@@ -1159,7 +1159,8 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 | `Nonempty`, `Decidable` (constructors `IsFalse`, `IsTrue`) | inhabitedness and decidability |
 | `Bool` (constructors `false`, `true`), `and`, `or`, `not`, `decide` | Booleans (§5.7) |
 | `Nat` (constructors `Zero`, `Succ`) | natural numbers, with the arithmetic operators and decidable `==`, `<`, `<=` |
-| `Int`, `Char`, `String` | integers, characters, strings |
+| `List` (constructors `Nil`, `Cons`) | lists |
+| `Int`, `Char` (with `Char.OfNat`), `String` (field `data`, a `List[Char]`) | integers, characters, strings |
 | `Prod` (fields `fst`, `snd`), `Sigma` (fields `fst`, `snd`), `ULift`, `Quot` | pairs, dependent pairs, universe lifting, quotients |
 | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, `OfNat`, `Index`, `Coe`, `Trans`, `WellFoundedRelation` | the interfaces behind operators, numerals, index notation, conversions, `calc`, and `decreasing` |
 | `Ite`, `Dite`, `WellFounded`, `SorryAx` | the targets of `if`, well-founded recursion, and `sorry` (§8.5) |
@@ -1480,7 +1481,7 @@ The rules are those of the Calculus of Inductive Constructions with a non-cumula
 | η | `λ(x : A). f x` ≡ `f` |
 | structure η | `x` ≡ `Mk(x.1, …, x.n)`, for `x` of a structure type |
 | proof irrelevance | `p` ≡ `q` whenever `p, q : P` and `P : Prop` |
-| literals | `n` ≡ `Succ(…Succ(Zero))`. The kernel computes `+`, `-`, `*`, `/`, `%`, `==`, and `<=` on literals directly, with arbitrary precision. |
+| literals | `n` ≡ `Succ(…Succ(Zero))`. The kernel computes `+`, `-`, `*`, `/`, `%`, `^`, `==`, and `<=` on literals directly, with arbitrary precision. A string literal ≡ `String.Mk(List.Cons(Char.OfNat(c₁), …, List.Nil))`, one character per code point. |
 
 Levels are compared up to the equations of `max` and `imax`. Proof irrelevance is why theorems never need to be unfolded: any two proofs of the same statement are already equal.
 

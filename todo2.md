@@ -103,7 +103,7 @@ The kernel is the whole trust base, so keep it small: about 3–5k lines of Go, 
 - Done when: function extensionality can be proved from `Quot.Sound` with hand-built terms, and the kernel accepts the proof.
 
 ## T14. String literals
-- [x] Decide the prelude's representation of `String` and `Char`, for example a structure around a list of characters, as in Lean.
+- [x] Decide the prelude's representation of `String` and `Char`, for example a structure around a list of characters, as in Lean. Decided: as in Lean (spec §6.13, §8.3).
 - [x] Give string literals their type, and convert them to constructor form when matched.
 - Done when: a string literal type-checks and its first character can be computed by reduction.
 

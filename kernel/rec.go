@@ -239,6 +239,9 @@ func (c *checker) reduceRec(d *Decl, f *Expr, args []*Expr) *Expr {
 	if major.kind == KNatLit && c.env.natReady {
 		major = natLitToCtor(major)
 	}
+	if major.kind == KStrLit && c.env.strReady {
+		major = strLitToCtor(major)
+	}
 	if ri.k {
 		major = c.toCtorWhenK(ri, major)
 	}

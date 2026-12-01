@@ -48,6 +48,7 @@ type quotKind uint8
 type Env struct {
 	decls    map[Name]*Decl
 	natReady bool // InitNat has run
+	strReady bool // InitString has run
 }
 
 // NewEnv returns an empty environment.

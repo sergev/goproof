@@ -167,11 +167,6 @@ func (c *checker) inferNatLit(e *Expr) *Expr {
 	return Const(natName)
 }
 
-func (c *checker) inferStrLit(e *Expr) *Expr {
-	c.fail("string literals are not supported yet", e)
-	return nil
-}
-
 // piOver returns Π(fvars). body.
 func piOver(fvars []*Expr, body *Expr) *Expr {
 	return bindOver(KPi, fvars, body)

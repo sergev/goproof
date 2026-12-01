@@ -39,21 +39,18 @@ func (c *checker) inferProj(e *Expr, check bool) *Expr {
 		t = instantiate1(t.body, Proj(e.cname, j, e.arg))
 	}
 	field := c.ensurePi(t, e).ty
-	if c.isPropType(st) && !c.isPropType(field) {
+	if c.isProp(st) && !c.isProp(field) {
 		c.fail("projection of data out of a proof", e)
 	}
 	return field
 }
 
-// isPropType reports whether the type t is in Prop.
-func (c *checker) isPropType(t *Expr) bool {
-	s := c.whnf(c.inferOnly(t))
-	return s.kind == KSort && s.level.kind == lZero
-}
-
 // reduceProj reduces a projection of a constructor application.
 func (c *checker) reduceProj(e *Expr) *Expr {
 	a := c.whnf(e.arg)
+	if a.kind == KStrLit && c.env.strReady {
+		a = strLitToCtor(a)
+	}
 	f, args := appArgs(a)
 	if f.kind != KConst {
 		return nil
@@ -106,7 +103,7 @@ func (c *checker) toCtorWhenStruct(ri *recInfo, major *Expr) *Expr {
 	}
 	t := c.whnf(c.inferOnly(major))
 	f, args := appArgs(t)
-	if f.kind != KConst || f.cname != ri.induct || c.isPropType(t) {
+	if f.kind != KConst || f.cname != ri.induct || c.isProp(t) {
 		return major
 	}
 	ctor := c.env.decls[ii.ctors[0]]

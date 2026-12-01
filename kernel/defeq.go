@@ -70,6 +70,14 @@ func (c *checker) isDefEqCore(t, s *Expr) bool {
 	if c.tryEtaStruct(t, s) || c.tryEtaStruct(s, t) {
 		return true
 	}
+	if c.env.strReady {
+		if t.kind == KStrLit && s.kind != KStrLit {
+			return c.isDefEq(strLitToCtor(t), s)
+		}
+		if s.kind == KStrLit && t.kind != KStrLit {
+			return c.isDefEq(t, strLitToCtor(s))
+		}
+	}
 	if c.env.natReady {
 		if t.kind == KNatLit && s.kind != KNatLit {
 			return c.natLitEq(t, s)
