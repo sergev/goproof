@@ -16,10 +16,10 @@ The kernel is the whole trust base, so keep it small: about 3–5k lines of Go, 
 - Done when: names are constructed, compared, and printed in unit tests.
 
 ## T3. Universe levels
-- [ ] Represent levels: `0`, `ℓ+1`, `max`, `imax`, and level parameters (spec §8.1).
-- [ ] Substitute level parameters, and detect undeclared ones.
-- [ ] Normalize levels, and decide equality and `≤` between them, including the `imax` rule (`imax(u, 0) = 0`). Follow the algorithm of the Lean 4 kernel.
-- [ ] Test the laws: `max` is associative, commutative, and idempotent; `imax(u, v+1) = max(u, v+1)`; `u ≤ max(u, v)`; and cases where `imax` must not be simplified.
+- [x] Represent levels: `0`, `ℓ+1`, `max`, `imax`, and level parameters (spec §8.1).
+- [x] Substitute level parameters, and detect undeclared ones.
+- [x] Normalize levels, and decide equality and `≤` between them, including the `imax` rule (`imax(u, 0) = 0`). Follow the algorithm of the Lean 4 kernel.
+- [x] Test the laws: `max` is associative, commutative, and idempotent; `imax(u, v+1) = max(u, v+1)`; `u ≤ max(u, v)`; and cases where `imax` must not be simplified.
 - Done when: level equality and `≤` pass a table of hand-written cases.
 
 ## T4. Terms
