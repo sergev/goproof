@@ -89,3 +89,19 @@ func c(n Nat) Nat decreasing n {
 #eval isEven(10)
 #eval isOdd(10)
 #eval a(5)
+
+// Equations (§8.6), proved from WellFounded.FixEq.
+#check half.Eq1
+#check half.Eq3
+#check ack.Eq1
+#check ack.Eq2
+#check ack.Eq3
+#check isEven.Eq2
+#check isOdd.Eq2
+#check b.Eq2
+#check down.Eq2
+#axioms ack.Eq3
+
+theorem HalfStep(k Nat) half(k + 2) == half(k) + 1 { exact half.Eq3 }
+
+theorem AckStep(i, j Nat) ack(i+1, j+1) == ack(i, ack(i+1, j)) { exact ack.Eq3 }

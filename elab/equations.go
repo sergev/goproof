@@ -302,10 +302,12 @@ func natPattern(t *kernel.Expr) *kernel.Expr {
 	return t
 }
 
-// structuralEquations states and proves the leaf equations of the
-// members of a group compiled by structural recursion. Their values are
-// the bodies, with the calls in the group as calls of the constants.
-func (c *checker) structuralEquations(ms []*member) {
+// leafEquations states and proves the leaf equations of the members of a
+// recursive group just added. Their values are the bodies, with the calls
+// in the group as calls of the constants. Structural recursion proves
+// them by computation, Eq.Refl; well-founded recursion by FixEq, after
+// which they compute.
+func (c *checker) leafEquations(ms []*member, wf bool) {
 	for _, m := range ms {
 		if m.thm {
 			continue
@@ -318,7 +320,10 @@ func (c *checker) structuralEquations(ms []*member) {
 		xs, r := open(m.ty, len(m.binders))
 		lvs := c.leaves(xs, headBeta(m.val, xs))
 		for i, l := range lvs {
-			locals := fresh(l.locals, kernel.BImplicit)
+			locals := make([]*kernel.Expr, len(l.locals))
+			for k, x := range l.locals {
+				locals[k] = kernel.NewLocal(x.Name(), kernel.BImplicit, natPattern(replace(x.Type(), l.locals[:k], locals[:k])))
+			}
 			pats := replaceAll(l.pats, l.locals, locals)
 			for k := range pats {
 				pats[k] = natPattern(pats[k])
@@ -333,8 +338,13 @@ func (c *checker) structuralEquations(ms []*member) {
 			}
 			if err == nil {
 				eq := kernel.App(preludeConst("Eq", s.SortLevel()), res, lhs, rhs)
-				refl := kernel.App(preludeConst("Eq.Refl", s.SortLevel()), res, lhs)
-				err = c.addEquation(obj, fmt.Sprintf("Eq%d", i+1), m.lps, kernel.PiOver(locals, eq), kernel.LamOver(locals, refl))
+				proof := kernel.App(preludeConst("Eq.Refl", s.SortLevel()), res, lhs)
+				if wf {
+					proof, err = c.fixEq(obj, ls, pats)
+				}
+				if err == nil {
+					err = c.addEquation(obj, fmt.Sprintf("Eq%d", i+1), m.lps, kernel.PiOver(locals, eq), kernel.LamOver(locals, proof))
+				}
 			}
 			if err != nil {
 				if strict {
@@ -345,4 +355,16 @@ func (c *checker) structuralEquations(ms []*member) {
 			}
 		}
 	}
+}
+
+// fixEq proves f(pats) == F(x, …) for a function f compiled to
+// λ(xs). WellFounded.Fix(…, F, x): it is FixEq at the same arguments.
+func (c *checker) fixEq(obj *Object, ls []*kernel.Level, pats []*kernel.Expr) (*kernel.Expr, error) {
+	d, _ := c.env.Lookup(obj.KName)
+	v := kernel.InstantiateLevelParams(d.Value(), d.LevelParams(), ls)
+	fix, args := kernel.AppArgs(headBeta(v, pats))
+	if fix.Kind() != kernel.KConst || fix.ConstName() != kernel.MkName(preludePath, "WellFounded", "Fix") {
+		return nil, fmt.Errorf("%s is not defined by WellFounded.Fix", obj.Name)
+	}
+	return kernel.App(preludeConst("WellFounded.FixEq", fix.Levels()...), args...), nil
 }

@@ -5,3 +5,13 @@
 true
 false
 6
+half.Eq1() half(0) == 0
+half.Eq3[k Nat]() half(k + 2) == half(k) + 1
+ack.Eq1[n Nat]() ack(0, n) == n + 1
+ack.Eq2[i Nat]() ack(i + 1, 0) == ack(i, 1)
+ack.Eq3[i, j Nat]() ack(i + 1, j + 1) == ack(i, ack(Nat.Succ(i), j))
+isEven.Eq2[k Nat]() isEven(k + 1) == isOdd(k)
+isOdd.Eq2[k Nat]() isOdd(k + 1) == isEven(k)
+b.Eq2[k, m Nat]() b(k + 1, m) == c(k) + m
+down.Eq2[n, k Nat, h k + 1 < n]() down(n, k + 1, h) == down(k + 1, k, Nat.LtSuccSelf(k))
+ack.Eq3 depends on no axioms

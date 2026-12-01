@@ -44,9 +44,9 @@ Do the tasks in order. Each one ends with something tested.
   - theorems use them with `exact`.
 
 ## T4. Equations of well-founded recursion
-- [ ] State the leaf equations of a function with a `decreasing` clause in the same way as in T3.
-- [ ] Prove each one: `f(patterns)` unfolds to `Fix`, `FixEq` gives `F(patterns, …)`, and the rest computes. Combine them with `Eq.Trans`.
-- [ ] Handle mutual groups: `FixEq` on the group's `PSum`, then the case of the member.
+- [x] State the leaf equations of a function with a `decreasing` clause in the same way as in T3.
+- [x] Prove each one: `f(patterns)` unfolds to `Fix`, `FixEq` gives `F(patterns, …)`, and the rest computes. Combine them with `Eq.Trans`.
+- [x] Handle mutual groups: `FixEq` on the group's `PSum`, then the case of the member.
 - Done when: `half`, `ack`, and the mutual `isEven`/`isOdd` of elab/testdata/decreasing.gp have their equations, and the kernel accepts the proofs.
 
 ## T5. Unfolding equations
