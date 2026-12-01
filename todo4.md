@@ -26,13 +26,13 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: unit tests use each function on the test prelude, and `go test ./kernel` passes. The kernel stays within its size budget (Roadmap §4).
 
 ## T2. Printing core terms
-- [ ] Print core terms in Goproof syntax, for messages and directives:
+- [x] Print core terms in Goproof syntax, for messages and directives:
   - binders as parameter lists, with implicit and instance-implicit ones in brackets;
   - arrows for non-dependent function types;
   - names relative to the current package, and prelude names unqualified;
   - `==`, `&&`, `||`, `!`, `<->`, `exists`, and the `Nat` operators for the prelude constants behind them (§8.5);
   - numerals and string literals.
-- [ ] Give bound variables fresh names where they would be shadowed.
+- [x] Give bound variables fresh names where they would be shadowed.
 - Done when: table tests print terms built with the kernel API, and every printed term parses back.
 
 ## T3. Packages and declarations
