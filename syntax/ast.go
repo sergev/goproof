@@ -202,10 +202,12 @@ type Signature struct {
 }
 
 // A ParamDecl is "x, y Nat" (names and a type), "Nat" (a type only), or
-// "x" (a name only, in quantifiers and function literals).
+// "x" (a name only, in quantifiers and function literals). In brackets,
+// "u, v Level" declares level parameters: Level is set and Type is nil.
 type ParamDecl struct {
 	Names []*Ident
 	Type  Expr // or nil
+	Level bool
 }
 
 type VarSpec interface {
@@ -371,9 +373,7 @@ type (
 	}
 
 	Prop struct{ Span }
-	// LevelType is Level, the type of level parameters (§5.2).
-	LevelType struct{ Span }
-	Type      struct {
+	Type struct {
 		Span
 		Level Level // or nil
 	}
@@ -478,7 +478,6 @@ func (*IntLit) expr()       {}
 func (*CharLit) expr()      {}
 func (*StringLit) expr()    {}
 func (*Prop) expr()         {}
-func (*LevelType) expr()    {}
 func (*Type) expr()         {}
 func (*Sort) expr()         {}
 func (*Paren) expr()        {}

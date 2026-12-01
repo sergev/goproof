@@ -555,6 +555,9 @@ func (p *printer) params(open string, list []*syntax.ParamDecl, close string) {
 			p.write(", ")
 		}
 		p.write(idents(d.Names))
+		if d.Level {
+			p.write(" Level")
+		}
 		if d.Type != nil {
 			if d.Names != nil {
 				p.write(" ")

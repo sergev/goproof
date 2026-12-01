@@ -98,8 +98,9 @@ module AST {
     Signature = (ParamDecl* implicit, ParamDecl* explicit)
 
     -- x, y Nat: names and a type. Nat: a type only. x: a name only, in
-    -- quantifiers and function literals.
-    ParamDecl = (Ident* names, Expr? type)
+    -- quantifiers and function literals. u, v Level in brackets: level
+    -- parameters, with level set and no type (§5.2).
+    ParamDecl = (Ident* names, Expr? type, bool level)
 
     -- Declarations (§6)
 
@@ -141,7 +142,6 @@ module AST {
          | CharLit(string text, rune value)         -- 'a'
          | StringLit(string text, string value)     -- "abc", `raw`
          | Prop                                     -- §5.2
-         | LevelType                                -- Level, of level parameters
          | Type(Level? level)                       -- Type, Type(1)
          | Sort(Level level)
          | Paren(Expr x)

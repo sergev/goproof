@@ -43,8 +43,9 @@ module Grammar {
     -- [A Type](x, y Nat): bracket parameters are implicit (§5.3).
     Signature = (ParamDecl* implicit, ParamDecl* explicit)
 
-    -- x, y Nat, or Nat with no names
-    ParamDecl = (identifier* names, Expr type)
+    -- x, y Nat, or Nat with no names. In brackets, u, v Level declares
+    -- level parameters: level is set, and there is no type (§5.2).
+    ParamDecl = (identifier* names, Expr? type, bool level)
 
     -- Declarations (§6)
 
@@ -90,7 +91,6 @@ module Grammar {
          | Sorry                                    -- §5.13
          | Lit(Literal lit)                         -- §5.8
          | Prop                                     -- §5.2
-         | LevelType                                -- Level, of level parameters
          | Type(Level? level)                       -- Type, Type(1)
          | Sort(Level level)
          | Select(Expr x, identifier sel)           -- x.f (§5.1)

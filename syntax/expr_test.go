@@ -217,6 +217,9 @@ func params(open string, list []*ParamDecl, close string) string {
 			names = append(names, n.Name)
 		}
 		s := strings.Join(names, " ")
+		if d.Level {
+			s += ":Level"
+		}
 		if d.Type != nil {
 			if s != "" {
 				s += ":"
@@ -307,6 +310,8 @@ func TestExprs(t *testing.T) {
 		{"func(n Nat) n + 0 == n", "(func(n:Nat) ((n + 0) == n))"},
 		{"func[A Type](xs List[A]) Nat", "(func[A:Type](xs:List[A]) Nat)"},
 		{"func[M Monoid](xs List[M]) M", "(func[M:Monoid](xs:List[M]) M)"},
+		{"func[u Level, A Sort(u)](x A) A", "(func[u:Level, A:Sort(u)](x:A) A)"},
+		{"forall[u, v Level, A Sort(max(u, v))](x A) x == x", "(forall[u v:Level, A:Sort(max(u, v))](x:A) (x == x))"},
 		{"func(A) func(B) C", "(func(A) (func(B) C))"},
 		{"func(f func(A) B) C", "(func(f:(func(A) B)) C)"},
 		{"func(_ Nat) Nat", "(func(_:Nat) Nat)"},
@@ -384,6 +389,12 @@ func TestExprErrors(t *testing.T) {
 		{"Type(max(u))", "11: unexpected ), expected ,"},
 		{"1 +", "4: unexpected EOF, expected expression"},
 		{"x[]", "3: empty bracket arguments"},
+		// Level only as the type of a bracket parameter (§5.2).
+		{"func(u Level) Nat", "8: Level may only be the type of a bracket parameter"},
+		{"func[u Level]() Level", "17: Level may only be the type of a bracket parameter"},
+		{"Level -> Prop", "1: Level may only be the type of a bracket parameter"},
+		{"func[Level]() Nat", "6: Level may only be the type of a bracket parameter"},
+		{"func[A Type, u Level]() Nat", "14: level parameters must come first in brackets"},
 		{"a b", "3: unexpected name b, expected end of expression"},
 	}
 	for _, tt := range tests {

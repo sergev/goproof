@@ -9,6 +9,7 @@ import (
 )
 
 var [A Type]
+var [u, v Level]
 var (
 	xs, ys List[A]
 	[M Monoid]

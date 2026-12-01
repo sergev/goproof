@@ -35,6 +35,12 @@ func fall(n Nat) Nat {
     }
 }
 
+// §5.2: Level is only the type of a bracket parameter, before the others.
+func levelParam(u Level) Nat { 0 }            // ERROR "Level may only"
+func levelResult[u Level]() Level { 0 }       // ERROR "Level may only"
+func levelExpr() Prop { Level -> Prop }       // ERROR "Level may only"
+func levelLate[A Type, u Level](x A) A { x }  // ERROR "level parameters must come first"
+
 // §4.3: the opening brace must be on the same line.
 func brace(n Nat) Nat                         // ERROR "newline before {|missing function body"
 {

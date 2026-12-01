@@ -28,8 +28,6 @@ func (p *printer) expr1(x syntax.Expr, depth int) {
 		p.write(x.Text)
 	case *syntax.Prop:
 		p.write("Prop")
-	case *syntax.LevelType:
-		p.write("Level")
 	case *syntax.Type:
 		p.write("Type")
 		if x.Level != nil {

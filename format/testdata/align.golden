@@ -26,7 +26,17 @@ theorem C(a, b Nat) a == b {
 	}
 }
 
+func id[u Level, A Sort(u)](x A) A { x }
+
+type ULift[u, v Level] struct Type(max(u, v)) {
+	down Sort(u)
+}
+
+#check id[u: 1](Nat)
+#check ULift[v: 2](Prop)
+
 var (
+	[w Level]
 	x        Nat // first
 	longname Nat // second
 )

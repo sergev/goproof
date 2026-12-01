@@ -375,13 +375,14 @@ Level    = int_lit | identifier | Level "+" int_lit
 
 A universe *level* is a natural number literal, a level parameter, `u + n`, `max(u, v)`, or `imax(u, v)`. The names `max` and `imax` are special only inside a level.
 
-Level parameters are declared first in a bracketed parameter list (§5.3), with the pseudo-type `Level`:
+Level parameters are declared in a bracketed parameter list (§5.3), with the pseudo-type `Level`, before the other bracket parameters:
 
 ```go
 func id[u Level, A Sort(u)](x A) A { x }
+var [u, v Level]
 ```
 
-`Level` is a keyword. It is an operand of the grammar, but it may only be the type of a bracket parameter. Level arguments are normally inferred.
+`Level` is a keyword, and the grammar allows it only as the type of a bracket parameter (`TypeParamDecl`, §5.3). It is not an expression: `func(u Level) …`, a result type `Level`, and `Level -> Prop` are syntax errors. So is a level parameter after another bracket parameter, as in `[A Type, u Level]`. Level arguments are normally inferred.
 - **Explicit levels.** Sometimes nothing determines a level, typically when it appears only in the result type. Then give it with a keyed bracket argument (§5.6), whose value is a level: `ULift[v: 2](A)`, `Category[v: 0](C)`.
 - **Positional arguments.** Positional bracket arguments skip level parameters, so `id[Nat]` gives `A`, not `u`.
 - **Undetermined levels.** If a level is still undetermined after a declaration has been elaborated, it is an error at that declaration. The message suggests a keyed argument. Levels are never set to a default, and they never silently become new level parameters of the declaration. Either would quietly change what the declaration states.
@@ -400,7 +401,8 @@ Nat -> Nat -> Bool                  // arrow form
 ```
 FuncType   = "func" Signature Expr .
 Signature  = [ TypeParams ] Parameters .
-TypeParams = "[" ParamList [ "," ] "]" .
+TypeParams = "[" TypeParamDecl { "," TypeParamDecl } [ "," ] "]" .
+TypeParamDecl = IdentifierList ( Expr | "Level" ) .
 Parameters = "(" [ ParamList [ "," ] ] ")" .
 ParamList  = ParamDecl { "," ParamDecl } .
 ParamDecl  = [ IdentifierList ] Expr .
@@ -411,7 +413,7 @@ As in Go, within one parameter list either every parameter has a name or none do
 
 **Currying.** A function of several parameters is the curried nest of single-parameter functions. `func(x A, y B) C` is the same type as `func(x A) func(y B) C`. The non-dependent arrow `A -> B` is the same type as `func(A) B`. It is right-associative, so `A -> B -> C` is `A -> (B -> C)`.
 
-**Implicit parameters.** Parameters in square brackets are *implicit*. Arguments for them are normally inferred from the other arguments and from the expected type, the way Go infers type arguments of generic functions. Bracket parameters must be named.
+**Implicit parameters.** Parameters in square brackets are *implicit*. Arguments for them are normally inferred from the other arguments and from the expected type, the way Go infers type arguments of generic functions. Bracket parameters must be named, as `TypeParamDecl` requires.
 
 ```go
 func[A Type](xs List[A]) Nat
@@ -715,7 +717,7 @@ PrimaryExpr = Operand
             | PrimaryExpr TypeArgs
             | PrimaryExpr Arguments
             | PrimaryExpr LiteralValue .
-Operand     = Literal | identifier | "sorry" | Universe | "Level"
+Operand     = Literal | identifier | "sorry" | Universe
             | "(" Expr ")" | LiteralValue | FuncLit
             | IfExpr | SwitchExpr | ProofExpr .
 Selector    = "." identifier .

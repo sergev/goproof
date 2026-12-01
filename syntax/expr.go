@@ -251,8 +251,7 @@ func (p *parser) operand() Expr {
 		x.Span = p.span(pos)
 		return x
 	case LEVEL:
-		p.next()
-		return &LevelType{p.span(pos)}
+		p.errorf(pos, "Level may only be the type of a bracket parameter")
 	case SORT:
 		p.next()
 		if p.tok != LPAREN {
@@ -350,20 +349,29 @@ func (p *parser) signature() *Signature {
 // is. Bracket parameters must be named.
 func (p *parser) params(closing Token, named bool) []*ParamDecl {
 	type item struct {
-		name *Ident
-		typ  Expr
+		name  *Ident
+		typ   Expr
+		level bool // the type is Level
 	}
 	var items []item
 	pos := p.pos
+	// paramType parses a parameter's type, which in brackets may be Level.
+	paramType := func(it *item) {
+		if p.tok == LEVEL && closing == RBRACK {
+			p.next()
+			it.level = true
+			return
+		}
+		it.typ = p.expr()
+	}
 	p.nested(func() {
 		p.next() // ( or [
 		for p.tok != closing {
 			x := p.expr()
 			it := item{typ: x}
-			if n, ok := x.(*Name); ok && p.tok != COMMA && p.tok != closing {
-				it = item{name: &Ident{n.Pos(), n.Name}, typ: p.expr()}
-			} else if h, ok := x.(*Hole); ok && p.tok != COMMA && p.tok != closing {
-				it = item{name: &Ident{h.Pos(), "_"}, typ: p.expr()}
+			if id := asIdent(x); id != nil && p.tok != COMMA && p.tok != closing {
+				it = item{name: id}
+				paramType(&it)
 			}
 			items = append(items, it)
 			if !p.got(COMMA) {
@@ -399,11 +407,16 @@ func (p *parser) params(closing Token, named bool) []*ParamDecl {
 			names = append(names, id)
 			continue
 		}
-		list = append(list, &ParamDecl{Names: append(names, it.name), Type: it.typ})
+		list = append(list, &ParamDecl{Names: append(names, it.name), Type: it.typ, Level: it.level})
 		names = nil
 	}
 	if len(names) > 0 {
 		p.errorf(names[0].Pos(), "mixed named and unnamed parameters")
+	}
+	for i, d := range list {
+		if d.Level && i > 0 && !list[i-1].Level {
+			p.errorf(d.Names[0].Pos(), "level parameters must come first in brackets")
+		}
 	}
 	return list
 }
