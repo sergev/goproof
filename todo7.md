@@ -37,8 +37,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files use hypotheses, `let`s, and destructured existentials.
 
 ## T4. Constructors
-- [ ] `constructor` (the first constructor whose result matches), `left`, `right`, and `exists`, which then tries `rfl`.
-- [ ] `contradiction`: a proof of `False`, `P` with `!P`, `a != a`, or an equation between different constructors, the latter through `NoConfusion`. Hypotheses are compared after unfolding definitions.
+- [x] `constructor` (the first constructor whose result matches), `left`, `right`, and `exists`, which then tries `rfl`.
+- [x] `contradiction`: a proof of `False`, `P` with `!P`, `a != a`, or an equation between different constructors, the latter through `NoConfusion`. Hypotheses are compared after unfolding definitions.
 - Done when: test files use each, and their failures are reported.
 
 ## T5. Rewriting

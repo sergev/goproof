@@ -126,3 +126,65 @@ theorem DestructurePair(h P && Q && R) R {
 	_, _, hr := h
 	exact hr
 }
+
+// constructor, left, right (§7.4).
+theorem ConstructorDemo(hp P, hq Q) Q && P {
+	constructor
+	exact hq
+	exact hp
+}
+
+theorem IffDemo() P && Q <-> Q && P {
+	constructor
+	intro {hp, hq}
+	exact And.Mk(hq, hp)
+	intro {hq, hp}
+	exact And.Mk(hp, hq)
+}
+
+theorem LeftDemo(hp P) P || Q {
+	left
+	exact hp
+}
+
+theorem RightDemo(hq Q) P || Q {
+	right
+	assumption
+}
+
+theorem TrueDemo() True { constructor }
+
+// exists supplies the witness, then closes 2 + 2 == 4 by rfl.
+theorem ExistsDemo() exists(n Nat) n + n == 4 {
+	exists 2
+}
+
+theorem ExistsTwo() exists(n Nat) exists(m Nat) n + m == 5 {
+	exists 2, 3
+}
+
+theorem ExistsOpen(hp P) exists(n Nat) P {
+	exists 0
+	exact hp
+}
+
+// contradiction (§7.4).
+func isOdd(n Nat) Bool {
+	switch n {
+	case 0:     false
+	case 1:     true
+	case k + 2: isOdd(k)
+	}
+}
+
+theorem FromFalse(h False) P { contradiction }
+
+theorem FromNot(hp P, hn !P) Q { contradiction }
+
+theorem FromNe(n Nat, h n != n) Q { contradiction }
+
+theorem FromCtors(n Nat, h Nat.Succ(n) == Nat.Zero) P { contradiction }
+
+theorem FromNumerals(h 3 == 0) P { contradiction }
+
+theorem FromUnfolding(h isOdd(0) == true) P { contradiction }

@@ -118,6 +118,18 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		}
 	case *syntax.Revert:
 		e.revert(st, t)
+	case *syntax.Constructor:
+		e.constructor(st, t.Pos())
+	case *syntax.Left:
+		e.leftRight(st, 0, t.Pos())
+	case *syntax.Right:
+		e.leftRight(st, 1, t.Pos())
+	case *syntax.ExistsTactic:
+		e.existsTactic(st, t)
+	case *syntax.Contradiction:
+		if !e.contradiction(st, t.Pos()) {
+			e.tfail(st, t.Pos(), "no contradiction in the context")
+		}
 	case *syntax.Local:
 		e.localTactic(st, t.Decl)
 	default:

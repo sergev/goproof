@@ -260,11 +260,18 @@ func ctxOf(scope []binding) []*kernel.Expr {
 // the target. The explicit arguments that unification leaves become goals.
 func (e *elab) applyTerm(st *proofState, x syntax.Expr) {
 	g := st.goals[0]
-	target := e.target(g)
 	var f, ty *kernel.Expr
 	e.inGoal(g, func() {
 		f, ty = e.elab(x, nil)
 	})
+	e.applyExpr(st, f, ty, x.Pos())
+}
+
+// applyExpr is apply with the term f of type ty.
+func (e *elab) applyExpr(st *proofState, f, ty *kernel.Expr, pos syntax.Pos) {
+	g := st.goals[0]
+	target := e.target(g)
+	x := &syntax.Name{Span: syntax.Span{From: pos, To: pos}}
 	var args []*kernel.Expr
 	var infos []kernel.BinderInfo
 	for {

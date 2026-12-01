@@ -53,3 +53,36 @@ theorem revertMissing(n Nat) n == n {
 theorem noAssumption(hp P) Q {
 	assumption // ERROR "no hypothesis"
 }
+
+// §7.1: goals left at the end of the block, listed.
+theorem unsolvedBoth(hp P, hq Q) P && Q {
+	constructor
+	exact hp
+} // ERROR "unsolved goals"
+
+// §7.4: contradiction with a consistent context.
+theorem noContradiction(hp P) Q {
+	contradiction // ERROR "no contradiction"
+}
+
+// §7.4: exists with a witness of the wrong type.
+theorem existsWrong() exists(n Nat) n == n {
+	exists true // ERROR "type mismatch"
+}
+
+// §7.4: left on a type that does not have two constructors.
+theorem leftWrong(hp P) P {
+	left // ERROR "two constructors"
+}
+
+// §7.4: constructor when none matches.
+type Even inductive(n Nat) Prop {
+	Zero            : Even(0)
+	Step(h Even(n)) : Even(n + 2)
+}
+
+var [n Nat]
+
+theorem noCtor() Even(1) {
+	constructor // ERROR "no constructor"
+}
