@@ -25,6 +25,11 @@ Roadmap.md is the source of truth for the design and for milestones M1–M13. Re
   - An `interface` is a type class.
   - A `struct` is a single-constructor inductive type.
   - Source files use the `.gp` extension.
+- Declarations follow Go:
+  - names are exported if capitalized;
+  - top-level declarations may appear in any order, and cycles are mutual recursion;
+  - theorem bodies are tactic blocks;
+  - instances are declared explicitly.
 
 ## Architecture: the trust boundary
 

@@ -107,6 +107,7 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
   - Compile `switch` to `casesOn` and recursors.
   - Structural recursion first, then well-founded recursion with `decreasing` hints.
   - Mutual inductives and mutual recursion.
+  - Later: nested inductive types, translated into mutual ones in the elaborator.
 - **M7. Tactic framework.**
   - Proof-state monad and `proof { }` blocks.
   - Tactics: `intro`, `exact`, `apply`, `rfl`, `rewrite`, `cases`, `induction`, `have`, `show`, `calc`, `constructor`, `exists`, `contradiction`, and `sorry`.

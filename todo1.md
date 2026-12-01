@@ -25,13 +25,13 @@ Do the tasks in order. Each one ends with something written down.
 - Done when: the expression grammar is in EBNF, with a precedence table.
 
 ## T3. Declarations
-- [ ] `package` and `import`, and how names resolve: qualified `nat.add`, and exported names capitalized like Go's (or not).
-- [ ] Define `func`, `theorem` (its result must be in `Prop`), and `axiom`.
-- [ ] `type T inductive { ... }`: parameters versus indices, constructors whose result types are indices, and mutual inductive types.
-- [ ] `struct`: fields, dependent fields, and `extends`.
-- [ ] `interface` as a type class, and the `instance` declaration. Decide whether instances are explicit, unlike Go's implicit satisfaction.
-- [x] Package-level `var` declarations: variables added automatically as parameters, replacing auto-bound implicits (§6.1).
-- [ ] Recursion: structural recursion is the default. Write well-founded recursion with a `decreasing` clause. Write mutual recursion.
+- [x] `package` and `import`, and how names resolve: qualified `nat.add`, and exported names capitalized like Go's (or not).
+- [x] Define `func`, `theorem` (its result must be in `Prop`), and `axiom`.
+- [x] `type T inductive { ... }`: parameters versus indices, constructors whose result types are indices, and mutual inductive types.
+- [x] `struct`: fields, dependent fields, and `extends`.
+- [x] `interface` as a type class, and the `instance` declaration. Decide whether instances are explicit, unlike Go's implicit satisfaction.
+- [x] Package-level `var` declarations: variables added automatically as parameters, replacing auto-bound implicits (§6.4).
+- [x] Recursion: structural recursion is the default. Write well-founded recursion with a `decreasing` clause. Write mutual recursion.
 - Done when: the declaration grammar is in EBNF.
 
 ## T4. Tactic language

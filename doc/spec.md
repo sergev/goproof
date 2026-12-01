@@ -115,7 +115,8 @@ Like Go, the formal grammar uses semicolons `;` as terminators in many productio
    - an identifier;
    - an integer, character, or string literal;
    - one of the keywords `break`, `continue`, `fallthrough`, `return`, `sorry`, `Prop`, `Type`, or `Sort`;
-   - one of the punctuation `)`, `]`, or `}`.
+   - one of the punctuation `)`, `]`, or `}`;
+   - an attribute (§4.11).
 2. To allow complex constructs to occupy a single line, a semicolon may be omitted before a closing `)` or `}`.
 
 Consequences, all the same as in Go:
@@ -124,12 +125,11 @@ Consequences, all the same as in Go:
 - Each line inside an `inductive` declaration, a `struct`, an `interface`, or a `proof` block ends with a semicolon. Constructors, fields, and tactics are therefore separated by newlines.
 
 ```go
-theorem addZero(n Nat) add(n, zero) == n {   // brace on the same line
-    proof {
-        induction n              // ";" inserted after identifier
-        case zero: rfl           // ";" inserted after identifier
-        case succ(k, ih): simp [add]; rewrite ih
-    }
+theorem addZero(n Nat) add(n, Zero) == n {   // brace on the same line
+    induction n {                            // brace on the same line
+    case Zero: rfl                           // ";" inserted after identifier
+    case Succ(k, ih): simp [add]; rewrite ih
+    }                                        // ";" inserted after "}"
 }
 ```
 
@@ -154,7 +154,7 @@ Differences from Go:
 
 The identifier `_` on its own is the *blank identifier*. It names nothing. Its meaning in patterns and terms (wildcard or hole) is defined in §5.
 
-Whether an identifier is exported from its package is decided by Go's capitalization rule or by another rule. This is part of T3, in §6.
+As in Go, an identifier is exported from its package if it starts with an uppercase letter (§6.3).
 
 #### 4.4.1 Look-alike letters
 
@@ -319,7 +319,7 @@ directive = "#" identifier .
 #check   #eval   #reduce   #print
 ```
 
-The `#` cannot appear in any other token. The set of directives and their arguments are defined in §6.
+The `#` cannot appear in any other token. The set of directives and their arguments are defined in §6.11.
 
 ### 4.11 Attributes
 
@@ -334,7 +334,7 @@ attribute = "@" identifier .
 theorem addZero(n Nat) add(n, zero) == n { … }
 ```
 
-The `@` cannot appear in any other token. Where attributes may appear and which ones exist are defined in §6.
+The `@` cannot appear in any other token. Where attributes may appear and which ones exist are defined in §6.10.
 
 ## 5. Terms and types
 
@@ -344,13 +344,18 @@ This section gives the syntax of expressions and their meaning in terms of the c
 
 ### 5.1 Names and selectors
 
-An operand name is an identifier. It refers to a local variable, a declaration of the current package, or a predeclared name. The blank identifier `_` as an expression is a *hole*: a term the elaborator must infer, as in `f[_, Nat](x)`. An unsolved hole is an error.
+An operand name is an identifier. It is resolved in this order:
+1. a local name: a parameter, local definition, or pattern variable;
+2. a `var` variable (§6.4);
+3. a declaration of the current package, or of a package imported with `.`;
+4. a predeclared name;
+5. a constructor of the expected type. If the expected type is known and its head is an inductive type `T` with a constructor `c`, then an unqualified `c` means `T.c`. This also applies in patterns, where the expected type is the type of the value being matched. It generalizes Go's elision of types in composite literals (§5.9). An unqualified constructor with no expected type is an error. The blank identifier `_` as an expression is a *hole*: a term the elaborator must infer, as in `f[_, Nat](x)`. An unsolved hole is an error.
 
 A *selector* `x.f` has these meanings, tried in order:
-1. If `x` is an imported package name, `x.f` is the declaration `f` exported by that package, as in `nat.add`.
-2. If `x` is an inductive type, `x.f` is its constructor or associated declaration `f`, as in `Vec.nil`.
-3. If the type of `x` is a structure (§6) with a field `f`, `x.f` is the projection of that field. This includes single-constructor inductive types with named constructor parameters, so `h.left` projects a proof of `A && B`.
-4. If a method `f` is declared for the head type of `x`'s type, `x.f` is that method applied to `x`. Method declarations, similar to Go's, are defined in §6. For example, `xs.length()` stands for `length(xs)`.
+1. If `x` is an imported package name, `x.f` is the declaration `f` exported by that package, as in `nat.Add`.
+2. If `x` is a type, `x.f` is a constructor, eliminator, or method in the type's namespace, as in `Vec.Nil` (§6.7.2) or `List.length` (§6.5).
+3. If the type of `x` is a structure (§6.7.3) with a field `f`, `x.f` is the projection of that field. This includes single-constructor inductive types with named constructor parameters, so `h.left` projects a proof of `A && B`.
+4. If a method `f` is declared for the head type of `x`'s type, `x.f` is that method applied to `x`. Method declarations, similar to Go's, are defined in §6.5. For example, `xs.length()` stands for `List.length(xs)`.
 
 ### 5.2 Universes
 
@@ -412,13 +417,13 @@ As in Go, within one parameter list either every parameter has a name or none do
 func[A Type](xs List[A]) Nat
 ```
 
-**Instance parameters.** If a bracket parameter's type is an interface type (a type class, §6), the parameter is *instance-implicit*. Its argument is found by instance resolution, not by unification. Following Go's type constraints, the shorthand `[M Monoid]` stands for `[M T, _ Monoid[M]]`, where `T` is the type of `Monoid`'s parameter:
+**Instance parameters.** If a bracket parameter's type is an interface type (a type class, §6.7.4), the parameter is *instance-implicit*. Its argument is found by instance resolution, not by unification. Following Go's type constraints, the shorthand `[M Monoid]` stands for `[M T, _ Monoid[M]]`, where `T` is the type of `Monoid`'s parameter:
 
 ```go
 func[M Monoid](xs List[M]) M        // = func[M Type, _ Monoid[M]](xs List[M]) M
 ```
 
-**No auto-bound implicits.** Every variable must be declared, either as a parameter or by a package-level `var` declaration (§6.1). Writing `List[A]` with an undeclared `A` is an error, not an implicit declaration of `A`. This follows Go's explicitness, and it prevents a typo from silently becoming a new variable.
+**No auto-bound implicits.** Every variable must be declared, either as a parameter or by a package-level `var` declaration (§6.4). Writing `List[A]` with an undeclared `A` is an error, not an implicit declaration of `A`. This follows Go's explicitness, and it prevents a typo from silently becoming a new variable.
 
 The result `Expr` of a function type extends as far to the right as possible: `func(n Nat) n + 0 == n` is the type `func(n Nat) (n + 0 == n)`.
 
@@ -537,9 +542,9 @@ As in Go, unary operators bind tighter than binary ones, so `!a == b` is `(!a) =
 |---|---|
 | `a == b` | `Eq(a, b)`, a proposition |
 | `a != b` | `!(a == b)` |
-| `A && B`, `A \|\| B`, `!A` | `And(A, B)`, `Or(A, B)`, `Not(A)`; always propositions |
+| `A && B`, `A \|\| B`, `!A` | `And[A, B]`, `Or[A, B]`, `Not(A)`; always propositions |
 | `A -> B` | `func(A) B` |
-| `A <-> B` | `Iff(A, B)` |
+| `A <-> B` | `Iff[A, B]` |
 | `a < b`, `a <= b` | the less-than and less-or-equal interfaces |
 | `a > b`, `a >= b` | `b < a`, `b <= a` |
 | `a + b`, `a - b`, `a * b`, `a / b`, `a % b`, `a ^ b`, `-a` | the arithmetic interfaces |
@@ -564,7 +569,7 @@ An integer literal elaborates to its value at the expected type, provided that t
 
 ### 5.9 Composite literals
 
-A composite literal builds a value of a single-constructor inductive type. Structures (§6) are the common case, but the same syntax builds `And`, `Exists`, and similar types. As in Go, the elements are positional or keyed by field name. Keys name the constructor's parameters:
+A composite literal builds a value of a single-constructor inductive type. Structures (§6.7.3) are the common case, but the same syntax builds `And`, `Exists`, and similar types. As in Go, the elements are positional or keyed by field name. Keys name the constructor's parameters:
 
 ```go
 Point{1, 2}
@@ -668,12 +673,15 @@ PatternName = identifier { "." identifier } .
   - Literals match by equality.
   - `p + k` matches a natural number at least `k`, binding `p` to the remainder: `case n + 1:`.
 - **Case bodies.** `default:` matches everything, like `case _, …, _:`. A case body is a block body, without braces, running up to the next `case` or the closing `}`.
-- **Order and coverage.** Cases are tried in order. A switch must cover every value. Go's `fallthrough` is not supported. Coverage checking and compilation to recursors are defined with recursion in §6 and M6.
+- **Order and coverage.** Cases are tried in order. A switch must cover every value. Go's `fallthrough` is not supported. Coverage checking is part of M6, and recursion is defined in §6.9.
 
 ### 5.12 Header contexts
 
 In some positions a `{` must start the block that follows, not continue the expression. These are the *header contexts*:
-- the result type of a `func`, `theorem`, or similar declaration (§6);
+- the result type of a `func` or `theorem` declaration (§6.5, §6.6);
+- the measure of a `decreasing` clause (§6.9);
+- the universe of an `inductive`, `struct`, or `interface` type (§6.7);
+- the type in an `instance` declaration (§6.8);
 - the result type of a function literal;
 - the condition of `if`;
 - the scrutinees of `switch`.
@@ -711,9 +719,49 @@ The productions `Universe`, `Level`, `FuncType`, `Signature`, `QuantExpr`, `Func
 
 ## 6. Declarations
 
-*TBD (T3).* Packages, imports, visibility, `func`, `theorem`, `axiom`, `inductive`, `struct`, `interface`, instances, recursion, directives, and attributes.
+A package consists of top-level declarations. Each one adds names to the package. The kernel checks every declaration before it is added to the environment (§8).
 
-### 6.1 Variable declarations
+### 6.1 Packages and source files
+
+```
+SourceFile    = PackageClause ";" { ImportDecl ";" } { TopLevelDecl ";" } .
+PackageClause = "package" identifier .
+ImportDecl    = "import" ( ImportSpec | "(" { ImportSpec ";" } ")" ) .
+ImportSpec    = [ identifier | "." ] ImportPath .
+ImportPath    = string_lit .
+TopLevelDecl  = { Attribute [ ";" ] } Declaration | Directive .
+Declaration   = VarDecl | FuncDecl | TheoremDecl | AxiomDecl | TypeDecl | InstanceDecl .
+```
+
+Packages and imports work as in Go:
+- **Packages.** A package is a directory of `.gp` files that all have the same package clause. By convention, package names are lowercase.
+- **Import paths.** An import path is a string such as `"std/nat"`. Paths starting with `std/` name the standard library. How other paths map to directories is defined by the module system (M9).
+- **Import names.** An import declares the package name in the file's scope, or the given alias: `import n "std/nat"`. With `.` instead of a name, every exported name of the package is declared in the file's scope directly, unqualified. Go discourages this form, but opening a namespace is routine in mathematics.
+- **Imports only for instances.** With `_` as the name, the package is imported only for its instances (§6.8).
+- **Errors.** Import cycles are errors, as is an unused import.
+
+### 6.2 Scope and declaration order
+
+As in Go, the top-level names of all files of a package form one *package block*. Imports are scoped to their file. A name may be declared only once in the package block. There is no overloading.
+
+**Order does not matter.** A top-level declaration may refer to any other declaration of the package, before or after it, and in any file. The only exception is `var` declarations (§6.4), which apply only to the declarations after them in the same file.
+
+The checker orders declarations by their dependencies, counting references in signatures and in bodies. It checks them group by group, where a group is a set of declarations that refer to each other, directly or indirectly. Within a group, all signatures are checked before any body, just as Go checks package-level declarations. A group of more than one declaration, or a declaration that refers to itself, is *recursive*:
+- **Functions and theorems** in a recursive group are mutually recursive. They must terminate (§6.9).
+- **Type declarations** in a recursive group are mutually inductive (§6.7.2).
+- **Mixed groups.** A group that mixes type declarations with functions or theorems is an error, as is a group that contains an axiom or an instance.
+
+Local names (parameters, local definitions, and pattern variables) may shadow outer names, as in Go.
+
+### 6.3 Exported names
+
+Goproof uses Go's rule. A name is *exported* if its first character is an uppercase letter, meaning Unicode General Category Lu or Lt.
+- **Examples.** `Add`, `AddComm`, `Δ`, `ℕ`, and `𝔸` are exported. `add`, `addComm`, `α`, `𝔤`, and `_x` are not.
+- **Scope of the rule.** It applies to package-level declarations and also to constructors, fields, interface members, and methods.
+- **Access.** Another package can use only exported names, either qualified (`nat.Add`) or through a dot import.
+- **Unexported names in signatures.** As in Go, an exported declaration may mention unexported names in its signature or body. Importing packages can use the declaration but cannot name those parts. The kernel sees everything, so definitions still unfold across packages.
+
+### 6.4 Variable declarations
 
 A package-level `var` declaration declares *variables*. A variable is shared by the declarations that follow it, so related theorems need not repeat the same parameters. This plays the role of Lean's `variable` command, and replaces auto-bound implicits.
 
@@ -743,6 +791,349 @@ VarSpec = IdentifierList Expr | TypeParams .
 - **No initializer.** At package level, `var` has no `= e` part. A local `var x T = e` inside a block (§5.10) is a different construct: a local definition.
 - **No shadowing.** A declaration's own parameter may not have the name of a variable in scope.
 
+### 6.5 Function declarations
+
+A function declaration defines a constant by a term. Within its type, the constant unfolds to its body (δ-reduction, §8).
+
+```go
+func add(m, n Nat) Nat {
+    switch n {
+    case Zero:    m
+    case Succ(k): Succ(add(m, k))
+    }
+}
+
+func two() Nat { 2 }        // no parameters: write two or two()
+```
+
+```
+FuncDecl = "func" [ Receiver ] identifier Signature Expr [ Decreasing ] Block .
+Receiver = "(" identifier Expr ")" .
+```
+
+- **Result type.** It is required, and it is a header context (§5.12). As in Go, the parameter list `()` is required even when empty.
+- **Body.** It is a block (§5.10), and its value is the definition.
+- **Propositions.** If the result type is a proposition (its type is `Prop`), the declaration must be a `theorem`, not a `func`. A function *returning* `Prop`, such as `func Even(n Nat) Prop`, is fine.
+
+**Methods.** A receiver makes the function a method, as in Go:
+
+```go
+func (xs List[A]) length() Nat { … }
+
+xs.length()             // method call
+List.length(xs)         // method expression, as in Go
+```
+
+- **Receiver type parameters.** As in Go, identifiers that appear as bracket arguments of the receiver type and are not otherwise in scope become implicit parameters. Above, `A` becomes `[A Type]`. This is the only place where a name is bound without being declared.
+- **Receiver argument.** The receiver becomes the first explicit parameter. The method lives in the namespace of the receiver type's head constant, after unfolding type aliases (§6.7.1). So `x.f` (§5.1) finds it.
+- **Methods on other packages' types.** *Unlike* Go, a method may be declared for a type of another package, for example lemmas about `Nat` in a package other than `nat`. Such a method is visible only in packages that import the declaring package. Two visible methods with the same name on the same type make `x.f` ambiguous, which is an error. Then use the qualified form `pkg.T.f`.
+
+### 6.6 Theorems and axioms
+
+```go
+theorem AddZero(n Nat) add(n, Zero) == n {
+    rfl
+}
+
+theorem ZeroAdd(n Nat) add(Zero, n) == n {
+    induction n {
+    case Zero:        rfl
+    case Succ(k, ih): simp [add]; rewrite ih
+    }
+}
+```
+
+```
+TheoremDecl = "theorem" [ Receiver ] identifier Signature Expr [ Decreasing ] TacticBlock .
+TacticBlock = "{" TacticSeq "}" .                   /* §7 */
+AxiomDecl   = "axiom" identifier Signature Expr .
+```
+
+**Theorems.**
+- **Statement.** The result type is the theorem's *statement*. It must be a proposition.
+- **Body.** The body is a tactic block (§7), not a term block, so there is no extra `proof { }` around it. A proof term is given with the `exact` tactic: `{ exact Eq.Symm(h) }`.
+- **Opacity.** A theorem is opaque. Once its proof has been checked, only the statement matters, by proof irrelevance, and the proof is never unfolded.
+- **Receivers and recursion.** Theorems may have receivers, as methods do. A recursive theorem is a proof by induction and must terminate (§6.9).
+
+```go
+var [A Type]
+var [a, b A]
+
+theorem (h a == b) Symm() b == a { … }    // h.Symm() proves b == a
+```
+
+**`sorry`.** A declaration whose body uses `sorry` is accepted with a warning. It is marked as incomplete, and so is everything that depends on it (`#axioms`, §6.11).
+
+**Axioms.** An axiom declares a constant with a type and no body, so the kernel takes it on trust. Unlike a theorem, its type may be any type, not only a proposition. An example is `Classical.Choice`, which produces a value. Every axiom a declaration depends on is recorded and can be listed with `#axioms`. The standard axioms of the standard library are described in §8.
+
+### 6.7 Type declarations
+
+```
+TypeDecl = "type" identifier [ TypeParams ] TypeSpec .
+TypeSpec = "=" Expr | InductiveType | StructType | InterfaceType .
+```
+
+The bracket parameters of a type declaration are its *parameters*. They are fixed for the whole declaration, and are given in brackets wherever the type is used: `List[Nat]`, `Vec[A](n)`. Unlike Go, there is no "defined type" form `type T U`. Use a `struct` to make a new type distinct from an existing one.
+
+#### 6.7.1 Type aliases
+
+`type T[P] = E` defines `T` as a transparent abbreviation for `E`. Uses of `T` unfold to `E`:
+
+```go
+type Set[A Type] = func(A) Prop
+type Rel[A Type] = func(A, A) Prop
+```
+
+#### 6.7.2 Inductive types
+
+An inductive type is given by its constructors:
+
+```go
+type Nat inductive {
+    Zero
+    Succ(n Nat)
+}
+
+type List[A Type] inductive {
+    Nil
+    Cons(head A, tail List[A])
+}
+
+type Vec[A Type] inductive(n Nat) {
+    Nil                      : Vec[A](0)
+    Cons(x A, xs Vec[A](n))  : Vec[A](n + 1)
+}
+
+type Even inductive(n Nat) Prop {
+    Zero                     : Even(0)
+    Step(h Even(n))          : Even(n + 2)
+}
+```
+
+```
+InductiveType = "inductive" [ Parameters ] [ Expr ] "{" { CtorDecl ";" } "}" .
+CtorDecl      = identifier [ TypeParams ] [ Parameters ] [ ":" Expr ] .
+```
+
+- **Indices.** The parameters in parentheses after `inductive` are the type's *indices*. Unlike parameters, indices may vary from constructor to constructor. `Vec` has type `func[A Type](n Nat) Type`.
+- **Result universe.** The optional expression before `{` is the type's universe, and it is a header context. If it is omitted, it is the smallest `Type(u)` that can hold the constructors. A type is in `Prop` only if `Prop` is written, as in `Even`.
+- **Constructors.**
+  - **Parameters and fields.** Each constructor gets the type's parameters as implicit parameters. Its own parameters are its *fields*, and their names serve as keys in composite literals and as projections (§5.9).
+  - **Result type.** The `: T…` part gives the constructor's result. It is required when the type has indices, and otherwise defaults to the type applied to its parameters.
+  - **Index names.** The index names of the header are in scope in constructor signatures. A constructor that mentions one gets it as an implicit parameter, as with `var` (§6.4). Above, `Vec.Cons` gets `[n Nat]`. A constructor may also declare implicit parameters of its own in brackets.
+- **Namespace.** Constructors live in the type's namespace, as in `Nat.Zero`, `Vec.Nil`, and `Even.Zero`. So different types in one package may use the same constructor names. Where the expected type is known, the constructor may be written unqualified (§5.1). This covers patterns and arguments: `add(m, Succ(k))`.
+- **Positivity.** The type may occur in the fields of its own constructors only *strictly positively*, never to the left of an arrow (§8).
+- **No nested occurrences.** The type may not occur as an argument of another inductive type in its own constructors, as in `Node(children List[Tree[A]])`. Write the mutual form instead (below). Nested inductive types may be added later, translated into mutual ones by the elaborator, so the kernel stays unchanged.
+- **Mutual inductive types.** Type declarations that refer to each other form a recursive group (§6.2), and are checked together:
+  - They must have the same parameters, but their indices may differ.
+  - They must all be in the same universe.
+  - Positivity applies to occurrences of every type of the group.
+  - Each type's eliminator covers the whole group, so functions over such types are usually mutually recursive (§6.9).
+
+```go
+type Tree[A Type] inductive {
+    Node(label A, children Forest[A])
+}
+
+type Forest[A Type] inductive {
+    Nil
+    Cons(t Tree[A], rest Forest[A])
+}
+```
+- **Eliminators.** Declaring an inductive type also declares its eliminators (recursors) in the type's namespace (§8). `switch` and recursion are compiled to them.
+
+#### 6.7.3 Structures
+
+A struct is an inductive type with exactly one constructor and no indices, written as in Go. Fields may depend on earlier fields, and fields of propositional type hold proofs:
+
+```go
+type Point struct {
+    x, y Int
+}
+
+type Pos struct {
+    n Nat
+    h n > 0                  // proof field
+}
+
+type Sigma[A Type, B func(A) Type] struct {
+    fst A
+    snd B(fst)               // dependent field
+}
+
+type And[a, b Prop] struct Prop {
+    left  a
+    right b
+}
+```
+
+```
+StructType    = "struct" [ Expr ] "{" { FieldDecl ";" } "}" .
+FieldDecl     = IdentifierList Expr | EmbeddedField .
+EmbeddedField = PatternName [ TypeArgs ] .
+```
+
+- **Construction and access.** Values are built with composite literals: `Point{x: 1, y: 2}`, or `{1, 2}` when the type is known. Fields are accessed with selectors: `p.x`. The constructor has no source name. Internally it is `T.Mk`.
+- **Universe.** It is given and inferred as for inductive types. A struct is in `Prop` only if `Prop` is written.
+- **Embedding.** As in Go, a field given only by its type is *embedded*. This is how a structure extends another:
+  - The embedded value is a field named after the type.
+  - Its fields are *promoted*, meaning accessible directly. With `type Monoid[M Type] struct { Semigroup[M]; one M }`, `m.mul` is `m.Semigroup.mul`.
+  - In composite literals, the embedded value is given under its type name: `Monoid[Nat]{Semigroup: s, one: 0}`.
+
+**Common ancestors are merged.** Unlike in Go, a structure reached through several embedding paths is stored only once. This is the usual shape of an algebraic hierarchy:
+
+```go
+type CommMonoid[M Type] struct {
+    Monoid[M]                // embeds Semigroup[M]
+    CommSemigroup[M]         // also embeds Semigroup[M]: merged, not duplicated
+}
+```
+
+- **Same ancestor.** Two embedded structures count as the same ancestor if they are the same type applied to the same arguments. Above, both are `Semigroup[M]`.
+- **Storage.** Embedded fields are laid out in declaration order. The first embedded field that contains an ancestor stores it, here `Monoid[M]`. A later embedded field that overlaps an earlier one is not stored as a whole, here `CommSemigroup[M]`. Only its remaining fields are stored, such as the commutativity law.
+- **Selectors.**
+  - **Merged parent.** `x.CommSemigroup` still works. It is a function that rebuilds the `CommSemigroup[M]` value from the fields of `x`.
+  - **Shared fields.** A promoted field of the common ancestor, such as `x.mul`, is unambiguous because there is only one copy.
+- **Composite literals.** A merged parent such as `CommSemigroup` cannot be given as a whole value, because its shared part is already given. Instead, its remaining fields are given by their own names: `CommMonoid[Nat]{Monoid: m, mulComm: proof { … }}`.
+- **Name clashes.** Two *different* structures may not contribute fields with the same name. That is an error at the declaration, not only when the field is used.
+
+#### 6.7.4 Interfaces
+
+An interface is a *type class*: a structure whose values, the *instances*, are found automatically by instance resolution (§6.8). Members are written as Go interface methods. Unlike in Go, members may also be constants and laws, and laws are proof members:
+
+```go
+type Monoid[M Type] interface {
+    Semigroup[M]                     // embedded: provides mul
+    one M
+    mulOne(a M) mul(a, one) == a
+    oneMul(a M) mul(one, a) == a
+}
+```
+
+```
+InterfaceType = "interface" [ Expr ] "{" { MemberDecl ";" } "}" .
+MemberDecl    = identifier Signature Expr | IdentifierList Expr | EmbeddedField .
+```
+
+- **Members.** A member `m(params) R` is a field `m` of type `func(params) R`. A member `m T` is a field of type `T`. An identifier directly followed by `(` always starts the first form. So a member whose type starts with a parenthesis must be written with `func`, as in `f func(A) B`. Members may mention earlier members, and members of embedded interfaces.
+- **Use.** Each member `m` of interface `I` is a package-level name of the declaring package. It is also available as `I.m`. Its arguments are the interface's parameters, which are implicit, and the instance, which is instance-implicit. `mul(a, b)` stands for `Semigroup.mul[M][inst](a, b)`, with `inst` found by instance resolution. Two interfaces in one package may not declare members with the same name. A member reached through embedding is the same member, so it does not clash.
+- **Embedding.** Embedding works as for structures, including the merging of common ancestors. An instance of an interface also provides instances of the interfaces it embeds, so a `Monoid[M]` instance yields a `Semigroup[M]` instance. A `CommMonoid[M]` instance yields a single `Semigroup[M]` instance, whichever path it is reached by. So instance resolution is coherent: both paths give the same `mul`, definitionally.
+- **Constraints.** Interfaces are used as constraints in bracket parameters: `[M Monoid]` (§5.3).
+
+### 6.8 Instances
+
+Unlike in Go, a type does not satisfy an interface implicitly by having the right methods. An instance is declared explicitly, because the laws need proofs and resolution must not depend on method sets that are scattered across packages:
+
+```go
+instance NatAddMonoid Monoid[Nat] {
+    Semigroup: NatAddSemigroup,
+    one:       0,
+    mulOne:    proof { … },
+    oneMul:    proof { … },
+}
+
+instance [A Type] Monoid[List[A]] { … }
+```
+
+```
+InstanceDecl = "instance" [ identifier ] [ TypeParams ] Expr LiteralValue .
+```
+
+- **Instance type.** The expression after the optional name and bracket parameters is the instance's type. It must be an interface applied to arguments, and it is a header context. The literal gives the members, as in a composite literal of that type.
+- **Name.** The name is optional. A named instance can also be used directly, for example as a keyed bracket argument (§5.6).
+- **Parameters.** An instance has bracket parameters only. Instance parameters among them, as in `[A Monoid]`, are resolved recursively.
+- **Candidates.** The candidates for resolution are the instances of the current package and of all packages it imports, directly or indirectly.
+- **Derived instances.** Instances obtained by projection through embedding (§6.7.4) are candidates too.
+
+**Order of candidates.** When several candidates match, the first one in the following order is used. The order never depends on the position of declarations (§6.2):
+
+1. **Priority.** Set with the attribute `@priority(n)` (§6.10). The higher number comes first, and the default is `100`.
+2. **Specificity.** An instance whose type is a strict special case of another's comes first. So `Monoid[List[Nat]]` comes before `[A Monoid] Monoid[List[A]]`.
+3. **Downstream first.** An instance of the current package comes before one from an imported package. An instance of a package comes before one from a package it imports, directly or indirectly. So a library can override the instances of the libraries it builds on.
+4. **Declared before derived.** A declared instance comes before one obtained through embedding.
+
+**Ambiguity.** Some candidates are still not ordered by these rules: same priority, neither more specific, neither package downstream of the other.
+- **In the same package.** If two instances of one package overlap in this way, meaning their types can match the same goal, that is an error at the later declaration. It is checked once per package. Remove one of them, or give one a different `@priority`.
+- **In unrelated packages.** For instances from unrelated packages, the error is reported where resolution happens, and the message names both instances. To resolve it, declare an instance in the current package that refers to the intended one, which then comes first by rule 3. Alternatively, pass the instance explicitly as a keyed bracket argument (§5.6), if the instance parameter is named.
+
+Choosing an instance never affects soundness. Instances that match the same goal are normally definitionally equal, and when they are not, the result is a type error, never a false theorem.
+
+### 6.9 Recursion and termination
+
+Every function and theorem must terminate. There are no partial functions. A recursive declaration is accepted in one of two ways.
+
+**Structural recursion.** This is the default. Every recursive call must pass, for some fixed parameter, a value that is structurally smaller: a variable bound by a constructor pattern when matching on that parameter, possibly through several levels. The checker tries each parameter in turn. `add` above recurses structurally on `n`.
+
+**Well-founded recursion.** A `decreasing` clause after the result type gives a *measure*: an expression over the parameters whose type has a well-founded order, such as `Nat`. Lexicographic orders on pairs are written as an anonymous constructor, as in `{m, n}`. Every recursive call must make the measure smaller:
+
+```go
+func gcd(a, b Nat) Nat decreasing b {
+    if h := b == 0 { a } else { gcd(b, a % b) }
+}
+```
+
+```
+Decreasing = "decreasing" Expr [ ProofExpr ] .
+```
+
+- **Proof obligations.** Each recursive call produces an obligation: the measure of the arguments is smaller than the measure of the parameters. The hypotheses in scope at the call are available, such as `h` from `if h := …` and the equations of `switch` patterns. Above, the obligation is `a % b < b`, with `h` proving `!(b == 0)`.
+- **Discharging obligations.** Obligations are discharged by a default tactic (M6), or by the `proof { … }` after the measure, which is run on each obligation.
+- **Header context.** The measure is a header context.
+- **Mutual recursion.** In a mutually recursive group (§6.2), either every call is structurally decreasing, or every member has a `decreasing` clause with measures of the same type.
+
+### 6.10 Attributes
+
+```
+Attribute = attribute [ Arguments ] .
+```
+
+Attributes precede a declaration, on their own lines or on the same line. These attributes are defined:
+
+| Attribute | Applies to | Meaning |
+|---|---|---|
+| `@simp` | theorem | adds the theorem to the default `simp` set (§7, M11) |
+| `@priority(n)` | instance | instance resolution priority (§6.8) |
+
+Later milestones may add more. An unknown attribute is an error.
+
+### 6.11 Directives
+
+```
+Directive = directive [ Expr ] .
+```
+
+Directives are top-level commands to the checker. They do not affect the declarations around them. Because declaration order does not matter (§6.2), directives run after the whole package has been checked, in file order. Their output goes to standard output. A directive that fails, for example on an ill-typed expression, is an error.
+
+| Directive | Effect |
+|---|---|
+| `#check e` | prints the type of `e` |
+| `#reduce e` | prints the normal form of `e`, computed by kernel reduction |
+| `#eval e` | like `#reduce`, for closed terms of data types such as `Nat`, `List`, or `String`, printed as values |
+| `#print name` | prints the declaration `name` |
+| `#axioms name` | lists the axioms that `name` depends on, including `sorry` |
+
+### 6.12 Grammar summary
+
+```
+SourceFile    = PackageClause ";" { ImportDecl ";" } { TopLevelDecl ";" } .
+TopLevelDecl  = { Attribute [ ";" ] } Declaration | Directive .
+Declaration   = VarDecl | FuncDecl | TheoremDecl | AxiomDecl | TypeDecl | InstanceDecl .
+
+VarDecl       = "var" ( VarSpec | "(" { VarSpec ";" } ")" ) .
+FuncDecl      = "func" [ Receiver ] identifier Signature Expr [ Decreasing ] Block .
+TheoremDecl   = "theorem" [ Receiver ] identifier Signature Expr [ Decreasing ] TacticBlock .
+AxiomDecl     = "axiom" identifier Signature Expr .
+TypeDecl      = "type" identifier [ TypeParams ] TypeSpec .
+InstanceDecl  = "instance" [ identifier ] [ TypeParams ] Expr LiteralValue .
+
+TypeSpec      = "=" Expr | InductiveType | StructType | InterfaceType .
+InductiveType = "inductive" [ Parameters ] [ Expr ] "{" { CtorDecl ";" } "}" .
+StructType    = "struct" [ Expr ] "{" { FieldDecl ";" } "}" .
+InterfaceType = "interface" [ Expr ] "{" { MemberDecl ";" } "}" .
+```
+
+The remaining productions are given in §6.1–§6.11 and §5.
+
 ## 7. Tactics
 
 *TBD (T4).*
@@ -752,6 +1143,5 @@ VarSpec = IdentifierList Expr | TypeParams .
 *TBD (T5).*
 
 ## Appendix A. Open questions
-
 
 None at present.
