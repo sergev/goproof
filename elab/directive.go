@@ -100,7 +100,7 @@ func (e *elab) declName(x syntax.Expr) *Object {
 		return e.c.lookup(x.Name)
 	case *syntax.Select:
 		if obj := e.namespace(x.X); obj != nil {
-			return obj.Members[x.Sel.Name]
+			return e.c.method(obj, x.Sel.Name)
 		}
 	}
 	return nil

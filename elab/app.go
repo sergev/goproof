@@ -52,6 +52,8 @@ type head struct {
 	term, ty *kernel.Expr
 	obj      *Object  // for a constant
 	lparams  []string // the constant's level parameters
+
+	recv, recvTy *kernel.Expr // the receiver of a method call, and its type
 }
 
 // app elaborates a name, a selector, or an application (§5.6). Omitted
@@ -88,7 +90,16 @@ func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.
 		h.ty = kernel.InstantiateLevelParams(h.ty, h.lparams, levels)
 	}
 	f, fty := h.term, h.ty
-	if len(groups) > 0 && groups[0].isParen {
+	if h.recv != nil {
+		// x.f(…) is T.f(x, …): x is the first explicit argument.
+		f, fty = e.implicitArgs(hx, f, fty, nil)
+		pi := e.whnf(hx.Pos(), fty)
+		if pi.Kind() != kernel.KPi || !e.unify(hx.Pos(), h.recvTy, pi.Type()) {
+			e.fail(hx.Pos(), "%s is not a method of %s", h.obj.Name, e.str(h.recvTy))
+		}
+		f, fty = apply(f, h.recv), kernel.Instantiate(pi.Body(), h.recv)
+	}
+	if len(groups) > 0 && groups[0].isParen && h.recv == nil {
 		if r, rty, ok := e.conversion(hx, f, fty, groups[0]); ok {
 			if len(groups) > 1 {
 				e.fail(groups[1].pos, "a conversion takes one argument")
@@ -311,14 +322,13 @@ func (e *elab) head(x syntax.Expr, expected *kernel.Expr, bracketFirst bool) *he
 		return e.constant(x, obj)
 	case *syntax.Select:
 		if obj := e.namespace(x.X); obj != nil {
-			m := obj.Members[x.Sel.Name]
+			m := e.c.method(obj, x.Sel.Name)
 			if m == nil {
 				e.fail(x.Sel.Pos(), "undefined: %s.%s", obj.Name, x.Sel.Name)
 			}
 			return e.constant(x, m)
 		}
-		t, ty := e.projection(x)
-		return &head{term: t, ty: ty}
+		return e.selector(x)
 	}
 	t, ty := e.elab(x, nil)
 	return &head{term: t, ty: ty}
@@ -343,15 +353,40 @@ func (e *elab) ctorOf(expected *kernel.Expr, name string) *Object {
 }
 
 // namespace returns the type that x names, if x is a name of a type that
-// no local shadows.
+// no local shadows. An alias names the type it stands for.
 func (e *elab) namespace(x syntax.Expr) *Object {
 	n, ok := x.(*syntax.Name)
 	if !ok || e.local(n.Name) != nil {
 		return nil
 	}
-	if obj := e.c.lookup(n.Name); obj != nil && obj.Members != nil {
-		return obj
+	if t := e.c.typeObject(n.Name); t != nil {
+		return t
 	}
+	if obj := e.c.lookup(n.Name); obj != nil && obj.Members != nil {
+		return obj // as Quot
+	}
+	return nil
+}
+
+// selector elaborates x.f on a value: a field projection, or a method
+// applied to x (§5.1).
+func (e *elab) selector(x *syntax.Select) *head {
+	v, ty := e.elab(x.X, nil)
+	v, ty = e.instantiate(v), e.instantiate(ty)
+	if t, pty, ok := e.projection(x, v, ty); ok {
+		return &head{term: t, ty: pty}
+	}
+	f, _ := kernel.AppArgs(e.whnf(x.Pos(), ty))
+	if f.Kind() == kernel.KConst {
+		if t := e.c.object(f.ConstName()); t != nil {
+			if m := e.c.method(t, x.Sel.Name); m != nil && (m.Kind == ObjFunc || m.Kind == ObjTheorem) {
+				h := e.constant(x, m)
+				h.recv, h.recvTy = v, ty
+				return h
+			}
+		}
+	}
+	e.fail(x.Sel.Pos(), "%s has no field or method %s", e.str(ty), x.Sel.Name)
 	return nil
 }
 

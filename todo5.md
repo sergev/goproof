@@ -70,10 +70,10 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files use variables in functions, theorems, and inductive types, and `examples/errors/implicit.gp` passes in full.
 
 ## T8. Methods
-- [ ] Elaborate a receiver (§6.5): its type's head constant, after unfolding aliases, gives the namespace, and the receiver becomes the first explicit parameter. Identifiers in the receiver type's bracket arguments that are not in scope become implicit parameters, as in `func (xs List[A]) length() Nat`.
-- [ ] Register the method in the type's namespace, with the kernel name `T.f` (§8.9). Report a clash with a constructor, an eliminator, a field, or another method.
-- [ ] Elaborate method calls `x.f(…)` as `T.f(x, …)`, after field projections (§5.1, rule 4), with the head type of `x`'s type found by weak head normalization. Method expressions `T.f(x)` work through the namespace.
-- [ ] Dependency order: `x.f` refers to the method `T.f` when the head type `T` of `x` is known syntactically, from a parameter, receiver, or variable with a written type. Otherwise it refers to every method named `f` in the package. If this conservative rule makes false recursion common, revisit it.
+- [x] Elaborate a receiver (§6.5): its type's head constant, after unfolding aliases, gives the namespace, and the receiver becomes the first explicit parameter. Identifiers in the receiver type's bracket arguments that are not in scope become implicit parameters, as in `func (xs List[A]) length() Nat`.
+- [x] Register the method in the type's namespace, with the kernel name `T.f` (§8.9). Report a clash with a constructor, an eliminator, a field, or another method.
+- [x] Elaborate method calls `x.f(…)` as `T.f(x, …)`, after field projections (§5.1, rule 4), with the head type of `x`'s type found by weak head normalization. Method expressions `T.f(x)` work through the namespace.
+- [x] Dependency order: `x.f` refers to the method `T.f` when the head type `T` of `x` is known syntactically, from a parameter, receiver, or variable with a written type. Otherwise it refers to every method named `f` in the package. If this conservative rule makes false recursion common, revisit it.
 - Done when: test files declare and call methods on `List`, `Vec`, and a structure, without recursion, and `#check` and `#print` show them.
 
 ## T9. Error messages

@@ -30,6 +30,9 @@ type Package struct {
 	Name  string
 	Path  string
 	Scope map[string]*Object // the package block
+
+	// Methods are the methods declared in the package, by receiver type.
+	Methods map[*Object]map[string]*Object
 }
 
 // checker checks one package.
@@ -47,6 +50,8 @@ type checker struct {
 	// groupLocals holds the types of the inductive group being
 	// elaborated, as free variables.
 	groupLocals map[*Object]*kernel.Expr
+
+	later []func() // collection steps that need all declarations
 }
 
 // declInfo is a top-level declaration to elaborate.

@@ -162,3 +162,21 @@ func (c *checker) elabVar(d *declInfo) bool {
 		e.finish(ty)
 	})
 }
+
+// noDuplicates reports a parameter name declared twice.
+func (e *elab) noDuplicates(lists ...[]*syntax.ParamDecl) {
+	seen := map[string]bool{}
+	for _, ps := range lists {
+		for _, p := range ps {
+			for _, id := range p.Names {
+				if id.Name == "_" {
+					continue
+				}
+				if seen[id.Name] {
+					e.fail(id.Pos(), "duplicate parameter %s", id.Name)
+				}
+				seen[id.Name] = true
+			}
+		}
+	}
+}

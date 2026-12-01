@@ -1,0 +1,171 @@
+package elab
+
+import (
+	"goproof/kernel"
+	"goproof/syntax"
+)
+
+// Methods (§6.5). A method lives in the namespace of its receiver type's
+// head, with the kernel name T.f in the declaring package.
+
+// typeHeadName returns the name at the head of a type expression, as in
+// List for List[A] or Vec[A](n), or "".
+func typeHeadName(x syntax.Expr) string {
+	for {
+		switch y := x.(type) {
+		case *syntax.Paren:
+			x = y.X
+		case *syntax.Bracket:
+			x = y.X
+		case *syntax.Call:
+			x = y.Fun
+		case *syntax.Name:
+			return y.Name
+		default:
+			return ""
+		}
+	}
+}
+
+// typeObject returns the type that the name n denotes, after unfolding
+// aliases syntactically, or nil.
+func (c *checker) typeObject(n string) *Object {
+	for range 100 {
+		obj := c.lookup(n)
+		if obj == nil {
+			return nil
+		}
+		switch obj.Kind {
+		case ObjInductive, ObjStruct:
+			return obj
+		case ObjAlias:
+			n = c.aliasHead(obj)
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
+// aliasHead returns the head name of the type an alias of this package
+// stands for, or "".
+func (c *checker) aliasHead(obj *Object) string {
+	for _, d := range c.decls {
+		if d.obj == obj {
+			if td, ok := d.decl.(*syntax.TypeDecl); ok {
+				if a, ok := td.Spec.(*syntax.Alias); ok {
+					return typeHeadName(a.Type)
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// declareMethod declares a method of the type that recv names, once all
+// types are declared.
+func (c *checker) declareMethod(kind ObjKind, recv *syntax.Receiver, id *syntax.Ident) *Object {
+	obj := &Object{Kind: kind, Name: id.Name, Pos: id.Pos()}
+	c.later = append(c.later, func() { c.bindMethod(obj, recv, id) })
+	return obj
+}
+
+func (c *checker) bindMethod(obj *Object, recv *syntax.Receiver, id *syntax.Ident) {
+	t := c.typeObject(typeHeadName(recv.Type))
+	if t == nil {
+		c.errorf(recv.Type.Pos(), "invalid receiver type %s: not a type of this package or the prelude", typeHeadName(recv.Type))
+		obj.state = stateFailed
+		return
+	}
+	obj.Parent = t
+	obj.KName = kernel.MkName(c.pkg.Path, append(t.KName.Parts(), id.Name)...)
+	if prev := c.method(t, id.Name); prev != nil {
+		c.errorf(id.Pos(), "%s redeclared in %s", id.Name, t.Name).Notef(prev.Pos, "other declaration of %s", id.Name)
+		obj.state = stateFailed
+		return
+	}
+	if c.pkg.Methods == nil {
+		c.pkg.Methods = map[*Object]map[string]*Object{}
+	}
+	if c.pkg.Methods[t] == nil {
+		c.pkg.Methods[t] = map[string]*Object{}
+	}
+	c.pkg.Methods[t][id.Name] = obj
+}
+
+// method returns the member or method f of the type t, or nil.
+func (c *checker) method(t *Object, f string) *Object {
+	if m := t.Members[f]; m != nil {
+		return m
+	}
+	if m := c.pkg.Methods[t][f]; m != nil {
+		return m
+	}
+	if u := c.conf.Universe; u != nil {
+		return u.Methods[t][f]
+	}
+	return nil
+}
+
+// methodsNamed returns the methods named f of the package.
+func (c *checker) methodsNamed(f string) []*Object {
+	var out []*Object
+	for _, d := range c.decls {
+		if d.obj != nil && d.obj.Parent != nil && d.obj.Name == f && (d.obj.Kind == ObjFunc || d.obj.Kind == ObjTheorem) {
+			out = append(out, d.obj)
+		}
+	}
+	return out
+}
+
+// autoBound returns the names in the bracket arguments of a receiver type
+// that are not in scope: they become implicit parameters (§6.5).
+func (e *elab) autoBound(t syntax.Expr, own []*syntax.ParamDecl) []*syntax.Ident {
+	var out []*syntax.Ident
+	seen := map[string]bool{}
+	for _, p := range own {
+		for _, id := range p.Names {
+			seen[id.Name] = true
+		}
+	}
+	var walk func(x syntax.Expr)
+	walk = func(x syntax.Expr) {
+		switch y := x.(type) {
+		case *syntax.Paren:
+			walk(y.X)
+		case *syntax.Call:
+			walk(y.Fun)
+		case *syntax.Bracket:
+			walk(y.X)
+			for _, a := range y.Args {
+				n, ok := a.Value.(*syntax.Name)
+				if !ok || seen[n.Name] || e.local(n.Name) != nil || e.c.lookup(n.Name) != nil {
+					continue
+				}
+				seen[n.Name] = true
+				out = append(out, &syntax.Ident{NamePos: n.Pos(), Name: n.Name})
+			}
+		}
+	}
+	walk(t)
+	return out
+}
+
+// receiverSignature elaborates the signature of a method: the auto-bound
+// and bracket parameters, the receiver, and the other parameters.
+func (e *elab) receiverSignature(recv *syntax.Receiver, implicit, explicit []*syntax.ParamDecl) []*kernel.Expr {
+	auto := e.autoBound(recv.Type, implicit)
+	var ps []*syntax.ParamDecl
+	for _, id := range auto {
+		ps = append(ps, &syntax.ParamDecl{Names: []*syntax.Ident{id}})
+	}
+	e.noDuplicates(ps, implicit, []*syntax.ParamDecl{{Names: []*syntax.Ident{recv.Name}}}, explicit)
+	e.noShadow(ps)
+	e.noShadow(implicit)
+	e.noShadow(explicit)
+	e.noShadow([]*syntax.ParamDecl{{Names: []*syntax.Ident{recv.Name}}})
+	xs := e.params(ps, kernel.BImplicit, nil)
+	xs = append(xs, e.params(implicit, kernel.BImplicit, nil)...)
+	xs = append(xs, e.params([]*syntax.ParamDecl{{Names: []*syntax.Ident{recv.Name}, Type: recv.Type}}, kernel.BDefault, nil)...)
+	return append(xs, e.params(explicit, kernel.BDefault, nil)...)
+}

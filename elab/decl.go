@@ -59,10 +59,20 @@ func (c *checker) levelParams(ps []*syntax.ParamDecl) ([]string, []*syntax.Param
 // signature elaborates bracket and ordinary parameters, and brings them
 // into scope. It returns them as free variables.
 func (e *elab) signature(implicit, explicit []*syntax.ParamDecl) []*kernel.Expr {
+	e.noDuplicates(implicit, explicit)
 	e.noShadow(implicit)
 	e.noShadow(explicit)
 	xs := e.params(implicit, kernel.BImplicit, nil)
 	return append(xs, e.params(explicit, kernel.BDefault, nil)...)
+}
+
+// declSignature elaborates the signature of a function or theorem, with
+// its receiver if it is a method.
+func (e *elab) declSignature(recv *syntax.Receiver, implicit, explicit []*syntax.ParamDecl) []*kernel.Expr {
+	if recv != nil {
+		return e.receiverSignature(recv, implicit, explicit)
+	}
+	return e.signature(implicit, explicit)
 }
 
 // add adds a declaration to the environment. The elaborator has checked
@@ -107,7 +117,7 @@ func (c *checker) elabFunc(di *declInfo) bool {
 	e, ok := c.declElab(di, own)
 	return ok && e.protect(func() {
 		e.pushVars()
-		xs := e.signature(implicit, d.Sig.Explicit)
+		xs := e.declSignature(d.Recv, implicit, d.Sig.Explicit)
 		r, _ := e.typ(d.Result)
 		vs, lps := e.include(e.finish(e.piOver(xs, r))[0]) // the signature is settled before the body
 		if e.isProp(d.Result, r) {
@@ -143,7 +153,7 @@ func (c *checker) elabTheorem(di *declInfo) bool {
 	e, ok := c.declElab(di, own)
 	return ok && e.protect(func() {
 		e.pushVars()
-		xs := e.signature(implicit, d.Sig.Explicit)
+		xs := e.declSignature(d.Recv, implicit, d.Sig.Explicit)
 		stmt, _ := e.typ(d.Statement)
 		vs, lps := e.include(e.finish(e.piOver(xs, stmt))[0])
 		if !e.isProp(d.Statement, stmt) {

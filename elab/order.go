@@ -147,12 +147,12 @@ func (c *checker) refs(di *declInfo) []*Object {
 	}
 	switch d := di.decl.(type) {
 	case *syntax.FuncDecl:
-		n := w.sig(d.Sig)
+		n := w.recv(d.Recv) + w.sig(d.Sig)
 		w.expr(d.Result)
 		w.block(d.Body)
 		w.pop(n)
 	case *syntax.TheoremDecl:
-		n := w.sig(d.Sig)
+		n := w.recv(d.Recv) + w.sig(d.Sig)
 		w.expr(d.Statement)
 		w.tactics(d.Body)
 		w.pop(n)
@@ -208,6 +208,67 @@ type refWalker struct {
 	seen   map[*Object]bool
 	out    []*Object
 	vars   map[string]*variable
+	types  map[string][]string // the head type names of locals, innermost last
+}
+
+func (w *refWalker) ref(obj *Object) {
+	if obj != nil && !w.seen[obj] {
+		w.seen[obj] = true
+		w.out = append(w.out, obj)
+	}
+}
+
+// recv walks a receiver, and brings its name into scope.
+func (w *refWalker) recv(r *syntax.Receiver) int {
+	if r == nil {
+		return 0
+	}
+	w.expr(r.Type)
+	return w.pushTyped([]*syntax.Ident{r.Name}, r.Type)
+}
+
+// pushTyped is push for names of the type t.
+func (w *refWalker) pushTyped(ids []*syntax.Ident, t syntax.Expr) int {
+	w.push(ids)
+	h := typeHeadName(t)
+	for _, id := range ids {
+		hs := w.types[id.Name]
+		hs[len(hs)-1] = h
+	}
+	return len(ids)
+}
+
+// selector records x.f: a member or method of a type x, or a method of
+// the type of a value x (§6.5). The type of x is known when x is a local
+// or variable with a written type; otherwise x.f may be any method f.
+func (w *refWalker) selector(e *syntax.Select) {
+	if n, ok := e.X.(*syntax.Name); ok && w.locals[n.Name] == 0 && w.vars[n.Name] == nil {
+		if t := w.c.typeObject(n.Name); t != nil {
+			w.name(n.Name)
+			if m := w.c.method(t, e.Sel.Name); m != nil && m.Parent == t && (m.Kind == ObjFunc || m.Kind == ObjTheorem) {
+				w.ref(m)
+			}
+			return
+		}
+	}
+	w.expr(e.X)
+	head := ""
+	if n, ok := e.X.(*syntax.Name); ok {
+		if hs := w.types[n.Name]; w.locals[n.Name] > 0 && len(hs) > 0 {
+			head = hs[len(hs)-1]
+		} else if v := w.vars[n.Name]; w.locals[n.Name] == 0 && v != nil && v.typ != nil {
+			head = typeHeadName(v.typ)
+		}
+	}
+	if t := w.c.typeObject(head); head != "" && t != nil {
+		if m := w.c.method(t, e.Sel.Name); m != nil && (m.Kind == ObjFunc || m.Kind == ObjTheorem) {
+			w.ref(m)
+		}
+		return
+	}
+	for _, m := range w.c.methodsNamed(e.Sel.Name) {
+		w.ref(m)
+	}
 }
 
 func (w *refWalker) name(s string) {
@@ -218,17 +279,18 @@ func (w *refWalker) name(s string) {
 	if v := w.vars[s]; v != nil {
 		obj = v.obj
 	}
-	if obj != nil && !w.seen[obj] {
-		w.seen[obj] = true
-		w.out = append(w.out, obj)
-	}
+	w.ref(obj)
 }
 
 // push brings names into scope and returns how many.
 func (w *refWalker) push(ids []*syntax.Ident) int {
+	if w.types == nil {
+		w.types = map[string][]string{}
+	}
 	for _, id := range ids {
 		w.locals[id.Name]++
 		w.scope = append(w.scope, id.Name)
+		w.types[id.Name] = append(w.types[id.Name], "")
 	}
 	return len(ids)
 }
@@ -239,6 +301,7 @@ func (w *refWalker) pop(n int) {
 		s := w.scope[len(w.scope)-1]
 		w.scope = w.scope[:len(w.scope)-1]
 		w.locals[s]--
+		w.types[s] = w.types[s][:len(w.types[s])-1]
 	}
 }
 
@@ -246,7 +309,7 @@ func (w *refWalker) params(ps []*syntax.ParamDecl) int {
 	n := 0
 	for _, p := range ps {
 		w.expr(p.Type)
-		n += w.push(p.Names)
+		n += w.pushTyped(p.Names, p.Type)
 	}
 	return n
 }
@@ -307,7 +370,7 @@ func (w *refWalker) expr(e syntax.Expr) {
 	case *syntax.Paren:
 		w.expr(e.X)
 	case *syntax.Select:
-		w.expr(e.X)
+		w.selector(e)
 	case *syntax.Bracket:
 		w.expr(e.X)
 		for _, a := range e.Args {

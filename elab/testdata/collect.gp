@@ -29,7 +29,6 @@ theorem S2() True { exact True.Intro }
 
 // Features of later milestones.
 
-func (n Nat) double() Nat { n } // ERROR "methods are not supported yet \(M5\)"
 
 func g(n Nat) Nat decreasing n { n } // ERROR "decreasing is not supported yet \(M6\)"
 

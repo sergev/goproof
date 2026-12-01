@@ -168,9 +168,9 @@ func (e *elab) exists(x *syntax.Exists) (*kernel.Expr, *kernel.Expr) {
 	return t, propType
 }
 
-// projection elaborates x.f, a field of a structure (§5.1).
-func (e *elab) projection(x *syntax.Select) (*kernel.Expr, *kernel.Expr) {
-	v, ty := e.elab(x.X, nil)
+// projection elaborates x.f, a field of a structure (§5.1), where x
+// elaborates to v of type ty.
+func (e *elab) projection(x *syntax.Select, v, ty *kernel.Expr) (*kernel.Expr, *kernel.Expr, bool) {
 	t := e.whnf(x.Pos(), ty)
 	f, args := kernel.AppArgs(t)
 	if f.Kind() == kernel.KConst {
@@ -178,13 +178,12 @@ func (e *elab) projection(x *syntax.Select) (*kernel.Expr, *kernel.Expr) {
 			if ii, ok := d.Inductive(); ok && ii.IsStruct && len(args) == ii.NumParams {
 				if i := e.fieldIndex(ii, x.Sel.Name); i >= 0 {
 					p := kernel.Proj(f.ConstName(), i, v)
-					return p, e.inferType(x.Pos(), p)
+					return p, e.inferType(x.Pos(), p), true
 				}
 			}
 		}
 	}
-	e.fail(x.Sel.Pos(), "%s has no field %s", e.str(ty), x.Sel.Name)
-	return nil, nil
+	return nil, nil, false
 }
 
 // fieldIndex returns the index of the named field of a structure, or -1.

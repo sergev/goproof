@@ -1,0 +1,58 @@
+package p
+
+// Methods (§6.5).
+
+type Seq[A Type] inductive {
+	Empty
+	More(head A, tail Seq[A])
+}
+
+// A is bound by the receiver.
+func (s Seq[A]) push(x A) Seq[A] { More(x, s) }
+
+theorem (s Seq[A]) PushHead(x A) s.push(x) == More(x, s) { exact Refl }
+
+type Point struct {
+	x, y Nat
+}
+
+func (p Point) sum() Nat { p.x + p.y }
+
+func (p Point) swap() Point { Point{p.y, p.x} }
+
+theorem (p Point) SwapSum() p.swap().sum() == p.y + p.x { exact Refl }
+
+// A method used before its declaration.
+func early() Nat { Point{2, 2}.triple() }
+
+func (p Point) triple() Nat { p.x + p.x + p.x }
+
+// A method expression.
+func viaType() Nat { Point.sum(Point{1, 1}) }
+
+// A method on a type of the prelude.
+func (n Nat) double() Nat { n + n }
+
+// Receivers with variables.
+type Vec[A Type] inductive(n Nat) {
+	Nil                     : Vec[A](0)
+	Cons(x A, xs Vec[A](n)) : Vec[A](n + 1)
+}
+
+var (
+	[A Type]
+	[n Nat]
+)
+
+func (v Vec[A](n)) cons(x A) Vec[A](n + 1) { Vec.Cons(x, v) }
+
+func two() Vec[Nat](2) { Vec.Nil[Nat].cons(1).cons(2) }
+
+#eval Point{1, 2}.swap().sum()
+#eval early
+#eval (3).double()
+#check Seq.push
+#check Point.sum
+#print Point.SwapSum
+#print Vec.cons
+#print two

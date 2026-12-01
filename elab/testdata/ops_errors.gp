@@ -21,8 +21,8 @@ func shift(n Nat) Nat { n << 1 }          // ERROR "operator << is not supported
 func mixed(n Nat, b Bool) Prop { n == b } // ERROR "type mismatch"
 
 // §5.1: selectors and unqualified constructors.
-func noField(p Point) Nat { p.z } // ERROR "Point has no field z"
-func notStruct(n Nat) Nat { n.x } // ERROR "Nat has no field x"
+func noField(p Point) Nat { p.z } // ERROR "Point has no field or method z"
+func notStruct(n Nat) Nat { n.x } // ERROR "Nat has no field or method x"
 func noType() Nat { Nil }         // ERROR "undefined: Nil"
 
 // §5.9: composite literals.

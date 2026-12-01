@@ -86,6 +86,10 @@ func (c *checker) collect() {
 			c.collectDecl(f, d, vars)
 		}
 	}
+	for _, f := range c.later {
+		f()
+	}
+	c.later = nil
 }
 
 // collectVars declares the variables of a var declaration, after those
@@ -136,20 +140,22 @@ func (c *checker) collectDecl(f *syntax.SourceFile, d syntax.Decl, vars []*varia
 		c.decls = append(c.decls, &declInfo{decl: d, file: f})
 		return
 	case *syntax.FuncDecl:
-		obj = c.declare(ObjFunc, d.Name)
 		if d.Recv != nil {
-			c.unsupported(d.Pos(), "methods are", "M5")
-			obj.state = stateFailed
-		} else if d.Decreasing != nil {
+			obj = c.declareMethod(ObjFunc, d.Recv, d.Name)
+		} else {
+			obj = c.declare(ObjFunc, d.Name)
+		}
+		if d.Decreasing != nil {
 			c.unsupported(d.Decreasing.Pos(), "decreasing is", "M6")
 			obj.state = stateFailed
 		}
 	case *syntax.TheoremDecl:
-		obj = c.declare(ObjTheorem, d.Name)
 		if d.Recv != nil {
-			c.unsupported(d.Pos(), "methods are", "M5")
-			obj.state = stateFailed
-		} else if d.Decreasing != nil {
+			obj = c.declareMethod(ObjTheorem, d.Recv, d.Name)
+		} else {
+			obj = c.declare(ObjTheorem, d.Name)
+		}
+		if d.Decreasing != nil {
 			c.unsupported(d.Decreasing.Pos(), "decreasing is", "M6")
 			obj.state = stateFailed
 		}
