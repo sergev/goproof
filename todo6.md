@@ -106,8 +106,8 @@ Do the tasks in order. Each one ends with something tested.
   - `loop` and `up` report `termination`.
 
 ## T8. Kernel: well-founded recursion computes
-- [ ] In ι-reduction of `Acc.Rec`, if the major premise is not in constructor form after weak head normalization, unfold theorems at its head and retry. Nothing else changes in the kernel.
-- [ ] Update §8.2 and §8.3 of the spec: theorems unfold only here.
+- [x] In ι-reduction of an eliminator of a type in `Prop`, such as `Acc.Rec`, if the major premise is not in constructor form after weak head normalization, unfold theorems at its head and retry. The kernel does not know `Acc` by name. Nothing else changes in the kernel.
+- [x] Update §8.2 and §8.3 of the spec: theorems unfold only here.
 - Done when:
   - kernel tests reduce `Acc.Rec` over a well-foundedness proof that is a theorem;
   - kernel tests show that a proof built from an axiom stays stuck;

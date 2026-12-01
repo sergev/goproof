@@ -83,7 +83,7 @@ func (c *checker) whnf(e *Expr) *Expr {
 }
 
 // unfold unfolds the definition at the head of e by one step, or returns
-// nil. Theorems are never unfolded (spec §8.2).
+// nil. Theorems are not unfolded here (spec §8.3).
 func (c *checker) unfold(e *Expr) *Expr {
 	f, args := appArgs(e)
 	if f.kind != KConst {

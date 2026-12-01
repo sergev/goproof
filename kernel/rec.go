@@ -236,6 +236,7 @@ func (c *checker) reduceRec(d *Decl, f *Expr, args []*Expr) *Expr {
 		return nil
 	}
 	major := c.whnf(args[mi])
+	major = c.unfoldProof(ri, major)
 	if major.kind == KNatLit && c.env.natReady {
 		major = natLitToCtor(major)
 	}
@@ -258,6 +259,30 @@ func (c *checker) reduceRec(d *Decl, f *Expr, args []*Expr) *Expr {
 	r := App(rhs, args[:ri.nparams+ri.nmotives+ri.nminors]...)
 	r = App(r, margs[ri.nparams:]...)
 	return App(r, args[mi+1:]...)
+}
+
+// unfoldProof unfolds the theorems at the head of major, a proof eliminated
+// by ri, until it is a constructor application. Theorems unfold nowhere
+// else (spec §8.2). This is what makes well-founded recursion compute: its
+// eliminator, Acc.Rec, reduces only on Acc.Intro, and well-foundedness is
+// proved by theorems. Proof irrelevance makes it sound: any proof of the
+// same proposition would do.
+func (c *checker) unfoldProof(ri *recInfo, major *Expr) *Expr {
+	d := c.env.decls[ri.induct]
+	if d == nil || d.ind == nil || d.ind.level.kind != lZero {
+		return major
+	}
+	for {
+		f, args := appArgs(major)
+		if f.kind != KConst {
+			return major
+		}
+		t := c.env.decls[f.cname]
+		if t == nil || t.kind != DThm || len(f.levels) != len(t.lparams) {
+			return major
+		}
+		major = c.whnf(App(instantiateLevelParams(t.val, t.lparams, f.levels), args...))
+	}
 }
 
 // toCtorWhenK replaces a proof of a K-like type, such as a == a, by the

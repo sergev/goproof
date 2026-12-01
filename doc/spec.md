@@ -862,7 +862,7 @@ AxiomDecl   = "axiom" identifier Signature Expr .
 **Theorems.**
 - **Statement.** The result type is the theorem's *statement*. It must be a proposition.
 - **Body.** The body is a tactic block (§7), not a term block, so there is no extra `proof { }` around it. A proof term is given with the `exact` tactic: `{ exact Eq.Symm(h) }`.
-- **Opacity.** A theorem is opaque. Once its proof has been checked, only the statement matters, by proof irrelevance, and the proof is never unfolded.
+- **Opacity.** A theorem is opaque. Once its proof has been checked, only the statement matters, by proof irrelevance, and the proof is not unfolded. The one exception is computation with well-founded recursion (§8.3).
 - **Receivers and recursion.** Theorems may have receivers, as methods do. A recursive theorem is a proof by induction and must terminate (§6.9).
 
 ```go
@@ -1457,7 +1457,7 @@ The kernel checks a sequence of *declarations*, each with a fully qualified name
 | Declaration | Content | Unfolds? |
 |---|---|---|
 | definition | type and value | yes (δ) |
-| theorem | statement (a proposition) and proof | no (§8.3) |
+| theorem | statement (a proposition) and proof | only to compute (§8.3) |
 | axiom | type only | never |
 | inductive group | types, constructors, generated eliminators | (ι-reduction, §8.4) |
 | quotient primitives | `Quot`, `Quot.Mk`, `Quot.Lift`, `Quot.Ind` | (ι-reduction for `Quot.Lift`) |
@@ -1485,13 +1485,15 @@ The rules are those of the Calculus of Inductive Constructions with a non-cumula
 | β | `(λ(x : A). b) a` ≡ `b[a/x]` |
 | δ | a constant ≡ its definition, with level arguments substituted |
 | ζ | `let x := v; b` ≡ `b[v/x]` |
-| ι | an eliminator applied to a constructor ≡ the corresponding case (§8.4) |
+| ι | an eliminator applied to a constructor ≡ the corresponding case (§8.4). If the eliminated value is a proof, of a type in `Prop`, theorems at its head are unfolded until it is a constructor application. |
 | η | `λ(x : A). f x` ≡ `f` |
 | structure η | `x` ≡ `Mk(x.1, …, x.n)`, for `x` of a structure type |
 | proof irrelevance | `p` ≡ `q` whenever `p, q : P` and `P : Prop` |
 | literals | `n` ≡ `Succ(…Succ(Zero))`. The kernel computes `+`, `-`, `*`, `/`, `%`, `^`, `==`, and `<=` on literals directly, with arbitrary precision, treating `Zero` as `0`. As in Lean, `^` is computed only for exponents up to 2²⁴; a larger power stays unreduced. A string literal ≡ `String.Mk(List.Cons(Char.OfNat(c₁), …, List.Nil))`, one character per code point. |
 
-Levels are compared up to the equations of `max` and `imax`. Proof irrelevance is why theorems never need to be unfolded: any two proofs of the same statement are already equal.
+Levels are compared up to the equations of `max` and `imax`. Proof irrelevance is why theorems need not be unfolded for definitional equality: any two proofs of the same statement are already equal.
+
+**Theorems in ι-reduction.** Theorems unfold in one place only: in ι-reduction, a proof being eliminated is unfolded until it is a constructor application. This makes well-founded recursion compute (§6.9): it eliminates `Acc` (§8.6), which reduces only on `Acc.Intro`, while well-foundedness is proved by theorems. Lean 4's kernel unfolds theorems everywhere. Unfolding is sound by proof irrelevance, since any proof of the proposition would do. A proof that uses an axiom stays stuck, so a definition by well-founded recursion computes only if its well-foundedness proof is free of axioms.
 
 ### 8.4 Inductive types
 

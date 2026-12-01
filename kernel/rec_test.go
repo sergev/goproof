@@ -212,3 +212,67 @@ func TestNoReductionBlowup(t *testing.T) {
 		t.Errorf("(0 * 48) * 48 = %s", got)
 	}
 }
+
+// accEnv adds Acc, accessibility, to the test prelude:
+//
+//	Acc[A Type, r A → A → Prop] inductive(x A) Prop {
+//		Intro(x A, h Π(y A). r(y, x) → Acc(y)) : Acc(x)
+//	}
+func accEnv(t *testing.T) *Env {
+	t.Helper()
+	env := preludeEnv(t)
+	acc := func(a, r, x *Expr) *Expr { return app(cn("Acc"), a, r, x) }
+	must(t, env.AddInductive(nil, 2, []IndType{{nm("Acc"),
+		pi("A", typ, func(a *Expr) *Expr {
+			return pi("r", arrow(a, arrow(a, prop)), func(*Expr) *Expr { return arrow(a, prop) })
+		}),
+		[]Ctor{{nm("Acc", "Intro"),
+			ipi("A", typ, func(a *Expr) *Expr {
+				return ipi("r", arrow(a, arrow(a, prop)), func(r *Expr) *Expr {
+					return pi("x", a, func(x *Expr) *Expr {
+						return pi("h", pi("y", a, func(y *Expr) *Expr { return arrow(app(r, y, x), acc(a, r, y)) }),
+							func(*Expr) *Expr { return acc(a, r, x) })
+					})
+				})
+			})}}}}))
+	return env
+}
+
+// TestAccUnfoldsTheorems checks that Acc.Rec reduces on a proof that is a
+// theorem, by unfolding it, but not on an axiom (spec §8.2).
+func TestAccUnfoldsTheorems(t *testing.T) {
+	env := accEnv(t)
+	// The empty relation: every value is accessible.
+	empty := lam("a", nat, func(*Expr) *Expr { return lam("b", nat, func(*Expr) *Expr { return false_ }) })
+	accTy := pi("x", nat, func(x *Expr) *Expr { return app(cn("Acc"), nat, empty, x) })
+	proof := lam("x", nat, func(x *Expr) *Expr {
+		return app(cn("Acc.Intro"), nat, empty, x, lam("y", nat, func(y *Expr) *Expr {
+			return lam("h", app(empty, y, x), func(h *Expr) *Expr {
+				return app(cn("False.Rec", LZero()), lam("_", false_, func(*Expr) *Expr { return app(cn("Acc"), nat, empty, y) }), h)
+			})
+		}))
+	})
+	must(t, env.AddTheorem(nm("accAll"), nil, accTy, proof))
+	must(t, env.AddAxiom(nm("accAx"), nil, accTy))
+	motive := lam("x", nat, func(x *Expr) *Expr {
+		return lam("_", app(cn("Acc"), nat, empty, x), func(*Expr) *Expr { return nat })
+	})
+	minor := lam("x", nat, func(x *Expr) *Expr {
+		return lam("h", pi("y", nat, func(y *Expr) *Expr { return arrow(app(empty, y, x), app(cn("Acc"), nat, empty, y)) }), func(h *Expr) *Expr {
+			return lam("ih", pi("y", nat, func(y *Expr) *Expr {
+				return pi("hy", app(empty, y, x), func(hy *Expr) *Expr { return app(motive, y, app(h, y, hy)) })
+			}), func(*Expr) *Expr { return app(succ, zero) })
+		})
+	})
+	rec := func(p *Expr) *Expr { return app(cn("Acc.Rec", LNum(1)), nat, empty, motive, minor, zero, app(p, zero)) }
+	got, err := env.Reduce(rec(cn("accAll")))
+	must(t, err)
+	if ctorValue(got) != 1 {
+		t.Errorf("Acc.Rec on a theorem = %s", got)
+	}
+	got, err = env.Reduce(rec(cn("accAx")))
+	must(t, err)
+	if f, _ := appArgs(got); f.kind != KConst || f.cname != nm("Acc", "Rec") {
+		t.Errorf("Acc.Rec on an axiom = %s, want it stuck", got)
+	}
+}
