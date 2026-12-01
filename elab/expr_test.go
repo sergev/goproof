@@ -81,6 +81,11 @@ func TestElab(t *testing.T) {
 		// A function literal takes its parameter types from the expected type.
 		{"func(f func(Nat -> Nat) Nat) { f(func(x) { x }) }", "func(f (Nat -> Nat) -> Nat) { f(func(x Nat) { x }) }", "((Nat -> Nat) -> Nat) -> Nat"},
 		{"func() { Nat.Zero }", "Nat.Zero", "Nat"},
+		// Parameter types inferred (M5).
+		{"forall(n) n + 0 == n", "func(n Nat) n + 0 == n", "Prop"},
+		{"func(x) { Nat.Succ(x) }", "func(x Nat) { Nat.Succ(x) }", "Nat -> Nat"},
+		{"func(x, y) { Nat.Add(y, x) }(1)", "func(y Nat) { y + 1 }", "Nat -> Nat"},
+		{"forall(xs) List.Cons(1, xs) == xs", "func(xs List[Nat]) List.Cons(1, xs) == xs", "Prop"},
 	}
 	for _, tt := range tests {
 		term, ty, diags := elabString(t, tt.src, "u")
@@ -109,9 +114,11 @@ func TestElabErrors(t *testing.T) {
 		{"Nat(Prop)", "1:5: cannot convert Prop to Nat; found Type"},
 		{"Nat(Nat.Zero, Nat.Zero)", "1:4: a conversion takes one argument"},
 		{"Nat.Zero -> Nat", "1:1: Nat.Zero is not a type"},
-		{"forall(x) Nat", "1:8: inferring the type of x is not supported yet (M5)"},
+		{"forall(x) Nat", "1:8: cannot infer the type of x"},
 		{"func[u Level]() Nat", "1:6: level parameters may only be declared in declarations"},
 		{"_", "1:1: cannot infer the type of the hole"},
+		{"func(x) { x }", "1:6: cannot infer the type of x"},
+		{"func(A) A", "1:6: undefined: A"},
 		{"sorry", "1:1: cannot infer the type of sorry"},
 		{"List.Nil[Nat](Nat.Zero)", "1:15: too many arguments: List.Nil is not a function"},
 		{"List.Nil[u: 0, u: 1]", "1:16: level u given twice"},

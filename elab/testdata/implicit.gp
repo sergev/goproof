@@ -47,3 +47,14 @@ func pair[A Type](x, y A) Vec[A](2) { Vec.Cons(x, Vec.Cons(y, Nil)) }
 #eval xs
 #check id(Nat)
 #check pair(1, 2)
+
+// Parameter types inferred.
+theorem AddZero() forall(n) n + 0 == n { exact func(n) { Refl } }
+
+theorem Exists1() exists(x) x == 1 { exact {1, Refl} }
+
+func twice(f func(Nat) Nat) Nat -> Nat { func(x) { f(f(x)) } }
+
+#check forall(xs) List.Cons(1, xs) == xs
+#check func(x) { x + 1 }
+#print AddZero

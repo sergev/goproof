@@ -8,3 +8,6 @@ func pair[A Type](x, y A) Vec[A](2) { Vec.Cons(x, Vec.Cons(y, Vec.Nil)) }
 [1, 2]
 id(Nat) : Type
 pair(1, 2) : Vec[Nat](2)
+func(xs List[Nat]) List.Cons(1, xs) == xs : Prop
+func(x Nat) { x + 1 } : Nat -> Nat
+theorem AddZero(n Nat) n + 0 == n

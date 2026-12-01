@@ -1,8 +1,6 @@
 package elab
 
 import (
-	"fmt"
-
 	"goproof/diag"
 	"goproof/kernel"
 	"goproof/syntax"
@@ -282,8 +280,8 @@ func (e *elab) levelExpr(x syntax.Expr) *kernel.Level {
 }
 
 // params elaborates parameters and brings them into scope. It returns the
-// free variables. Bare names, in quantifiers and literals, are allowed
-// when their type is given by typeOf.
+// free variables. Bare names, in quantifiers and literals, take their
+// types from typeOf, or from metavariables (§5.4, §5.5).
 func (e *elab) params(ps []*syntax.ParamDecl, bi kernel.BinderInfo, typeOf func(i int) *kernel.Expr) []*kernel.Expr {
 	var out []*kernel.Expr
 	for _, p := range ps {
@@ -304,8 +302,7 @@ func (e *elab) params(ps []*syntax.ParamDecl, bi kernel.BinderInfo, typeOf func(
 				t = typeOf(len(out))
 			}
 			if t == nil {
-				e.c.unsupported(id.Pos(), fmt.Sprintf("inferring the type of %s is", id.Name), "M5")
-				panic(bailout{})
+				t = e.freshType(id.Pos(), "the type of "+id.Name)
 			}
 			x := kernel.NewLocal(id.Name, bi, t)
 			out = append(out, x)
@@ -378,7 +375,10 @@ func (e *elab) funcLit(x *syntax.FuncLit, expected *kernel.Expr) (*kernel.Expr, 
 		body = e.block(x.Body, r)
 		bodyTy = r
 	} else {
-		body, bodyTy = e.blockInfer(x.Body, exp)
+		if exp == nil {
+			exp = e.freshType(x.Body.Pos(), "the result type of the function literal")
+		}
+		body, bodyTy = e.block(x.Body, exp), exp
 	}
 	e.pop(len(xs))
 	return e.lamOver(xs, body), e.piOver(xs, bodyTy)

@@ -44,9 +44,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files call polymorphic functions and constructors without brackets, such as `Cons(1, Nil)`, `Eq.Symm(h)`, and `Refl`, and print the same core terms as M4 did with brackets.
 
 ## T5. Inferred binder types
-- [ ] Give a parameter without a type a fresh metavariable as its type, in quantifiers (`forall(x) P(x)`, `exists(x) …`) and in function literals (`func(x) { … }`) without an expected function type (§5.4, §5.5).
-- [ ] Give a function literal without a result type a metavariable result.
-- [ ] Keep rejecting bare names in a function *type*, where they are types (§5.3), and undeclared names anywhere: there are no auto-bound implicits.
+- [x] Give a parameter without a type a fresh metavariable as its type, in quantifiers (`forall(x) P(x)`, `exists(x) …`) and in function literals (`func(x) { … }`) without an expected function type (§5.4, §5.5).
+- [x] Give a function literal without a result type a metavariable result.
+- [x] Keep rejecting bare names in a function *type*, where they are types (§5.3), and undeclared names anywhere: there are no auto-bound implicits.
 - Done when: test files use each form, and the M4 error "inferring the type of x is not supported yet" is gone.
 
 ## T6. Declarations with metavariables
