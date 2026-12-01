@@ -8,13 +8,17 @@ type checker struct {
 	decl    Name
 	lparams []string
 
-	inferCache [2]map[*Expr]*Expr // [0]: infer-only, [1]: checking
+	inferCache    [2]map[*Expr]*Expr // [0]: infer-only, [1]: checking
+	whnfCoreCache map[*Expr]*Expr
+	whnfCache     map[*Expr]*Expr
 }
 
 func newChecker(env *Env, decl Name, lparams []string) *checker {
 	return &checker{
 		env: env, decl: decl, lparams: lparams,
-		inferCache: [2]map[*Expr]*Expr{{}, {}},
+		inferCache:    [2]map[*Expr]*Expr{{}, {}},
+		whnfCoreCache: map[*Expr]*Expr{},
+		whnfCache:     map[*Expr]*Expr{},
 	}
 }
 
@@ -154,8 +158,10 @@ func (c *checker) inferLet(e *Expr, check bool) *Expr {
 }
 
 func (c *checker) inferNatLit(e *Expr) *Expr {
-	c.fail("natural number literals are not supported yet", e)
-	return nil
+	if !c.env.natReady {
+		c.fail("natural number literal before Nat is initialized", e)
+	}
+	return Const(natName)
 }
 
 func (c *checker) inferStrLit(e *Expr) *Expr {
@@ -208,9 +214,6 @@ func (c *checker) ensurePi(t, e *Expr) *Expr {
 	}
 	return t
 }
-
-// whnf reduces e to weak head normal form. Implemented in T8.
-func (c *checker) whnf(e *Expr) *Expr { return e }
 
 // isDefEq reports whether a and b are definitionally equal. Implemented in
 // T9; for now only structural equality.

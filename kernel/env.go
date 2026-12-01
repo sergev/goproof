@@ -51,7 +51,8 @@ type (
 // Env is the environment: the declarations checked so far. The only way to
 // add a declaration is through the Add methods, which check it first.
 type Env struct {
-	decls map[Name]*Decl
+	decls    map[Name]*Decl
+	natReady bool // InitNat has run
 }
 
 // NewEnv returns an empty environment.

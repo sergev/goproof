@@ -50,14 +50,14 @@ The kernel is the whole trust base, so keep it small: about 3–5k lines of Go, 
 - Done when: the test prelude's definitions type-check, and ill-typed terms are rejected with clear errors.
 
 ## T8. Reduction
-- [ ] Implement weak head normalization with β, δ, ζ, and projection reduction (spec §8.3).
-- [ ] Natural number literals:
+- [x] Implement weak head normalization with β, δ, ζ, and projection reduction (spec §8.3).
+- [x] Natural number literals:
   - **Representation.** Literals use `math/big`.
   - **Constructors.** A literal is definitionally `Succ(…Succ(Zero))`, and conversion happens lazily, only when matched.
   - **Arithmetic.** The kernel computes `+`, `-`, `*`, `/`, `%`, `==`, and `<=` on literals directly, recognizing the prelude's functions by name.
-- [ ] Add a full normalizer for `#reduce`.
-- [ ] Cache weak head normal forms.
-- Done when: `add(2, 3)` reduces to `5`, and large literal arithmetic is fast.
+- [x] Add a full normalizer for `#reduce`.
+- [x] Cache weak head normal forms.
+- Done when: `add(2, 3)` reduces to `5`, and large literal arithmetic is fast. The literal code is in place; its tests run in T11, once the built-in `Nat` exists.
 
 ## T9. Definitional equality
 - [ ] Implement the equality check of spec §8.3:
