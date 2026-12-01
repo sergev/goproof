@@ -1,6 +1,9 @@
 package kernel
 
-import "testing"
+import (
+	"math/big"
+	"testing"
+)
 
 func TestAPIAccessors(t *testing.T) {
 	x := NewLocal("x", BImplicit, nat)
@@ -85,6 +88,9 @@ func TestTypeChecker(t *testing.T) {
 	if ok, _ := tc.IsDefEq(let, zero); ok {
 		t.Error("IsDefEq: different terms are equal")
 	}
+	if r, err := tc.WHNFCore(let); err != nil || !Equal(r, App(succ, zero)) {
+		t.Errorf("WHNFCore = %v, %v", r, err)
+	}
 	p := NewLocal("p", BDefault, true_)
 	if ty, err := tc.InferOnly(p); err != nil || ty != true_ {
 		t.Errorf("InferOnly = %v, %v", ty, err)
@@ -118,5 +124,36 @@ func TestDeclInfo(t *testing.T) {
 	}
 	if _, ok := d.Inductive(); ok {
 		t.Error("an eliminator is an inductive type")
+	}
+}
+
+func TestUnfold(t *testing.T) {
+	env := natEnv(t)
+	tc := env.NewTypeChecker(nil)
+	two := NatLit(big.NewInt(2))
+	add := App(cn("Nat.Add"), two, two)
+	if r, err := tc.WHNFCore(add); err != nil || r != add {
+		t.Errorf("WHNFCore unfolded: %v, %v", r, err)
+	}
+	if r, err := tc.Unfold(add); err != nil || !Equal(r, NatLit(big.NewInt(4))) {
+		t.Errorf("Unfold literal = %v, %v", r, err)
+	}
+	m := NewLocal("m", BDefault, nat)
+	must(t, env.AddDefinition(nm("double"), nil, arrow(nat, nat),
+		Lam("n", BDefault, nat, App(cn("Nat.Add"), BVar(0), BVar(0)))))
+	r, err := tc.Unfold(App(cn("double"), m))
+	if err == nil && r != nil {
+		r, err = tc.WHNFCore(r)
+	}
+	if err != nil || !Equal(r, App(cn("Nat.Add"), m, m)) {
+		t.Errorf("Unfold definition = %v, %v", r, err)
+	}
+	if r, err := tc.Unfold(m); err != nil || r != nil {
+		t.Errorf("Unfold variable = %v, %v", r, err)
+	}
+	add2, _ := env.Lookup(nm("Nat", "Add"))
+	d, _ := env.Lookup(nm("double"))
+	if d.Height() != add2.Height()+1 {
+		t.Errorf("Height = %d, Nat.Add %d", d.Height(), add2.Height())
 	}
 }

@@ -13,8 +13,8 @@ Design decisions:
 Do the tasks in order. Each one ends with something tested.
 
 ## T1. Kernel API for unification
-- [ ] Export what lazy δ-unfolding needs: weak head normal form without δ (`whnfCore`), one δ-step of the head (`unfold`), and the height of a definition.
-- [ ] Nothing else changes in the kernel. The `Add` methods stay the only way into the environment.
+- [x] Export what lazy δ-unfolding needs: weak head normal form without δ (`whnfCore`), one δ-step of the head (`unfold`), and the height of a definition.
+- [x] Nothing else changes in the kernel. The `Add` methods stay the only way into the environment.
 - Done when: unit tests use each function on the test prelude, and `go test ./kernel` passes.
 
 ## T2. Metavariables

@@ -187,6 +187,24 @@ func (tc *TypeChecker) WHNF(e *Expr) (r *Expr, err error) {
 	return tc.c.whnf(e), nil
 }
 
+// WHNFCore returns the weak head normal form of e without unfolding
+// definitions or computing on literals.
+func (tc *TypeChecker) WHNFCore(e *Expr) (r *Expr, err error) {
+	defer catch(&err)
+	return tc.c.whnfCore(e), nil
+}
+
+// Unfold takes one step that WHNFCore does not: literal arithmetic, or
+// unfolding the definition at the head of e. It returns nil if neither
+// applies.
+func (tc *TypeChecker) Unfold(e *Expr) (r *Expr, err error) {
+	defer catch(&err)
+	if r := tc.c.reduceNat(e); r != nil {
+		return r, nil
+	}
+	return tc.c.unfold(e), nil
+}
+
 // IsDefEq reports whether a and b, which must be well-typed, are
 // definitionally equal.
 func (tc *TypeChecker) IsDefEq(a, b *Expr) (ok bool, err error) {
@@ -199,6 +217,10 @@ func (tc *TypeChecker) Reduce(e *Expr) (r *Expr, err error) {
 	defer catch(&err)
 	return tc.c.reduceFull(e), nil
 }
+
+// Height returns the height of a definition: 1 + the largest height of
+// the definitions its value uses. Other declarations have height 0.
+func (d *Decl) Height() int { return d.height }
 
 // InductiveInfo describes a type of an inductive group.
 type InductiveInfo struct {
