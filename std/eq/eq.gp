@@ -90,4 +90,3 @@ theorem CastHEq(h X == Y, x X) HEq[Y, Cast(h, x)](X, x) {
 	case Refl: HEq.Refl
 	}
 }
-
