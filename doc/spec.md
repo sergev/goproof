@@ -1,6 +1,6 @@
 # The Goproof Language Specification
 
-Draft. This document is written during milestone M1. Sections marked *TBD* are filled in by later tasks of [todo1.md](../todo1.md).
+Draft. This document was written during milestone M1, and is updated as later milestones settle details.
 
 ## 1. Introduction
 
