@@ -136,7 +136,7 @@ func (c *checker) leaves(tc *kernel.TypeChecker, xs []*kernel.Expr, body *kernel
 			break
 		}
 		l.value = t
-		subs, _ := c.splitLeaf(tc, l)
+		subs, _, _ := c.splitLeaf(tc, l)
 		if subs == nil && isCasesApp(t) {
 			subs = c.splitIndexed(tc, l)
 		}
@@ -170,11 +170,19 @@ func (c *checker) leaves(tc *kernel.TypeChecker, xs []*kernel.Expr, body *kernel
 // minors…)(extra…), where z and the indices are distinct pattern
 // variables and the extra arguments are locals, into one leaf per
 // constructor. It returns nil for other values.
-func (c *checker) splitLeaf(tc *kernel.TypeChecker, l leaf) ([]branch, *kernel.Expr) {
+func (c *checker) splitLeaf(tc *kernel.TypeChecker, l leaf) ([]branch, *kernel.Expr, bool) {
 	if isCasesApp(l.value) {
-		return c.splitLeafAt(tc, l, l.value, true), l.value
+		if bs := c.splitLeafAt(tc, l, l.value, true); bs != nil {
+			return bs, l.value, true
+		}
+		// Extra arguments that are not locals: substitute and compute.
+		if bs := c.splitLeafAt(tc, l, l.value, false); bs != nil {
+			return bs, l.value, false
+		}
+		return nil, nil, false
 	}
-	return c.splitBelow(tc, l)
+	bs, at := c.splitBelow(tc, l)
+	return bs, at, false
 }
 
 // splitBelow splits l at a T.CasesOn below the head of its value.
@@ -236,16 +244,14 @@ func (c *checker) splitLeafAt(tc *kernel.TypeChecker, l leaf, cases *kernel.Expr
 		}
 	}
 	extra := args[np+2+ni+nc:]
-	for _, x := range extra {
-		if x.Kind() != kernel.KFVar {
-			return nil // index equations: the leaf stays whole
+	if head {
+		for _, x := range extra {
+			if x.Kind() != kernel.KFVar || !slices.Contains(l.locals, x) {
+				return nil // index equations, or computed arguments
+			}
 		}
-		if !slices.Contains(l.locals, x) {
-			return nil
-		}
-	}
-	if !head {
-		extra = nil
+	} else {
+		extra = dependentLocals(l.locals, from)
 	}
 	params := args[:np]
 	var out []branch
@@ -464,6 +470,23 @@ func matchIndex(p, t *kernel.Expr, vars map[uint64]bool, sub map[uint64]*kernel.
 	return matchUnknown
 }
 
+// dependentLocals returns the locals of ls, other than xs, whose types
+// depend on xs, directly or not, in order.
+func dependentLocals(ls, xs []*kernel.Expr) []*kernel.Expr {
+	ids := map[uint64]bool{}
+	for _, x := range xs {
+		ids[x.ID()] = true
+	}
+	var out []*kernel.Expr
+	for _, l := range ls {
+		if !ids[l.ID()] && mentionsAny(l.Type(), ids) {
+			ids[l.ID()] = true
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
 // reduceHead reduces t at its head, unfolding the derived constants that
 // case analysis and the solution of index equations use: a CasesOn only
 // on a constructor.
@@ -645,6 +668,7 @@ func natPattern(t *kernel.Expr) *kernel.Expr {
 // eqns states and proves the equations of one function.
 type eqns struct {
 	c   *checker
+	e   *elab // the function's, for switch compilation
 	obj *Object
 	lps []string
 	ls  []*kernel.Level
@@ -695,7 +719,7 @@ func (c *checker) leafEquations(ms []*member, wf bool) {
 		if m.thm {
 			continue
 		}
-		q := &eqns{c: c, obj: m.di.obj, lps: m.lps, wf: wf, tc: c.env.NewTypeChecker(m.lps)}
+		q := &eqns{c: c, e: m.e, obj: m.di.obj, lps: m.lps, wf: wf, tc: c.env.NewTypeChecker(m.lps)}
 		for _, p := range m.lps {
 			q.ls = append(q.ls, kernel.LParam(p))
 		}
@@ -778,10 +802,13 @@ func (q *eqns) unfoldProof(l leaf) (*kernel.Expr, bool) {
 		break
 	}
 	l.value = t
-	subs, at := q.c.splitLeaf(q.tc, l)
+	subs, at, head := q.c.splitLeaf(q.tc, l)
 	isCases := isCasesApp(t)
 	if subs == nil {
-		if isCases || q.c.stuckCases(t) {
+		if isCases {
+			return q.unfoldIndexed(l)
+		}
+		if q.c.stuckCases(t) {
 			return nil, false
 		}
 		p, err := q.leafProof(l.pats)
@@ -801,8 +828,8 @@ func (q *eqns) unfoldProof(l leaf) (*kernel.Expr, bool) {
 	idx := args[np+1 : np+1+ni]
 	z := args[np+1+ni]
 	extra := args[np+2+ni+nc:]
-	if at != t {
-		extra = nil
+	if !head {
+		extra = dependentLocals(l.locals, append(slices.Clone(idx), z))
 	}
 	from := append(append(slices.Clone(idx), z), extra...)
 	// The other pattern variables must not depend on those.
@@ -850,4 +877,94 @@ func (c *checker) fixEq(obj *Object, ls []*kernel.Level, pats []*kernel.Expr) (*
 		return nil, fmt.Errorf("%s is not defined by WellFounded.Fix", obj.Name)
 	}
 	return kernel.App(preludeConst("WellFounded.FixEq", fix.Levels()...), args...), nil
+}
+
+// unfoldIndexed proves f(l.pats) == l.value, whose value is a T.CasesOn
+// that solves index equations, by a switch on the same local: the switch
+// compiler generalizes the local with HEq and solves the equations
+// (§5.11), and each case is proved as a leaf, after its value computes.
+func (q *eqns) unfoldIndexed(l leaf) (proof *kernel.Expr, ok bool) {
+	c, e := q.c, q.e
+	f, args := kernel.AppArgs(l.value)
+	d, found := c.env.Lookup(f.ConstName().Prefix())
+	if !found || e == nil {
+		return nil, false
+	}
+	ii, _ := d.Inductive()
+	k := ii.NumParams + 1 + ii.NumIndices
+	if k >= len(args) {
+		return nil, false
+	}
+	z := args[k]
+	if z.Kind() != kernel.KFVar || z.Value() != nil || !slices.Contains(l.locals, z) {
+		return nil, false
+	}
+	lhs, ty := q.lhs(l.pats)
+	goalT, _, err := q.equal(ty, lhs, l.value)
+	if err != nil {
+		return nil, false
+	}
+	saved, diags, failed := e.scope, c.diags.Len(), e.failed
+	defer func() {
+		e.scope = saved
+		if !ok {
+			c.diags.Truncate(diags)
+			e.failed = failed
+		}
+	}()
+	e.scope = nil
+	for _, x := range l.locals {
+		e.scope = append(e.scope, binding{name: x.Name(), fvar: x})
+	}
+	zty := e.instantiate(z.Type())
+	_, tf, targs, _ := e.inductiveOf(syntax.NoPos, zty)
+	pos := syntax.NoPos
+	var term *kernel.Expr
+	abort := false
+	ok = e.protect(func() {
+		sw := &syntax.Switch{Span: syntax.Span{From: pos, To: pos}}
+		m := &matcher{e: e, sw: sw, roots: []*kernel.Expr{z}}
+		idx := m.indexVars(z)
+		m.famIdx = [][]*kernel.Expr{idx}
+		deps := e.dependents(append([]*kernel.Expr{z}, nonNil(idx)...))
+		m.caseBody = func(_ syntax.SwitchClause, _ *alt, exp *kernel.Expr) *kernel.Expr {
+			exp = e.instantiate(exp)
+			eq, eargs := kernel.AppArgs(exp)
+			if !isPrelude(eq, "Eq") || len(eargs) != 3 {
+				abort = true
+				panic(bailout{})
+			}
+			_, pats := kernel.AppArgs(eargs[1])
+			var locals []*kernel.Expr
+			for _, b := range e.scope {
+				if b.fvar.Value() == nil && b.fvar != z && !slices.Contains(deps, b.fvar) && !slices.Contains(locals, b.fvar) {
+					locals = append(locals, b.fvar)
+				}
+			}
+			child := leaf{locals: locals, pats: pats, value: c.reduceHead(q.tc, eargs[2])}
+			p, cok := q.unfoldProof(child)
+			if !cok || p == nil {
+				abort = true
+				panic(bailout{})
+			}
+			return p
+		}
+		for _, ctor := range ii.Ctors {
+			var pats []syntax.Pattern
+			for range e.fieldNames(ctor, tf, targs[:ii.NumParams]) {
+				pats = append(pats, &syntax.WildPat{Span: syntax.Span{From: pos, To: pos}})
+			}
+			m.clause(e.ctorClause(ctor, pats, pos), []*kernel.Expr{z}, deps, goalT)
+		}
+		t := m.compile(state{cols: []*kernel.Expr{z}, rows: m.rows, deps: deps, goal: goalT, ex: map[*kernel.Expr]example{}})
+		if m.failed {
+			panic(bailout{})
+		}
+		term = e.instantiate(headBeta(t, deps))
+	})
+	if !ok || abort || c.diags.Len() > diags {
+		ok = false
+		return nil, false
+	}
+	return term, true
 }

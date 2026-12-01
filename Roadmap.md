@@ -99,7 +99,6 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
   - `if`, whose condition needs a `Decidable` instance.
   - Methods on the auxiliary types of nested inductive types (§6.7.2).
 - **M11. Automation.**
-  - The unfolding equation of a recursive function whose case split needs index equations (§8.6).
   - `simp` with `@simp` lemma sets and `decide`.
   - Linear arithmetic over Nat/Int (`omega`), which completes the default proof of `decreasing` obligations.
   - A basic `auto`/search tactic.
