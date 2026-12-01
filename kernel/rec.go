@@ -272,7 +272,3 @@ func (c *checker) toCtorWhenK(ri *recInfo, major *Expr) *Expr {
 	}
 	return ctor
 }
-
-// toCtorWhenStruct η-expands a value of a structure type into its
-// constructor applied to projections. Implemented in T12.
-func (c *checker) toCtorWhenStruct(ri *recInfo, major *Expr) *Expr { return major }

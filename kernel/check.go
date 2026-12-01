@@ -172,11 +172,6 @@ func (c *checker) inferStrLit(e *Expr) *Expr {
 	return nil
 }
 
-func (c *checker) inferProj(e *Expr, check bool) *Expr {
-	c.fail("projections are not supported yet", e)
-	return nil
-}
-
 // piOver returns Π(fvars). body.
 func piOver(fvars []*Expr, body *Expr) *Expr {
 	return bindOver(KPi, fvars, body)

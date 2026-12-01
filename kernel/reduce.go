@@ -165,10 +165,6 @@ func collectLevelParams(e *Expr) []string {
 	return out
 }
 
-// reduceProj reduces a projection of a constructor application. Implemented
-// in T12.
-func (c *checker) reduceProj(e *Expr) *Expr { return nil }
-
 // reduceElim reduces an eliminator or quotient primitive applied to a
 // constructor, or returns nil.
 func (c *checker) reduceElim(e *Expr) *Expr {

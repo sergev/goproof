@@ -222,10 +222,6 @@ func (c *checker) tryEta(t, s *Expr) bool {
 	return c.isDefEq(t, Lam(st.name, st.binfo, st.ty, App(liftLoose(s, 0, 1), BVar(0))))
 }
 
-// tryEtaStruct compares a constructor application of a structure with s
-// field by field. Implemented in T12.
-func (c *checker) tryEtaStruct(t, s *Expr) bool { return false }
-
 func levelsEquiv(a, b []*Level) bool {
 	if len(a) != len(b) {
 		return false
