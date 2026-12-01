@@ -23,11 +23,11 @@ The kernel is the whole trust base, so keep it small: about 3–5k lines of Go, 
 - Done when: level equality and `≤` pass a table of hand-written cases.
 
 ## T4. Terms
-- [ ] Represent terms: `Sort`, constants with level arguments, bound variables as de Bruijn indices, free (local) variables, application, `λ`, `Π`, `let`, natural number and string literals, and projections (spec §8.1).
-- [ ] Keep binder names and binder kinds (explicit, implicit, instance) for printing only. The kernel ignores them (spec §8.1).
-- [ ] Cache per term: a hash, the range of loose bound variables, and whether it has free variables or level parameters. Decide whether to hash-cons terms.
-- [ ] Implement the basic operations: instantiate bound variables, abstract free variables, lift and lower indices, substitute level parameters.
-- [ ] Write a printer for core terms, for debugging and error messages.
+- [x] Represent terms: `Sort`, constants with level arguments, bound variables as de Bruijn indices, free (local) variables, application, `λ`, `Π`, `let`, natural number and string literals, and projections (spec §8.1).
+- [x] Keep binder names and binder kinds (explicit, implicit, instance) for printing only. The kernel ignores them (spec §8.1).
+- [x] Cache per term: a hash, the range of loose bound variables, and whether it has free variables or level parameters. Decide whether to hash-cons terms. Decided: no. Terms are compared by cached hash and structure, and traversals cache shared subterms.
+- [x] Implement the basic operations: instantiate bound variables, abstract free variables, lift and lower indices, substitute level parameters.
+- [x] Write a printer for core terms, for debugging and error messages.
 - Done when: the operations pass unit tests, including capture-avoidance cases.
 
 ## T5. Term builder for tests
