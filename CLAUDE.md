@@ -1,0 +1,49 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project state
+
+Goproof is a proof assistant with Go-like syntax. It is based on dependent type theory, in the spirit of Lean 4. The repository is at the design stage: there is no code yet, only [README.md](README.md) and [Roadmap.md](Roadmap.md).
+
+Roadmap.md is the source of truth for the design and for milestones M1–M13. Refer to milestones by ID (for example "M2 kernel"), and update Roadmap.md when a design decision changes.
+
+## Fixed design decisions
+
+- The checker is written in Go, as one Go module named `goproof`, with the CLI in `cmd/goproof`.
+- The core theory is a Lean-like Calculus of Inductive Constructions:
+  - universe levels with `max`/`imax`;
+  - an impredicative, proof-irrelevant `Prop`;
+  - inductive families with generated recursors;
+  - definitional eta;
+  - `Quot`.
+- Goproof is for proofs only, with no code generation. Evaluation means kernel reduction (`#eval`/`#reduce`).
+- Proofs are written mainly as `proof { ... }` tactic blocks, and plain proof terms are also accepted.
+- Surface syntax follows Go:
+  - Code lives in packages and uses `func`, `type`, `struct`, and `interface`, with automatic semicolon insertion and `gofmt`-style formatting.
+  - Implicit arguments go in `[...]`, like Go generics.
+  - An `interface` is a type class.
+  - A `struct` is a single-constructor inductive type.
+  - Source files use the `.gp` extension.
+
+## Architecture: the trust boundary
+
+Only `kernel/` is trusted. The parser (`syntax/`), the elaborator (`elab/`), and the tactics (`tactic/`) all produce core terms. The kernel re-checks every declaration before adding it to the environment. Two consequences:
+
+- Never add shortcuts that let the elaborator or tactics put declarations into the environment without kernel checking.
+- Keep the kernel small. Unification, type class resolution, `match` compilation, and termination checking belong in `elab/`, not in the kernel.
+
+Kernel tests must include cases the kernel has to reject: non-positive inductive types, universe inconsistencies, and ill-typed terms.
+
+## Commands
+
+Once Go code exists, use the standard Go tooling:
+
+```
+go build ./...
+go test ./...
+go test ./kernel -run TestName   # single test
+go vet ./...
+```
+
+Parser and formatter tests are planned as golden tests over `testdata/*.gp` files that must round-trip. The end-to-end check is planned as `goproof check ./std/...`, which must pass with no `sorry`.
