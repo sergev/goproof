@@ -143,7 +143,7 @@ func (u *unifier) try(f func() bool) bool {
 // headInst instantiates t if its head is an assigned metavariable.
 func (u *unifier) headInst(t *kernel.Expr) *kernel.Expr {
 	f, _ := kernel.AppArgs(t)
-	if m := u.e.metaOf(f); m != nil && m.val != nil {
+	if m := u.e.metaOf(f); m != nil && u.e.metaValue(m) != nil {
 		return u.e.instantiate(t)
 	}
 	return t
@@ -152,7 +152,7 @@ func (u *unifier) headInst(t *kernel.Expr) *kernel.Expr {
 // flex returns the unassigned metavariable at the head of t, or nil.
 func (u *unifier) flex(t *kernel.Expr) *meta {
 	f, _ := kernel.AppArgs(t)
-	if m := u.e.metaOf(f); m != nil && m.val == nil {
+	if m := u.e.metaOf(f); m != nil && u.e.metaValue(m) == nil && !m.goal && m.dbody == nil {
 		return m
 	}
 	return nil
@@ -380,6 +380,9 @@ func (u *unifier) restrict(n *meta, allowed map[uint64]bool) bool {
 	}
 	if len(ctx) == len(n.ctx) {
 		return true
+	}
+	if n.goal || n.dbody != nil {
+		return false
 	}
 	keep := map[uint64]bool{}
 	for _, y := range ctx {

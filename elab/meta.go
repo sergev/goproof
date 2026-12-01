@@ -18,7 +18,20 @@ type meta struct {
 	val  *kernel.Expr   // its assignment, or nil
 	pos  syntax.Pos     // what created it, for messages
 	what string         // as in "the implicit argument A of Cons"
+
+	// A goal of a tactic proof (§7.1): only tactics assign it, never
+	// unification.
+	goal bool
+	// A delayed assignment λ(dxs). dbody, made when dbody has no
+	// unassigned metavariables left. Tactics that introduce locals use
+	// it, since the goals in dbody are assigned later, with terms that
+	// mention dxs.
+	dxs   []*kernel.Expr
+	dbody *kernel.Expr
 }
+
+// delayed records a delayed assignment on the trail.
+type delayed struct{ m *meta }
 
 // lmeta is a level metavariable: a level parameter named "?…".
 type lmeta struct {
@@ -96,6 +109,23 @@ func (e *elab) assign(m *meta, val *kernel.Expr) {
 	e.mctx.trail = append(e.mctx.trail, m)
 }
 
+// delay assigns m λ(xs). body, once body has no unassigned
+// metavariables.
+func (e *elab) delay(m *meta, xs []*kernel.Expr, body *kernel.Expr) {
+	m.dxs, m.dbody = xs, body
+	e.mctx.assigned++
+	e.mctx.trail = append(e.mctx.trail, delayed{m})
+}
+
+// resolve makes the delayed assignment of m, if its body is complete.
+func (e *elab) resolve(m *meta) {
+	body := e.instantiate(m.dbody)
+	if len(e.metas(body)) > 0 {
+		return
+	}
+	e.assign(m, e.instantiate(kernel.LamOver(m.dxs, body)))
+}
+
 func (e *elab) assignLevel(m *lmeta, val *kernel.Level) {
 	m.val = val
 	e.mctx.assigned++
@@ -115,6 +145,8 @@ func (e *elab) undo(mk mark) {
 			m.val = nil
 		case *lmeta:
 			m.val = nil
+		case delayed:
+			m.m.dxs, m.m.dbody = nil, nil
 		}
 		e.mctx.assigned--
 	}
@@ -128,13 +160,13 @@ func (e *elab) instantiate(t *kernel.Expr) *kernel.Expr {
 		return t
 	}
 	return mapExpr(t, map[*kernel.Expr]*kernel.Expr{}, func(x *kernel.Expr) *kernel.Expr {
-		if m := e.metaOf(x); m != nil && m.val != nil {
+		if m := e.metaOf(x); m != nil && e.metaValue(m) != nil {
 			return e.instantiate(m.val)
 		}
 		// An assigned metavariable applied to arguments is β-reduced.
 		if x.Kind() == kernel.KApp {
 			f, args := kernel.AppArgs(x)
-			if m := e.metaOf(f); m != nil && m.val != nil {
+			if m := e.metaOf(f); m != nil && e.metaValue(m) != nil {
 				r := e.instantiate(f)
 				for _, a := range args {
 					r = apply(r, e.instantiate(a))
@@ -144,6 +176,14 @@ func (e *elab) instantiate(t *kernel.Expr) *kernel.Expr {
 		}
 		return nil
 	}, e.instLevel)
+}
+
+// metaValue returns the assignment of m, after resolving a delayed one.
+func (e *elab) metaValue(m *meta) *kernel.Expr {
+	if m.val == nil && m.dbody != nil {
+		e.resolve(m)
+	}
+	return m.val
 }
 
 // instLevel replaces the assigned level metavariables of l.
@@ -409,6 +449,9 @@ func (e *elab) prepare(xs []*kernel.Expr, body *kernel.Expr) ([]*kernel.Expr, *k
 // raiseMeta raises m over the locals of in, if its context has any.
 // Let-bound locals are replaced by their values instead.
 func (e *elab) raiseMeta(m *meta, in map[uint64]bool) {
+	if m.goal || m.dbody != nil {
+		return // a goal is assigned by delayed abstraction
+	}
 	k := -1
 	for i, y := range m.ctx {
 		if in[y.ID()] {

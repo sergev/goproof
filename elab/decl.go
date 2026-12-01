@@ -388,26 +388,6 @@ func (e *elab) addDef(di *declInfo, lps []string, xs []*kernel.Expr, ty, val *ke
 	e.add(pos, e.c.env.AddDefinition(di.obj.KName, lps, ts[0], ts[1]))
 }
 
-// proof elaborates a tactic block that proves goal. Until M7, the block
-// must be a lone exact or sorry.
-func (e *elab) proof(b *syntax.TacticBlock, goal *kernel.Expr) *kernel.Expr {
-	if len(b.Tactics) == 1 {
-		switch t := b.Tactics[0].(type) {
-		case *syntax.Exact:
-			return e.check(t.E, goal)
-		case *syntax.SorryTactic:
-			p, _ := e.sorry(&syntax.Sorry{Span: t.Span}, goal)
-			return p
-		}
-	}
-	pos := b.Pos()
-	if len(b.Tactics) > 0 {
-		pos = b.Tactics[0].Pos()
-	}
-	e.c.unsupported(pos, "tactics other than a lone exact or sorry are", "M7")
-	panic(bailout{})
-}
-
 // elabAxiom elaborates an axiom.
 func (c *checker) elabAxiom(di *declInfo) bool {
 	d := di.decl.(*syntax.AxiomDecl)

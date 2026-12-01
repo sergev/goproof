@@ -14,13 +14,13 @@ Design decisions:
 Do the tasks in order. Each one ends with something tested.
 
 ## T1. Proof state
-- [ ] Represent the proof state as a list of goal metavariables. Run a tactic block: start with one goal, run the tactics in order, and close the block.
-- [ ] Report the errors of §7.1:
+- [x] Represent the proof state as a list of goal metavariables. Run a tactic block: start with one goal, run the tactics in order, and close the block.
+- [x] Report the errors of §7.1:
   - unsolved goals at the end, with the goals listed;
   - a tactic when there are no goals;
   - a failing tactic, with the goals at that point as notes.
-- [ ] Print goals as in §7.1: the context, one hypothesis per line, then `⊢ target`.
-- [ ] Port `exact` and `sorry` to the proof state. Accept `proof { … }` expressions (§5.13) wherever a term is expected, including the proofs of `decreasing` clauses (§6.9). Remove the M7 errors for both.
+- [x] Print goals as in §7.1: the context, one hypothesis per line, then `⊢ target`.
+- [x] Port `exact` and `sorry` to the proof state. Accept `proof { … }` expressions (§5.13) wherever a term is expected, including the proofs of `decreasing` clauses (§6.9). Remove the M7 errors for both.
 - Done when:
   - test files prove theorems with several `exact` steps in nested `proof` blocks;
   - examples/errors/tactics.gp reports "unsolved goals" and "no goals" at the right lines.

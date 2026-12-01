@@ -284,8 +284,10 @@ func (e *elab) elab(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel
 	case *syntax.Switch:
 		return e.switchExpr(x, expected)
 	case *syntax.ProofExpr:
-		e.c.unsupported(x.Pos(), "proof is", "M7")
-		panic(bailout{})
+		if expected == nil || e.isMetaHead(x.Pos(), expected) {
+			e.fail(x.Pos(), "cannot infer what the proof proves: its expected type is not known")
+		}
+		return e.proof(x.Block, expected), expected
 	}
 	panic("unknown expression")
 }
