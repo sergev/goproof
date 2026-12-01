@@ -52,7 +52,7 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: `x` and `𝐱` have the same skeleton, `cop` and `сор` do too, and the mixed-script case of `examples/errors/lookalike.gp` is reported.
 
 ## T7. AST
-- [ ] Define the AST nodes for every production of spec §5, §6, and §7, following the abstract grammar in [doc/grammar.asdl](doc/grammar.asdl):
+- [ ] Define the AST nodes for every production of spec §5, §6, and §7, as defined in [doc/ast.asdl](doc/ast.asdl):
   - **Terms:** universes and levels, function types, quantifiers, function literals, applications with bracket and parenthesized arguments, composite literals, blocks, `if`, `switch` with patterns, `proof`, and `sorry`.
   - **Declarations:** the package clause, imports, `var`, `func`, `theorem`, `axiom`, types (alias, inductive, struct, interface), `instance`, attributes, and directives.
   - **Tactics:** every tactic of §7.9, with case clauses, `calc` steps, and the combinators.
@@ -141,7 +141,7 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - [ ] Bring the spec in line with what was built:
   - settle the keyword list (§4.5 says it may still change);
   - fix the grammar productions that turned out ambiguous or incomplete;
-  - keep `doc/grammar.asdl` in line with the AST, and validate it with `scripts/validate_asdl.py`;
+  - keep `doc/ast.asdl` and `doc/grammar.asdl` in line with the AST, and validate them with `scripts/validate_asdl.py`;
   - record any decisions made in T3–T13.
 - [ ] Check the AST against the needs of M4: positions for every diagnostic, and enough structure for the elaborator.
 - [ ] Update `Roadmap.md`, `CLAUDE.md`, and `examples/errors/README.md`.

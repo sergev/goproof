@@ -1,0 +1,268 @@
+-- The AST: how the compiler represents a Goproof program internally, in the
+-- Go package syntax/. The parser builds it, the formatter prints it, and the
+-- elaborator translates it into kernel terms. The syntax it represents is
+-- defined in doc/grammar.asdl; section numbers refer to doc/spec.md.
+--
+-- It differs from doc/grammar.asdl as follows:
+--  * The program is a package of parsed files, in order of their names.
+--  * Every node has a source position. Some nodes also record the position
+--    of a token inside them, for diagnostics.
+--  * Comments are kept for the formatter, and doc comments are attached to
+--    the declarations they document (§4.1).
+--  * What the formatter must reproduce is kept: parentheses, the spelling of
+--    literals, and grouped import and var declarations.
+--  * Literals are decoded by the lexer and stored with their text.
+--  * A declaration skipped after a syntax error is a BadDecl (Appendix B).
+--  * Directives are declarations, and attributes and doc comments are
+--    common to all declarations.
+--  * The parser resolves what the syntax allows it to:
+--      - In quantifiers and function literals, a parameter given only by an
+--        identifier is a name with no type (§5.3–§5.5).
+--      - Bracket arguments in patterns are patterns, binding implicit
+--        constructor parameters (§5.11).
+--      - Embedded fields are kept as expressions.
+--
+-- Mapping to Go, by hand (nothing is generated):
+--  * A sum type is an interface with an unexported marker method. Each of
+--    its constructors is a struct, used through a pointer: *Name, *Call.
+--    A sum of constructors without fields (UnaryOp, BinaryOp) is an int
+--    enumeration instead.
+--  * A product type is a struct, used through a pointer: *Ident, *Block.
+--  * Attributes are fields of every constructor's struct, and every node
+--    has the methods Pos() and End().
+--  * T? is a pointer, or an interface, that may be nil. T* is a slice.
+--  * Field names map to exported Go names: recv → Recv, else → Else.
+--  * Pos is syntax.Pos, an int32 offset into the file set; 0 means no
+--    position. "pos" is the first byte of a node, "end" the byte after it.
+--  * bigint is *big.Int, and rune is rune.
+
+module AST {
+
+    -- Packages and files (§6.1)
+
+    Package = (string name, File* files)
+
+    -- comments holds every comment of the file in source order, including
+    -- the doc comments that are also attached to nodes.
+    File = (string filename, CommentGroup? doc, Pos package, Ident name,
+            ImportDecl* imports, Decl* decls, CommentGroup* comments)
+
+    Pos = (int offset)
+
+    ImportDecl = (ImportSpec* specs, bool grouped)  -- import ( … )
+                 attributes (Pos pos, Pos end)
+
+    ImportSpec = (CommentGroup? doc, ImportName? name, Pos pathPos,
+                  string pathText, string path)     -- "std/nat"
+                 attributes (Pos pos, Pos end)
+
+    ImportName = NamedImport(Ident name)            -- import n "p"; _ is a name
+               | DotImport                          -- import . "p"
+
+    -- doc and attrs are empty for Directive and BadDecl.
+    Decl = VarDecl(VarSpec* specs, bool grouped)                    -- §6.4
+         | FuncDecl(Receiver? recv, Ident name, Signature sig,
+                    Expr result, Decreasing? decreasing, Block body)  -- §6.5
+         | TheoremDecl(Receiver? recv, Ident name, Signature sig,
+                       Expr statement, Decreasing? decreasing,
+                       TacticBlock body)                              -- §6.6
+         | AxiomDecl(Ident name, Signature sig, Expr type)
+         | TypeDecl(Ident name, ParamDecl* params, TypeSpec spec)     -- §6.7
+         | InstanceDecl(Ident name, ParamDecl* params, Expr type,
+                        Pos lbrace, Element* members)                 -- §6.8
+         | Directive(Ident name, Expr? arg)         -- #check e (§6.11)
+         | BadDecl                                  -- skipped after an error
+         attributes (Pos pos, Pos end, CommentGroup? doc, Attribute* attrs)
+
+    Attribute = (Ident name, Expr* args)            -- @priority(200) (§6.10)
+                attributes (Pos pos, Pos end)
+
+    Comment = (string text)                         -- with // or /* */
+              attributes (Pos pos, Pos end)
+
+    -- Adjacent comments with no blank line between them.
+    CommentGroup = (Comment* list)
+
+    -- Names and parameters
+
+    Ident = (string name)
+            attributes (Pos pos)
+
+    Path = (Ident* parts)                           -- List.append
+
+    -- [A Type](x, y Nat): bracket parameters are implicit (§5.3).
+    Signature = (ParamDecl* implicit, ParamDecl* explicit)
+
+    -- x, y Nat: names and a type. Nat: a type only. x: a name only, in
+    -- quantifiers and function literals.
+    ParamDecl = (Ident* names, Expr? type)
+
+    -- Declarations (§6)
+
+    VarSpec = ExplicitVar(Ident* names, Expr type)  -- var x, y Nat
+            | ImplicitVar(ParamDecl* params)        -- var [A Type]
+            attributes (Pos pos, Pos end, CommentGroup? doc)
+
+    Receiver = (Ident name, Expr type)              -- (xs List[A])
+
+    Decreasing = (Expr measure, TacticBlock? proof) -- decreasing m proof { }
+                 attributes (Pos pos)
+
+    TypeSpec = Alias(Expr type)                                     -- §6.7.1
+             | Inductive(ParamDecl* indices, Expr? universe,
+                         Ctor* ctors)                               -- §6.7.2
+             | Struct(Expr? universe, Field* fields)                -- §6.7.3
+             | Interface(Expr? universe, Member* members)           -- §6.7.4
+             attributes (Pos pos, Pos end)
+
+    -- Cons[k Nat](x A, xs Vec[A](k)) : Vec[A](k + 1)
+    Ctor = (CommentGroup? doc, Ident name, ParamDecl* implicit,
+            ParamDecl* fields, Expr? result)
+           attributes (Pos pos, Pos end)
+
+    Field = NamedField(Ident* names, Expr type)     -- x, y Int
+          | EmbeddedField(Expr type)                -- Semigroup[M]
+          attributes (Pos pos, Pos end, CommentGroup? doc)
+
+    Member = Method(CommentGroup? doc, Ident name, Signature sig,
+                    Expr result)                    -- mulOne(a M) P
+           | FieldMember(Field field)               -- one M, or embedded
+
+    -- Terms (§5)
+
+    Expr = Name(string name)                        -- §5.1
+         | Hole                                     -- _
+         | Sorry                                    -- §5.13
+         | IntLit(string text, bigint value)        -- 42, 0xFF (§5.8)
+         | CharLit(string text, rune value)         -- 'a'
+         | StringLit(string text, string value)     -- "abc", `raw`
+         | Prop                                     -- §5.2
+         | Type(Level? level)                       -- Type, Type(1)
+         | Sort(Level level)
+         | Paren(Expr x)
+         | Select(Expr x, Ident sel)                -- x.f (§5.1)
+         | Bracket(Expr x, Pos lbrack, TypeArg* args)  -- f[A], xs[i] (§5.6)
+         | Call(Expr fun, Pos lparen, Expr* args)   -- f(a, b), T(e)
+         | CompositeLit(Expr? type, Pos lbrace, Element* elems)
+                                                    -- Point{1, 2}, {h1, h2}
+         | Unary(UnaryOp op, Expr x)                -- §5.7
+         | Binary(BinaryOp op, Pos opPos, Expr x, Expr y)
+         | FuncType(Signature sig, Expr result)     -- func(n Nat) P(n) (§5.3)
+         | Forall(Signature sig, Expr body)         -- §5.4
+         | Exists(ParamDecl* params, Expr body)
+         | FuncLit(Signature sig, Expr? result, Block body)     -- §5.5
+         | If(Ident? name, Expr cond, Block then, Pos elsePos,
+              Else else)                            -- §5.11
+         | Switch(Expr* scrutinees, Pos lbrace, SwitchClause* clauses)
+         | ProofExpr(TacticBlock block)             -- proof { } (§5.13)
+         attributes (Pos pos, Pos end)
+
+    Level = LevelNum(string text, int value)        -- 0, 1
+          | LevelParam(string name)                 -- u
+          | LevelAdd(Level base, string text, int offset)   -- u + 1
+          | LevelMax(Level x, Level y)              -- max(u, v)
+          | LevelIMax(Level x, Level y)             -- imax(u, v)
+          | LevelParen(Level x)
+          attributes (Pos pos, Pos end)
+
+    UnaryOp = Neg                                   -- -
+            | Not                                   -- !
+            | Compl                                 -- ~
+
+    -- In order of precedence (§5.7).
+    BinaryOp = Pow                                  -- ^
+             | Mul | Div | Mod | Shl | Shr | BitAnd -- * / % << >> &
+             | Add | Sub | BitOr | Xor              -- + - | ~
+             | Eq | Ne | Lt | Le | Gt | Ge          -- == != < <= > >=
+             | And                                  -- &&
+             | Or                                   -- ||
+             | Implies                              -- ->
+             | Iff                                  -- <->
+
+    TypeArg = (Ident? key, Expr value)              -- A, or B: Nat, or v: 2
+
+    Element = (Ident? key, Expr value)              -- x: 1, or 1
+
+    Else = ElseIf(Expr ifExpr)                      -- else if …; always an If
+         | ElseBlock(Block block)                   -- else { … }
+
+    -- Blocks (§5.10). A case body of switch is a Block without braces.
+
+    Block = (LocalDecl* decls, Expr value)
+            attributes (Pos pos, Pos end)
+
+    LocalDecl = Define(Ident* names, Expr* values)            -- a, b := e1, e2
+              | VarDef(Ident* names, Expr type, Expr* values) -- var x T = e
+              attributes (Pos pos, Pos end)
+
+    -- Switch and patterns (§5.11)
+
+    SwitchClause = SwitchCase(PatternRow* alts, Pos colon, Block body)
+                                                    -- case p, q | r, s:
+                 | SwitchDefault(Pos colon, Block body)  -- default:
+                 attributes (Pos pos, Pos end)
+
+    PatternRow = (Pattern* patterns)                -- one pattern per scrutinee
+
+    Pattern = WildPat                               -- _
+            | IntPat(string text, bigint value)     -- 0
+            | CharPat(string text, rune value)      -- 'a'
+            | StringPat(string text, string value)  -- "a"
+            | NamePat(Path name, PatternArg* implicit, Pattern* args)
+                                                    -- x, Zero, Cons[k](x, t)
+            | AnonPat(Pattern* elems)               -- {p, q}
+            | AddPat(Pattern base, string text, bigint offset)  -- n + 1
+            | ParenPat(Pattern x)
+            attributes (Pos pos, Pos end)
+
+    PatternArg = (Ident? key, Pattern pattern)      -- [k] or [n: k]
+
+    -- Tactics (§7). The closing brace of a TacticBlock, at end - 1,
+    -- locates unsolved goals.
+
+    TacticBlock = (Tactic* tactics)
+                  attributes (Pos pos, Pos end)
+
+    Tactic = Local(LocalDecl decl)                  -- h := e (§7.3)
+           | Intro(Pattern* patterns)               -- intro x, {y, hy} (§7.4)
+           | Exact(Expr e)
+           | Apply(Expr e)
+           | Rfl
+           | Rewrite(RewriteRule* rules, Ident* at) -- rewrite h, <-g at h2
+           | Show(Expr e)
+           | Constructor
+           | Left
+           | Right
+           | ExistsTactic(Expr* witnesses)          -- exists e1, e2
+           | Assumption
+           | Contradiction
+           | Exfalso
+           | Unfold(Path* names, Ident* at)         -- unfold f, List.append
+           | Revert(Ident* names)
+           | SorryTactic
+           | Cases(Expr e, CaseBlock? block)        -- §7.5
+           | Induction(Ident var, Ident* generalizing, CaseBlock? block)
+           | Calc(CalcStep* steps)                  -- §7.6
+           | Focus(TacticBlock block)               -- { … } (§7.7)
+           | Try(TacticBlock block, Tactic? orElse) -- orElse is Try or Focus
+           | For(TacticBlock block)
+           | All(TacticBlock block)
+           | Simp(bool only, Expr* lemmas, Ident* at)   -- §7.8
+           | Decide
+           | Omega
+           attributes (Pos pos, Pos end)
+
+    RewriteRule = (bool reverse, Expr rule)         -- h, or <-h
+                  attributes (Pos pos)
+
+    CaseBlock = (TacticCase* cases)
+                attributes (Pos pos, Pos end)
+
+    TacticCase = CtorCase(Ident ctor, Ident* names, Pos colon, Tactic* body)
+                                                    -- case Succ(k, ih): …
+               | DefaultCase(Pos colon, Tactic* body)  -- default: …
+               attributes (Pos pos, Pos end)
+
+    CalcStep = (Expr relation, Pos colon, Expr proof)  -- a == b : h
+               attributes (Pos pos, Pos end)
+}

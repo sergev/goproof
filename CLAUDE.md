@@ -59,10 +59,14 @@ go test ./kernel -run TestName   # single test
 go vet ./...
 ```
 
-The abstract syntax is in `doc/grammar.asdl`. After changing it, validate it (needs the Python package `pyasdl`):
+The abstract syntax of the language is in `doc/grammar.asdl`, and the AST of the package `syntax/` in `doc/ast.asdl`. Keep both in sync with the implementation as it develops, in the same commit as the code change:
+- **`doc/ast.asdl`** changes with every change to the AST types in Go.
+- **`doc/grammar.asdl`** changes with every change to the syntax, together with the EBNF in `doc/spec.md`.
+
+After changing either, validate it (needs the Python package `pyasdl`):
 
 ```
-scripts/validate_asdl.py doc/grammar.asdl
+scripts/validate_asdl.py doc/ast.asdl
 ```
 
 Fuzz only with CPU and memory limits; an unbounded run can exhaust the machine:
