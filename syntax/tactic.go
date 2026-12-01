@@ -1,0 +1,263 @@
+package syntax
+
+// Tactics (spec §7).
+
+// tacticBlock parses "{ tactics }".
+func (p *parser) tacticBlock() *TacticBlock {
+	pos := p.pos
+	b := &TacticBlock{}
+	p.nested(func() {
+		p.expect(LBRACE)
+		b.Tactics = p.tacticSeq(RBRACE)
+		p.expect(RBRACE)
+	})
+	b.Span = p.span(pos)
+	return b
+}
+
+// tacticSeq parses tactics separated by semicolons, up to a token in stop,
+// which is not consumed.
+func (p *parser) tacticSeq(stop ...Token) []Tactic {
+	var list []Tactic
+	for !p.atAny(stop) {
+		list = append(list, p.tactic())
+		if p.atAny(stop) {
+			break
+		}
+		if p.tok != SEMI {
+			p.unexpected("newline or ; after tactic")
+		}
+		p.next()
+	}
+	return list
+}
+
+// tactic parses one tactic. Tactic names are identifiers, recognized only
+// here; "names := e" is always a local definition (§7.2).
+func (p *parser) tactic() Tactic {
+	pos := p.pos
+	switch p.tok {
+	case VAR:
+		d, _ := p.localDeclOrExpr()
+		return &Local{d}
+	case IDENT:
+		if next := p.peek(); next == DEFINE || next == COMMA {
+			if d, _ := p.localDeclOrExpr(); d != nil {
+				return &Local{d}
+			}
+			p.unexpected(":=")
+		}
+	case LBRACE:
+		return &Focus{p.tacticBlock()}
+	case EXISTS:
+		p.next()
+		return &ExistsTactic{Witnesses: p.exprList(), Span: p.span(pos)}
+	case FOR:
+		p.next()
+		return &For{Block: p.tacticBlock(), Span: p.span(pos)}
+	case SORRY:
+		p.next()
+		return &SorryTactic{p.span(pos)}
+	default:
+		p.unexpected("tactic")
+	}
+
+	name := p.lit
+	p.next()
+	switch name {
+	case "intro":
+		t := &Intro{}
+		if !p.atTacticEnd() {
+			t.Patterns = []Pattern{p.pattern()}
+			for p.got(COMMA) {
+				t.Patterns = append(t.Patterns, p.pattern())
+			}
+		}
+		t.Span = p.span(pos)
+		return t
+	case "exact":
+		return &Exact{E: p.expr(), Span: p.span(pos)}
+	case "apply":
+		return &Apply{E: p.expr(), Span: p.span(pos)}
+	case "show":
+		return &Show{E: p.expr(), Span: p.span(pos)}
+	case "rfl":
+		return &Rfl{p.span(pos)}
+	case "constructor":
+		return &Constructor{p.span(pos)}
+	case "left":
+		return &Left{p.span(pos)}
+	case "right":
+		return &Right{p.span(pos)}
+	case "assumption":
+		return &Assumption{p.span(pos)}
+	case "contradiction":
+		return &Contradiction{p.span(pos)}
+	case "exfalso":
+		return &Exfalso{p.span(pos)}
+	case "decide":
+		return &Decide{p.span(pos)}
+	case "omega":
+		return &Omega{p.span(pos)}
+	case "rewrite":
+		t := &Rewrite{Rules: []*RewriteRule{p.rewriteRule()}}
+		for p.got(COMMA) {
+			t.Rules = append(t.Rules, p.rewriteRule())
+		}
+		t.At = p.location()
+		t.Span = p.span(pos)
+		return t
+	case "unfold":
+		t := &Unfold{Names: []*Path{p.path()}}
+		for p.got(COMMA) {
+			t.Names = append(t.Names, p.path())
+		}
+		t.At = p.location()
+		t.Span = p.span(pos)
+		return t
+	case "revert":
+		return &Revert{Names: p.identList(), Span: p.span(pos)}
+	case "simp":
+		t := &Simp{}
+		if p.word("only") {
+			p.next()
+			t.Only = true
+		}
+		if !p.atTacticEnd() && !p.word("at") {
+			t.Lemmas = p.exprList()
+		}
+		t.At = p.location()
+		t.Span = p.span(pos)
+		return t
+	case "cases":
+		t := &Cases{E: p.headerExpr()}
+		if p.tok == LBRACE {
+			t.Block = p.caseBlock()
+		}
+		t.Span = p.span(pos)
+		return t
+	case "induction":
+		t := &Induction{Var: p.ident()}
+		if p.word("generalizing") {
+			p.next()
+			t.Generalizing = p.identList()
+		}
+		if p.tok == LBRACE {
+			t.Block = p.caseBlock()
+		}
+		t.Span = p.span(pos)
+		return t
+	case "calc":
+		return p.calc(pos)
+	case "try":
+		t := &Try{Block: p.tacticBlock()}
+		if p.got(ELSE) {
+			switch {
+			case p.word("try"):
+				t.OrElse = p.tactic()
+			case p.tok == LBRACE:
+				t.OrElse = &Focus{p.tacticBlock()}
+			default:
+				p.unexpected("{ or try after else")
+			}
+		}
+		t.Span = p.span(pos)
+		return t
+	case "all":
+		return &All{Block: p.tacticBlock(), Span: p.span(pos)}
+	}
+	p.errorf(pos, "unknown tactic %s", name)
+	return nil
+}
+
+// word reports whether the current token is the identifier w, a word
+// recognized by position such as at or only (§7.2).
+func (p *parser) word(w string) bool { return p.tok == IDENT && p.lit == w }
+
+// atTacticEnd reports whether the current token ends a tactic.
+func (p *parser) atTacticEnd() bool {
+	return p.tok == SEMI || p.tok == RBRACE || p.tok == EOF || p.tok == CASE || p.tok == DEFAULT
+}
+
+// rewriteRule parses "rule" or "<-rule".
+func (p *parser) rewriteRule() *RewriteRule {
+	pos := p.pos
+	r := &RewriteRule{Reverse: p.got(LARROW)}
+	r.Rule = p.expr()
+	r.Span = p.span(pos)
+	return r
+}
+
+// location parses an optional "at h1, h2".
+func (p *parser) location() []*Ident {
+	if !p.word("at") {
+		return nil
+	}
+	p.next()
+	return p.identList()
+}
+
+// caseBlock parses "{ case …: tactics … }" (§7.5).
+func (p *parser) caseBlock() *CaseBlock {
+	pos := p.pos
+	b := &CaseBlock{}
+	p.nested(func() {
+		p.expect(LBRACE)
+		for p.tok == CASE || p.tok == DEFAULT {
+			b.Cases = append(b.Cases, p.tacticCase())
+		}
+		p.expect(RBRACE)
+	})
+	b.Span = p.span(pos)
+	return b
+}
+
+// tacticCase parses "case Ctor(names): tactics" or "default: tactics".
+func (p *parser) tacticCase() TacticCase {
+	pos := p.pos
+	if p.got(DEFAULT) {
+		colon := p.expect(COLON)
+		body := p.tacticSeq(CASE, DEFAULT, RBRACE)
+		return &DefaultCase{Span: p.span(pos), Colon: colon, Body: body}
+	}
+	p.expect(CASE)
+	c := &CtorCase{Ctor: p.ident()}
+	if p.tok == LPAREN {
+		p.nested(func() {
+			p.next()
+			if p.tok != RPAREN {
+				c.Names = p.identList()
+			}
+			p.expectClosing(RPAREN, "case names")
+		})
+	}
+	c.Colon = p.expect(COLON)
+	c.Body = p.tacticSeq(CASE, DEFAULT, RBRACE)
+	c.Span = p.span(pos)
+	return c
+}
+
+// calc parses "calc { relation : proof; … }" (§7.6).
+func (p *parser) calc(pos Pos) *Calc {
+	t := &Calc{}
+	p.nested(func() {
+		p.expect(LBRACE)
+		for p.tok != RBRACE {
+			spos := p.pos
+			s := &CalcStep{Relation: p.expr()}
+			s.Colon = p.expect(COLON)
+			s.Proof = p.expr()
+			s.Span = p.span(spos)
+			t.Steps = append(t.Steps, s)
+			if p.tok != RBRACE {
+				if p.tok != SEMI {
+					p.unexpected("newline or ; after calc step")
+				}
+				p.next()
+			}
+		}
+		p.next()
+	})
+	t.Span = p.span(pos)
+	return t
+}

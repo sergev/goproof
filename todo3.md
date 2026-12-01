@@ -96,9 +96,9 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: every file in `examples/` parses, and the declaration cases of `examples/errors/syntax.gp` are reported, including the brace on the next line.
 
 ## T11. Parser: tactics
-- [ ] Parse tactic blocks (§7.2). Recognize tactic names and the words `at`, `generalizing`, and `only` by position, not as keywords. A line `names := e` is always a local definition.
-- [ ] Parse every tactic of §7.4, `cases` and `induction` with their case clauses (§7.5), and `calc` with `_` steps (§7.6).
-- [ ] Parse the combinators of §7.7: focus blocks, `try … else`, `for`, and `all`.
+- [x] Parse tactic blocks (§7.2). Recognize tactic names and the words `at`, `generalizing`, and `only` by position, not as keywords. A line `names := e` is always a local definition.
+- [x] Parse every tactic of §7.4, `cases` and `induction` with their case clauses (§7.5), and `calc` with `_` steps (§7.6).
+- [x] Parse the combinators of §7.7: focus blocks, `try … else`, `for`, and `all`.
 - Done when: every proof in `examples/` parses, and `examples/errors/tactics.gp` parses without syntax errors (its errors belong to M7).
 
 ## T12. Syntax error recovery

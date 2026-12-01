@@ -301,3 +301,26 @@ func TestRecovery(t *testing.T) {
 		t.Errorf("declarations: %#v", f.Decls)
 	}
 }
+
+// TestCleanErrorFiles checks that the files of examples/errors whose
+// errors belong to later milestones have no syntax errors.
+func TestCleanErrorFiles(t *testing.T) {
+	files, _ := filepath.Glob("../examples/errors/*.gp")
+	for _, name := range files {
+		switch filepath.Base(name) {
+		case "lexical.gp", "syntax.gp":
+			continue
+		}
+		fset := NewFileSet()
+		f, err := ReadFile(fset, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, errs := parseFile(f)
+		for _, e := range errs {
+			if !e.Warning {
+				t.Errorf("%s: %s", fset.Position(e.Pos), e.Msg)
+			}
+		}
+	}
+}
