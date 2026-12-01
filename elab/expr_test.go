@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"goproof/diag"
+	"goproof/kernel"
 	"goproof/syntax"
 )
 
@@ -21,11 +22,8 @@ func elabString(t *testing.T, src string, lparams ...string) (string, string, []
 		t.Fatalf("%s: %s", src, errs[0].Msg)
 	}
 	diags := diag.NewList(fset)
-	conf := &Config{Path: "p", Universe: testUniverse(env)}
-	c := &checker{fset: fset, env: env, conf: conf, diags: diags, universe: conf.Universe.Scope}
-	c.pkg = &Package{Name: "p", Path: "p", Scope: map[string]*Object{}}
-	c.printer = Printer{Env: env, Pkg: "p"}
-	e := c.newElab(lparams)
+	e := newTestElab(fset, env, diags, lparams...)
+	c := e.c
 	var term, ty string
 	e.protect(func() {
 		tm, tt := e.elab(x, nil)
@@ -125,4 +123,13 @@ func TestElabErrors(t *testing.T) {
 			t.Errorf("%s: got %q, want %q", tt.src, diags, tt.msg)
 		}
 	}
+}
+
+// newTestElab returns an elaborator for terms in package p.
+func newTestElab(fset *syntax.FileSet, env *kernel.Env, diags *diag.List, lparams ...string) *elab {
+	conf := &Config{Path: "p", Universe: testUniverse(env)}
+	c := &checker{fset: fset, env: env, conf: conf, diags: diags, universe: conf.Universe.Scope}
+	c.pkg = &Package{Name: "p", Path: "p", Scope: map[string]*Object{}}
+	c.printer = Printer{Env: env, Pkg: "p"}
+	return c.newElab(lparams)
 }

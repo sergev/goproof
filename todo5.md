@@ -18,11 +18,11 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: unit tests use each function on the test prelude, and `go test ./kernel` passes.
 
 ## T2. Metavariables
-- [ ] Represent term metavariables: a type, a local context, an optional assignment, and the source position and name of what created them, for messages ("the implicit argument A of Cons", "the hole", "the type of x").
-- [ ] Instantiate assignments in a term, and check whether a term still has unassigned metavariables.
-- [ ] Abstract a local out of a term that contains an unassigned metavariable whose context includes the local: replace it by a fresh metavariable applied to the local, so that a later assignment can still mention it.
-- [ ] Replace M4's `levelVars` by level metavariables, with assignments and instantiation.
-- [ ] Print an unassigned metavariable as `?A`, after the name it was created for.
+- [x] Represent term metavariables: a type, a local context, an optional assignment, and the source position and name of what created them, for messages ("the implicit argument A of Cons", "the hole", "the type of x").
+- [x] Instantiate assignments in a term, and check whether a term still has unassigned metavariables.
+- [x] Abstract a local out of a term that contains an unassigned metavariable whose context includes the local: replace it by a fresh metavariable applied to the local, so that a later assignment can still mention it.
+- [x] Replace M4's `levelVars` by level metavariables, with assignments and instantiation.
+- [x] Print an unassigned metavariable as `?A`, after the name it was created for.
 - Done when: unit tests create, assign, instantiate, and abstract metavariables, and print terms that contain them.
 
 ## T3. Unification

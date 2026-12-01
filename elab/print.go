@@ -86,6 +86,9 @@ func (p *Printer) Level(l *kernel.Level) string {
 		return strconv.Itoa(n)
 	case kernel.LevelParam:
 		s = base.ParamName()
+		if strings.HasPrefix(s, "?") {
+			s, _, _ = strings.Cut(s, ".") // a level metavariable ?u.N
+		}
 	case kernel.LevelMax, kernel.LevelIMax:
 		a, b := base.Args()
 		f := "max"

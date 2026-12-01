@@ -14,12 +14,7 @@ type elab struct {
 	tc      *kernel.TypeChecker
 	lparams []string // the declaration's level parameters
 	scope   []binding
-	nlvars  int // level variables created so far
-
-	// result is the value of resultLevel, when a use of the inductive
-	// group being elaborated has fixed its universe, as in F(T) with
-	// F(A Type).
-	result *kernel.Level
+	mctx    metaCtx
 }
 
 // binding is a local name in scope.
@@ -67,7 +62,7 @@ func (e *elab) kernelError(pos syntax.Pos, err error) {
 }
 
 func (e *elab) inferType(pos syntax.Pos, t *kernel.Expr) *kernel.Expr {
-	ty, err := e.tc.InferOnly(t)
+	ty, err := e.tc.InferOnly(e.instantiate(t))
 	if err != nil {
 		e.kernelError(pos, err)
 	}
@@ -75,7 +70,7 @@ func (e *elab) inferType(pos syntax.Pos, t *kernel.Expr) *kernel.Expr {
 }
 
 func (e *elab) whnf(pos syntax.Pos, t *kernel.Expr) *kernel.Expr {
-	r, err := e.tc.WHNF(t)
+	r, err := e.tc.WHNF(e.instantiate(t))
 	if err != nil {
 		e.kernelError(pos, err)
 	}
@@ -83,7 +78,7 @@ func (e *elab) whnf(pos syntax.Pos, t *kernel.Expr) *kernel.Expr {
 }
 
 func (e *elab) isDefEq(pos syntax.Pos, a, b *kernel.Expr) bool {
-	ok, err := e.tc.IsDefEq(a, b)
+	ok, err := e.tc.IsDefEq(e.instantiate(a), e.instantiate(b))
 	if err != nil {
 		e.kernelError(pos, err)
 	}
@@ -138,14 +133,13 @@ func (e *elab) ensure(x syntax.Node, ty, expected *kernel.Expr) {
 	if e.isDefEq(x.Pos(), ty, expected) {
 		return
 	}
-	if e.c.groupLocals != nil {
-		lv := &levelVars{names: []string{resultLevel}, vals: []*kernel.Level{e.result}}
-		if e.result == nil {
-			lv.match(ty, expected)
-			lv.match(expected, ty)
-		}
-		if r := lv.vals[0]; r != nil && e.isDefEq(x.Pos(), lv.subst(ty), lv.subst(expected)) {
-			e.result = r
+	// Solve level metavariables, as the universe of an inductive group
+	// being elaborated, fixed by a use such as F(T) with F(A Type).
+	if ms := append(e.levelMetas(ty), e.levelMetas(expected)...); len(ms) > 0 {
+		lv := &levelVars{e: e, ms: ms}
+		lv.match(ty, expected)
+		lv.match(expected, ty)
+		if e.isDefEq(x.Pos(), ty, expected) {
 			return
 		}
 	}
@@ -317,7 +311,7 @@ func (e *elab) pi(sig *syntax.Signature, result syntax.Expr, forall bool) (*kern
 	xs = append(xs, e.params(sig.Explicit, kernel.BDefault, nil)...)
 	r, _ := e.typ(result)
 	e.pop(len(xs))
-	t := kernel.PiOver(xs, r)
+	t := e.piOver(xs, r)
 	return t, e.inferType(result.Pos(), t)
 }
 
@@ -374,7 +368,7 @@ func (e *elab) funcLit(x *syntax.FuncLit, expected *kernel.Expr) (*kernel.Expr, 
 		body, bodyTy = e.blockInfer(x.Body, exp)
 	}
 	e.pop(len(xs))
-	return kernel.LamOver(xs, body), kernel.PiOver(xs, bodyTy)
+	return e.lamOver(xs, body), e.piOver(xs, bodyTy)
 }
 
 // block elaborates a block against the type expected.
@@ -424,7 +418,7 @@ func (e *elab) blockInfer(b *syntax.Block, expected *kernel.Expr) (*kernel.Expr,
 	}
 	t, ty := e.elab(b.Value, expected)
 	e.pop(len(lets))
-	return kernel.LamOver(lets, t), kernel.PiOver(lets, ty)
+	return e.lamOver(lets, t), e.piOver(lets, ty)
 }
 
 // sorry elaborates sorry as SorryAx at the expected type, with a warning

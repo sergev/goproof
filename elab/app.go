@@ -2,7 +2,6 @@ package elab
 
 import (
 	"slices"
-	"strconv"
 
 	"goproof/kernel"
 	"goproof/syntax"
@@ -53,41 +52,20 @@ type head struct {
 	term, ty *kernel.Expr
 	obj      *Object  // for a constant
 	lparams  []string // the constant's level parameters
-	lvars    []string // their level variables, or nil if given
 }
 
-// levelVars tracks the level variables of one application, and their
-// solutions (§5.2).
+// levelVars tracks the level metavariables of one application (§5.2).
 type levelVars struct {
-	names []string
-	vals  []*kernel.Level // nil while unsolved
+	e  *elab
+	ms []*lmeta
 }
 
-func (lv *levelVars) has(name string) int {
-	for i, n := range lv.names {
-		if n == name {
-			return i
-		}
-	}
-	return -1
-}
-
-// subst replaces the solved level variables of t.
-func (lv *levelVars) subst(t *kernel.Expr) *kernel.Expr {
-	var ps []string
-	var ls []*kernel.Level
-	for i, v := range lv.vals {
-		if v != nil {
-			ps = append(ps, lv.names[i])
-			ls = append(ls, v)
-		}
-	}
-	return kernel.InstantiateLevelParams(t, ps, ls)
-}
+// subst instantiates the solved level variables of t.
+func (lv *levelVars) subst(t *kernel.Expr) *kernel.Expr { return lv.e.instantiate(t) }
 
 func (lv *levelVars) unsolved() int {
-	for i, v := range lv.vals {
-		if v == nil {
+	for i, m := range lv.ms {
+		if m.val == nil {
 			return i
 		}
 	}
@@ -99,56 +77,23 @@ func (lv *levelVars) mentions(t *kernel.Expr) bool {
 	if lv.unsolved() < 0 || !t.HasLevelParam() {
 		return false
 	}
-	found := false
-	var level func(l *kernel.Level)
-	level = func(l *kernel.Level) {
-		switch l.Kind() {
-		case kernel.LevelParam:
-			if i := lv.has(l.ParamName()); i >= 0 && lv.vals[i] == nil {
-				found = true
-			}
-		case kernel.LevelSucc, kernel.LevelMax, kernel.LevelIMax:
-			a, b := l.Args()
-			level(a)
-			if b != nil {
-				level(b)
-			}
+	for _, m := range lv.e.levelMetas(t) {
+		if slices.Contains(lv.ms, m) {
+			return true
 		}
 	}
-	var walk func(t *kernel.Expr)
-	walk = func(t *kernel.Expr) {
-		if found || !t.HasLevelParam() {
-			return
-		}
-		switch t.Kind() {
-		case kernel.KSort:
-			level(t.SortLevel())
-		case kernel.KConst:
-			for _, l := range t.Levels() {
-				level(l)
-			}
-		case kernel.KApp:
-			walk(t.Fn())
-			walk(t.Arg())
-		case kernel.KLam, kernel.KPi:
-			walk(t.Type())
-			walk(t.Body())
-		case kernel.KLet:
-			walk(t.Type())
-			walk(t.Value())
-			walk(t.Body())
-		case kernel.KProj:
-			walk(t.Arg())
-		}
-	}
-	walk(t)
-	return found
+	return false
 }
 
 // match solves level variables so that pattern, which mentions them,
 // matches t, where the two have the same shape. It solves what it can,
 // and leaves the rest.
 func (lv *levelVars) match(p, t *kernel.Expr) {
+	p, t = lv.subst(p), lv.subst(t)
+	lv.match1(p, t)
+}
+
+func (lv *levelVars) match1(p, t *kernel.Expr) {
 	if p.Kind() != t.Kind() || !lv.mentions(p) {
 		return
 	}
@@ -163,11 +108,11 @@ func (lv *levelVars) match(p, t *kernel.Expr) {
 			}
 		}
 	case kernel.KApp:
-		lv.match(p.Fn(), t.Fn())
-		lv.match(p.Arg(), t.Arg())
+		lv.match1(p.Fn(), t.Fn())
+		lv.match1(p.Arg(), t.Arg())
 	case kernel.KLam, kernel.KPi:
-		lv.match(p.Type(), t.Type())
-		lv.match(p.Body(), t.Body())
+		lv.match1(p.Type(), t.Type())
+		lv.match1(p.Body(), t.Body())
 	}
 }
 
@@ -177,15 +122,15 @@ func (lv *levelVars) matchLevel(p, l *kernel.Level) {
 	if base.Kind() != kernel.LevelParam {
 		return
 	}
-	i := lv.has(base.ParamName())
-	if i < 0 || lv.vals[i] != nil {
+	m := lv.e.levelMetaOf(base)
+	if m == nil || m.val != nil || !slices.Contains(lv.ms, m) {
 		return
 	}
 	lb, n := l.Offset()
 	if n < k {
 		return
 	}
-	lv.vals[i] = succN(lb, n-k)
+	lv.e.assignLevel(m, succN(lb, n-k))
 }
 
 // app elaborates a name, a selector, or an application (§5.6).
@@ -193,7 +138,7 @@ func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.
 	hx, groups := spine(x)
 	bracketFirst := len(groups) > 0 && !groups[0].isParen
 	h := e.head(hx, expected, bracketFirst)
-	lv := &levelVars{}
+	lv := &levelVars{e: e}
 	var givenLevels []*kernel.Level
 	// A constructor without bracket arguments takes the parameters and
 	// levels of its type from the expected type (§5.1).
@@ -218,11 +163,8 @@ func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.
 				levels[i] = givenLevels[i]
 				continue
 			}
-			e.nlvars++
-			name := "?" + p + strconv.Itoa(e.nlvars)
-			lv.names = append(lv.names, name)
-			lv.vals = append(lv.vals, nil)
-			levels[i] = kernel.LParam(name)
+			levels[i] = e.newLevelMeta(hx.Pos(), p, "universe level "+p+" of "+h.obj.Name)
+			lv.ms = append(lv.ms, e.levelMetaOf(levels[i]))
 		}
 		if h.obj.Kind == ObjAlias {
 			h.term = kernel.InstantiateLevelParams(h.term, h.lparams, levels)

@@ -9,11 +9,6 @@ import (
 	"goproof/syntax"
 )
 
-// resultLevel stands for the universe of a group whose universe is not
-// given, while its constructors are elaborated: the universe is
-// Sort(resultLevel + 1), so that it matches Type(u).
-const resultLevel = "?result"
-
 // indType is a type of an inductive group being elaborated.
 type indType struct {
 	decl    *syntax.TypeDecl
@@ -74,7 +69,7 @@ func (e *elab) inductives(types []*indType, lps []string) {
 		paramNames[k+1] = scopeNames(e.scope[len(e.scope)-len(xs):])
 		e.pop(len(xs))
 		sort := kernel.Sort(kernel.LZero())
-		if len(xs) != len(params) || !e.isDefEq(t.decl.Pos(), kernel.PiOver(xs, sort), kernel.PiOver(params, sort)) {
+		if len(xs) != len(params) || !e.isDefEq(t.decl.Pos(), e.piOver(xs, sort), e.piOver(params, sort)) {
 			e.fail(types[0].decl.Name.Pos(), "types of a mutual group must have the same parameters: %s", typeNames(types))
 		}
 	}
@@ -116,9 +111,14 @@ func (e *elab) inductives(types []*indType, lps []string) {
 	if given != 0 && given != len(types) {
 		e.fail(types[0].decl.Name.Pos(), "types of a mutual group must be in the same universe: %s", typeNames(types))
 	}
+	// A universe that is not given is Sort(?result + 1) while the
+	// constructors are elaborated, so that it matches Type(u).
 	sortLevel := level
+	var result *lmeta
 	if sortLevel == nil {
-		sortLevel = kernel.LSucc(kernel.LParam(resultLevel))
+		r := e.newLevelMeta(types[0].decl.Name.Pos(), "result", "the universe of "+types[0].obj.Name)
+		result = e.levelMetaOf(r)
+		sortLevel = kernel.LSucc(r)
 	}
 
 	// The types stand for themselves as free variables in their
@@ -132,7 +132,7 @@ func (e *elab) inductives(types []*indType, lps []string) {
 		}
 	}()
 	for _, t := range types {
-		t.fvar = kernel.NewLocal(t.obj.Name, kernel.BDefault, kernel.PiOver(params, kernel.PiOver(t.indices, kernel.Sort(sortLevel))))
+		t.fvar = kernel.NewLocal(t.obj.Name, kernel.BDefault, e.piOver(params, e.piOver(t.indices, kernel.Sort(sortLevel))))
 		c.groupLocals[t.obj] = t.fvar
 	}
 
@@ -171,16 +171,16 @@ func (e *elab) inductives(types []*indType, lps []string) {
 
 	// The smallest universe, at least Type, that holds the fields. The
 	// group's own types count as Type here.
-	var subst []*kernel.Level // for resultLevel
+	var subst []*kernel.Level // for ?result
 	if level == nil {
 		level = kernel.LNum(1)
 		zero := []*kernel.Level{kernel.LZero()}
 		for _, l := range fieldLevels {
-			level = kernel.LMax(level, kernel.InstantiateLevel(l, []string{resultLevel}, zero))
+			level = kernel.LMax(level, kernel.InstantiateLevel(l, []string{result.name}, zero))
 		}
 		level = factorSucc(kernel.NormalizeLevel(level))
-		if e.result != nil {
-			if fixed := kernel.LSucc(e.result); kernel.LevelGeq(fixed, level) {
+		if result.val != nil {
+			if fixed := kernel.LSucc(e.instLevel(result.val)); kernel.LevelGeq(fixed, level) {
 				level = fixed
 			} else {
 				e.fail(types[0].decl.Name.Pos(), "%s must be in %s, but its fields need %s",
@@ -206,16 +206,17 @@ func (e *elab) inductives(types []*indType, lps []string) {
 	for k, t := range types {
 		ind[k] = kernel.IndType{
 			Name: t.obj.KName,
-			Type: kernel.PiOver(params, kernel.PiOver(t.indices, kernel.Sort(level))),
+			Type: e.piOver(params, e.piOver(t.indices, kernel.Sort(level))),
 		}
 		for _, ct := range t.ctors {
 			ct.Type = kernel.Instantiate(kernel.Abstract(ct.Type, fvars...), consts...)
-			if ct.Type.HasLevelParam() {
-				if subst == nil && mentionsLevel(ct.Type, resultLevel) {
+			if result != nil {
+				if subst == nil && mentionsLevel(ct.Type, result.name) {
 					e.fail(t.decl.Name.Pos(), "cannot determine the universe of %s: give it", t.obj.Name)
 				}
-				ct.Type = kernel.InstantiateLevelParams(ct.Type, []string{resultLevel}, subst)
+				ct.Type = kernel.InstantiateLevelParams(ct.Type, []string{result.name}, subst)
 			}
+			ct.Type = e.instantiate(ct.Type)
 			ind[k].Ctors = append(ind[k].Ctors, ct)
 		}
 	}
@@ -251,8 +252,11 @@ func factorSucc(l *kernel.Level) *kernel.Level {
 
 // mentionsLevel reports whether t mentions the level parameter p.
 func mentionsLevel(t *kernel.Expr, p string) bool {
-	lv := &levelVars{names: []string{p}, vals: []*kernel.Level{nil}}
-	return lv.mentions(t)
+	found := false
+	forEachLevel(t, func(l *kernel.Level) {
+		found = found || slices.Contains(levelParamsOf(l, nil), p)
+	})
+	return found
 }
 
 func scopeNames(bs []binding) []string {
@@ -304,7 +308,7 @@ func (e *elab) ctor(t *indType, params []*kernel.Expr, implicit, fields []*synta
 		levels = append(levels, e.sortOf(name, x.Type()))
 	}
 	e.pop(len(own))
-	body := kernel.PiOver(own, r)
+	body := e.piOver(own, r)
 	// The indices it mentions, directly or through other indices.
 	used := make([]bool, len(t.indices))
 	for i := len(t.indices) - 1; i >= 0; i-- {
@@ -328,7 +332,7 @@ func (e *elab) ctor(t *indType, params []*kernel.Expr, implicit, fields []*synta
 		idx = append(idx, y)
 		levels = append(levels, e.sortOf(name, ty))
 	}
-	return kernel.PiOver(params, kernel.PiOver(idx, body)), levels
+	return e.piOver(params, e.piOver(idx, body)), levels
 }
 
 // indexOf returns the position of the j-th used index.

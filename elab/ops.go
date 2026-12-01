@@ -186,7 +186,7 @@ func (e *elab) exists(x *syntax.Exists) (*kernel.Expr, *kernel.Expr) {
 	e.pop(len(xs))
 	for i := len(xs) - 1; i >= 0; i-- {
 		A := xs[i].Type()
-		t = kernel.App(preludeConst("Exists", e.sortOfType(x.Pos(), A)), A, kernel.LamOver(xs[i:i+1], t))
+		t = kernel.App(preludeConst("Exists", e.sortOfType(x.Pos(), A)), A, e.lamOver(xs[i:i+1], t))
 	}
 	return t, propType
 }

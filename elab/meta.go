@@ -1,0 +1,419 @@
+package elab
+
+import (
+	"strconv"
+
+	"goproof/kernel"
+	"goproof/syntax"
+)
+
+// Metavariables. A term metavariable is a free variable that the
+// elaborator owns: the kernel sees a stuck free variable, and never sees
+// it in a declaration, because every assignment is instantiated first.
+
+// meta is a term metavariable.
+type meta struct {
+	fvar *kernel.Expr
+	ctx  []*kernel.Expr // the locals in scope where it was created
+	val  *kernel.Expr   // its assignment, or nil
+	pos  syntax.Pos     // what created it, for messages
+	what string         // as in "the implicit argument A of Cons"
+}
+
+// lmeta is a level metavariable: a level parameter named "?…".
+type lmeta struct {
+	name string
+	val  *kernel.Level
+	pos  syntax.Pos
+	what string
+}
+
+// metaCtx holds the metavariables of one declaration.
+type metaCtx struct {
+	metas    map[uint64]*meta
+	lmetas   map[string]*lmeta
+	order    []*meta // in order of creation
+	lorder   []*lmeta
+	assigned int // assignments so far: nothing to instantiate while 0
+}
+
+// newMeta returns a fresh metavariable of type ty, in the current scope.
+// name is how it prints, as ?name.
+func (e *elab) newMeta(ty *kernel.Expr, pos syntax.Pos, name, what string) *kernel.Expr {
+	ctx := make([]*kernel.Expr, len(e.scope))
+	for i, b := range e.scope {
+		ctx[i] = b.fvar
+	}
+	return e.addMeta(ty, ctx, pos, name, what)
+}
+
+func (e *elab) addMeta(ty *kernel.Expr, ctx []*kernel.Expr, pos syntax.Pos, name, what string) *kernel.Expr {
+	m := &meta{fvar: kernel.NewLocal("?"+name, kernel.BDefault, ty), ctx: ctx, pos: pos, what: what}
+	if e.mctx.metas == nil {
+		e.mctx.metas = map[uint64]*meta{}
+	}
+	e.mctx.metas[m.fvar.ID()] = m
+	e.mctx.order = append(e.mctx.order, m)
+	return m.fvar
+}
+
+// newLevelMeta returns a fresh level metavariable.
+func (e *elab) newLevelMeta(pos syntax.Pos, name, what string) *kernel.Level {
+	if e.mctx.lmetas == nil {
+		e.mctx.lmetas = map[string]*lmeta{}
+	}
+	m := &lmeta{name: "?" + name + "." + strconv.Itoa(len(e.mctx.lorder)+1), pos: pos, what: what}
+	e.mctx.lmetas[m.name] = m
+	e.mctx.lorder = append(e.mctx.lorder, m)
+	return kernel.LParam(m.name)
+}
+
+// metaOf returns the metavariable t, or nil.
+func (e *elab) metaOf(t *kernel.Expr) *meta {
+	if t.Kind() != kernel.KFVar {
+		return nil
+	}
+	return e.mctx.metas[t.ID()]
+}
+
+// levelMetaOf returns the level metavariable l, or nil.
+func (e *elab) levelMetaOf(l *kernel.Level) *lmeta {
+	if l.Kind() != kernel.LevelParam {
+		return nil
+	}
+	return e.mctx.lmetas[l.ParamName()]
+}
+
+func (e *elab) assign(m *meta, val *kernel.Expr) {
+	m.val = val
+	e.mctx.assigned++
+}
+
+func (e *elab) assignLevel(m *lmeta, val *kernel.Level) {
+	m.val = val
+	e.mctx.assigned++
+}
+
+// instantiate replaces the assigned metavariables of t by their values.
+func (e *elab) instantiate(t *kernel.Expr) *kernel.Expr {
+	if e.mctx.assigned == 0 || t == nil {
+		return t
+	}
+	return mapExpr(t, map[*kernel.Expr]*kernel.Expr{}, func(x *kernel.Expr) *kernel.Expr {
+		if m := e.metaOf(x); m != nil && m.val != nil {
+			m.val = e.instantiate(m.val)
+			return m.val
+		}
+		// An assigned metavariable applied to arguments is β-reduced.
+		if x.Kind() == kernel.KApp {
+			f, args := kernel.AppArgs(x)
+			if m := e.metaOf(f); m != nil && m.val != nil {
+				r := e.instantiate(f)
+				for _, a := range args {
+					r = apply(r, e.instantiate(a))
+				}
+				return r
+			}
+		}
+		return nil
+	}, e.instLevel)
+}
+
+// instLevel replaces the assigned level metavariables of l.
+func (e *elab) instLevel(l *kernel.Level) *kernel.Level {
+	if e.mctx.assigned == 0 {
+		return l
+	}
+	switch l.Kind() {
+	case kernel.LevelParam:
+		if m := e.levelMetaOf(l); m != nil && m.val != nil {
+			m.val = e.instLevel(m.val)
+			return m.val
+		}
+	case kernel.LevelSucc:
+		a, _ := l.Args()
+		if a2 := e.instLevel(a); a2 != a {
+			return kernel.LSucc(a2)
+		}
+	case kernel.LevelMax, kernel.LevelIMax:
+		a, b := l.Args()
+		a2, b2 := e.instLevel(a), e.instLevel(b)
+		if a2 != a || b2 != b {
+			if l.Kind() == kernel.LevelMax {
+				return kernel.LMax(a2, b2)
+			}
+			return kernel.LIMax(a2, b2)
+		}
+	}
+	return l
+}
+
+// mapExpr rebuilds t bottom-up. f replaces a subterm when it returns
+// non-nil, and lf maps the levels of sorts and constants. Subterms
+// without free variables or level parameters are left alone.
+func mapExpr(t *kernel.Expr, cache map[*kernel.Expr]*kernel.Expr, f func(*kernel.Expr) *kernel.Expr, lf func(*kernel.Level) *kernel.Level) *kernel.Expr {
+	if !t.HasFVar() && (lf == nil || !t.HasLevelParam()) {
+		return t
+	}
+	if r, ok := cache[t]; ok {
+		return r
+	}
+	r := f(t)
+	if r == nil {
+		r = t
+		rec := func(x *kernel.Expr) *kernel.Expr { return mapExpr(x, cache, f, lf) }
+		switch t.Kind() {
+		case kernel.KSort:
+			if lf != nil {
+				if l := lf(t.SortLevel()); l != t.SortLevel() {
+					r = kernel.Sort(l)
+				}
+			}
+		case kernel.KConst:
+			if lf != nil {
+				ls := t.Levels()
+				changed := false
+				for i, l := range ls {
+					if l2 := lf(l); l2 != l {
+						ls[i], changed = l2, true
+					}
+				}
+				if changed {
+					r = kernel.Const(t.ConstName(), ls...)
+				}
+			}
+		case kernel.KApp:
+			fn, arg := rec(t.Fn()), rec(t.Arg())
+			if fn != t.Fn() || arg != t.Arg() {
+				r = kernel.App(fn, arg)
+			}
+		case kernel.KLam, kernel.KPi:
+			ty, body := rec(t.Type()), rec(t.Body())
+			if ty != t.Type() || body != t.Body() {
+				if t.Kind() == kernel.KLam {
+					r = kernel.Lam(t.Name(), t.Info(), ty, body)
+				} else {
+					r = kernel.Pi(t.Name(), t.Info(), ty, body)
+				}
+			}
+		case kernel.KLet:
+			ty, val, body := rec(t.Type()), rec(t.Value()), rec(t.Body())
+			if ty != t.Type() || val != t.Value() || body != t.Body() {
+				r = kernel.Let(t.Name(), ty, val, body)
+			}
+		case kernel.KProj:
+			if arg := rec(t.Arg()); arg != t.Arg() {
+				r = kernel.Proj(t.ConstName(), t.Index(), arg)
+			}
+		}
+	}
+	cache[t] = r
+	return r
+}
+
+// forEachExpr calls f on t and its subterms, until f returns false for a
+// subterm, which is then not entered.
+func forEachExpr(t *kernel.Expr, f func(*kernel.Expr) bool) {
+	if !f(t) {
+		return
+	}
+	switch t.Kind() {
+	case kernel.KApp:
+		forEachExpr(t.Fn(), f)
+		forEachExpr(t.Arg(), f)
+	case kernel.KLam, kernel.KPi:
+		forEachExpr(t.Type(), f)
+		forEachExpr(t.Body(), f)
+	case kernel.KLet:
+		forEachExpr(t.Type(), f)
+		forEachExpr(t.Value(), f)
+		forEachExpr(t.Body(), f)
+	case kernel.KProj:
+		forEachExpr(t.Arg(), f)
+	}
+}
+
+// forEachLevel calls f on the levels of the sorts and constants of t.
+func forEachLevel(t *kernel.Expr, f func(*kernel.Level)) {
+	forEachExpr(t, func(x *kernel.Expr) bool {
+		if !x.HasLevelParam() {
+			return false
+		}
+		switch x.Kind() {
+		case kernel.KSort:
+			f(x.SortLevel())
+		case kernel.KConst:
+			for _, l := range x.Levels() {
+				f(l)
+			}
+		}
+		return true
+	})
+}
+
+// levelParams returns the level parameters of l, with duplicates.
+func levelParamsOf(l *kernel.Level, out []string) []string {
+	switch l.Kind() {
+	case kernel.LevelParam:
+		return append(out, l.ParamName())
+	case kernel.LevelSucc:
+		a, _ := l.Args()
+		return levelParamsOf(a, out)
+	case kernel.LevelMax, kernel.LevelIMax:
+		a, b := l.Args()
+		return levelParamsOf(b, levelParamsOf(a, out))
+	}
+	return out
+}
+
+// metas returns the unassigned metavariables of t, after instantiation,
+// in order of first occurrence.
+func (e *elab) metas(t *kernel.Expr) []*meta {
+	var out []*meta
+	seen := map[*meta]bool{}
+	forEachExpr(e.instantiate(t), func(x *kernel.Expr) bool {
+		if !x.HasFVar() {
+			return false
+		}
+		if m := e.metaOf(x); m != nil && !seen[m] {
+			seen[m] = true
+			out = append(out, m)
+		}
+		return true
+	})
+	return out
+}
+
+// levelMetas returns the unassigned level metavariables of t, after
+// instantiation.
+func (e *elab) levelMetas(t *kernel.Expr) []*lmeta {
+	var out []*lmeta
+	seen := map[*lmeta]bool{}
+	forEachLevel(e.instantiate(t), func(l *kernel.Level) {
+		for _, p := range levelParamsOf(l, nil) {
+			if m := e.mctx.lmetas[p]; m != nil && m.val == nil && !seen[m] {
+				seen[m] = true
+				out = append(out, m)
+			}
+		}
+	})
+	return out
+}
+
+// hasMeta reports whether t has unassigned metavariables of either kind.
+func (e *elab) hasMeta(t *kernel.Expr) bool {
+	return len(e.metas(t)) > 0 || len(e.levelMetas(t)) > 0
+}
+
+// piOver returns Π(xs). body, and lamOver λ(xs). body, as kernel.PiOver
+// and kernel.LamOver do, after raising the metavariables that may depend
+// on xs, and instantiating.
+func (e *elab) piOver(xs []*kernel.Expr, body *kernel.Expr) *kernel.Expr {
+	xs, body = e.prepare(xs, body)
+	return kernel.PiOver(xs, body)
+}
+
+func (e *elab) lamOver(xs []*kernel.Expr, body *kernel.Expr) *kernel.Expr {
+	xs, body = e.prepare(xs, body)
+	return kernel.LamOver(xs, body)
+}
+
+// abstract is kernel.Abstract after raising, for locals without values.
+func (e *elab) abstract(t *kernel.Expr, xs ...*kernel.Expr) *kernel.Expr {
+	xs, t = e.prepare(xs, t)
+	return kernel.Abstract(t, xs...)
+}
+
+// prepare readies body for abstracting xs. An unassigned metavariable ?m
+// whose context contains some of xs could later be assigned a term that
+// mentions them, which abstraction must see. So ?m is raised: it is
+// assigned ?n(ys), where ys are the locals of its context from the first
+// of xs on, and ?n is a fresh metavariable of a function type. Then
+// everything is instantiated. The types of xs may have changed, so xs
+// are replaced by fresh locals where needed.
+func (e *elab) prepare(xs []*kernel.Expr, body *kernel.Expr) ([]*kernel.Expr, *kernel.Expr) {
+	if len(e.mctx.metas) == 0 || len(xs) == 0 {
+		return xs, e.instantiate(body)
+	}
+	in := map[uint64]bool{}
+	for _, x := range xs {
+		in[x.ID()] = true
+	}
+	ts := []*kernel.Expr{body}
+	for _, x := range xs {
+		ts = append(ts, x.Type())
+		if x.Value() != nil {
+			ts = append(ts, x.Value())
+		}
+	}
+	for _, t := range ts {
+		for _, m := range e.metas(t) {
+			e.raiseMeta(m, in)
+		}
+	}
+	var olds, news []*kernel.Expr
+	subst := func(t *kernel.Expr) *kernel.Expr {
+		t = e.instantiate(t)
+		if len(olds) == 0 {
+			return t
+		}
+		return kernel.Instantiate(kernel.Abstract(t, olds...), news...)
+	}
+	ys := make([]*kernel.Expr, len(xs))
+	for i, x := range xs {
+		ty := subst(x.Type())
+		var val *kernel.Expr
+		if x.Value() != nil {
+			val = subst(x.Value())
+		}
+		if ty == x.Type() && val == x.Value() {
+			ys[i] = x
+			continue
+		}
+		if val != nil {
+			ys[i] = kernel.NewLetFVar(x.Name(), ty, val)
+		} else {
+			ys[i] = kernel.NewLocal(x.Name(), x.Info(), ty)
+		}
+		olds, news = append(olds, x), append(news, ys[i])
+	}
+	return ys, subst(body)
+}
+
+// raiseMeta raises m over the locals of in, if its context has any.
+// Let-bound locals are replaced by their values instead.
+func (e *elab) raiseMeta(m *meta, in map[uint64]bool) {
+	k := -1
+	for i, y := range m.ctx {
+		if in[y.ID()] {
+			k = i
+			break
+		}
+	}
+	if k < 0 {
+		return
+	}
+	ys := m.ctx[k:]
+	var olds, news []*kernel.Expr // substitution, old fvar → new term
+	var params, args []*kernel.Expr
+	subst := func(t *kernel.Expr) *kernel.Expr {
+		if len(olds) == 0 {
+			return t
+		}
+		return kernel.Instantiate(kernel.Abstract(t, olds...), news...)
+	}
+	for _, y := range ys {
+		ty := subst(e.instantiate(y.Type()))
+		if v := y.Value(); v != nil {
+			olds, news = append(olds, y), append(news, subst(e.instantiate(v)))
+			continue
+		}
+		p := kernel.NewLocal(y.Name(), kernel.BDefault, ty)
+		olds, news = append(olds, y), append(news, p)
+		params, args = append(params, p), append(args, y)
+	}
+	ty := e.piOver(params, subst(e.instantiate(m.fvar.Type())))
+	ctx := m.ctx[:k:k]
+	n := e.addMeta(ty, ctx, m.pos, m.fvar.Name()[1:], m.what)
+	e.assign(m, kernel.App(n, args...))
+}
