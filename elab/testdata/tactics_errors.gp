@@ -168,3 +168,8 @@ theorem allFails(hp P) P && Q {
 	constructor
 	all { exact hp } // ERROR "type mismatch"
 }
+
+// §7.4: rewriting with an equivalence needs Propext, of std/logic.
+theorem rewriteIff(h P <-> Q, hq Q) P {
+	rewrite h // ERROR "needs the axiom Propext"
+}

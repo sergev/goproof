@@ -48,8 +48,14 @@ func (e *elab) ruleOf(st *proofState, h, ty *kernel.Expr, reverse bool, pos synt
 				break
 			}
 			if isPrelude(f, "Iff") && len(args) == 2 {
-				e.c.unsupported(pos, "rewriting with an equivalence, which needs Propext from std/logic, is", "M8")
-				panic(bailout{})
+				// a <-> b is a == b by propositional extensionality.
+				pe := kernel.MkName("std/logic", "Propext")
+				if _, ok := e.c.env.Lookup(pe); !ok {
+					e.tfail(st, pos, "cannot rewrite with an equivalence: it needs the axiom Propext of std/logic (§8.7)")
+				}
+				h = kernel.App(kernel.Const(pe), args[0], args[1], h)
+				ty = kernel.App(preludeConst("Eq", kernel.LNum(1)), propType, args[0], args[1])
+				break
 			}
 			w := e.whnf(pos, ty)
 			if w.Kind() != kernel.KPi {

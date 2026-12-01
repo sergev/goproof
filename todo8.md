@@ -24,15 +24,15 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: the package passes the T1 test, with no axioms.
 
 ## T3. `std/logic`
-- [ ] Declare `axiom Propext` (§8.7).
-- [ ] Lemmas on the connectives:
+- [x] Declare `axiom Propext` (§8.7).
+- [x] Lemmas on the connectives:
   - commutativity and associativity of `&&` and `||`, and their distributivity;
   - `Iff.Refl`, `Iff.Symm`, and `Iff.Trans`;
   - contraposition, `Not` of `||`, and the intuitionistic de Morgan laws;
   - `Exists` introduction and elimination forms, and `Not` of `Exists`;
   - `True` and `False` lemmas.
-- [ ] Rewriting with an equivalence (§7.4): when `Propext` is in the environment, `rewrite` turns `a <-> b` into `a == b` through it. Remove the M8 error of rewrite.
-- [ ] Lemmas proved by rewriting with equivalences, such as `(a && True) == a`.
+- [x] Rewriting with an equivalence (§7.4): when `Propext` is in the environment, `rewrite` turns `a <-> b` into `a == b` through it. Remove the M8 error of rewrite.
+- [x] Lemmas proved by rewriting with equivalences, such as `(a && True) == a`.
 - Done when: the package passes the T1 test, `#axioms` shows `Propext` only for the lemmas that rewrite with equivalences, and an `elab/testdata` test rewrites with `<->`.
 
 ## T4. `std/nat`
