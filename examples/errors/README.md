@@ -11,7 +11,7 @@ The files in this directory are programs the checker must reject or warn about. 
 
 The regexps are deliberately loose, because the wording of messages is not fixed yet. Tighten them as each milestone fixes its messages.
 
-**Running.** The harness is `TestErrorCheck` in [cmd/goproof/errorcheck_test.go](../../cmd/goproof/errorcheck_test.go). It runs only the files whose milestones are done, listed there: so far those of M3, M4, and M5. The other files must parse without syntax errors, which `syntax` tests check. The files here are formatted with `goproof fmt`, except `lexical.gp` and `syntax.gp`, which have syntax errors.
+**Running.** The harness is `TestErrorCheck` in [cmd/goproof/errorcheck_test.go](../../cmd/goproof/errorcheck_test.go). It runs only the files whose milestones are done, listed there: so far those of M3, M4, M5, and M6. The other files must parse without syntax errors, which `syntax` tests check. The files here are formatted with `goproof fmt`, except `lexical.gp` and `syntax.gp`, which have syntax errors.
 
 ## Coverage
 
@@ -30,7 +30,7 @@ Most rejection rules of the spec ([doc/spec.md](../../doc/spec.md)) have a case.
 | [implicit.gp](implicit.gp) | implicit argument that cannot be inferred, unsolved hole, undetermined universe level, parameter shadowing a variable, variable used only in a body | M5 |
 | [elim.gp](elim.gp) | eliminating a proof of `exists` or `\|\|` into data | M6 |
 | [switch.gp](switch.gp) | incomplete `switch`, alternatives binding different names, pattern count, destructuring a type with several constructors | M6 |
-| [termination.gp](termination.gp) | non-decreasing recursion, recursion on a larger value, false `decreasing` obligation, self-proving theorem | M6 |
+| [termination.gp](termination.gp) | non-decreasing recursion, recursion on a larger value, false `decreasing` obligation, self-proving theorem, recursion through an axiom, mutual measures of different types | M6 |
 | [tactics.gp](tactics.gp) | unsolved goals, no goals, failing `rfl`, `rewrite`, `apply`, `intro`, `show`, `exists`, `left`, `unfold`, `revert`, `contradiction`, missing and impossible `case` clauses, `induction` on a non-inductive type, wrong `calc` step | M7 |
 | [modules.gp](modules.gp) | unused import | M9 |
 | [instances.gp](instances.gp) | overlapping instances, instance of a non-interface, clashing interface members, clashing embedded fields, undecidable `if` condition | M10 |
@@ -38,4 +38,4 @@ Most rejection rules of the spec ([doc/spec.md](../../doc/spec.md)) have a case.
 Not covered yet:
 - **Several packages needed:** access to an unexported name of another package (§6.3), an import cycle (§6.1), and an ambiguous method selector (§6.5);
 - **File-level problems:** a byte order mark after the start of the file (§3);
-- **Recursion rules:** a recursive group containing an axiom or an instance (§6.2), and mutual `decreasing` measures of different types (§6.9).
+- **Recursion rules:** a recursive group containing an instance (§6.2), which waits for instances (M10).

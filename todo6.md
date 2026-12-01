@@ -143,10 +143,10 @@ Do the tasks in order. Each one ends with something tested.
   - each error has a test.
 
 ## T11. Tests
-- [ ] Rewrite `grow` in examples/errors/termination.gp without `if`, which waits for M10.
-- [ ] Add `elim.gp`, `switch.gp`, and `termination.gp` to `TestErrorCheck`, and update examples/errors/README.md.
-- [ ] Add a recursive group with an axiom and mutual measures of different types to the negative examples, and remove them from the README's list of uncovered rules.
-- [ ] Add the new test files to the seeds of `FuzzCheck`.
+- [x] Rewrite `grow` in examples/errors/termination.gp without `if`, which waits for M10.
+- [x] Add `elim.gp`, `switch.gp`, and `termination.gp` to `TestErrorCheck`, and update examples/errors/README.md.
+- [x] Add a recursive group with an axiom and mutual measures of different types to the negative examples, and remove them from the README's list of uncovered rules.
+- [x] Add the new test files to the seeds of `FuzzCheck`: it takes every file of `elab/testdata`.
 - Done when:
   - `go test ./...` passes;
   - a limited fuzz run (CLAUDE.md) of `FuzzCheck`, and of `FuzzKernel` after T8, finds nothing.
