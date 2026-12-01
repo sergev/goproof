@@ -87,12 +87,12 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
 
 ## 3. Milestones
 
-- **M4. Basic elaborator.** Explicit-only terms, definitions, and theorems are checked through the kernel. Result: `goproof check` on simple files.
-- **M5. Full elaborator.** Metavariables, unification, implicit `[...]` args, `var` declarations, and error messages with positions.
+- **M4. Basic elaborator.** Explicit-only terms, definitions, theorems proved by a term, and inductive types and structures, including mutual ones, are checked through the kernel, on top of a prelude written in Goproof. Result: `goproof check` on simple files.
+- **M5. Full elaborator.** Metavariables, unification, implicit `[...]` args, `var` declarations, methods, and error messages with positions.
 - **M6. Pattern matching and recursion.**
   - Compile `switch` to `casesOn` and recursors.
   - Structural recursion first, then well-founded recursion with `decreasing` hints.
-  - Mutual inductives and mutual recursion.
+  - Mutual recursion.
   - Later: nested inductive types, translated into mutual ones in the elaborator.
 - **M7. Tactic framework.**
   - Proof-state monad and `proof { }` blocks.
@@ -107,6 +107,7 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
   - Interface instance resolution and struct projections and inheritance.
   - Operators (`+`, `*`, `==`, `<=`) dispatched through classes.
   - Coercions.
+  - `if`, whose condition needs a `Decidable` instance.
 - **M11. Automation.**
   - `simp` with `@simp` lemma sets and `decide`.
   - Linear arithmetic over Nat/Int (`omega`).

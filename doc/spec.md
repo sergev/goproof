@@ -925,7 +925,7 @@ CtorDecl      = identifier [ TypeParams ] [ Parameters ] [ ":" Expr ] .
 ```
 
 - **Indices.** The parameters in parentheses after `inductive` are the type's *indices*. Unlike parameters, indices may vary from constructor to constructor. `Vec` has type `func[A Type](n Nat) Type`.
-- **Result universe.** The optional expression before `{` is the type's universe, and it is a header context. If it is omitted, it is the smallest `Type(u)` that can hold the constructors. A type is in `Prop` only if `Prop` is written, as in `Even`.
+- **Result universe.** The optional expression before `{` is the type's universe, and it is a header context. If it is omitted, it is the smallest universe, at least `Type`, that can hold the fields of the constructors: `List[A Type(u)]` is in `Type(u)`, and `Box[A Sort(u)]` with a field of type `A` is in `Sort(max(1, u))`. A type is in `Prop` only if `Prop` is written, as in `Even`.
 - **Constructors.**
   - **Parameters and fields.** Each constructor gets the type's parameters as implicit parameters. Its own parameters are its *fields*, and their names serve as keys in composite literals and as projections (§5.9).
   - **Result type.** The `: T…` part gives the constructor's result. It is required when the type has indices, and otherwise defaults to the type applied to its parameters.
@@ -1117,7 +1117,7 @@ Directives are top-level commands to the checker. They do not affect the declara
 |---|---|
 | `#check e` | prints the type of `e`. If `e` is the bare name of a declaration, it prints the declaration's signature, with its implicit and level parameters, and inserts no arguments. |
 | `#reduce e` | prints the normal form of `e`, computed by kernel reduction |
-| `#eval e` | like `#reduce`, for closed terms of data types such as `Nat`, `List`, or `String`, printed as values |
+| `#eval e` | like `#reduce`, for closed terms of data types such as `Nat`, `List`, or `String`, printed as values. Lists, which have no literal syntax, are printed as `[a, b, c]`. |
 | `#print name` | prints the declaration `name` |
 | `#axioms name` | lists the axioms that `name` depends on, including `sorry` |
 
@@ -1160,7 +1160,7 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 | `Bool` (constructors `false`, `true`), `and`, `or`, `not`, `decide` | Booleans (§5.7) |
 | `Nat` (constructors `Zero`, `Succ`) | natural numbers, with the arithmetic operators and decidable `==`, `<`, `<=` |
 | `List` (constructors `Nil`, `Cons`) | lists |
-| `Int`, `Char` (with `Char.OfNat`), `String` (field `data`, a `List[Char]`) | integers, characters, strings |
+| `Int`, `Char` (constructor `OfNat`, field `val`), `String` (field `data`, a `List[Char]`) | integers, characters, strings |
 | `Prod` (fields `fst`, `snd`), `Sigma` (fields `fst`, `snd`), `ULift`, `Quot` | pairs, dependent pairs, universe lifting, quotients |
 | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, `OfNat`, `Index`, `Coe`, `Trans`, `WellFoundedRelation` | the interfaces behind operators, numerals, index notation, conversions, `calc`, and `decreasing` |
 | `Ite`, `Dite`, `WellFounded`, `SorryAx` | the targets of `if`, well-founded recursion, and `sorry` (§8.5) |

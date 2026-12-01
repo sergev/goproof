@@ -137,9 +137,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `goproof check` passes the positive files, `TestErrorCheck` passes on the M4 files, and a limited fuzz run (CLAUDE.md) finds nothing.
 
 ## T12. Review
-- [ ] Review `elab/` against spec §5, §6, and §8.5, and record in `Roadmap.md` what M4 moved:
+- [x] Review `elab/` against spec §5, §6, and §8.5, and record in `Roadmap.md` what M4 moved:
   - mutual inductive types are now M4 (M6 keeps mutual recursion);
   - methods are M5;
   - `if` is M10.
-- [ ] Update `CLAUDE.md` with the layout of `elab/`, and `doc/spec.md` wherever M4 settled a question it leaves open.
+- [x] Update `CLAUDE.md` with the layout of `elab/`, and `doc/spec.md` wherever M4 settled a question it leaves open.
 - Done when: `go vet ./...` and `go test ./...` pass, and the documents agree with the code.
