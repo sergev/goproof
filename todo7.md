@@ -97,9 +97,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: the functions `under` and `last` of elab/testdata/recursion_errors.gp have their equations, and the fuzz check holds.
 
 ## T14. Tests
-- [ ] Add examples/errors/tactics.gp to the list in cmd/goproof/errorcheck_test.go, and update its README entry.
-- [ ] Add test files for every tactic of §7.3–§7.7, including the parts of examples/tactics.gp that need neither imports nor automation.
-- [ ] Add a fuzz target or seeds for tactic blocks, and check that no goal metavariable reaches the kernel.
+- [x] Add examples/errors/tactics.gp to the list in cmd/goproof/errorcheck_test.go, and update its README entry.
+- [x] Add test files for every tactic of §7.3–§7.7, including the parts of examples/tactics.gp that need neither imports nor automation.
+- [x] Add a fuzz target or seeds for tactic blocks, and check that no goal metavariable reaches the kernel.
 - Done when:
   - `go test ./...` passes;
   - the examples are formatted;

@@ -492,3 +492,19 @@ theorem AllDemo(b Bool) negb(negb(negb(b))) == negb(b) {
 	cases b
 	all { rfl }
 }
+
+// More of examples/tactics.gp.
+theorem ExfalsoDemo(hp P, hnp !P) Q {
+	exfalso
+	exact hnp(hp)
+}
+
+theorem RevertDemo(a Nat, h a == 0) add(a, 0) == 0 {
+	revert h
+	intro h'
+	rewrite h'
+}
+
+theorem ContradictionDemo(a Nat, h Nat.Succ(a) == Nat.Zero) P {
+	contradiction
+}
