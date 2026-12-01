@@ -755,7 +755,7 @@ As in Go, the top-level names of all files of a package form one *package block*
 
 **Order does not matter.** A top-level declaration may refer to any other declaration of the package, before or after it, and in any file. The only exception is `var` declarations (§6.4), which apply only to the declarations after them in the same file.
 
-The checker orders declarations by their dependencies, counting references in signatures and in bodies. It checks them group by group, where a group is a set of declarations that refer to each other, directly or indirectly. Within a group, all signatures are checked before any body, just as Go checks package-level declarations. A group of more than one declaration, or a declaration that refers to itself, is *recursive*:
+The checker orders declarations by their dependencies, counting references in signatures and in bodies. A variable (§6.4) counts as a declaration, whose references are those of its type. A method call `x.f` refers to the method `f` of `x`'s type when that type is written in the source, because `x` is a parameter, receiver, or variable with a type whose head names a type. Otherwise it refers to every method named `f` in the package. It checks them group by group, where a group is a set of declarations that refer to each other, directly or indirectly. Within a group, all signatures are checked before any body, just as Go checks package-level declarations. A group of more than one declaration, or a declaration that refers to itself, is *recursive*:
 - **Functions and theorems** in a recursive group are mutually recursive. They must terminate (§6.9).
 - **Type declarations** in a recursive group are mutually inductive (§6.7.2).
 - **Mixed groups.** A group that mixes type declarations with functions or theorems is an error, as is a group that contains an axiom or an instance.
@@ -796,6 +796,7 @@ VarSpec = IdentifierList Expr | TypeParams .
   - it is an instance variable whose type mentions only included variables.
 
   Included variables are added before the declaration's own parameters, in the order they were declared, and they keep their kind. Above, `ys` is not mentioned, so `appendNil` does not get it.
+- **Type declarations.** For a type declaration, the whole declaration counts as its signature: the aliased type, or the header and the constructors. Its included variables become the first parameters of the type, and so of its constructors.
 - **Body-only use is an error.** Mentioning a variable only in a declaration's body, not in its signature, is an error. So a theorem's statement never depends on how it is proved. To use such a variable, mention it in the signature.
 - **No initializer.** At package level, `var` has no `= e` part. A local `var x T = e` inside a block (§5.10) is a different construct: a local definition.
 - **No shadowing.** A declaration's own parameter may not have the name of a variable in scope.
@@ -833,7 +834,7 @@ xs.length()             // method call
 List.length(xs)         // method expression, as in Go
 ```
 
-- **Receiver type parameters.** As in Go, identifiers that appear as bracket arguments of the receiver type and are not otherwise in scope become implicit parameters. Above, `A` becomes `[A Type]`. This is the only place where a name is bound without being declared.
+- **Receiver type parameters.** As in Go, identifiers that appear as bracket arguments of the receiver type and are not otherwise in scope become implicit parameters, before the method's own bracket parameters. Their types are inferred from the receiver type. Above, `A` becomes `[A Type]` if `List` takes `[A Type]`. If the type parameter is universe-polymorphic, as `[A Type(u)]`, its level must be determined like any other (§5.2), for example by declaring `var [u Level]` and `var [A Type(u)]`. This is the only place where a name is bound without being declared.
 - **Receiver argument.** The receiver becomes the first explicit parameter. The method lives in the namespace of the receiver type's head constant, after unfolding type aliases (§6.7.1). So `x.f` (§5.1) finds it.
 - **Methods on other packages' types.** *Unlike* Go, a method may be declared for a type of another package, for example lemmas about `Nat` in a package other than `nat`. Such a method is visible only in packages that import the declaring package. Two visible methods with the same name on the same type make `x.f` ambiguous, which is an error. Then use the qualified form `pkg.T.f`.
 
@@ -1111,11 +1112,11 @@ Later milestones may add more. An unknown attribute is an error, and so is an at
 Directive = directive [ Expr ] .
 ```
 
-Directives are top-level commands to the checker. They do not affect the declarations around them. Because declaration order does not matter (§6.2), directives run after the whole package has been checked, in file order. Their output goes to standard output. A directive that fails, for example on an ill-typed expression, is an error.
+Directives are top-level commands to the checker. They do not affect the declarations around them, and variables (§6.4) are not in scope in them. Because declaration order does not matter (§6.2), directives run after the whole package has been checked, in file order. Their output goes to standard output. A directive that fails, for example on an ill-typed expression, is an error.
 
 | Directive | Effect |
 |---|---|
-| `#check e` | prints the type of `e`. If `e` is the bare name of a declaration, it prints the declaration's signature, with its implicit and level parameters, and inserts no arguments. |
+| `#check e` | prints the type of `e`. If `e` is the bare name of a declaration, it prints the declaration's signature, with its implicit and level parameters, and inserts no arguments. Otherwise, implicit arguments that nothing determines are not an error: they are printed as metavariables named after their parameters, as in `List.Nil : List[?A]`. |
 | `#reduce e` | prints the normal form of `e`, computed by kernel reduction |
 | `#eval e` | like `#reduce`, for closed terms of data types such as `Nat`, `List`, or `String`, printed as values. Lists, which have no literal syntax, are printed as `[a, b, c]`. |
 | `#print name` | prints the declaration `name` |
@@ -1642,6 +1643,7 @@ proof.gp:7:11: note: found    a == b
   - for a problem with a whole declaration, such as a statement that is not a proposition, its first line;
   - for a problem with a recursive group (§6.2), the first declaration of the group in source order;
   - for `sorry`, the `sorry` itself.
+- **Elaboration errors.** After an error in an expression, the checker goes on with the rest of the declaration, with an error term in place of the expression, so that independent errors are all reported. Errors that follow only from an earlier one are not. A declaration with an error is not added to the environment, and declarations that use it are skipped without further errors.
 - **Recovery.** After a lexical or syntax error, the checker skips to the next top-level declaration: the next line that begins, in its first column, with a declaration keyword, an attribute, or a directive, as in formatted source. So each declaration reports at most one lexical or syntax error, and no further diagnostics.
 - **Limits.** Constructs nested more than 1000 levels deep are a syntax error, so that no input can exhaust the checker's stack.
 

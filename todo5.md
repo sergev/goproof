@@ -89,6 +89,6 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `go test ./...` passes, and a limited fuzz run (CLAUDE.md) finds nothing.
 
 ## T11. Review
-- [ ] Review `elab/` against spec §5.1–§5.6, §6.4, §6.5, and §8.5. Record in `doc/spec.md` what M5 settled: how `#check` prints unsolved implicit arguments, and how methods enter the dependency order.
-- [ ] Update `Roadmap.md` if M5 moved anything, and `CLAUDE.md` for the metavariables and the new files of `elab/`. Remove "Until M5 there are no metavariables".
+- [x] Review `elab/` against spec §5.1–§5.6, §6.4, §6.5, and §8.5. Record in `doc/spec.md` what M5 settled: how `#check` prints unsolved implicit arguments, and how methods enter the dependency order.
+- [x] Update `Roadmap.md` if M5 moved anything, and `CLAUDE.md` for the metavariables and the new files of `elab/`. Remove "Until M5 there are no metavariables".
 - Done when: `go vet ./...` and `go test ./...` pass, and the documents agree with the code.
