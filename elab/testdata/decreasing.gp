@@ -105,3 +105,17 @@ func c(n Nat) Nat decreasing n {
 theorem HalfStep(k Nat) half(k + 2) == half(k) + 1 { exact half.Eq3 }
 
 theorem AckStep(i, j Nat) ack(i+1, j+1) == ack(i, ack(i+1, j)) { exact ack.Eq3 }
+
+// Unfolding equations (§8.6).
+#check half.Unfold
+#check ack.Unfold
+#check down.Unfold
+#check toZero.Unfold
+#check isEven.Unfold
+#check isOdd.Unfold
+#check a.Unfold
+#check b.Unfold
+#check c.Unfold
+#axioms ack.Unfold
+
+theorem HalfOne() half(1) == 0 { exact half.Unfold(1) }

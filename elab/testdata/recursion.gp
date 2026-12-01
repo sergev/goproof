@@ -184,3 +184,22 @@ theorem FibStep(k Nat) fib(k + 2) == fib(k) + fib(k+1) { exact fib.Eq3 }
 theorem AppendCons(x Nat, t Vec[Nat](n), ys Vec[Nat](m)) Vec.Cons(x, t).append(ys) == Vec.Cons(x, t.append(ys)) {
 	exact Vec.append.Eq2
 }
+
+// Unfolding equations (§8.6).
+#check add.Unfold
+#check mul.Unfold
+#check fib.Unfold
+#check even2.Unfold
+#check addAcc.Unfold
+#check beqNat.Unfold
+#check isEven.Unfold
+#check isOdd.Unfold
+#check List.length.Unfold
+#check List.append.Unfold
+#check List.reverse.Unfold
+#check Vec.append.Unfold
+#check Vec.toList.Unfold
+#check Tree.size.Unfold
+#check Forest.size.Unfold
+
+theorem AddZero(a Nat) add(a, 0) == a { exact add.Unfold(a, 0) }

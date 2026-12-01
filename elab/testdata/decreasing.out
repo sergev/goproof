@@ -15,3 +15,13 @@ isOdd.Eq2[k Nat]() isOdd(k + 1) == isEven(k)
 b.Eq2[k, m Nat]() b(k + 1, m) == c(k) + m
 down.Eq2[n, k Nat, h k + 1 < n]() down(n, k + 1, h) == down(k + 1, k, Nat.LtSuccSelf(k))
 ack.Eq3 depends on no axioms
+half.Unfold(n Nat) half(n) == Nat.CasesOn(n, 0, func(x Nat) { Nat.CasesOn(x, 0, func(k Nat) { half(k) + 1 }) })
+ack.Unfold(m, n Nat) ack(m, n) == Nat.CasesOn(m, n + 1, func(i Nat) { Nat.CasesOn(n, ack(i, 1), func(j Nat) { ack(i, ack(Nat.Succ(i), j)) }) })
+down.Unfold(n, m Nat, h m < n) down(n, m, h) == Nat.CasesOn(m, func(h1 Nat.Zero < n) { n }, func(k Nat, h1 Nat.Succ(k) < n) { down(k + 1, k, Nat.LtSuccSelf(k)) }, h)
+toZero.Unfold(n Nat) toZero(n) == Nat.CasesOn(n, 0, func(k Nat) { toZero(0) + 1 })
+isEven.Unfold(n Nat) isEven(n) == Nat.CasesOn(n, Bool.true, func(k Nat) { isOdd(k) })
+isOdd.Unfold(n Nat) isOdd(n) == Nat.CasesOn(n, Bool.false, func(k Nat) { isEven(k) })
+a.Unfold(n Nat) a(n) == Nat.CasesOn(n, 0, func(k Nat) { b(k, 1) + 1 })
+b.Unfold(n, m Nat) b(n, m) == Nat.CasesOn(n, m, func(k Nat) { c(k) + m })
+c.Unfold(n Nat) c(n) == Nat.CasesOn(n, 0, func(k Nat) { a(k)*2 })
+ack.Unfold depends on no axioms

@@ -100,6 +100,13 @@ func (e *elab) equation(x *syntax.Select) *Object {
 // maxEquations limits the leaf equations of a function (§8.6).
 const maxEquations = 64
 
+// branch is a case of a split: its leaf, the constructor's fields, and
+// the extra arguments of the split at the case.
+type branch struct {
+	leaf
+	fields, extra []*kernel.Expr
+}
+
 // leaf is a leaf of the case tree of a body: the body's value when its
 // binders match the patterns.
 type leaf struct {
@@ -141,7 +148,7 @@ func (c *checker) leaves(xs []*kernel.Expr, body *kernel.Expr) []leaf {
 			return true
 		}
 		for _, s := range subs {
-			if !walk(s) {
+			if !walk(s.leaf) {
 				return false
 			}
 		}
@@ -157,7 +164,7 @@ func (c *checker) leaves(xs []*kernel.Expr, body *kernel.Expr) []leaf {
 // minors…)(extra…), where z and the indices are distinct pattern
 // variables and the extra arguments are locals, into one leaf per
 // constructor. It returns nil for other values.
-func (c *checker) splitLeaf(l leaf) []leaf {
+func (c *checker) splitLeaf(l leaf) []branch {
 	f, args := kernel.AppArgs(l.value)
 	if f.Kind() != kernel.KConst || f.ConstName().Last() != "CasesOn" {
 		return nil
@@ -195,9 +202,12 @@ func (c *checker) splitLeaf(l leaf) []leaf {
 		if x.Kind() != kernel.KFVar {
 			return nil // index equations: the leaf stays whole
 		}
+		if !slices.Contains(l.locals, x) {
+			return nil
+		}
 	}
 	params := args[:np]
-	var out []leaf
+	var out []branch
 	for ci, ctor := range ii.Ctors {
 		ct := instantiatePis(c.ctorType(ctor, tls), params)
 		fields, res := open(ct, -1)
@@ -244,7 +254,7 @@ func (c *checker) splitLeaf(l leaf) []leaf {
 			return nil
 		}
 		body := replace(headBeta(minor, append(slices.Clone(fields), extra...)), src, dst)
-		out = append(out, leaf{locals: locals, pats: replaceAll(l.pats, src, dst), value: body})
+		out = append(out, branch{leaf{locals: locals, pats: replaceAll(l.pats, src, dst), value: body}, fields, replaceAll(extra, src, dst)})
 	}
 	return out
 }
@@ -302,59 +312,198 @@ func natPattern(t *kernel.Expr) *kernel.Expr {
 	return t
 }
 
-// leafEquations states and proves the leaf equations of the members of a
-// recursive group just added. Their values are the bodies, with the calls
-// in the group as calls of the constants. Structural recursion proves
-// them by computation, Eq.Refl; well-founded recursion by FixEq, after
-// which they compute.
+// eqns states and proves the equations of one function.
+type eqns struct {
+	c   *checker
+	obj *Object
+	lps []string
+	ls  []*kernel.Level
+	xs  []*kernel.Expr // its binders
+	r   *kernel.Expr   // its result type
+	wf  bool
+	tc  *kernel.TypeChecker
+}
+
+// equal returns lhs == rhs at type ty.
+func (q *eqns) equal(ty, lhs, rhs *kernel.Expr) (*kernel.Expr, *kernel.Level, error) {
+	s, err := q.tc.Infer(ty)
+	if err == nil {
+		s, err = q.tc.WHNF(s)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return kernel.App(preludeConst("Eq", s.SortLevel()), ty, lhs, rhs), s.SortLevel(), nil
+}
+
+// lhs returns f(pats) and its type.
+func (q *eqns) lhs(pats []*kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	return kernel.App(kernel.Const(q.obj.KName, q.ls...), pats...), replace(q.r, q.xs, pats)
+}
+
+// leafProof proves f(pats) == its value at a leaf: by computation, or by
+// FixEq and computation.
+func (q *eqns) leafProof(pats []*kernel.Expr) (*kernel.Expr, error) {
+	if q.wf {
+		return q.c.fixEq(q.obj, q.ls, pats)
+	}
+	lhs, ty := q.lhs(pats)
+	_, l, err := q.equal(ty, lhs, lhs)
+	if err != nil {
+		return nil, err
+	}
+	return kernel.App(preludeConst("Eq.Refl", l), ty, lhs), nil
+}
+
+// leafEquations states and proves the leaf equations, and the unfolding
+// equation, of the members of a recursive group just added. Their values
+// are the bodies, with the calls in the group as calls of the constants.
+// Structural recursion proves them by computation, Eq.Refl; well-founded
+// recursion by FixEq, after which they compute.
 func (c *checker) leafEquations(ms []*member, wf bool) {
 	for _, m := range ms {
 		if m.thm {
 			continue
 		}
-		obj := m.di.obj
-		ls := make([]*kernel.Level, len(m.lps))
-		for i, p := range m.lps {
-			ls[i] = kernel.LParam(p)
+		q := &eqns{c: c, obj: m.di.obj, lps: m.lps, wf: wf, tc: c.env.NewTypeChecker(m.lps)}
+		for _, p := range m.lps {
+			q.ls = append(q.ls, kernel.LParam(p))
 		}
-		xs, r := open(m.ty, len(m.binders))
-		lvs := c.leaves(xs, headBeta(m.val, xs))
-		for i, l := range lvs {
-			locals := make([]*kernel.Expr, len(l.locals))
-			for k, x := range l.locals {
-				locals[k] = kernel.NewLocal(x.Name(), kernel.BImplicit, natPattern(replace(x.Type(), l.locals[:k], locals[:k])))
-			}
-			pats := replaceAll(l.pats, l.locals, locals)
-			for k := range pats {
-				pats[k] = natPattern(pats[k])
-			}
-			lhs := kernel.App(kernel.Const(obj.KName, ls...), pats...)
-			rhs := replace(l.value, l.locals, locals)
-			res := replace(r, xs, pats)
-			tc := c.env.NewTypeChecker(m.lps)
-			s, err := tc.Infer(res)
-			if err == nil {
-				s, err = tc.WHNF(s)
-			}
-			if err == nil {
-				eq := kernel.App(preludeConst("Eq", s.SortLevel()), res, lhs, rhs)
-				proof := kernel.App(preludeConst("Eq.Refl", s.SortLevel()), res, lhs)
-				if wf {
-					proof, err = c.fixEq(obj, ls, pats)
-				}
-				if err == nil {
-					err = c.addEquation(obj, fmt.Sprintf("Eq%d", i+1), m.lps, kernel.PiOver(locals, eq), kernel.LamOver(locals, proof))
-				}
-			}
-			if err != nil {
-				if strict {
-					panic(err)
-				}
-				c.errorf(obj.Pos, "internal error: the kernel rejected equation %d of %s: %v", i+1, obj.Name, err)
+		q.xs, q.r = open(m.ty, len(m.binders))
+		body := headBeta(m.val, q.xs)
+		for i, l := range c.leaves(q.xs, body) {
+			if err := q.leaf(i+1, l); err != nil {
+				c.equationError(q.obj, fmt.Sprintf("equation %d", i+1), err)
 				return
 			}
 		}
+		if err := q.unfold(body); err != nil {
+			c.equationError(q.obj, "the unfolding equation", err)
+		}
 	}
+}
+
+func (c *checker) equationError(obj *Object, what string, err error) {
+	if strict {
+		panic(err)
+	}
+	c.errorf(obj.Pos, "internal error: the kernel rejected %s of %s: %v", what, obj.Name, err)
+}
+
+// leaf adds f.EqN for the leaf l.
+func (q *eqns) leaf(n int, l leaf) error {
+	locals := make([]*kernel.Expr, len(l.locals))
+	for k, x := range l.locals {
+		locals[k] = kernel.NewLocal(x.Name(), kernel.BImplicit, natPattern(replace(x.Type(), l.locals[:k], locals[:k])))
+	}
+	pats := replaceAll(l.pats, l.locals, locals)
+	for k := range pats {
+		pats[k] = natPattern(pats[k])
+	}
+	lhs, ty := q.lhs(pats)
+	eq, _, err := q.equal(ty, lhs, replace(l.value, l.locals, locals))
+	if err != nil {
+		return err
+	}
+	proof, err := q.leafProof(pats)
+	if err != nil {
+		return err
+	}
+	return q.c.addEquation(q.obj, fmt.Sprintf("Eq%d", n), q.lps, kernel.PiOver(locals, eq), kernel.LamOver(locals, proof))
+}
+
+// unfold adds f.Unfold: f(xs) == body. Its proof follows the case tree of
+// the body: at each split, the motive is the equation at the case, and
+// at each leaf, the equation holds as for the leaf equations.
+func (q *eqns) unfold(body *kernel.Expr) error {
+	proof, ok := q.unfoldProof(leaf{locals: q.xs, pats: q.xs, value: body})
+	if !ok {
+		return nil // a split it cannot follow: no unfolding equation
+	}
+	if proof == nil {
+		return fmt.Errorf("no proof")
+	}
+	lhs, ty := q.lhs(q.xs)
+	eq, _, err := q.equal(ty, lhs, body)
+	if err != nil {
+		return err
+	}
+	return q.c.addEquation(q.obj, "Unfold", q.lps, kernel.PiOver(q.xs, eq), kernel.LamOver(q.xs, proof))
+}
+
+// unfoldProof proves f(l.pats) == l.value. It returns false if the case
+// tree has a split that it cannot follow.
+func (q *eqns) unfoldProof(l leaf) (*kernel.Expr, bool) {
+	t := l.value
+	for {
+		if t.Kind() == kernel.KLet {
+			t = kernel.Instantiate(t.Body(), t.Value())
+			continue
+		}
+		if f, args := kernel.AppArgs(t); f.Kind() == kernel.KLam && len(args) > 0 {
+			t = headBeta(f, args)
+			continue
+		}
+		break
+	}
+	l.value = t
+	subs := q.c.splitLeaf(l)
+	f, args := kernel.AppArgs(t)
+	isCases := f.Kind() == kernel.KConst && f.ConstName().Last() == "CasesOn"
+	if subs == nil {
+		if isCases {
+			return nil, false
+		}
+		p, err := q.leafProof(l.pats)
+		if err != nil {
+			return nil, true
+		}
+		return p, true
+	}
+	// T.CasesOn(params, motive, indices, z, minors…)(extra…), as splitLeaf
+	// found it.
+	tname := f.ConstName().Prefix()
+	d, _ := q.c.env.Lookup(tname)
+	ii, _ := d.Inductive()
+	cd, _ := q.c.env.Lookup(f.ConstName())
+	np, ni, nc := ii.NumParams, ii.NumIndices, len(ii.Ctors)
+	idx := args[np+1 : np+1+ni]
+	z := args[np+1+ni]
+	extra := args[np+2+ni+nc:]
+	from := append(append(slices.Clone(idx), z), extra...)
+	// The other pattern variables must not depend on those.
+	ids := map[uint64]bool{}
+	for _, x := range from {
+		ids[x.ID()] = true
+	}
+	for _, x := range l.locals {
+		if !ids[x.ID()] && mentionsAny(x.Type(), ids) {
+			return nil, false
+		}
+	}
+	to := fresh(from, kernel.BDefault)
+	is, y, ds := to[:ni], to[ni], to[ni+1:]
+	pats := replaceAll(l.pats, from, to)
+	lhs, ty := q.lhs(pats)
+	goal, _, err := q.equal(ty, lhs, replace(t, from, to))
+	if err != nil {
+		return nil, true
+	}
+	motive := kernel.LamOver(append(slices.Clone(is), y), kernel.PiOver(ds, goal))
+	var minors []*kernel.Expr
+	for _, b := range subs {
+		p, ok := q.unfoldProof(b.leaf)
+		if !ok || p == nil {
+			return p, ok
+		}
+		minors = append(minors, kernel.LamOver(append(slices.Clone(b.fields), b.extra...), p))
+	}
+	ls := f.Levels()
+	if len(cd.LevelParams()) > len(d.LevelParams()) {
+		ls = append([]*kernel.Level{kernel.LZero()}, ls[1:]...)
+	}
+	out := kernel.App(kernel.Const(f.ConstName(), ls...), append(append(slices.Clone(args[:np]), motive), args[np+1:np+2+ni]...)...)
+	return kernel.App(kernel.App(out, minors...), extra...), true
 }
 
 // fixEq proves f(pats) == F(x, …) for a function f compiled to

@@ -198,3 +198,6 @@ func few(n Nat) Nat {
 theorem Many() many(0) == 0 { exact many.Eq1 } // ERROR "undefined: many.Eq1"
 
 theorem Few() few(64) == few(1) { exact few.Eq64 }
+
+// Past the limit, the unfolding equation is still there.
+theorem ManyZero() many(0) == 0 { exact many.Unfold(0) }

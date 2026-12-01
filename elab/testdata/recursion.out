@@ -28,3 +28,18 @@ Vec.append.Eq2[A Type, m, n Nat, x A, t Vec[A](n), ys Vec[A](m)]() Vec.append(Ve
 Tree.size.Eq1[label Nat, cs Forest]() Tree.size(Tree.Node(label, cs)) == Forest.size(cs) + 1
 Forest.size.Eq2[t Tree, r Forest]() Forest.size(Forest.Cons(t, r)) == Tree.size(t) + Forest.size(r)
 add.Eq2 depends on no axioms
+add.Unfold(m, n Nat) add(m, n) == Nat.CasesOn(n, m, func(k Nat) { Nat.Succ(add(m, k)) })
+mul.Unfold(m, n Nat) mul(m, n) == Nat.CasesOn(n, Nat.Zero, func(k Nat) { add(mul(m, k), m) })
+fib.Unfold(n Nat) fib(n) == Nat.CasesOn(n, 0, func(x Nat) { Nat.CasesOn(x, 1, func(k Nat) { fib(k) + fib(k + 1) }) })
+even2.Unfold(n Nat) even2(n) == Nat.CasesOn(n, Bool.true, func(x Nat) { Nat.CasesOn(x, Bool.false, func(k Nat) { even2(k) }) })
+addAcc.Unfold(m, n Nat) addAcc(m, n) == Nat.CasesOn(n, m, func(k Nat) { addAcc(m + 1, k) })
+beqNat.Unfold(m, n Nat) beqNat(m, n) == Nat.CasesOn(m, Nat.CasesOn(n, Bool.true, func(_ Nat) { Bool.false }), func(i Nat) { Nat.CasesOn(n, Bool.false, func(j Nat) { beqNat(i, j) }) })
+isEven.Unfold(n Nat) isEven(n) == Nat.CasesOn(n, Bool.true, func(k Nat) { isOdd(k) })
+isOdd.Unfold(n Nat) isOdd(n) == Nat.CasesOn(n, Bool.false, func(k Nat) { isEven(k) })
+List.length.Unfold(xs List[Nat]) List.length(xs) == List.CasesOn(xs, 0, func(head Nat, t List[Nat]) { List.length(t) + 1 })
+List.append.Unfold(xs, ys List[Nat]) List.append(xs, ys) == List.CasesOn(xs, ys, func(h Nat, t List[Nat]) { List.Cons(h, List.append(t, ys)) })
+List.reverse.Unfold(xs List[Nat]) List.reverse(xs) == List.CasesOn(xs, List.Nil, func(h Nat, t List[Nat]) { List.append(List.reverse(t), List.Cons(h, List.Nil)) })
+Vec.append.Unfold[A Type, n, m Nat](xs Vec[A](n), ys Vec[A](m)) Vec.append(xs, ys) == Vec.CasesOn(xs, ys, func[n1 Nat](x A, t Vec[A](n1)) { Vec.Cons(x, Vec.append(t, ys)) })
+Vec.toList.Unfold[A Type, n Nat](xs Vec[A](n)) Vec.toList(xs) == Vec.CasesOn(xs, List.Nil, func[n1 Nat](x A, t Vec[A](n1)) { List.Cons(x, Vec.toList(t)) })
+Tree.size.Unfold(t Tree) Tree.size(t) == Tree.CasesOn(t, func(label Nat, cs Forest) { Forest.size(cs) + 1 })
+Forest.size.Unfold(f Forest) Forest.size(f) == Forest.CasesOn(f, 0, func(t Tree, r Forest) { Tree.size(t) + Forest.size(r) })

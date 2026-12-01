@@ -50,9 +50,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `half`, `ack`, and the mutual `isEven`/`isOdd` of elab/testdata/decreasing.gp have their equations, and the kernel accepts the proofs.
 
 ## T5. Unfolding equations
-- [ ] State `f.Unfold : forall(xs) f(xs) == body`, with the recursive calls in `body` as calls of `f`.
-- [ ] Prove it by the case split of the body. Its motives are equations, and each leaf is proved by its leaf equation.
-- [ ] Generate it for every recursive function, also when the leaves exceed the limit.
+- [x] State `f.Unfold : forall(xs) f(xs) == body`, with the recursive calls in `body` as calls of `f`.
+- [x] Prove it by the case split of the body. Its motives are equations, and each leaf is proved by its leaf equation.
+- [x] Generate it for every recursive function, also when the leaves exceed the limit.
 - Done when: `f.Unfold` exists for every recursive function of elab/testdata/recursion.gp and decreasing.gp, and the kernel accepts it.
 
 ## T6. Nested occurrences
