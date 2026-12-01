@@ -26,17 +26,17 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: table tests cover every operator, every alias, comments, and semicolon insertion, including after `sorry`, `Prop`, `)`, and an attribute.
 
 ## T4. Identifiers
-- [ ] Implement the letter rule of spec §3.1:
+- [x] Implement the letter rule of spec §3.1:
   - letters of the Latin, Greek, and Cyrillic scripts (categories Lu, Ll, Lt, Lo);
   - letters of the Letterlike Symbols block;
   - the Mathematical Alphanumeric Symbols block, including its digits;
   - without modifier letters, `ª` and `º`, fullwidth Latin, and the Ohm, Kelvin, and Angstrom signs.
 
   Use the standard `unicode` package's script and category tables.
-- [ ] Lex subscripts after the first character, and trailing primes (§4.4).
-- [ ] Report a letter, digit, or subscript directly after a prime as an error.
-- [ ] Tell a prime from the start of a character literal by the preceding character (§4.4, §4.8).
-- [ ] Report other characters, and the reserved `?`, `$`, and `\`, as "invalid character" (§4.6).
+- [x] Lex subscripts after the first character, and trailing primes (§4.4).
+- [x] Report a letter, digit, or subscript directly after a prime as an error.
+- [x] Tell a prime from the start of a character literal by the preceding character (§4.4, §4.8).
+- [x] Report other characters, and the reserved `?`, `$`, and `\`, as "invalid character" (§4.6).
 - Done when: the cases of §4.4 lex as specified, and the identifier and character cases of `examples/errors/lexical.gp` are reported.
 
 ## T5. Literals, directives, and attributes

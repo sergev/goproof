@@ -215,3 +215,60 @@ func TestScanErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestIdentifiers(t *testing.T) {
+	// §4.4: each is one identifier.
+	for _, id := range []string{
+		"a", "_x9", "natAdd", "αβ", "x₁", "aₙ", "h'", "ih''", "Gödel", "лемма",
+		"ℕ", "ℵ", "ℓ", "𝔤", "𝟙", "théorème", "доказательство", "ŋỹ", "ἀ", "_",
+	} {
+		toks, errs := scanAll(id, 0)
+		if len(errs) > 0 || len(toks) != 2 || toks[0].tok != IDENT || toks[0].lit != id {
+			t.Errorf("%q: got %v %v", id, toks, errs)
+		}
+	}
+	tests := []struct{ src, want string }{
+		{"f('a')", "f ( 'a' ) \\n"},
+		{"f(a')", "f ( a' ) \\n"},
+		{"f(a', 'b')", "f ( a' , 'b' ) \\n"},
+		{"x' y", "x' y \\n"},
+		{"Aᵀ", "A ᵀ \\n"}, // modifier letters are kept for postfix notation
+	}
+	for _, tt := range tests {
+		toks, _ := scanAll(tt.src, 0)
+		if got := tokString(toks); got != tt.want {
+			t.Errorf("%q:\ngot  %s\nwant %s", tt.src, got, tt.want)
+		}
+	}
+}
+
+func TestIdentifierErrors(t *testing.T) {
+	tests := []struct{ src, toks, errs string }{
+		// Letters outside the allowed scripts (§3.1).
+		{"数", "数 \\n", "[0: letter U+6570 '数' not allowed in identifiers]"},
+		{"x数y", "x数y \\n", "[1: letter U+6570 '数' not allowed in identifiers]"},
+		{"Ａ", "Ａ \\n", "[0: letter U+FF21 'Ａ' not allowed in identifiers]"},
+		{"\u2126", "\u2126 \\n", "[0: letter U+2126 '\u2126' not allowed in identifiers]"},
+		{"\u212A", "\u212A \\n", "[0: letter U+212A '\u212A' not allowed in identifiers]"},
+		{"ª", "ª \\n", "[0: letter U+00AA 'ª' not allowed in identifiers]"},
+		{"ᵀ", "ᵀ", "[0: invalid character U+1D40 'ᵀ']"},
+		{"₁", "₁", "[0: invalid character U+2081 '₁']"},
+		// A prime must not be followed by a letter, digit, or subscript (§4.4).
+		{"x'a'", "x'a' \\n", "[2: U+0061 'a' after a prime in an identifier]"},
+		{"x''a'", "x''a' \\n", "[3: U+0061 'a' after a prime in an identifier]"},
+		{"x'1", "x'1 \\n", "[2: U+0031 '1' after a prime in an identifier]"},
+		{"x'₁", "x'₁ \\n", "[2: U+2081 '₁' after a prime in an identifier]"},
+		// Reserved and unknown characters (§4.6).
+		{"x?", "x ? \\n", "[1: invalid character U+003F '?']"},
+		{"$", "$", "[0: invalid character U+0024 '$']"},
+		{`\`, `\`, `[0: invalid character U+005C '\']`},
+		{"f ∘ g", "f ∘ g \\n", "[2: invalid character U+2218 '∘']"},
+		{"℘", "℘", "[0: invalid character U+2118 '℘']"},
+	}
+	for _, tt := range tests {
+		toks, errs := scanAll(tt.src, 0)
+		if got := tokString(toks); got != tt.toks || fmt.Sprint(errs) != tt.errs {
+			t.Errorf("%q:\ngot  %s %v\nwant %s %s", tt.src, got, errs, tt.toks, tt.errs)
+		}
+	}
+}

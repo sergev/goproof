@@ -102,7 +102,7 @@ scanAgain:
 	insertSemi := false
 
 	switch ch := s.ch; {
-	case isLetter(ch):
+	case isLetter(ch) || isForeignLetter(ch):
 		lit = s.scanIdentifier()
 		tok = Lookup(lit)
 		switch tok {
@@ -323,10 +323,31 @@ func (s *Scanner) findLineEnd() bool {
 	return false
 }
 
+// scanIdentifier scans an identifier (§4.4): a letter, then letters,
+// digits, and subscripts, then primes. Letters that are not allowed in
+// identifiers are reported and kept in the identifier, and so are letters
+// and digits after a prime.
 func (s *Scanner) scanIdentifier() string {
 	off := s.offset
-	for isLetter(s.ch) || isDecimal(s.ch) {
+	for {
+		switch {
+		case isLetter(s.ch) || isDecimal(s.ch) || isSubscript(s.ch):
+		case isForeignLetter(s.ch):
+			s.errorf(s.offset, "letter %#U not allowed in identifiers", s.ch)
+		default:
+			goto primes
+		}
 		s.next()
+	}
+primes:
+	for s.ch == '\'' {
+		s.next()
+	}
+	if s.src[s.offset-1] == '\'' && (isLetter(s.ch) || isDecimal(s.ch) || isSubscript(s.ch) || isForeignLetter(s.ch)) {
+		s.errorf(s.offset, "%#U after a prime in an identifier", s.ch)
+		for isLetter(s.ch) || isDecimal(s.ch) || isSubscript(s.ch) || isForeignLetter(s.ch) || s.ch == '\'' {
+			s.next()
+		}
 	}
 	return string(s.src[off:s.offset])
 }
@@ -384,9 +405,34 @@ func (s *Scanner) scanChar(off int) string {
 	return string(s.src[off:s.offset])
 }
 
+// isLetter reports whether ch is a letter by the rule of §3.1.
 func isLetter(ch rune) bool {
-	return 'a' <= ch && ch <= 'z' || 'A' <= ch && ch <= 'Z' || ch == '_' ||
-		ch >= utf8.RuneSelf && unicode.IsLetter(ch)
+	if ch < utf8.RuneSelf {
+		return 'a' <= ch && ch <= 'z' || 'A' <= ch && ch <= 'Z' || ch == '_'
+	}
+	switch {
+	case ch == 'ª' || ch == 'º' || ch == '\u2126' || ch == '\u212A' || ch == '\u212B':
+		return false // ordinal indicators; Ohm, Kelvin, and Angstrom signs
+	case 0xFF21 <= ch && ch <= 0xFF5A:
+		return false // fullwidth Latin
+	case 0x2100 <= ch && ch <= 0x214F:
+		return unicode.In(ch, unicode.Lu, unicode.Ll, unicode.Lt, unicode.Lo) // Letterlike Symbols
+	case 0x1D400 <= ch && ch <= 0x1D7FF:
+		return unicode.In(ch, unicode.Lu, unicode.Ll, unicode.Nd) // Mathematical Alphanumeric Symbols
+	}
+	return unicode.In(ch, unicode.Lu, unicode.Ll, unicode.Lt, unicode.Lo) &&
+		unicode.In(ch, unicode.Latin, unicode.Greek, unicode.Cyrillic)
+}
+
+// isForeignLetter reports whether ch is a letter that identifiers may not
+// contain, other than a modifier letter, which is an invalid character.
+func isForeignLetter(ch rune) bool {
+	return ch >= utf8.RuneSelf && unicode.IsLetter(ch) && !isLetter(ch) && !unicode.Is(unicode.Lm, ch)
+}
+
+// isSubscript reports whether ch is ₀ … ₉ or ₐ … ₜ.
+func isSubscript(ch rune) bool {
+	return 0x2080 <= ch && ch <= 0x2089 || 0x2090 <= ch && ch <= 0x209C
 }
 
 func isDecimal(ch rune) bool { return '0' <= ch && ch <= '9' }
