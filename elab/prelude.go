@@ -40,7 +40,7 @@ func LoadPrelude(fset *syntax.FileSet, env *kernel.Env) (*Package, error) {
 	for _, n := range []string{"Nat", "Bool"} {
 		builtins = append(builtins, kernel.MkName(preludePath, n))
 	}
-	for _, n := range []string{"Pred", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Beq", "Ble"} {
+	for _, n := range []string{"Pred", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Beq", "Ble", "DivAux", "ModAux"} {
 		builtins = append(builtins, kernel.MkName(preludePath, "Nat", n))
 	}
 	var pkg *Package

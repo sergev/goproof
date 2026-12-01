@@ -36,10 +36,10 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: the package passes the T1 test, `#axioms` shows `Propext` only for the lemmas that rewrite with equivalences, and an `elab/testdata` test rewrites with `<->`.
 
 ## T4. `std/nat`
-- [ ] Addition and multiplication: zero and successor laws, commutativity, associativity, distributivity, and cancellation, as methods on `Nat`.
-- [ ] Order: `<=` reflexive, transitive, antisymmetric, and total; `<` irreflexive and transitive; how both relate to `+` and successor; `Le` as `Ble`, both ways.
-- [ ] Subtraction, division, and remainder: the basic laws that their kernel definitions allow, such as `n - n == 0`, `(n + m) - m == n`, and `n % 1 == 0`.
-- [ ] Decidable equality: `Beq` and its correctness both ways.
+- [x] Addition and multiplication: zero and successor laws, commutativity, associativity, distributivity, and cancellation, as methods on `Nat`.
+- [x] Order: `<=` reflexive, transitive, antisymmetric, and total; `<` irreflexive and transitive; how both relate to `+` and successor; `Le` as `Ble`, both ways.
+- [x] Subtraction, division, and remainder: the basic laws that their kernel definitions allow, such as `n - n == 0`, `(n + m) - m == n`, and `n % 1 == 0`.
+- [x] Decidable equality: `Beq` and its correctness both ways.
 - Done when: the package passes the T1 test with no axioms, and its proofs use `induction`, `rewrite`, `calc`, and `cases`.
 
 ## T5. `std/list`

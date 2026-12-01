@@ -508,3 +508,7 @@ theorem RevertDemo(a Nat, h a == 0) add(a, 0) == 0 {
 theorem ContradictionDemo(a Nat, h Nat.Succ(a) == Nat.Zero) P {
 	contradiction
 }
+
+// The helpers of division and remainder are visible (§5.7).
+#eval Nat.DivAux(8, 7, 2)
+#eval Nat.ModAux(8, 7, 2)
