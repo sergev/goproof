@@ -19,8 +19,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: a first package, `std/eq` with one lemma, passes the test, and a copy with a `sorry` fails it.
 
 ## T2. `std/eq`
-- [ ] Equality: `Subst`, `Eq.Mp`, `Eq.Mpr`, `CongrFun`, `Congr` (of a function and an argument), `CongrArg2`, `Ne.Symm`, and lemmas about `Cast`.
-- [ ] Heterogeneous equality: `HEq.Symm`, `HEq.Trans`, `HEq.OfEq`, and `HEq` of `Cast`.
+- [x] Equality: `Subst`, `Eq.Mp`, `Eq.Mpr`, `CongrFun`, `Congr` (of a function and an argument), `CongrArg2`, `Ne.Symm`, and lemmas about `Cast`.
+- [x] Heterogeneous equality: `HEq.Symm`, `HEq.Trans`, `HEq.OfEq`, and `HEq` of `Cast`.
 - Done when: the package passes the T1 test, with no axioms.
 
 ## T3. `std/logic`

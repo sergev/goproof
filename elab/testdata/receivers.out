@@ -1,0 +1,2 @@
+Eq.Flip[u Level, A Sort(u), a, b A](h a == b) b == a
+Or.Swap[P, Q Prop](h P || Q) Q || P

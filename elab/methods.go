@@ -21,6 +21,19 @@ func typeHeadName(x syntax.Expr) string {
 			x = y.Fun
 		case *syntax.Name:
 			return y.Name
+		case *syntax.Binary:
+			// Operators that denote prelude types (§5.7).
+			switch y.Op {
+			case syntax.Eq:
+				return "Eq"
+			case syntax.And:
+				return "And"
+			case syntax.Or:
+				return "Or"
+			case syntax.Iff:
+				return "Iff"
+			}
+			return ""
 		default:
 			return ""
 		}
