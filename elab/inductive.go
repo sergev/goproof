@@ -169,6 +169,9 @@ func (e *elab) inductives(types []*indType, lps []string) {
 		e.pop(len(t.indices) + len(params))
 	}
 
+	e.resume(true)
+	e.solvePostponed()
+
 	// The smallest universe, at least Type, that holds the fields. The
 	// group's own types count as Type here.
 	var subst []*kernel.Level // for ?result
@@ -216,7 +219,7 @@ func (e *elab) inductives(types []*indType, lps []string) {
 				}
 				ct.Type = kernel.InstantiateLevelParams(ct.Type, []string{result.name}, subst)
 			}
-			ct.Type = e.instantiate(ct.Type)
+			ct.Type = e.finish(ct.Type)[0]
 			ind[k].Ctors = append(ind[k].Ctors, ct)
 		}
 	}

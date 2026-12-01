@@ -641,6 +641,10 @@ func (u *unifier) level(l, m *kernel.Level) bool {
 	mb, mk := m.Offset()
 	c := min(lk, mk)
 	l, m = succN(lb, lk-c), succN(mb, mk-c)
+	// Of two metavariables, assign the newer one.
+	if a, b := e.levelMetaOf(l), e.levelMetaOf(m); a != nil && b != nil && a.val == nil && b.val == nil && a.id < b.id {
+		l, m = m, l
+	}
 	if ok, done := u.assignLevel(l, m); done {
 		return ok
 	}

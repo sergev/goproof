@@ -26,7 +26,8 @@ func elabString(t *testing.T, src string, lparams ...string) (string, string, []
 	c := e.c
 	var term, ty string
 	e.protect(func() {
-		tm, tt := e.elab(x, nil)
+		ts := e.finish(e.elab(x, nil))
+		tm, tt := ts[0], ts[1]
 		// The kernel must accept what the elaborator built.
 		kt, err := env.NewTypeChecker(lparams).Infer(tm)
 		if err != nil {
@@ -110,7 +111,7 @@ func TestElabErrors(t *testing.T) {
 		{"Nat.Zero -> Nat", "1:1: Nat.Zero is not a type"},
 		{"forall(x) Nat", "1:8: inferring the type of x is not supported yet (M5)"},
 		{"func[u Level]() Nat", "1:6: level parameters may only be declared in declarations"},
-		{"_", "1:1: holes are not supported yet (M5)"},
+		{"_", "1:1: cannot infer the type of the hole"},
 		{"sorry", "1:1: cannot infer the type of sorry"},
 		{"List.Nil[Nat](Nat.Zero)", "1:15: too many arguments: List.Nil is not a function"},
 		{"List.Nil[u: 0, u: 1]", "1:16: level u given twice"},

@@ -53,46 +53,23 @@ func (e *elab) sortOfType(pos syntax.Pos, A *kernel.Expr) *kernel.Level {
 	return s.SortLevel()
 }
 
-// needsExpected reports whether x cannot be elaborated without an
-// expected type: an unqualified constructor, an anonymous constructor, a
-// hole, or sorry (§5.7).
-func (e *elab) needsExpected(x syntax.Expr) bool {
-	switch x := x.(type) {
-	case *syntax.Paren:
-		return e.needsExpected(x.X)
-	case *syntax.Call:
-		return e.needsExpected(x.Fun)
-	case *syntax.Bracket:
-		return e.needsExpected(x.X)
-	case *syntax.Name:
-		return e.local(x.Name) == nil && e.c.lookup(x.Name) == nil
-	case *syntax.CompositeLit:
-		return x.Type == nil
-	case *syntax.Sorry, *syntax.Hole:
-		return true
-	}
-	return false
-}
-
 // operands elaborates the two operands of a binary operator, which have
-// the same type: each supplies the expected type of the other.
+// the same type, unknown at first.
 func (e *elab) operands(x *syntax.Binary) (a, b, A *kernel.Expr) {
-	if e.needsExpected(x.X) && !e.needsExpected(x.Y) {
-		b, A = e.elab(x.Y, nil)
-		return e.check(x.X, A), b, A
-	}
-	a, A = e.elab(x.X, nil)
-	return a, e.check(x.Y, A), A
+	A = e.freshType(x.OpPos, "the operands of "+x.Op.String())
+	a = e.check(x.X, A)
+	b = e.check(x.Y, A)
+	return e.instantiate(a), e.instantiate(b), e.instantiate(A)
 }
 
 // prop elaborates x as a proposition. A Bool b becomes b == true (§5.7).
 func (e *elab) prop(x syntax.Expr) *kernel.Expr {
 	t, ty := e.elab(x, propType)
-	if e.isDefEq(x.Pos(), ty, propType) {
-		return t
+	if e.unify(x.Pos(), ty, propType) {
+		return e.instantiate(t)
 	}
-	if e.isDefEq(x.Pos(), ty, boolType) {
-		return e.eq(x.Pos(), boolType, t, preludeConst("Bool.true"))
+	if e.unify(x.Pos(), ty, boolType) {
+		return e.eq(x.Pos(), boolType, e.instantiate(t), preludeConst("Bool.true"))
 	}
 	d := e.c.errorf(x.Pos(), "%s is not a proposition", e.str(t))
 	d.Notef(x.Pos(), "its type is %s", e.str(ty))
@@ -151,7 +128,7 @@ func (e *elab) binary(x *syntax.Binary) (*kernel.Expr, *kernel.Expr) {
 // operator. Until M10, they must be natural numbers.
 func (e *elab) natOperands(x *syntax.Binary) (*kernel.Expr, *kernel.Expr) {
 	a, b, A := e.operands(x)
-	if !e.isDefEq(x.OpPos, A, natType) {
+	if !e.unify(x.OpPos, A, natType) {
 		e.c.unsupported(x.OpPos, "operator "+x.Op.String()+" on "+e.str(A)+" is", "M10")
 		panic(bailout{})
 	}
@@ -170,7 +147,7 @@ func (e *elab) unary(x *syntax.Unary) (*kernel.Expr, *kernel.Expr) {
 
 // intLit elaborates an integer literal: a Nat, until M10 (§5.8).
 func (e *elab) intLit(x *syntax.IntLit, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
-	if expected != nil && !e.isDefEq(x.Pos(), expected, natType) {
+	if expected != nil && !e.isMetaHead(x.Pos(), expected) && !e.unify(x.Pos(), expected, natType) {
 		e.c.unsupported(x.Pos(), "numerals of type "+e.str(expected)+" are", "M10")
 		panic(bailout{})
 	}
@@ -227,32 +204,37 @@ func (e *elab) fieldIndex(ii kernel.InductiveInfo, name string) int {
 // type (§5.9).
 func (e *elab) compositeLit(x *syntax.CompositeLit, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	var T *kernel.Expr
-	if x.Type != nil && expected != nil && e.sameType(x.Type, expected) {
-		// And{h1, h2} against a && b takes the parameters from a && b.
-		T = expected
-	} else if x.Type != nil {
-		T, _ = e.typ(x.Type)
-	} else if expected != nil {
-		T = expected
-	} else {
+	switch {
+	case x.Type != nil:
+		T = e.literalType(x.Type)
+		if expected != nil {
+			e.unify(x.Pos(), T, expected) // a failure is reported below
+		}
+	case expected == nil:
 		e.fail(x.Pos(), "cannot infer the type of {…}: give it, as in T{…}")
+	case !e.final && e.isMetaHead(x.Pos(), expected):
+		return e.postpone(x, expected)
+	default:
+		T = expected
 	}
-	return e.construct(x.Pos(), T, x.Elems)
+	return e.construct(x.Pos(), e.instantiate(T), x.Elems)
 }
 
-// sameType reports whether x names the type at the head of expected,
-// without arguments.
-func (e *elab) sameType(x syntax.Expr, expected *kernel.Expr) bool {
-	n, ok := x.(*syntax.Name)
-	if !ok || e.local(n.Name) != nil {
-		return false
+// literalType elaborates the type of a composite literal. Its explicit
+// parameters may be left out, as in And{h1, h2}: they become
+// metavariables.
+func (e *elab) literalType(x syntax.Expr) *kernel.Expr {
+	t, ty := e.elab(x, nil)
+	for {
+		pi := e.whnf(x.Pos(), ty)
+		if pi.Kind() != kernel.KPi {
+			break
+		}
+		m := e.newMeta(pi.Type(), x.Pos(), pi.Name(), pi.Name())
+		t, ty = kernel.App(t, m), kernel.Instantiate(pi.Body(), m)
 	}
-	obj := e.c.lookup(n.Name)
-	if obj == nil || !isInductive(obj) {
-		return false
-	}
-	f, _ := kernel.AppArgs(e.whnf(x.Pos(), expected))
-	return f.Kind() == kernel.KConst && f.ConstName() == obj.KName
+	e.sortLevel(x, t, ty)
+	return t
 }
 
 // construct builds a value of type T from the elements of a composite
@@ -275,23 +257,22 @@ func (e *elab) construct(pos syntax.Pos, T *kernel.Expr, elems []*syntax.Element
 }
 
 // fields applies the constructor application v to the fields given by
-// elems. Extra positional elements nest into the last field.
+// elems. Extra positional elements nest into the last field. Implicit
+// parameters of the constructor are inferred.
 func (e *elab) fields(pos syntax.Pos, v, T *kernel.Expr, elems []*syntax.Element) (*kernel.Expr, *kernel.Expr) {
 	vty := e.inferType(pos, v)
-	// The fields: binder names and info of the remaining Pi.
+	// The parameters: binder names and info of the remaining Pi.
 	type field struct {
 		name string
 		bi   kernel.BinderInfo
 	}
-	var fs []field
+	var fs, explicit []field
 	for t := e.whnf(pos, vty); t.Kind() == kernel.KPi; {
 		fs = append(fs, field{t.Name(), t.Info()})
-		t = e.whnf(pos, kernel.Instantiate(t.Body(), kernel.NewLocal(t.Name(), t.Info(), t.Type())))
-	}
-	for _, f := range fs {
-		if f.bi != kernel.BDefault {
-			e.fail(pos, "cannot infer %s: implicit arguments are inferred from M5", f.name)
+		if t.Info() == kernel.BDefault {
+			explicit = append(explicit, field{t.Name(), t.Info()})
 		}
+		t = e.whnf(pos, kernel.Instantiate(t.Body(), kernel.NewLocal(t.Name(), t.Info(), t.Type())))
 	}
 	keyed := len(elems) > 0 && elems[0].Key != nil
 	for _, el := range elems {
@@ -299,12 +280,12 @@ func (e *elab) fields(pos syntax.Pos, v, T *kernel.Expr, elems []*syntax.Element
 			e.fail(el.Value.Pos(), "cannot mix positional and keyed elements")
 		}
 	}
-	values := make([]syntax.Expr, len(fs))
+	values := make([]syntax.Expr, len(explicit))
 	var rest []*syntax.Element // extra elements for the last field
 	if keyed {
 		for _, el := range elems {
 			i := -1
-			for j, f := range fs {
+			for j, f := range explicit {
 				if f.name == el.Key.Name {
 					i = j
 				}
@@ -317,38 +298,44 @@ func (e *elab) fields(pos syntax.Pos, v, T *kernel.Expr, elems []*syntax.Element
 			}
 			values[i] = el.Value
 		}
-		for i, f := range fs {
+		for i, f := range explicit {
 			if values[i] == nil {
 				e.fail(pos, "missing field %s in %s", f.name, e.str(T))
 			}
 		}
 	} else {
-		if len(elems) < len(fs) {
+		if len(elems) < len(explicit) {
 			e.fail(pos, "too few values in %s{…}", e.str(T))
 		}
-		for i := range fs {
+		for i := range explicit {
 			values[i] = elems[i].Value
 		}
-		if len(elems) > len(fs) {
-			if len(fs) == 0 {
+		if len(elems) > len(explicit) {
+			if len(explicit) == 0 {
 				e.fail(elems[0].Value.Pos(), "too many values in %s{…}", e.str(T))
 			}
-			rest = elems[len(fs)-1:]
+			rest = elems[len(explicit)-1:]
 		}
 	}
-	for i := range fs {
+	i := 0
+	for _, f := range fs {
 		pi := e.whnf(pos, e.inferType(pos, v))
 		var arg *kernel.Expr
-		if i == len(fs)-1 && rest != nil {
+		switch {
+		case f.bi != kernel.BDefault:
+			arg = e.newMeta(pi.Type(), pos, f.name, f.name)
+		case i == len(explicit)-1 && rest != nil:
 			arg, _ = e.construct(rest[0].Value.Pos(), pi.Type(), rest)
-		} else {
+			i++
+		default:
 			arg = e.check(values[i], pi.Type())
+			i++
 		}
 		v = kernel.App(v, arg)
 	}
 	ty := e.inferType(pos, v)
-	if !e.isDefEq(pos, ty, T) {
-		e.mismatch(pos, "type mismatch", T, ty)
+	if !e.unify(pos, ty, T) {
+		e.mismatch(pos, "type mismatch", e.instantiate(T), e.instantiate(ty))
 	}
-	return v, T
+	return e.instantiate(v), e.instantiate(T)
 }

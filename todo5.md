@@ -36,11 +36,11 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: table tests unify terms built with the kernel API, including failures (occurs check, rigid mismatch, escaping locals) and postponed constraints.
 
 ## T4. Implicit arguments and holes
-- [ ] In an application, insert a fresh metavariable for each implicit parameter that has no bracket argument, and for each positional `_`. Unify the result type with the expected type before elaborating the explicit arguments, so that the expected type informs them.
-- [ ] Elaborate a hole `_` as an expression: a fresh metavariable of the expected type, or of a fresh type.
-- [ ] Postpone elaboration that needs an expected type when that type is still a metavariable: unqualified constructors, anonymous composite literals, and function literals without parameter types. Resume them when it is assigned, and at the end of the declaration report the ones still waiting, as in M4.
-- [ ] Remove M4's special cases that metavariables subsume: `paramsFromExpected`, and the choice of operand that gives the type of `==`.
-- [ ] Use metavariables in `ensure` and in the operators: a mismatch is a failed unification.
+- [x] In an application, insert a fresh metavariable for each implicit parameter that has no bracket argument, and for each positional `_`. Unify the result type with the expected type before elaborating the explicit arguments, so that the expected type informs them.
+- [x] Elaborate a hole `_` as an expression: a fresh metavariable of the expected type, or of a fresh type.
+- [x] Postpone elaboration that needs an expected type when that type is still a metavariable: unqualified constructors, anonymous composite literals, and function literals without parameter types. Resume them when it is assigned, and at the end of the declaration report the ones still waiting, as in M4.
+- [x] Remove M4's special cases that metavariables subsume: `paramsFromExpected`, and the choice of operand that gives the type of `==`.
+- [x] Use metavariables in `ensure` and in the operators: a mismatch is a failed unification.
 - Done when: test files call polymorphic functions and constructors without brackets, such as `Cons(1, Nil)`, `Eq.Symm(h)`, and `Refl`, and print the same core terms as M4 did with brackets.
 
 ## T5. Inferred binder types

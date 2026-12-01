@@ -15,6 +15,10 @@ type elab struct {
 	lparams []string // the declaration's level parameters
 	scope   []binding
 	mctx    metaCtx
+	pending []pending // postponed elaboration
+	// resuming is set while pending elaboration resumes, and final at the
+	// end of the declaration, when nothing waits any more.
+	resuming, final bool
 }
 
 // binding is a local name in scope.
@@ -104,46 +108,50 @@ func (e *elab) local(name string) *kernel.Expr {
 
 // sortOf returns the universe level of type ty, the type of x.
 func (e *elab) sortOf(x syntax.Node, ty *kernel.Expr) *kernel.Level {
-	s := e.whnf(x.Pos(), e.inferType(x.Pos(), ty))
-	if s.Kind() != kernel.KSort {
-		e.fail(x.Pos(), "%s is not a type", e.str(ty))
-	}
-	return s.SortLevel()
+	return e.sortLevel(x, ty, e.inferType(x.Pos(), ty))
 }
 
 // typ elaborates x as a type, and returns it with its universe level.
 func (e *elab) typ(x syntax.Expr) (*kernel.Expr, *kernel.Level) {
 	t, tt := e.elab(x, nil)
+	return t, e.sortLevel(x, t, tt)
+}
+
+// sortLevel returns the level of the universe tt, the type of t. A
+// metavariable becomes a universe.
+func (e *elab) sortLevel(x syntax.Node, t, tt *kernel.Expr) *kernel.Level {
 	s := e.whnf(x.Pos(), tt)
+	if s.Kind() != kernel.KSort && e.isMetaHead(x.Pos(), s) {
+		u := e.newLevelMeta(x.Pos(), "u", "the universe of "+e.str(t))
+		if e.unify(x.Pos(), s, kernel.Sort(u)) {
+			s = kernel.Sort(e.instLevel(u))
+		}
+	}
 	if s.Kind() != kernel.KSort {
 		e.fail(x.Pos(), "%s is not a type", e.str(t))
 	}
-	return t, s.SortLevel()
+	return s.SortLevel()
+}
+
+// freshType returns a metavariable for an unknown type.
+func (e *elab) freshType(pos syntax.Pos, what string) *kernel.Expr {
+	u := e.newLevelMeta(pos, "u", "the universe of "+what)
+	return e.newMeta(kernel.Sort(u), pos, "T", what)
 }
 
 // check elaborates x against the type expected.
 func (e *elab) check(x syntax.Expr, expected *kernel.Expr) *kernel.Expr {
 	t, ty := e.elab(x, expected)
 	e.ensure(x, ty, expected)
-	return t
+	e.resume(false)
+	return e.instantiate(t)
 }
 
 // ensure checks that the type ty of x is the type expected.
 func (e *elab) ensure(x syntax.Node, ty, expected *kernel.Expr) {
-	if e.isDefEq(x.Pos(), ty, expected) {
-		return
+	if !e.unify(x.Pos(), ty, expected) {
+		e.mismatch(x.Pos(), "type mismatch", e.instantiate(expected), e.instantiate(ty))
 	}
-	// Solve level metavariables, as the universe of an inductive group
-	// being elaborated, fixed by a use such as F(T) with F(A Type).
-	if ms := append(e.levelMetas(ty), e.levelMetas(expected)...); len(ms) > 0 {
-		lv := &levelVars{e: e, ms: ms}
-		lv.match(ty, expected)
-		lv.match(expected, ty)
-		if e.isDefEq(x.Pos(), ty, expected) {
-			return
-		}
-	}
-	e.mismatch(x.Pos(), "type mismatch", expected, ty)
 }
 
 func (e *elab) mismatch(pos syntax.Pos, msg string, expected, found *kernel.Expr) {
@@ -198,8 +206,10 @@ func (e *elab) elab(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel
 	case *syntax.Sorry:
 		return e.sorry(x, expected)
 	case *syntax.Hole:
-		e.c.unsupported(x.Pos(), "holes are", "M5")
-		panic(bailout{})
+		if expected == nil {
+			expected = e.freshType(x.Pos(), "the type of the hole")
+		}
+		return e.newMeta(expected, x.Pos(), "_", "the hole"), expected
 	case *syntax.If:
 		e.c.unsupported(x.Pos(), "if is", "M10")
 		panic(bailout{})
@@ -318,6 +328,9 @@ func (e *elab) pi(sig *syntax.Signature, result syntax.Expr, forall bool) (*kern
 // funcLit elaborates a function literal. Parameters without types take
 // them from the expected type.
 func (e *elab) funcLit(x *syntax.FuncLit, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	if !e.final && untypedParams(x.Sig) && e.isMetaHead(x.Pos(), expected) {
+		return e.postpone(x, expected)
+	}
 	var xs []*kernel.Expr
 	exp := expected
 	typeOf := func(bi kernel.BinderInfo) func(int) *kernel.Expr {
@@ -434,4 +447,14 @@ func (e *elab) sorry(x *syntax.Sorry, expected *kernel.Expr) (*kernel.Expr, *ker
 	l := e.sortOf(x, expected)
 	e.c.warningf(x.Pos(), "declaration uses sorry")
 	return kernel.App(kernel.Const(name, l), expected), expected
+}
+
+// untypedParams reports whether a signature has parameters without types.
+func untypedParams(sig *syntax.Signature) bool {
+	for _, p := range append(sig.Implicit, sig.Explicit...) {
+		if p.Type == nil {
+			return true
+		}
+	}
+	return false
 }

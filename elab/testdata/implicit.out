@@ -1,0 +1,10 @@
+func three() Nat { id(3) }
+func xs() List[Nat] { List.Cons(1, List.Cons(2, List.Nil)) }
+func ys() List[Nat] { List.Cons(1, List.Nil) }
+func zs() List[Nat] { List.Cons(1, List.Nil) }
+theorem Symm[u Level, A Sort(u), a, b A](h a == b) b == a
+theorem SymmUse(n Nat, h n == 0) 0 == n
+func pair[A Type](x, y A) Vec[A](2) { Vec.Cons(x, Vec.Cons(y, Vec.Nil)) }
+[1, 2]
+id(Nat) : Type
+pair(1, 2) : Vec[Nat](2)

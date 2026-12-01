@@ -45,17 +45,18 @@ func (e *elab) directive(d *syntax.Directive) {
 			e.c.printf("%s\n", e.sigString(e.qualifiedName(d.Arg), decl.LevelParams(), decl.Type()))
 			return
 		}
-		t, ty := e.elab(d.Arg, nil)
-		e.c.printf("%s : %s\n", e.str(t), e.str(ty))
+		ts := e.finish(e.elab(d.Arg, nil))
+		e.c.printf("%s : %s\n", e.str(ts[0]), e.str(ts[1]))
 	case "reduce":
-		t, _ := e.elab(d.Arg, nil)
+		t := e.finish(e.elab(d.Arg, nil))[0]
 		r, err := e.tc.Reduce(t)
 		if err != nil {
 			e.kernelError(d.Arg.Pos(), err)
 		}
 		e.c.printf("%s\n", e.str(r))
 	case "eval":
-		t, ty := e.elab(d.Arg, nil)
+		ts := e.finish(e.elab(d.Arg, nil))
+		t, ty := ts[0], ts[1]
 		if s := e.sortOf(d.Arg, ty); kernel.LevelEquiv(s, kernel.LZero()) {
 			e.fail(d.Arg.Pos(), "cannot evaluate a proof")
 		}

@@ -54,117 +54,31 @@ type head struct {
 	lparams  []string // the constant's level parameters
 }
 
-// levelVars tracks the level metavariables of one application (§5.2).
-type levelVars struct {
-	e  *elab
-	ms []*lmeta
-}
-
-// subst instantiates the solved level variables of t.
-func (lv *levelVars) subst(t *kernel.Expr) *kernel.Expr { return lv.e.instantiate(t) }
-
-func (lv *levelVars) unsolved() int {
-	for i, m := range lv.ms {
-		if m.val == nil {
-			return i
-		}
-	}
-	return -1
-}
-
-// mentions reports whether t mentions an unsolved level variable.
-func (lv *levelVars) mentions(t *kernel.Expr) bool {
-	if lv.unsolved() < 0 || !t.HasLevelParam() {
-		return false
-	}
-	for _, m := range lv.e.levelMetas(t) {
-		if slices.Contains(lv.ms, m) {
-			return true
-		}
-	}
-	return false
-}
-
-// match solves level variables so that pattern, which mentions them,
-// matches t, where the two have the same shape. It solves what it can,
-// and leaves the rest.
-func (lv *levelVars) match(p, t *kernel.Expr) {
-	p, t = lv.subst(p), lv.subst(t)
-	lv.match1(p, t)
-}
-
-func (lv *levelVars) match1(p, t *kernel.Expr) {
-	if p.Kind() != t.Kind() || !lv.mentions(p) {
-		return
-	}
-	switch p.Kind() {
-	case kernel.KSort:
-		lv.matchLevel(p.SortLevel(), t.SortLevel())
-	case kernel.KConst:
-		pl, tl := p.Levels(), t.Levels()
-		if p.ConstName() == t.ConstName() && len(pl) == len(tl) {
-			for i := range pl {
-				lv.matchLevel(pl[i], tl[i])
-			}
-		}
-	case kernel.KApp:
-		lv.match1(p.Fn(), t.Fn())
-		lv.match1(p.Arg(), t.Arg())
-	case kernel.KLam, kernel.KPi:
-		lv.match1(p.Type(), t.Type())
-		lv.match1(p.Body(), t.Body())
-	}
-}
-
-// matchLevel solves a level variable v from v + k = l.
-func (lv *levelVars) matchLevel(p, l *kernel.Level) {
-	base, k := p.Offset()
-	if base.Kind() != kernel.LevelParam {
-		return
-	}
-	m := lv.e.levelMetaOf(base)
-	if m == nil || m.val != nil || !slices.Contains(lv.ms, m) {
-		return
-	}
-	lb, n := l.Offset()
-	if n < k {
-		return
-	}
-	lv.e.assignLevel(m, succN(lb, n-k))
-}
-
-// app elaborates a name, a selector, or an application (§5.6).
+// app elaborates a name, a selector, or an application (§5.6). Omitted
+// implicit arguments and levels become metavariables.
 func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	hx, groups := spine(x)
 	bracketFirst := len(groups) > 0 && !groups[0].isParen
-	h := e.head(hx, expected, bracketFirst)
-	lv := &levelVars{e: e}
-	var givenLevels []*kernel.Level
-	// A constructor without bracket arguments takes the parameters and
-	// levels of its type from the expected type (§5.1).
-	var params []*kernel.Expr
-	if h.obj != nil && h.obj.Kind == ObjCtor && !bracketFirst && expected != nil {
-		params, givenLevels = e.paramsFromExpected(h.obj, expected)
+	if e.waitsForType(hx, bracketFirst, expected) {
+		return e.postpone(x, expected)
 	}
+	h := e.head(hx, expected, bracketFirst)
 	if len(h.lparams) > 0 {
 		// Keyed level arguments come in the first bracket list.
-		if givenLevels == nil {
-			givenLevels = make([]*kernel.Level, len(h.lparams))
-		}
+		given := make([]*kernel.Level, len(h.lparams))
 		if bracketFirst {
-			groups[0].bracket = e.levelArgs(h, groups[0].bracket, givenLevels)
+			groups[0].bracket = e.levelArgs(h, groups[0].bracket, given)
 			if groups[0].bracket == nil {
 				groups = groups[1:]
 			}
 		}
 		levels := make([]*kernel.Level, len(h.lparams))
 		for i, p := range h.lparams {
-			if givenLevels[i] != nil {
-				levels[i] = givenLevels[i]
-				continue
+			levels[i] = given[i]
+			if levels[i] == nil {
+				levels[i] = e.newLevelMeta(hx.Pos(), p, "universe level "+p+" of "+h.obj.Name)
+				e.levelMetaOf(levels[i]).hint = h.obj.Name + "[" + p + ": …]"
 			}
-			levels[i] = e.newLevelMeta(hx.Pos(), p, "universe level "+p+" of "+h.obj.Name)
-			lv.ms = append(lv.ms, e.levelMetaOf(levels[i]))
 		}
 		if h.obj.Kind == ObjAlias {
 			h.term = kernel.InstantiateLevelParams(h.term, h.lparams, levels)
@@ -174,93 +88,103 @@ func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.
 		h.ty = kernel.InstantiateLevelParams(h.ty, h.lparams, levels)
 	}
 	f, fty := h.term, h.ty
-	for _, p := range params {
-		pi := e.whnf(hx.Pos(), fty)
-		f, fty = kernel.App(f, p), kernel.Instantiate(pi.Body(), p)
-	}
 	if len(groups) > 0 && groups[0].isParen {
-		if r, rty, ok := e.conversion(hx, f, fty, groups[0], lv); ok {
+		if r, rty, ok := e.conversion(hx, f, fty, groups[0]); ok {
 			if len(groups) > 1 {
 				e.fail(groups[1].pos, "a conversion takes one argument")
 			}
 			return r, rty
 		}
 	}
+	// The number of explicit arguments, for propagating the expected type.
+	nargs := 0
 	for _, g := range groups {
-		if g.isParen {
-			for _, a := range g.paren {
-				f, fty = e.implicitArgs(hx, f, fty, lv, nil)
-				pi := e.whnf(a.Pos(), fty)
-				if pi.Kind() != kernel.KPi {
-					e.fail(a.Pos(), "too many arguments: %s is not a function", e.str(lv.subst(f)))
-				}
-				arg := e.argument(a, pi.Type(), lv)
-				f, fty = apply(f, arg), kernel.Instantiate(pi.Body(), arg)
-			}
+		if !g.isParen {
+			nargs = -1 // bracket lists after arguments: do not propagate
+		} else if nargs >= 0 {
+			nargs += len(g.paren)
+		}
+	}
+	for _, g := range groups {
+		if !g.isParen {
+			f, fty = e.bracketArgs(hx, g, f, fty)
 			continue
 		}
-		f, fty = e.bracketArgs(hx, g, f, fty, lv)
-	}
-	f, fty = e.implicitArgs(hx, f, fty, lv, expected)
-	if lv.unsolved() >= 0 && expected != nil {
-		lv.match(fty, expected)
-	}
-	if i := lv.unsolved(); i >= 0 {
-		p := h.lparams[0]
-		for j, q := range h.lparams {
-			if givenLevels[j] == nil {
-				if i == 0 {
-					p = q
-					break
-				}
-				i--
+		for _, a := range g.paren {
+			f, fty = e.implicitArgs(hx, f, fty, nil)
+			if nargs > 0 {
+				e.propagate(hx.Pos(), fty, nargs, expected)
+				nargs = 0
 			}
+			pi := e.whnf(a.Pos(), fty)
+			if pi.Kind() != kernel.KPi {
+				e.fail(a.Pos(), "too many arguments: %s is not a function", e.str(f))
+			}
+			arg := e.check(a, pi.Type())
+			f, fty = apply(f, arg), kernel.Instantiate(pi.Body(), arg)
 		}
-		e.fail(hx.Pos(), "cannot determine universe level %s of %s: give it as %s[%s: …]", p, h.obj.Name, h.obj.Name, p)
 	}
-	return lv.subst(f), lv.subst(fty)
+	f, fty = e.implicitArgs(hx, f, fty, expected)
+	return e.instantiate(f), e.instantiate(fty)
 }
 
-// argument elaborates an argument against the binder type dom. If dom
-// mentions unsolved level variables, the argument is elaborated on its
-// own, and its type solves them.
-func (e *elab) argument(a syntax.Expr, dom *kernel.Expr, lv *levelVars) *kernel.Expr {
-	dom = lv.subst(dom)
-	if !lv.mentions(dom) {
-		return e.check(a, dom)
+// propagate unifies the result type of f, after its n explicit arguments,
+// with the type expected, before the arguments are elaborated, so that it
+// can guide them. It does so only when the result does not depend on the
+// arguments. A failure is not an error here: the caller checks.
+func (e *elab) propagate(pos syntax.Pos, fty *kernel.Expr, n int, expected *kernel.Expr) {
+	if expected == nil {
+		return
 	}
-	arg, ty := e.elab(a, nil)
-	lv.match(dom, ty)
-	if lv.mentions(dom) {
-		lv.match(dom, e.whnf(a.Pos(), ty))
+	t := fty
+	for range n {
+		t = e.whnf(pos, t)
+		if t.Kind() != kernel.KPi || t.Info() != kernel.BDefault {
+			return
+		}
+		t = t.Body()
 	}
-	if lv.mentions(dom) {
-		return arg // reported at the end of the application
+	if t.HasLooseBVars() {
+		return
 	}
-	e.ensure(a, ty, lv.subst(dom))
-	return arg
+	if r := e.whnf(pos, t); r.Kind() == kernel.KPi && r.Info() != kernel.BDefault {
+		return // trailing implicit arguments: the caller decides
+	}
+	e.unify(pos, t, expected)
 }
 
-// implicitArgs supplies the leading implicit arguments of f. M4 infers
-// none: an implicit parameter needs a bracket argument. If the expected
-// type is itself an implicit function type, nothing is inserted.
-func (e *elab) implicitArgs(hx syntax.Expr, f, fty *kernel.Expr, lv *levelVars, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
-	pi := e.whnf(hx.Pos(), lv.subst(fty))
-	if pi.Kind() != kernel.KPi || pi.Info() == kernel.BDefault {
-		return f, fty
-	}
+// implicitArgs supplies the leading implicit arguments of f as
+// metavariables. If the expected type is itself an implicit function
+// type, nothing is inserted.
+func (e *elab) implicitArgs(hx syntax.Expr, f, fty *kernel.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	if expected != nil {
 		if ex := e.whnf(hx.Pos(), expected); ex.Kind() == kernel.KPi && ex.Info() != kernel.BDefault {
 			return f, fty
 		}
 	}
-	e.fail(hx.Pos(), "cannot infer %s: implicit arguments are inferred from M5; give it in brackets", pi.Name())
-	return nil, nil
+	for {
+		pi := e.whnf(hx.Pos(), fty)
+		if pi.Kind() != kernel.KPi || pi.Info() == kernel.BDefault {
+			return f, fty
+		}
+		m := e.newMeta(pi.Type(), hx.Pos(), pi.Name(), pi.Name())
+		f, fty = apply(f, m), kernel.Instantiate(pi.Body(), m)
+	}
+}
+
+// implicitArg elaborates a bracket argument for the parameter pi: a hole
+// is a metavariable named after the parameter.
+func (e *elab) implicitArg(a syntax.Expr, pi *kernel.Expr) *kernel.Expr {
+	if _, ok := a.(*syntax.Hole); ok {
+		return e.newMeta(pi.Type(), a.Pos(), pi.Name(), pi.Name())
+	}
+	return e.check(a, pi.Type())
 }
 
 // bracketArgs applies f to a bracket list: positional arguments go to the
-// leading implicit parameters in order, keyed ones by name.
-func (e *elab) bracketArgs(hx syntax.Expr, g argGroup, f, fty *kernel.Expr, lv *levelVars) (*kernel.Expr, *kernel.Expr) {
+// leading implicit parameters in order, keyed ones by name, and the others
+// become metavariables.
+func (e *elab) bracketArgs(hx syntax.Expr, g argGroup, f, fty *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	keyed := g.bracket[0].Key != nil
 	for _, a := range g.bracket[1:] {
 		if (a.Key != nil) != keyed {
@@ -269,18 +193,18 @@ func (e *elab) bracketArgs(hx syntax.Expr, g argGroup, f, fty *kernel.Expr, lv *
 	}
 	if !keyed {
 		for _, a := range g.bracket {
-			pi := e.whnf(a.Value.Pos(), lv.subst(fty))
+			pi := e.whnf(a.Value.Pos(), fty)
 			if pi.Kind() != kernel.KPi || pi.Info() == kernel.BDefault {
 				e.fail(a.Value.Pos(), "too many bracket arguments")
 			}
-			arg := e.argument(a.Value, pi.Type(), lv)
+			arg := e.implicitArg(a.Value, pi)
 			f, fty = apply(f, arg), kernel.Instantiate(pi.Body(), arg)
 		}
 		return f, fty
 	}
 	// Every key must name one of the leading implicit parameters.
 	var names []string
-	for t := e.whnf(g.pos, lv.subst(fty)); t.Kind() == kernel.KPi && t.Info() != kernel.BDefault; {
+	for t := e.whnf(g.pos, fty); t.Kind() == kernel.KPi && t.Info() != kernel.BDefault; {
 		names = append(names, t.Name())
 		t = e.whnf(g.pos, kernel.Instantiate(t.Body(), kernel.NewLocal(t.Name(), t.Info(), t.Type())))
 	}
@@ -290,31 +214,25 @@ func (e *elab) bracketArgs(hx syntax.Expr, g argGroup, f, fty *kernel.Expr, lv *
 		}
 	}
 	used := make([]bool, len(g.bracket))
-	for {
-		pi := e.whnf(g.pos, lv.subst(fty))
-		if pi.Kind() != kernel.KPi || pi.Info() == kernel.BDefault {
-			break
-		}
+	for !allUsed(used) {
+		pi := e.whnf(g.pos, fty)
 		idx := -1
 		for i, a := range g.bracket {
 			if a.Key.Name == pi.Name() {
 				idx = i
 			}
 		}
+		var arg *kernel.Expr
 		if idx < 0 {
-			if allUsed(used) {
-				break // the rest are inferred, or reported
+			arg = e.newMeta(pi.Type(), hx.Pos(), pi.Name(), pi.Name())
+		} else {
+			if used[idx] {
+				e.fail(g.bracket[idx].Key.Pos(), "duplicate argument %s", pi.Name())
 			}
-			e.fail(hx.Pos(), "cannot infer %s: implicit arguments are inferred from M5; give it in brackets", pi.Name())
+			used[idx] = true
+			arg = e.implicitArg(g.bracket[idx].Value, pi)
 		}
-		used[idx] = true
-		arg := e.argument(g.bracket[idx].Value, pi.Type(), lv)
 		f, fty = apply(f, arg), kernel.Instantiate(pi.Body(), arg)
-	}
-	for i, a := range g.bracket {
-		if !used[i] {
-			e.fail(a.Key.Pos(), "no implicit parameter %s", a.Key.Name)
-		}
 	}
 	return f, fty
 }
@@ -355,8 +273,8 @@ func (e *elab) levelArgs(h *head, args []*syntax.TypeArg, levels []*kernel.Level
 
 // conversion elaborates T(e) when T is a type (§5.6). It reports whether
 // f is a type.
-func (e *elab) conversion(hx syntax.Expr, f, fty *kernel.Expr, g argGroup, lv *levelVars) (*kernel.Expr, *kernel.Expr, bool) {
-	s := e.whnf(hx.Pos(), lv.subst(fty))
+func (e *elab) conversion(hx syntax.Expr, f, fty *kernel.Expr, g argGroup) (*kernel.Expr, *kernel.Expr, bool) {
+	s := e.whnf(hx.Pos(), fty)
 	if s.Kind() != kernel.KSort || len(g.paren) == 0 {
 		return nil, nil, false
 	}
@@ -364,18 +282,14 @@ func (e *elab) conversion(hx syntax.Expr, f, fty *kernel.Expr, g argGroup, lv *l
 		e.fail(g.pos, "a conversion takes one argument")
 	}
 	a := g.paren[0]
-	t, ty := e.elab(a, lv.subst(f))
-	lv.match(f, ty)
-	if lv.unsolved() >= 0 {
-		e.fail(hx.Pos(), "cannot determine the universe levels of %s", e.str(lv.subst(f)))
-	}
-	f = lv.subst(f)
-	if !e.isDefEq(a.Pos(), ty, f) {
+	t, ty := e.elab(a, f)
+	if !e.unify(a.Pos(), ty, f) {
+		f = e.instantiate(f)
 		d := e.c.errorf(a.Pos(), "cannot convert %s to %s", e.str(t), e.str(f))
 		d.Notef(a.Pos(), "found %s", e.str(ty))
 		e.failDiag(d)
 	}
-	return t, f, true
+	return e.instantiate(t), e.instantiate(f), true
 }
 
 // head elaborates the head of an application: a local, a constant, a
@@ -387,7 +301,7 @@ func (e *elab) head(x syntax.Expr, expected *kernel.Expr, bracketFirst bool) *he
 			return &head{term: v, ty: v.Type()}
 		}
 		obj := e.c.lookup(x.Name)
-		if obj == nil && expected != nil && !bracketFirst {
+		if obj == nil && !bracketFirst {
 			obj = e.ctorOf(expected, x.Name)
 		}
 		if obj == nil {
@@ -412,6 +326,9 @@ func (e *elab) head(x syntax.Expr, expected *kernel.Expr, bracketFirst bool) *he
 // ctorOf returns the constructor name of the type expected, whose head is
 // an inductive type, or nil.
 func (e *elab) ctorOf(expected *kernel.Expr, name string) *Object {
+	if expected == nil {
+		return nil
+	}
 	f, _ := kernel.AppArgs(e.whnf(syntax.NoPos, expected))
 	if f.Kind() != kernel.KConst {
 		return nil
@@ -422,24 +339,6 @@ func (e *elab) ctorOf(expected *kernel.Expr, name string) *Object {
 		}
 	}
 	return nil
-}
-
-// paramsFromExpected returns the parameters and levels of a constructor's
-// type, read off the expected type, or nil if it is not that type.
-func (e *elab) paramsFromExpected(ctor *Object, expected *kernel.Expr) ([]*kernel.Expr, []*kernel.Level) {
-	f, args := kernel.AppArgs(e.whnf(syntax.NoPos, expected))
-	if f.Kind() != kernel.KConst || ctor.Parent == nil || f.ConstName() != ctor.Parent.KName {
-		return nil, nil
-	}
-	d, ok := e.c.env.Lookup(ctor.KName)
-	if !ok {
-		return nil, nil
-	}
-	ci, _ := d.Ctor()
-	if len(args) < ci.NumParams {
-		return nil, nil
-	}
-	return args[:ci.NumParams], f.Levels()
 }
 
 // namespace returns the type that x names, if x is a name of a type that
@@ -472,4 +371,14 @@ func (e *elab) constant(x syntax.Expr, obj *Object) *head {
 		return &head{term: d.Value(), ty: d.Type(), obj: obj, lparams: d.LevelParams()}
 	}
 	return &head{term: kernel.Const(obj.KName), ty: d.Type(), obj: obj, lparams: d.LevelParams()}
+}
+
+// waitsForType reports whether the head x is an unqualified constructor
+// whose type is not known yet: the expected type is a metavariable.
+func (e *elab) waitsForType(x syntax.Expr, bracketFirst bool, expected *kernel.Expr) bool {
+	n, ok := x.(*syntax.Name)
+	if !ok || bracketFirst || e.final || e.local(n.Name) != nil || e.c.lookup(n.Name) != nil {
+		return false
+	}
+	return e.isMetaHead(x.Pos(), expected)
 }

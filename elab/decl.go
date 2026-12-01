@@ -89,8 +89,9 @@ func (c *checker) elabFunc(d *syntax.FuncDecl) bool {
 		}
 		body := e.block(d.Body, r)
 		e.pop(len(xs))
+		ts := e.finish(e.piOver(xs, r), e.lamOver(xs, body))
 		obj := c.pkg.Scope[d.Name.Name]
-		e.add(d.Name.Pos(), c.env.AddDefinition(obj.KName, lps, e.piOver(xs, r), e.lamOver(xs, body)))
+		e.add(d.Name.Pos(), c.env.AddDefinition(obj.KName, lps, ts[0], ts[1]))
 	})
 }
 
@@ -110,8 +111,9 @@ func (c *checker) elabTheorem(d *syntax.TheoremDecl) bool {
 		}
 		proof := e.proof(d.Body, stmt)
 		e.pop(len(xs))
+		ts := e.finish(e.piOver(xs, stmt), e.lamOver(xs, proof))
 		obj := c.pkg.Scope[d.Name.Name]
-		e.add(d.Name.Pos(), c.env.AddTheorem(obj.KName, lps, e.piOver(xs, stmt), e.lamOver(xs, proof)))
+		e.add(d.Name.Pos(), c.env.AddTheorem(obj.KName, lps, ts[0], ts[1]))
 	})
 }
 
@@ -147,7 +149,7 @@ func (c *checker) elabAxiom(d *syntax.AxiomDecl) bool {
 		t, _ := e.typ(d.Type)
 		e.pop(len(xs))
 		obj := c.pkg.Scope[d.Name.Name]
-		e.add(d.Name.Pos(), c.env.AddAxiom(obj.KName, lps, e.piOver(xs, t)))
+		e.add(d.Name.Pos(), c.env.AddAxiom(obj.KName, lps, e.finish(e.piOver(xs, t))[0]))
 	})
 }
 
@@ -163,8 +165,8 @@ func (c *checker) elabAlias(d *syntax.TypeDecl) bool {
 		xs := e.signature(params, nil)
 		t, l := e.typ(d.Spec.(*syntax.Alias).Type)
 		e.pop(len(xs))
-		ty := e.piOver(xs, kernel.Sort(l))
+		ts := e.finish(e.piOver(xs, kernel.Sort(l)), e.lamOver(xs, t))
 		obj := c.pkg.Scope[d.Name.Name]
-		e.add(d.Name.Pos(), c.env.AddDefinition(obj.KName, lps, ty, e.lamOver(xs, t)))
+		e.add(d.Name.Pos(), c.env.AddDefinition(obj.KName, lps, ts[0], ts[1]))
 	})
 }

@@ -25,7 +25,9 @@ type lmeta struct {
 	name string
 	val  *kernel.Level
 	pos  syntax.Pos
-	what string
+	what string // as in "universe level u of List"
+	hint string // as in "List[u: …]"
+	id   int    // order of creation
 }
 
 // metaCtx holds the metavariables of one declaration.
@@ -65,7 +67,8 @@ func (e *elab) newLevelMeta(pos syntax.Pos, name, what string) *kernel.Level {
 	if e.mctx.lmetas == nil {
 		e.mctx.lmetas = map[string]*lmeta{}
 	}
-	m := &lmeta{name: "?" + name + "." + strconv.Itoa(len(e.mctx.lorder)+1), pos: pos, what: what}
+	id := len(e.mctx.lorder) + 1
+	m := &lmeta{name: "?" + name + "." + strconv.Itoa(id), pos: pos, what: what, id: id}
 	e.mctx.lmetas[m.name] = m
 	e.mctx.lorder = append(e.mctx.lorder, m)
 	return kernel.LParam(m.name)
