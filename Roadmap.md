@@ -87,7 +87,6 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
 
 ## 3. Milestones
 
-- **M4. Basic elaborator.** Explicit-only terms, definitions, theorems proved by a term, and inductive types and structures, including mutual ones, are checked through the kernel, on top of a prelude written in Goproof. Result: `goproof check` on simple files.
 - **M5. Full elaborator.** Metavariables, unification, implicit `[...]` args, `var` declarations, methods, and error messages with positions.
 - **M6. Pattern matching and recursion.**
   - Compile `switch` to `casesOn` and recursors.
