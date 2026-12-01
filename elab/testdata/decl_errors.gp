@@ -17,11 +17,6 @@ theorem NotProp(n Nat) Nat { // ERROR "not a proposition"
 	exact n
 }
 
-// Until M7, a theorem's body is a lone exact or sorry.
-theorem Tactic(n Nat) n == n {
-	rfl // ERROR "not supported yet \(M7\)"
-}
-
 theorem Later(n Nat) n == n {
 	sorry // WARNING "declaration uses sorry"
 }

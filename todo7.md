@@ -26,9 +26,9 @@ Do the tasks in order. Each one ends with something tested.
   - examples/errors/tactics.gp reports "unsolved goals" and "no goals" at the right lines.
 
 ## T2. Basic tactics
-- [ ] `intro`, with names, patterns such as `{z, hz}`, and none. Primes avoid clashes. `!P` unfolds to `P -> False`.
-- [ ] `apply`: unify the conclusion after any number of arguments. The undetermined explicit arguments become goals, in order. An undetermined implicit argument is an error.
-- [ ] `assumption`, `exfalso`, `show`, `rfl` (for `==` and `<->`), and `revert`, which also reverts the hypotheses that depend on the reverted names.
+- [x] `intro`, with names, patterns such as `{z, hz}`, and none. Primes avoid clashes. `!P` unfolds to `P -> False`.
+- [x] `apply`: unify the conclusion after any number of arguments. The undetermined explicit arguments become goals, in order. An undetermined implicit argument is an error.
+- [x] `assumption`, `exfalso`, `show`, `rfl` (for `==` and `<->`), and `revert`, which also reverts the hypotheses that depend on the reverted names.
 - Done when: test files use each of them, and their failures in examples/errors/tactics.gp are reported.
 
 ## T3. Local definitions in tactic blocks

@@ -100,6 +100,24 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		var p *kernel.Expr
 		e.inGoal(g, func() { p, _ = e.sorry(&syntax.Sorry{Span: t.Span}, e.target(g)) })
 		e.close(st, p)
+	case *syntax.Intro:
+		e.intro(st, t)
+	case *syntax.Apply:
+		e.applyTerm(st, t.E)
+	case *syntax.Assumption:
+		if !e.assumption(st, t.Pos()) {
+			e.tfail(st, t.Pos(), "no hypothesis has the type of the target")
+		}
+	case *syntax.Exfalso:
+		e.exfalso(st, t.Pos())
+	case *syntax.Show:
+		e.show(st, t.E)
+	case *syntax.Rfl:
+		if !e.rfl(st, t.Pos()) {
+			e.tfail(st, t.Pos(), "rfl: the target is not an equation or an equivalence")
+		}
+	case *syntax.Revert:
+		e.revert(st, t)
 	default:
 		e.c.unsupported(t.Pos(), "this tactic is", "M7")
 		panic(bailout{})

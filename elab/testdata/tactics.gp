@@ -30,3 +30,71 @@ func toZero(n Nat) Nat decreasing n proof { exact Eq.Refl } {
 
 #check Both
 #eval toZero(5)
+
+var [R Prop]
+
+// intro, apply, exact (§7.4).
+theorem ApplyDemo(hpq P -> Q, hqr Q -> R) P -> R {
+	intro hp
+	apply hqr
+	apply hpq
+	exact hp
+}
+
+// intro with a pattern.
+theorem Swap() P && Q -> Q && P {
+	intro {hp, hq}
+	exact And.Mk(hq, hp)
+}
+
+theorem ExistsSwap() (exists(n Nat) n == 2) -> exists(m Nat) 2 == m {
+	intro {n, h}
+	exact Exists.Intro(n, h.Symm())
+}
+
+// intro with no names, and with _.
+theorem IntroAll() P -> Q -> P {
+	intro
+	assumption
+}
+
+theorem IntroWild(hp P) Q -> P {
+	intro _
+	exact hp
+}
+
+// !P unfolds to P -> False.
+theorem NotNot(hp P) !!P {
+	intro hn
+	exact hn(hp)
+}
+
+// apply leaves the arguments it cannot infer as goals.
+theorem ApplyGoals(hp P, hq Q) P && Q {
+	apply And.Mk
+	exact hp
+	exact hq
+}
+
+// exfalso, assumption
+theorem Exfalso(h False) P {
+	exfalso
+	assumption
+}
+
+// show, rfl
+func double(n Nat) Nat { n + n }
+
+theorem ShowRfl(n Nat) double(n) == n + n {
+	show n + n == n + n
+	rfl
+}
+
+theorem RflIff() P <-> P { rfl }
+
+// revert, with the hypotheses that depend on the reverted name.
+theorem Revert(n Nat, h n == 0) n == 0 {
+	revert n
+	intro m, hm
+	exact hm
+}
