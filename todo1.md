@@ -5,12 +5,12 @@ M1 produces `doc/spec.md` (grammar and informal semantics) and a set of example 
 Do the tasks in order. Each one ends with something written down.
 
 ## T1. Lexical structure
-- [ ] Choose the character set: UTF-8 source, ASCII required, and decide which Unicode characters are allowed in identifiers (`α`, `h'`, subscripts?).
-- [ ] Take Go's keywords as the base, and add the new ones: `inductive`, `theorem`, `proof`, `match`, `forall`, `exists`, `axiom`, `instance`, `Prop`, `Type`, `Sort`, and others as needed.
-- [ ] Decide on comments (Go's `//` and `/* */`) and on doc comments.
-- [ ] Define operators and punctuation: `==`, `!=`, `<=`, `&&`, `||`, `!`, `->`, `:=`, `:`, and so on. Decide whether there are Unicode aliases (`→`, `∀`, `≤`).
-- [ ] Specify the semicolon insertion rule, taken from Go's rule and adjusted for the new tokens.
-- [ ] Define literals: natural numbers, strings, chars.
+- [x] Choose the character set: UTF-8 source, ASCII required, and decide which Unicode characters are allowed in identifiers (`α`, `h'`, subscripts?).
+- [x] Take Go's keywords as the base, and add the new ones: `inductive`, `theorem`, `proof`, `match`, `forall`, `exists`, `axiom`, `instance`, `Prop`, `Type`, `Sort`, and others as needed.
+- [x] Decide on comments (Go's `//` and `/* */`) and on doc comments.
+- [x] Define operators and punctuation: `==`, `!=`, `<=`, `&&`, `||`, `!`, `->`, `:=`, `:`, and so on. Decide whether there are Unicode aliases (`→`, `∀`, `≤`).
+- [x] Specify the semicolon insertion rule, taken from Go's rule and adjusted for the new tokens.
+- [x] Define literals: natural numbers, strings, chars.
 - Done when: `doc/spec.md` has a complete Lexical section with token EBNF.
 
 ## T2. Terms and types
