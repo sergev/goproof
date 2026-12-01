@@ -302,9 +302,20 @@ func (e *elab) stringValue(t *kernel.Expr) (string, bool) {
 // axioms returns the axioms that the declaration n depends on, through
 // the types and values of all the declarations it uses.
 func (e *elab) axioms(n kernel.Name) []string {
+	var out []string
+	for _, a := range Axioms(e.c.env, n) {
+		out = append(out, e.c.printer.constName(a))
+	}
+	slices.Sort(out)
+	return out
+}
+
+// Axioms returns the axioms that the declaration n depends on, through the
+// types and values of all the declarations it uses.
+func Axioms(env *kernel.Env, n kernel.Name) []kernel.Name {
 	seen := map[kernel.Name]bool{}
 	walked := map[*kernel.Expr]bool{}
-	var out []string
+	var out []kernel.Name
 	var visit func(n kernel.Name)
 	var walk func(t *kernel.Expr)
 	walk = func(t *kernel.Expr) {
@@ -334,12 +345,12 @@ func (e *elab) axioms(n kernel.Name) []string {
 			return
 		}
 		seen[n] = true
-		d, ok := e.c.env.Lookup(n)
+		d, ok := env.Lookup(n)
 		if !ok {
 			return
 		}
 		if d.Kind() == kernel.DAxiom {
-			out = append(out, e.c.printer.constName(n))
+			out = append(out, n)
 		}
 		walk(d.Type())
 		if v := d.Value(); v != nil {
@@ -360,6 +371,5 @@ func (e *elab) axioms(n kernel.Name) []string {
 		}
 	}
 	visit(n)
-	slices.Sort(out)
 	return out
 }

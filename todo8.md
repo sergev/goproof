@@ -13,9 +13,9 @@ Design decisions:
 Do the tasks in order. Each one ends with something tested.
 
 ## T1. Checking the standard packages
-- [ ] Check a directory under `std/` as the package whose import path is its path from `std/` on, as `"std/nat"`, both in `goproof check std/nat` and in a Go test.
-- [ ] Add a Go test that checks every package of `std/` except the prelude. It fails on an error, on a `sorry`, and on a theorem that depends on an axiom the package does not allow.
-- [ ] Add the standard packages to the seeds of `FuzzCheck`.
+- [x] Check a directory under `std/` as the package whose import path is its path from `std/` on, as `"std/nat"`, both in `goproof check std/nat` and in a Go test.
+- [x] Add a Go test that checks every package of `std/` except the prelude. It fails on an error, on a `sorry`, and on a theorem that depends on an axiom the package does not allow.
+- [x] Add the standard packages to the seeds of `FuzzCheck`.
 - Done when: a first package, `std/eq` with one lemma, passes the test, and a copy with a `sorry` fails it.
 
 ## T2. `std/eq`

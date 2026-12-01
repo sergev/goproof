@@ -49,7 +49,7 @@ type expectation struct {
 func errorCheck(t *testing.T, path string) {
 	fset := syntax.NewFileSet()
 	list := diag.NewList(fset)
-	checkPackage(fset, []string{path}, io.Discard, list)
+	checkPackage(fset, "", []string{path}, io.Discard, list)
 	diags := list.Diagnostics()
 	if len(diags) == 0 {
 		t.Errorf("%s: no diagnostics", path)
