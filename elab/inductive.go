@@ -202,6 +202,7 @@ func (e *elab) inductives(types []*indType, lps []string) {
 
 	e.resume(true)
 	e.solvePostponed()
+	e.checkNested(types, params, pos)
 
 	// The smallest universe, at least Type, that holds the fields. The
 	// group's own types count as Type here.

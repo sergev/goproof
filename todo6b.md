@@ -56,8 +56,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `f.Unfold` exists for every recursive function of elab/testdata/recursion.gp and decreasing.gp, and the kernel accepts it.
 
 ## T6. Nested occurrences
-- [ ] Find the nested occurrences in an inductive group: arguments of another inductive type that mention the group's types, as in `List[Tree[A]]` or `Prod[Nat, Tree[A]]`. Occurrences may nest, as in `List[List[Tree[A]]]`.
-- [ ] Each occurrence may mention only the group's parameters. Report an occurrence in an index, under a binder, or of a type that eliminates only into `Prop`, as an error that names it.
+- [x] Find the nested occurrences in an inductive group: arguments of another inductive type that mention the group's types, as in `List[Tree[A]]` or `Prod[Nat, Tree[A]]`. Occurrences may nest, as in `List[List[Tree[A]]]`.
+- [x] Each occurrence may mention only the group's parameters. Report an occurrence in an index, under a binder, or of a type that eliminates only into `Prop`, as an error that names it.
 - [ ] Remove the M4 error "nested", except for the occurrences that stay unsupported.
 - Done when:
   - unit tests list the occurrences of several groups;
