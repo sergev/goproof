@@ -35,10 +35,10 @@ Do the tasks in order. Each one ends with something written down.
 - Done when: the declaration grammar is in EBNF.
 
 ## T4. Tactic language
-- [ ] Use `proof { ... }` as the body of a theorem and as an expression inside terms.
-- [ ] Sequence tactics by newline or `;`, and write case blocks for `induction`/`cases` (`case succ(k, ih):`).
-- [ ] Specify the syntax and meaning of each M7 tactic: `intro`, `exact`, `apply`, `rfl`, `rewrite`, `cases`, `induction`, `have`, `show`, `calc`, `constructor`, `exists`, `contradiction`, `sorry`, plus `simp [...]` for later.
-- [ ] Choose the syntax for focusing on goals and for combinators (`first`, `repeat`, `try`, `<;>` or a Go-like equivalent).
+- [x] Use `proof { ... }` as the body of a theorem and as an expression inside terms.
+- [x] Sequence tactics by newline or `;`, and write case blocks for `induction`/`cases` (`case succ(k, ih):`).
+- [x] Specify the syntax and meaning of each M7 tactic: `intro`, `exact`, `apply`, `rfl`, `rewrite`, `cases`, `induction`, `have`, `show`, `calc`, `constructor`, `exists`, `contradiction`, `sorry`, plus `simp [...]` for later.
+- [x] Choose the syntax for focusing on goals and for combinators (`first`, `repeat`, `try`, `<;>` or a Go-like equivalent).
 - Done when: the spec has a Tactics section listing each tactic's syntax, effect on the goal, and failure cases.
 
 ## T5. Semantics

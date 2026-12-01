@@ -128,7 +128,7 @@ Consequences, all the same as in Go:
 theorem addZero(n Nat) add(n, Zero) == n {   // brace on the same line
     induction n {                            // brace on the same line
     case Zero: rfl                           // ";" inserted after identifier
-    case Succ(k, ih): simp [add]; rewrite ih
+    case Succ(k, ih): simp add; rewrite ih
     }                                        // ";" inserted after "}"
 }
 ```
@@ -191,7 +191,7 @@ Sort         Type         Level
 
 Unlike Go's predeclared types such as `int`, the universes `Prop`, `Type`, and `Sort` are keywords, as is the pseudo-type `Level` for universe level parameters. Their arguments are universe levels, not terms, so they need their own syntax (§5.2).
 
-Tactic names are not keywords. Examples are `intro`, `exact`, `rfl`, `induction`, `simp`, and `calc`. They are ordinary identifiers, interpreted as tactics only inside a `proof` block (§7). Outside proof blocks they can be used as names freely.
+Tactic names are not keywords. Examples are `intro`, `exact`, `rfl`, `induction`, `simp`, and `calc`. They are ordinary identifiers, interpreted as tactics only at the start of a tactic in a tactic block (§7.2). Elsewhere they can be used as names freely.
 
 Lean's `noncomputable` has no counterpart. Goproof generates no code, and evaluation (`#eval`, `#reduce`) is done by kernel reduction, which simply stops at axioms and other opaque constants. So there is nothing to mark.
 
@@ -684,7 +684,8 @@ In some positions a `{` must start the block that follows, not continue the expr
 - the type in an `instance` declaration (§6.8);
 - the result type of a function literal;
 - the condition of `if`;
-- the scrutinees of `switch`.
+- the scrutinees of `switch`;
+- the scrutinee of the `cases` tactic (§7.5).
 
 Within a header context, at the outermost level of parentheses, composite literals and function literals are not recognized. In particular, `func(…) R` there is always a function type. This is Go's rule for `if` and `switch` headers, extended to result types because types and expressions share one syntax. To use such a literal in a header, parenthesize it:
 
@@ -712,7 +713,7 @@ Operand     = Literal | identifier | "_" | "sorry" | Universe
             | "(" Expr ")" | LiteralValue | FuncLit
             | IfExpr | SwitchExpr | ProofExpr .
 Selector    = "." identifier .
-ProofExpr   = "proof" "{" TacticSeq "}" .          /* §7 */
+ProofExpr   = "proof" TacticBlock .                  /* §7 */
 ```
 
 The productions `Universe`, `Level`, `FuncType`, `Signature`, `QuantExpr`, `FuncLit`, `Arguments`, `TypeArgs`, `LiteralValue`, `Block`, `IfExpr`, and `SwitchExpr` are given in §5.2–§5.11.
@@ -838,7 +839,7 @@ theorem AddZero(n Nat) add(n, Zero) == n {
 theorem ZeroAdd(n Nat) add(Zero, n) == n {
     induction n {
     case Zero:        rfl
-    case Succ(k, ih): simp [add]; rewrite ih
+    case Succ(k, ih): simp add; rewrite ih
     }
 }
 ```
@@ -1136,7 +1137,260 @@ The remaining productions are given in §6.1–§6.11 and §5.
 
 ## 7. Tactics
 
-*TBD (T4).*
+A tactic proof is a script that builds a proof term step by step. The tactics transform a *proof state* until nothing is left to prove. The resulting term is then checked by the kernel like any other (§8). A bug in a tactic can make a proof fail, but it can never make a false statement provable.
+
+### 7.1 Proof state
+
+The proof state is a list of *goals*. Each goal consists of:
+- a *local context*: the variables and hypotheses available, with their types;
+- a *target*: the type of the term still to be constructed. For a theorem, this is the proposition still to be proved.
+
+The first goal is the *main goal*. Unless stated otherwise, a tactic works on the main goal. It may close the goal, replace it with new goals, or change its context or target.
+
+The checker displays goals as follows, in ASCII form (§4.6):
+
+```
+k  Nat
+ih add(Zero, k) == k
+⊢ add(Zero, Succ(k)) == Succ(k)
+```
+
+The proof state starts and ends as follows:
+- **Start.** A tactic block starts with one goal: the statement of the theorem, or the expected type of a `proof { … }` expression. The parameters are in the local context.
+- **Success.** The block succeeds when its tactics have closed every goal.
+- **Errors.**
+  - **Goals left.** Goals that remain at the end of the block are an error, and the message lists them.
+  - **No goals.** A tactic that runs when there are no goals is an error.
+  - **Failure.** A tactic that fails is an error at that tactic, and the message shows the goals at that point. The declaration is rejected.
+
+### 7.2 Tactic blocks
+
+```
+TacticBlock = "{" TacticSeq "}" .
+TacticSeq   = { Tactic ";" } .
+ProofExpr   = "proof" TacticBlock .
+```
+
+Tactic blocks appear in two places:
+- **Theorem bodies.** The body of a `theorem` is a tactic block (§6.6).
+- **Proof expressions.** `proof { … }` (§5.13) is an expression usable anywhere a term is expected, for example as a field of an instance, or as the measure obligations of `decreasing` (§6.9). Its expected type must be known.
+
+Tactics are separated by newlines or `;`, following the semicolon rule (§4.3): `simp add; rewrite ih` is two tactics on one line.
+
+**Tactic names.** Tactic names (`intro`, `exact`, `rfl`, and so on) are ordinary identifiers. They are recognized as tactics only at the start of a tactic. The same holds for the words `at`, `generalizing`, and `only` inside tactics. A line of the form `names := e` is always a local definition (§7.3), even if a name coincides with a tactic name.
+
+### 7.3 Local definitions
+
+The local definitions of blocks (§5.10) are also tactics. They add to the context of the main goal. They take the place of Lean's `have`, `let`, and `obtain`:
+
+```go
+h := LeTrans(h1, h2)                  // h: the type of LeTrans(h1, h2)
+var h a <= c = LeTrans(h1, h2)        // the type given explicitly
+var h a <= c = proof { … }            // proved by a nested tactic block
+n, hn := hex                          // destructure: hex proves exists(n Nat) P(n)
+```
+
+The kinds of local definition are:
+- **Proofs.** A local definition of a proof (a term whose type is a proposition) adds a hypothesis. Its value is forgotten.
+- **Other terms.** A definition of any other term adds a local definition whose value remains visible (`let`).
+- **Destructuring.** Destructuring (§5.10) replaces the main goal with one goal in which the components are named. It is case analysis on a single-constructor type (§7.5), so it may take apart an existential only when the target is a proposition.
+
+### 7.4 Basic tactics
+
+Each tactic is listed with its syntax, its effect on the main goal, and when it fails.
+
+**`intro`**: `intro x, y, {z, hz}`
+- **Effect.** Moves leading parameters of the target into the context, under the given names. The target must be a function type, `forall`, `->`, or `!P`, which unfolds to `P -> False`. Patterns destructure as they go: `{z, hz}` takes apart a pair or an existential. Without names, `intro` introduces all leading parameters, named as in the target. A name that clashes with one in the context gets primes added (`x'`).
+- **Fails if** the target, after unfolding definitions, has fewer parameters than names given.
+
+**`exact`**: `exact e`
+- **Effect.** Closes the main goal with the term `e`, elaborated with the target as its expected type.
+- **Fails if** `e` does not have the target's type, or if a hole in `e` cannot be inferred.
+
+**`apply`**: `apply e`
+- **Effect.** The type of `e` is a function type whose final result matches the target, as for a lemma `func(…) R`. `apply` matches `R` against the target, filling in arguments by unification. The explicit arguments that unification does not determine become new goals, in parameter order.
+- **Fails if** `R` does not match the target for any number of arguments, or if an implicit argument remains undetermined.
+
+**`rfl`**: `rfl`
+- **Effect.** Closes a target `a == b` or `a <-> b` in which `a` and `b` are definitionally equal.
+- **Fails if** they are not definitionally equal.
+
+**`rewrite`**: `rewrite h1, <-h2` and `rewrite h at h3`
+- **Effect.** Each rule is an equation `a == b`, an equivalence `a <-> b`, or a lemma ending in one, whose parameters are filled in by the first match. The rule replaces every occurrence of `a` with `b`. With `<-`, it replaces `b` with `a`. The rules apply in order. With `at`, they apply to the named hypotheses instead of the target. Afterwards, `rewrite` tries `rfl`.
+- **Fails if** the left-hand side does not occur, or if replacing it would make the goal ill-typed.
+
+**`show`**: `show P`
+- **Effect.** Replaces the target with `P`, which must be definitionally equal to it. It is used to unfold a definition or to document the expected goal.
+- **Fails if** `P` is not definitionally equal to the target.
+
+**`constructor`**: `constructor`
+- **Effect.** The target is an inductive type. Applies the first constructor whose result type matches, as `apply` would. For `A && B` it leaves goals `A` and `B`. For `A <-> B` it leaves the two directions.
+- **Fails if** no constructor matches.
+
+**`left`, `right`**: `left`, `right`
+- **Effect.** For an inductive type with exactly two constructors, such as `A || B`, applies the first or the second constructor respectively.
+- **Fails if** the target is not such a type.
+
+**`exists`**: `exists e1, e2`
+- **Effect.** For a target `exists(x A, y B) P(x, y)`, supplies the witnesses and leaves the goal `P(e1, e2)`. Then it tries `rfl`.
+- **Fails if** the target has fewer existential quantifiers than witnesses given, or a witness has the wrong type.
+
+**`assumption`**: `assumption`
+- **Effect.** Closes the main goal with a hypothesis whose type is definitionally equal to the target.
+- **Fails if** there is no such hypothesis.
+
+**`contradiction`**: `contradiction`
+- **Effect.** Closes the main goal if the context is contradictory. That is the case if it contains:
+  - a proof of `False`;
+  - proofs of both `P` and `!P`;
+  - a proof of `a != a`;
+  - an equation between different constructors, such as `Zero == Succ(n)`.
+- **Fails if** none of these is found.
+
+**`exfalso`**: `exfalso`
+- **Effect.** Replaces the target with `False`.
+- **Fails:** never.
+
+**`unfold`**: `unfold f, g` and `unfold f at h`
+- **Effect.** Replaces the named definitions with their bodies in the target, or in the named hypotheses. A recursive function is unfolded by one step, using its defining equations.
+- **Fails if** none of the names occurs.
+
+**`revert`**: `revert x, h`
+- **Effect.** Moves the named variables and hypotheses from the context back into the target as parameters. Hypotheses that depend on them are moved too. This is the inverse of `intro`.
+- **Fails if** a name is not in the context.
+
+**`sorry`**: `sorry`
+- **Effect.** Closes the main goal without proof. The declaration is accepted with a warning and marked as incomplete (§6.6).
+- **Fails:** never.
+
+### 7.5 Case analysis and induction
+
+```go
+cases h {
+case Inl(ha): …
+case Inr(hb): …
+}
+
+induction n generalizing m {
+case Zero:        …
+case Succ(k, ih): …
+}
+```
+
+```
+CasesTactic     = "cases" Expr [ CaseBlock ] .
+InductionTactic = "induction" identifier [ "generalizing" IdentifierList ] [ CaseBlock ] .
+CaseBlock       = "{" { TacticCase } "}" .
+TacticCase      = ( "case" identifier [ "(" [ IdentifierList ] ")" ] | "default" ) ":" TacticSeq .
+```
+
+**`cases e`** splits the main goal by the constructors of `e`'s type. `e` is any term of an inductive type: a variable, a hypothesis, or a compound term. There is one new goal per constructor that can produce `e`.
+- **Indices.** Constructors that are impossible because of the indices are left out automatically. For example, `cases` on a proof of `Even(1)` leaves no goals.
+- **Substitution.** In each goal, `e` is replaced by the constructor applied to new variables. Equations between indices are solved by substitution.
+- **Fails if** the type of `e` is not inductive, or if `e`'s type is a proposition and the target is not.
+
+**`induction x`** works like `cases x`, but for each recursive field it also adds an *induction hypothesis*: the target with `x` replaced by that field.
+- **Variable only.** `x` must be a local variable of an inductive type.
+- **Generalizing.** `generalizing m` first reverts `m`, along with the hypotheses that depend on `x`, so the induction hypothesis holds for all values of `m`.
+- **Fails if** `x` is not a local variable of an inductive type.
+
+**Case blocks.** With a case block, each constructor is handled by its own clause, which must close its goal.
+- **Clause names.** A clause names the constructor, with names for its new variables: first the fields, in order, then the induction hypotheses for `induction`. `_` leaves a variable unnamed. Clauses may come in any order.
+- **`default`.** `default:` handles every constructor not otherwise listed, with the same tactics.
+- **Errors.** A constructor that is neither listed nor covered by `default` is an error, and so is a clause for an impossible constructor.
+- **Clause bodies.** As in `switch`, a clause body runs up to the next `case` or the closing `}`.
+
+**Without a case block,** the new goals are left in constructor order. Their variables are named after the constructor's fields, and induction hypotheses are named `ih`, with primes added as needed (§7.4, `intro`).
+
+### 7.6 Calculations
+
+`calc` proves a goal by a chain of relations:
+
+```go
+calc {
+    a + 0 == a       : AddZero(a)
+    _     <= a + b   : LeAddRight(a, b)
+    _     <  a + b + 1 : LtSucc(a + b)
+}
+```
+
+```
+CalcTactic = "calc" "{" { CalcStep ";" } "}" .
+CalcStep   = Expr ":" Expr .
+```
+
+- **Steps.** Each step is a relation, a colon, and a proof of the relation. The proof is a term, or `proof { … }`. In every step after the first, `_` stands for the right-hand side of the previous step.
+- **Chaining.** Consecutive steps are combined by transitivity. The combination is defined by an interface of the standard library: for example, `==` with `<` gives `<`, and `<=` with `<` gives `<`.
+- **Result.** The chain proves the first left-hand side related to the last right-hand side, and `calc` closes the main goal with it.
+- **Fails if** a step's proof has the wrong type, two relations cannot be chained, or the result is not definitionally equal to the target.
+
+### 7.7 Structuring and combinators
+
+The combinators reuse Go's block structure, not new operators:
+
+| Form | Effect | Fails if |
+|---|---|---|
+| `{ tactics }` | Focuses on the main goal. The other goals are hidden while the block runs, and the block must close the goal. Use it to handle the goals of `constructor` or `apply` one by one. | the block fails, or leaves goals |
+| `try { tactics }` | Runs the block. If it fails, restores the proof state and continues. | never |
+| `try { t1 } else { t2 }` | Runs `t1`. If it fails, restores the state and runs `t2`. `else try { … } else { … }` chains further alternatives. | the last alternative fails |
+| `for { tactics }` | Runs the block repeatedly, until it fails or no longer changes the proof state. It may run zero times. | never |
+| `all { tactics }` | Runs the block on every goal, in order. | the block fails on any goal |
+
+```go
+constructor
+{ exact ha }                      // first goal: A
+{ exact hb }                      // second goal: B
+
+cases h
+all { simp }                      // on every resulting goal
+
+try { rfl } else { simp add }
+```
+
+```
+FocusTactic = TacticBlock .
+TryTactic   = "try" TacticBlock [ "else" ( TryTactic | TacticBlock ) ] .
+ForTactic   = "for" TacticBlock .
+AllTactic   = "all" TacticBlock .
+```
+
+### 7.8 Automation (M11)
+
+These tactics are part of M11. Their syntax is fixed now:
+
+| Tactic | Effect |
+|---|---|
+| `simp`, `simp f, h`, `simp only f, h`, `simp at h` | Rewrites with the default `simp` set (the `@simp` theorems, §6.10), plus the listed definitions and lemmas, until nothing changes. Then closes the goal if it became trivial. `only` uses just the listed ones. `at h` works on hypothesis `h`. Fails if nothing changed. |
+| `decide` | Closes a decidable proposition by evaluating its decision procedure with kernel reduction. Fails if it evaluates to false, or does not reduce. |
+| `omega` | Closes goals of linear arithmetic over `Nat` and `Int`. Fails if the goal is not provable by linear arithmetic. |
+
+### 7.9 Grammar summary
+
+```
+TacticBlock = "{" TacticSeq "}" .
+TacticSeq   = { Tactic ";" } .
+Tactic      = LocalDecl
+            | "intro" [ PatternList ]
+            | "exact" Expr
+            | "apply" Expr
+            | "rfl"
+            | "rewrite" RewriteRule { "," RewriteRule } [ Location ]
+            | "show" Expr
+            | "constructor" | "left" | "right"
+            | "exists" ExprList
+            | "assumption" | "contradiction" | "exfalso"
+            | "unfold" IdentifierList [ Location ]
+            | "revert" IdentifierList
+            | "sorry"
+            | CasesTactic | InductionTactic | CalcTactic
+            | FocusTactic | TryTactic | ForTactic | AllTactic
+            | SimpTactic | "decide" | "omega" .
+RewriteRule = [ "<-" ] Expr .
+Location    = "at" IdentifierList .
+SimpTactic  = "simp" [ "only" ] [ ExprList ] [ Location ] .
+```
+
+Quoted tactic names other than the keywords `exists`, `for`, and `sorry` are identifiers recognized by position (§7.2). The scrutinee of `cases` is a header context (§5.12).
 
 ## 8. Semantics
 
