@@ -50,7 +50,8 @@ func (c *checker) elabInductives(g *group) {
 	if ok {
 		e, ok = c.varElab(vs, fileVars, lps, first.Name.Pos())
 	}
-	ok = ok && e.protect(func() { e.inductives(types, e.lparams) })
+	var auxs []*auxType
+	ok = ok && e.protect(func() { auxs = e.inductives(types, e.lparams) })
 	var objs []*Object
 	for _, t := range types {
 		if ok {
@@ -61,6 +62,7 @@ func (c *checker) elabInductives(g *group) {
 		objs = append(objs, t.obj)
 	}
 	if ok {
+		objs = append(objs, c.declareAux(types[0].obj, auxs)...)
 		c.deriveGroup(objs)
 	}
 }
@@ -73,7 +75,7 @@ func typeNames(types []*indType) string {
 	return strings.Join(names, ", ")
 }
 
-func (e *elab) inductives(types []*indType, lps []string) {
+func (e *elab) inductives(types []*indType, lps []string) []*auxType {
 	c := e.c
 	// The parameters are those of the first type; the others must have
 	// the same ones.
@@ -202,7 +204,7 @@ func (e *elab) inductives(types []*indType, lps []string) {
 
 	e.resume(true)
 	e.solvePostponed()
-	e.checkNested(types, params, pos)
+	n := e.checkNested(types, params, pos)
 
 	// The smallest universe, at least Type, that holds the fields. The
 	// group's own types count as Type here.
@@ -232,18 +234,35 @@ func (e *elab) inductives(types []*indType, lps []string) {
 	for i, p := range lps {
 		ls[i] = kernel.LParam(p)
 	}
+	var auxs []*auxType
+	if len(n.occs) > 0 {
+		auxs = n.translate(types, params, level, types[0].decl.Name.Pos())
+	}
 	fvars := make([]*kernel.Expr, len(types))
 	consts := make([]*kernel.Expr, len(types))
 	for k, t := range types {
 		fvars[k], consts[k] = t.fvar, kernel.Const(t.obj.KName, ls...)
 	}
-	ind := make([]kernel.IndType, len(types))
-	for k, t := range types {
-		ind[k] = kernel.IndType{
-			Name: t.obj.KName,
-			Type: e.piOver(params, e.piOver(t.indices, kernel.Sort(level))),
+	for _, a := range auxs {
+		fvars, consts = append(fvars, a.fvar), append(consts, kernel.Const(a.kname, ls...))
+	}
+	ind := make([]kernel.IndType, len(types)+len(auxs))
+	for k := range ind {
+		var ctors []kernel.Ctor
+		if k < len(types) {
+			t := types[k]
+			ind[k] = kernel.IndType{
+				Name: t.obj.KName,
+				Type: e.piOver(params, e.piOver(t.indices, kernel.Sort(level))),
+			}
+			ctors = t.ctors
+		} else {
+			a := auxs[k-len(types)]
+			ind[k] = kernel.IndType{Name: a.kname, Type: a.typ}
+			ctors = a.ctors
 		}
-		for _, ct := range t.ctors {
+		t := types[min(k, len(types)-1)]
+		for _, ct := range ctors {
 			ct.Type = kernel.Instantiate(kernel.Abstract(ct.Type, fvars...), consts...)
 			if result != nil {
 				if subst == nil && mentionsLevel(ct.Type, result.name) {
@@ -273,6 +292,10 @@ func (e *elab) inductives(types []*indType, lps []string) {
 		}
 		e.fail(p, "%s", msg)
 	}
+	for _, a := range auxs {
+		a.occTerm = kernel.LamOver(params, kernel.Instantiate(kernel.Abstract(a.occ.term(), fvars...), consts...))
+	}
+	return auxs
 }
 
 // factorSucc rewrites max(a + 1, b + 1) as max(a, b) + 1, so that

@@ -25,7 +25,7 @@ Most rejection rules of the spec ([doc/spec.md](../../doc/spec.md)) have a case.
 | [names.gp](names.gp) | auto-bound implicit, unqualified constructor without expected type, redeclaration, unknown or misplaced attribute | M4 |
 | [types.gp](types.gp) | wrong proof term, `func` returning a proof, `theorem` with a non-proposition statement, logical operator on a non-proposition, conversion without coercion or with two arguments | M4 |
 | [universe.gp](universe.gp) | `Type : Type`, explicit level that does not fit, field in a larger universe | M4 |
-| [inductive.gp](inductive.gp) | non-positive occurrence, nested occurrence, missing constructor result type, mutual types with different parameters, cycle mixing types and functions | M4 |
+| [inductive.gp](inductive.gp) | non-positive occurrence, unsupported nested occurrence, missing constructor result type, mutual types with different parameters, cycle mixing types and functions | M4 |
 | [sorry.gp](sorry.gp) | warning for `sorry` in tactics and terms | M4 |
 | [implicit.gp](implicit.gp) | implicit argument that cannot be inferred, unsolved hole, undetermined universe level, parameter shadowing a variable, variable used only in a body | M5 |
 | [elim.gp](elim.gp) | eliminating a proof of `exists` or `\|\|` into data | M6 |

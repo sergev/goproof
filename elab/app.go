@@ -363,6 +363,15 @@ func (e *elab) ctorOf(expected *kernel.Expr, name string) *Object {
 // namespace returns the type that x names, if x is a name of a type that
 // no local shadows. An alias names the type it stands for.
 func (e *elab) namespace(x syntax.Expr) *Object {
+	if s, ok := x.(*syntax.Select); ok {
+		// An auxiliary type of a nested inductive type, as Tree.List.
+		if t := e.namespace(s.X); t != nil {
+			if m := t.Members[s.Sel.Name]; m != nil && isInductive(m) {
+				return m
+			}
+		}
+		return nil
+	}
 	n, ok := x.(*syntax.Name)
 	if !ok || e.local(n.Name) != nil {
 		return nil

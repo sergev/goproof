@@ -17,10 +17,11 @@ const preludePath = "std/prelude"
 // directives.
 type Printer struct {
 	Env      *kernel.Env
-	Pkg      string // the current package: its names are unqualified
-	Explicit bool   // print implicit arguments
-	EqType   bool   // print == as Eq[A](a, b)
-	Levels   bool   // print the universe levels of constants
+	Pkg      string                       // the current package: its names are unqualified
+	Explicit bool                         // print implicit arguments
+	EqType   bool                         // print == as Eq[A](a, b)
+	Levels   bool                         // print the universe levels of constants
+	Nested   map[kernel.Name]*kernel.Expr // auxiliary types, printed as what they stand for
 
 	taken map[string]int // names in scope or used, by count
 }
@@ -183,6 +184,7 @@ func paren(b *strings.Builder, need bool, f func()) {
 }
 
 func (p *Printer) expr(b *strings.Builder, e *kernel.Expr, prec int) {
+	e = p.unnest(e)
 	switch e.Kind() {
 	case kernel.KBVar:
 		fmt.Fprintf(b, "#%d", e.Index()) // a loose variable: a bug elsewhere
@@ -262,6 +264,37 @@ func (p *Printer) fieldName(s kernel.Name, i int) string {
 		}
 	}
 	return strconv.Itoa(i + 1)
+}
+
+// unnest replaces an auxiliary type of a nested inductive type by the
+// occurrence it stands for.
+func (p *Printer) unnest(e *kernel.Expr) *kernel.Expr {
+	f, args := kernel.AppArgs(e)
+	if f.Kind() != kernel.KConst || p.Nested == nil {
+		return e
+	}
+	occ := p.Nested[f.ConstName()]
+	if occ == nil {
+		return e
+	}
+	np := 0
+	for t := occ; t.Kind() == kernel.KLam; t = t.Body() {
+		np++
+	}
+	if len(args) < np {
+		return e
+	}
+	o := kernel.InstantiateLevelParams(occ, nestedLevels(p.Env, f.ConstName()), f.Levels())
+	return kernel.App(headBeta(o, args[:np]), args[np:]...)
+}
+
+// nestedLevels returns the level parameters of an auxiliary type.
+func nestedLevels(env *kernel.Env, n kernel.Name) []string {
+	if env == nil {
+		return nil
+	}
+	d, _ := env.Lookup(n)
+	return d.LevelParams()
 }
 
 func (p *Printer) app(b *strings.Builder, e *kernel.Expr, prec int) {

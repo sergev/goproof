@@ -1,0 +1,20 @@
+Tree.Node[A Type](label A, children List[Tree[A]]) Tree[A]
+Tree.List[A Type]() Type
+Tree.List.Cons[A Type](head Tree[A], tail List[Tree[A]]) List[Tree[A]]
+type Tree[A Type]() Type {
+	Node[A Type](label A, children List[Tree[A]]) Tree[A]
+}
+type Tree.List[A Type]() Type {
+	Nil[A Type]() List[Tree[A]]
+	Cons[A Type](head Tree[A], tail List[Tree[A]]) List[Tree[A]]
+}
+two : Tree[Nat]
+PTree.Branch(kids Prod[PTree, PTree]) PTree
+PTree.Prod.Mk(fst, snd PTree) Prod[PTree, PTree]
+LTree.Node(rows List[List[LTree]]) LTree
+LTree.List() Type
+LTree.List2() Type
+LTree.List.Cons(head List[LTree], tail List[List[LTree]]) List[List[LTree]]
+LTree.List2.Cons(head LTree, tail List[LTree]) List[LTree]
+Tree.List.CasesOn[u Level, A Type, motive List[Tree[A]] -> Sort(u)](t List[Tree[A]], Nil motive(Tree.List.Nil), Cons func(head Tree[A], tail List[Tree[A]]) motive(Tree.List.Cons(head, tail))) motive(t)
+Tree.BRecOn[u Level, A Type, motive_1 Tree[A] -> Sort(u), motive_2 List[Tree[A]] -> Sort(u)](t Tree[A], F_1 func(t1 Tree[A]) Tree.Below(t1) -> motive_1(t1), F_2 func(t1 List[Tree[A]]) Tree.List.Below(t1) -> motive_2(t1)) motive_1(t)

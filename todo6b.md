@@ -58,17 +58,17 @@ Do the tasks in order. Each one ends with something tested.
 ## T6. Nested occurrences
 - [x] Find the nested occurrences in an inductive group: arguments of another inductive type that mention the group's types, as in `List[Tree[A]]` or `Prod[Nat, Tree[A]]`. Occurrences may nest, as in `List[List[Tree[A]]]`.
 - [x] Each occurrence may mention only the group's parameters. Report an occurrence in an index, under a binder, or of a type that eliminates only into `Prop`, as an error that names it.
-- [ ] Remove the M4 error "nested", except for the occurrences that stay unsupported.
+- [x] Remove the M4 error "nested", except for the occurrences that stay unsupported.
 - Done when:
   - unit tests list the occurrences of several groups;
   - the rejected forms are reported.
 
 ## T7. Translation to a mutual group
-- [ ] For each distinct nested occurrence, add an auxiliary type to the group.
+- [x] For each distinct nested occurrence, add an auxiliary type to the group.
   - It is the occurrence's type specialized to its arguments, with the group's parameters. Its constructors are the original ones, with the same names, and with nested occurrences replaced in their fields.
   - It is named after its type in the namespace of the group's first type, as in `Tree.List`.
-- [ ] Replace the occurrences in all constructors by the auxiliary types, and check the group in the kernel as a mutual one. Derive its constants (M6 T1).
-- [ ] Print an auxiliary type as the occurrence it stands for, as in `List[Tree[A]]`, so that messages show what the user wrote.
+- [x] Replace the occurrences in all constructors by the auxiliary types, and check the group in the kernel as a mutual one. Derive its constants (M6 T1).
+- [x] Print an auxiliary type as the occurrence it stands for, as in `List[Tree[A]]`, so that messages show what the user wrote.
 - Done when: rose trees, trees with `Prod` children, and `List[List[Tree[A]]]` are accepted, with `#check` and `#print` of their types and constructors.
 
 ## T8. Conversions

@@ -7,14 +7,13 @@ type Bad inductive {
 	Mk(f func(Bad) Nat) // ERROR "non-positive"
 }
 
-// §6.7.2: no nested occurrences.
-type List[A Type] inductive {
-	Nil
-	Cons(head A, tail List[A])
+// §6.7.2: a nested occurrence may mention only the group's parameters.
+type Tagged[A Type, tag Nat] inductive {
+	Mk(x A)
 }
 
 type Tree inductive {
-	Node(children List[Tree]) // ERROR "nested"
+	Node(children func(n Nat) Tagged[Tree, n]) // ERROR "nested occurrence Tagged is not supported: it mentions a bound variable"
 }
 
 // §6.7.2: with indices, the constructor result type is required.

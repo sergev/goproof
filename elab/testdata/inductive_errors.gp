@@ -7,10 +7,17 @@ type Bad inductive {
 	Mk(f func(Bad) Nat) // ERROR "non-positive"
 }
 
-// §6.7.2: no nested occurrences.
+// §6.7.2: a nested occurrence may mention only the group's parameters.
 type Tree inductive {
-	Node(children List[Tree]) // ERROR "nested"
+	Node(f func(B Type) List[Prod[B, Tree]]) // ERROR "nested occurrence List is not supported: it mentions a bound variable"
 }
+
+// A nested occurrence that is not translated: the kernel rejects it.
+type Wrap inductive {
+	Mk(w Box(Wrap)) // ERROR "nested"
+}
+
+func Box(A Type) Type { List[A] }
 
 // §6.7.2: with indices, the constructor result type is required.
 type Vec[A Type] inductive(n Nat) {

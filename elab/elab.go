@@ -5,6 +5,7 @@ package elab
 
 import (
 	"io"
+	"maps"
 
 	"goproof/diag"
 	"goproof/kernel"
@@ -33,6 +34,11 @@ type Package struct {
 
 	// Methods are the methods declared in the package, by receiver type.
 	Methods map[*Object]map[string]*Object
+
+	// Nested maps each auxiliary type of a nested inductive type, of this
+	// package or the ones it uses, to the occurrence it stands for, as a
+	// function of the group's parameters (§6.7.2).
+	Nested map[kernel.Name]*kernel.Expr
 }
 
 // checker checks one package.
@@ -75,14 +81,15 @@ type declInfo struct {
 // adds their declarations to env. It reports problems to diags.
 func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, conf *Config, diags *diag.List) *Package {
 	c := &checker{fset: fset, files: files, env: env, conf: conf, diags: diags}
-	c.pkg = &Package{Scope: map[string]*Object{}}
+	c.pkg = &Package{Scope: map[string]*Object{}, Nested: map[kernel.Name]*kernel.Expr{}}
 	if conf.Universe != nil {
 		c.universe = conf.Universe.Scope
+		maps.Copy(c.pkg.Nested, conf.Universe.Nested)
 	}
 	if !c.packageClause() {
 		return c.pkg
 	}
-	c.printer = Printer{Env: env, Pkg: c.pkg.Path}
+	c.printer = Printer{Env: env, Pkg: c.pkg.Path, Nested: c.pkg.Nested}
 	for _, n := range conf.builtins {
 		if obj := declareKernel(env, c.pkg.Scope, n); obj != nil && obj.Kind == ObjInductive {
 			c.pendingDerived = append(c.pendingDerived, []*Object{obj})
