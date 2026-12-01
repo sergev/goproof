@@ -1,2 +1,5 @@
 42
 Vec.Cons(1, Vec.Cons(2, Vec.Nil))
+theorem Symm[u Level, A Sort(u), a, b A](h a == b) b == a
+theorem ZeroAdd(n Nat) add(0, n) == n
+theorem ExistsWeaken(p, q Nat -> Prop, f func(n Nat) p(n) -> q(n), h exists(n Nat) p(n)) exists(n Nat) q(n)

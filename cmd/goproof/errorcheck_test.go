@@ -14,6 +14,7 @@ import (
 // The files of examples/errors whose rules are implemented so far. Add a
 // file here once the milestone that checks it is done (see its README).
 var errorFiles = []string{
+	"implicit.gp",
 	"inductive.gp",
 	"lexical.gp",
 	"lookalike.gp",

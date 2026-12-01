@@ -12,9 +12,10 @@ import (
 	"goproof/syntax"
 )
 
-// FuzzCheck checks that the elaborator never panics, and that the kernel
-// accepts every declaration that the elaborator accepted: a rejection is
-// reported as an internal error.
+// FuzzCheck checks that the elaborator never panics, that the kernel
+// accepts every declaration that the elaborator accepted (a rejection is
+// reported as an internal error), and that no metavariable is left in
+// them (strict mode panics if one reaches the kernel).
 func FuzzCheck(f *testing.F) {
 	var names []string
 	for _, pattern := range []string{"testdata/*.gp", "../examples/*.gp", "../examples/errors/*.gp"} {
@@ -38,10 +39,24 @@ func FuzzCheck(f *testing.F) {
 			t.Fatal(err)
 		}
 		diags := diag.NewList(fset)
-		Check(fset, []*syntax.SourceFile{file}, env, &Config{Universe: prelude, Out: io.Discard}, diags)
+		pkg := Check(fset, []*syntax.SourceFile{file}, env, &Config{Universe: prelude, Out: io.Discard}, diags)
 		for _, d := range diags.Diagnostics() {
 			if strings.Contains(d.Msg, "internal error") {
 				t.Fatalf("%s: %s", fset.Position(d.Pos), d.Msg)
+			}
+		}
+		for _, obj := range pkg.Scope {
+			d, ok := env.Lookup(obj.KName)
+			if !ok {
+				continue
+			}
+			for _, p := range d.LevelParams() {
+				if strings.HasPrefix(p, "?") {
+					t.Fatalf("%s: level metavariable %s left", obj.Name, p)
+				}
+			}
+			if d.Type().HasFVar() || d.Value() != nil && d.Value().HasFVar() {
+				t.Fatalf("%s: free variable left", obj.Name)
 			}
 		}
 	})

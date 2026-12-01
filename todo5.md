@@ -83,9 +83,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files show the notes and several errors in one declaration, and the negative examples of M4 still pass unchanged.
 
 ## T10. Tests
-- [ ] Rewrite `elab/testdata/examples.gp` without brackets where inference can fill them, and keep a few explicit forms.
-- [ ] Add `implicit.gp` to `TestErrorCheck`, and update `examples/errors/README.md`.
-- [ ] Add the new test files to the seeds of `FuzzCheck`. Add a fuzz check that every declaration the elaborator accepts has no metavariables left.
+- [x] Rewrite `elab/testdata/examples.gp` without brackets where inference can fill them, and keep a few explicit forms.
+- [x] Add `implicit.gp` to `TestErrorCheck`, and update `examples/errors/README.md`.
+- [x] Add the new test files to the seeds of `FuzzCheck`. Add a fuzz check that every declaration the elaborator accepts has no metavariables left.
 - Done when: `go test ./...` passes, and a limited fuzz run (CLAUDE.md) finds nothing.
 
 ## T11. Review
