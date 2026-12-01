@@ -168,10 +168,3 @@ func (c *checker) elabAlias(d *syntax.TypeDecl) bool {
 		e.add(d.Name.Pos(), c.env.AddDefinition(obj.KName, lps, ty, kernel.LamOver(xs, t)))
 	})
 }
-
-// elabInductives elaborates a group of inductive types (T7).
-func (c *checker) elabInductives(g *group) {
-	for _, d := range g.decls {
-		d.obj.state = stateFailed
-	}
-}

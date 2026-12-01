@@ -37,6 +37,10 @@ type checker struct {
 	decls    []*declInfo // in source order
 	printer  Printer
 	universe map[string]*Object
+
+	// groupLocals holds the types of the inductive group being
+	// elaborated, as free variables.
+	groupLocals map[*Object]*kernel.Expr
 }
 
 // declInfo is a top-level declaration to elaborate.

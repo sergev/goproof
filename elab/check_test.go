@@ -6,9 +6,11 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 
 	"goproof/diag"
+	"goproof/kernel"
 	"goproof/syntax"
 )
 
@@ -119,5 +121,55 @@ func TestPackageClause(t *testing.T) {
 	ds := checkSource(t, fset, a, b).Diagnostics()
 	if len(ds) != 1 || ds[0].Msg != "package q; expected package p" {
 		t.Errorf("got %s", describe(ds))
+	}
+}
+
+func TestInductiveTypes(t *testing.T) {
+	fset := syntax.NewFileSet()
+	src := []byte(`package p
+type Color inductive { Red; Green }
+type List[A Type] inductive { Nil; Cons(head A, tail List[A]) }
+type Box[u Level, A Sort(u)] inductive { Mk(x A) }
+type Wrap inductive { Mk(t Type) }
+type Ord inductive { Zero; Lim(f func(Nat) Ord) }
+type Vec[A Type] inductive(n Nat) {
+	Nil: Vec[A](Nat.Zero)
+	Cons(x A, xs Vec[A](n)): Vec[A](Nat.Succ(n))
+}
+type Sigma[u, v Level, A Sort(u), B func(A) Sort(v)] struct { fst A; snd B(fst) }
+`)
+	f, errs := syntax.ParseFile(fset, "x.gp", src)
+	if len(errs) > 0 {
+		t.Fatal(errs[0].Msg)
+	}
+	env := testEnv(t)
+	diags := diag.NewList(fset)
+	Check(fset, []*syntax.SourceFile{f}, env, &Config{Universe: testUniverse(env)}, diags)
+	for _, d := range diags.Diagnostics() {
+		t.Fatal(d.Msg)
+	}
+	p := &Printer{Env: env, Pkg: "p", Explicit: true}
+	for name, want := range map[string]string{
+		"Color":     "Type",
+		"List":      "func[A Type]() Type",
+		"List.Cons": "func[A Type]() A -> List[A] -> List[A]",
+		"Box":       "func[A Sort(u)]() Sort(max(1, u))",
+		"Wrap":      "Type(1)",
+		"Ord.Lim":   "(Nat -> Ord) -> Ord",
+		"Vec":       "func[A Type]() Nat -> Type",
+		"Vec.Cons":  "func[A Type, n Nat]() A -> Vec[A](n) -> Vec[A](Nat.Succ(n))",
+		"Sigma":     "func[A Sort(u), B A -> Sort(v)]() Sort(max(1, max(u, v)))",
+		"Sigma.Mk":  "func[A Sort(u), B A -> Sort(v)](fst A) B(fst) -> Sigma[A, B]",
+		"Color.Rec": "func[motive Color -> Sort(u)]() motive(Color.Red) -> motive(Color.Green) -> (func(t Color) motive(t))",
+	} {
+		parts := strings.Split(name, ".")
+		d, ok := env.Lookup(kernel.MkName("p", parts...))
+		if !ok {
+			t.Errorf("%s not declared", name)
+			continue
+		}
+		if got := p.String(d.Type()); got != want {
+			t.Errorf("%s: got %s, want %s", name, got, want)
+		}
 	}
 }

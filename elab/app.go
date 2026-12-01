@@ -468,6 +468,9 @@ func (e *elab) constant(x syntax.Expr, obj *Object) *head {
 	if obj.Kind == ObjField {
 		e.fail(x.Pos(), "%s is a field: select it from a value", obj.Name)
 	}
+	if v := e.c.groupLocals[obj]; v != nil {
+		return &head{term: v, ty: v.Type()}
+	}
 	d, ok := e.c.env.Lookup(obj.KName)
 	if !ok {
 		e.fail(x.Pos(), "%s is not declared yet", obj.Name)

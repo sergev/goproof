@@ -81,16 +81,16 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files with definitions, theorems, axioms, and aliases check, and the cases of `examples/errors/types.gp` for theorems and functions are reported.
 
 ## T7. Inductive types and structures
-- [ ] Elaborate inductive types (§6.7.2):
+- [x] Elaborate inductive types (§6.7.2):
   - bracket parameters, and indices in the header;
   - constructors with fields, their own bracket parameters, and result types, which are required when there are indices;
   - index names used in a constructor become its implicit parameters, in order of declaration;
   - the type's parameters become implicit parameters of each constructor.
-- [ ] Infer the universe when it is not given: the smallest `Type(u)` that holds every field. A type is in `Prop` only if `Prop` is written.
-- [ ] Add mutual groups (T4) together, after checking that their parameters are the same and their universes are equal.
-- [ ] Elaborate structures (§6.7.3), without embedded fields: one constructor `T.Mk`, with dependent fields and proof fields.
-- [ ] Register constructors, eliminators (`T.Rec`), and fields in the type's namespace.
-- [ ] Map the kernel's errors about an inductive group to the responsible constructor, by the kernel's `Error.Decl`: positivity, nested occurrences, and universes.
+- [x] Infer the universe when it is not given: the smallest `Type(u)` that holds every field. A type is in `Prop` only if `Prop` is written.
+- [x] Add mutual groups (T4) together, after checking that their parameters are the same and their universes are equal.
+- [x] Elaborate structures (§6.7.3), without embedded fields: one constructor `T.Mk`, with dependent fields and proof fields.
+- [x] Register constructors, eliminators (`T.Rec`), and fields in the type's namespace.
+- [x] Map the kernel's errors about an inductive group to the responsible constructor, by the kernel's `Error.Decl`: positivity, nested occurrences, and universes.
 - Done when: test files with `List`, `Vec`, `Even`, mutual types, and structures check, and the cases of `examples/errors/inductive.gp` and `universe.gp` are reported.
 
 ## T8. The prelude
