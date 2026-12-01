@@ -1193,7 +1193,8 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 | `Bool` (constructors `false`, `true`), `and`, `or`, `not`, `decide` | Booleans (§5.7) |
 | `Nat` (constructors `Zero`, `Succ`) | natural numbers, with the arithmetic operators and decidable `==`, `<`, `<=` |
 | `List` (constructors `Nil`, `Cons`) | lists |
-| `Int`, `Char` (constructor `OfNat`, field `val`), `String` (field `data`, a `List[Char]`) | integers, characters, strings |
+| `Int` (constructors `OfNat`, `NegSucc`; methods `Neg`, `Add`, `Sub`, `Mul`), `NegOfNat`, `SubNatNat` | integers: `OfNat(n)` is `n`, and `NegSucc(n)` is `-(n + 1)`, as in Lean. Until operators and numerals dispatch through interfaces (M10), integer arithmetic is written with the methods, as `a.Add(b)` |
+| `Char` (constructor `OfNat`, field `val`), `String` (field `data`, a `List[Char]`) | characters, strings |
 | `Prod` (fields `fst`, `snd`), `Sigma` (fields `fst`, `snd`), `ULift`, `Quot` | pairs, dependent pairs, universe lifting, quotients |
 | `PUnit` (constructor `Mk`), `PProd` (fields `fst`, `snd`) | the unit type and pairs in any universe, `Prop` included, used by `Below` (§8.4) |
 | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, `OfNat`, `Index`, `Coe`, `Trans`, `WellFoundedRelation` | the interfaces behind operators, numerals, index notation, conversions, `calc`, and `decreasing` |

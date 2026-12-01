@@ -49,3 +49,54 @@ type PProd[u, v Level, A Sort(u), B Sort(v)] struct Sort(max(max(1, u), v)) {
 	fst A
 	snd B
 }
+
+// The integers: OfNat(n) is n, and NegSucc(n) is -(n + 1). Until
+// operators and numerals dispatch through interfaces (M10), arithmetic
+// on integers is written with the functions below.
+type Int inductive {
+	OfNat(n Nat)
+	NegSucc(n Nat)
+}
+
+// -OfNat(n).
+func NegOfNat(n Nat) Int {
+	switch n {
+	case Zero:    Int.OfNat(0)
+	case Succ(k): Int.NegSucc(k)
+	}
+}
+
+func (a Int) Neg() Int {
+	switch a {
+	case OfNat(n):   NegOfNat(n)
+	case NegSucc(n): Int.OfNat(n + 1)
+	}
+}
+
+// m - n, as an integer.
+func SubNatNat(m, n Nat) Int {
+	switch n - m {
+	case Zero:    Int.OfNat(m - n)
+	case Succ(k): Int.NegSucc(k)
+	}
+}
+
+func (a Int) Add(b Int) Int {
+	switch a, b {
+	case OfNat(m), OfNat(n):     Int.OfNat(m + n)
+	case OfNat(m), NegSucc(n):   SubNatNat(m, n+1)
+	case NegSucc(m), OfNat(n):   SubNatNat(n, m+1)
+	case NegSucc(m), NegSucc(n): Int.NegSucc(m + n + 1)
+	}
+}
+
+func (a Int) Sub(b Int) Int { a.Add(b.Neg()) }
+
+func (a Int) Mul(b Int) Int {
+	switch a, b {
+	case OfNat(m), OfNat(n):     Int.OfNat(m * n)
+	case OfNat(m), NegSucc(n):   NegOfNat(m * (n + 1))
+	case NegSucc(m), OfNat(n):   NegOfNat((m + 1) * n)
+	case NegSucc(m), NegSucc(n): Int.OfNat((m + 1) * (n + 1))
+	}
+}

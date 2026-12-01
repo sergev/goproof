@@ -56,13 +56,13 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: the package passes the T1 test with no axioms.
 
 ## T6. `Int`
-- [ ] Add `Int` to the prelude, with constructors `OfNat(n Nat)` and `NegSucc(n Nat)`, and the functions `Int.Neg`, `Int.Add`, `Int.Sub`, `Int.Mul`, and `Int.SubNatNat`, as in Lean.
-- [ ] In `std/int`, the laws of a commutative ring:
+- [x] Add `Int` to the prelude, with constructors `OfNat(n Nat)` and `NegSucc(n Nat)`, and the methods `Neg`, `Add`, `Sub`, and `Mul`, and the functions `NegOfNat` and `SubNatNat` (top-level: a function's namespace holds only its equations), as in Lean.
+- [x] In `std/int`, the laws of a commutative ring:
   - zero, one, and negation;
   - commutativity and associativity of `Add` and `Mul`;
   - distributivity;
   - `Sub` as `Add` of `Neg`.
-- [ ] Update §6.13 for `Int`, and for the functions that stand in for its operators until M10.
+- [x] Update §6.13 for `Int`, and for the functions that stand in for its operators until M10.
 - Done when: `#eval` computes with integers, and the package passes the T1 test with no axioms.
 
 ## T7. `std/classical`
