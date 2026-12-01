@@ -314,7 +314,7 @@ func (m *matcher) patterns(r *syntax.PatternRow, cols []*kernel.Expr) *alt {
 		e.fail(pos, "%s for %s", plural(len(r.Patterns), "pattern"), plural(len(cols), "value"))
 	}
 	a := &alt{pos: pos}
-	pe := &patElab{e: e, a: a, names: map[string]bool{}}
+	pe := &patElab{e: e, a: a, names: map[string]bool{}, cols: cols}
 	for i, p := range r.Patterns {
 		// Later scrutinees' types may mention earlier ones.
 		ty := e.replace(e.instantiate(cols[i].Type()), a.from, a.to)
@@ -388,6 +388,7 @@ func plural(n int, s string) string {
 type patElab struct {
 	e     *elab
 	a     *alt
+	cols  []*kernel.Expr // the scrutinees' columns
 	names  map[string]bool
 	metas  map[*kernel.Expr]*pat   // pattern variables, until settled
 	names2 map[*kernel.Expr]string // and their names
@@ -415,6 +416,7 @@ func (pe *patElab) agree(p syntax.Node, t, ty *kernel.Expr, vars []*kernel.Expr)
 		mk := e.mark()
 		if !e.unify(p.Pos(), a, b) || len(e.mctx.postponed) > mk.postponed {
 			e.undo(mk)
+			pe.substitute(e.instantiate(a), e.instantiate(b))
 		}
 	}
 	// Descend into applications of the same constant: types, and the
@@ -438,6 +440,14 @@ func (pe *patElab) agree(p syntax.Node, t, ty *kernel.Expr, vars []*kernel.Expr)
 			}
 			return
 		}
+		// Different heads: they may compute to the same constructor.
+		if depth < 8 && !sameHead(f, g) && e.metaOf(f) == nil && e.metaOf(g) == nil {
+			a2, b2 := e.whnf(p.Pos(), a), e.whnf(p.Pos(), b)
+			if !kernel.Equal(a2, a) || !kernel.Equal(b2, b) {
+				deep(a2, b2, depth+1)
+				return
+			}
+		}
 		try(a, b)
 	}
 	f, as := kernel.AppArgs(pty)
@@ -452,6 +462,39 @@ func (pe *patElab) agree(p syntax.Node, t, ty *kernel.Expr, vars []*kernel.Expr)
 		return
 	}
 	deep(pty, ty, 0)
+}
+
+// substitute handles an index equation a == b between different locals,
+// which the case tree solves by replacing a with b, or else b with a
+// (§5.11): the body's goal sees the same replacement.
+func (pe *patElab) substitute(a, b *kernel.Expr) {
+	if v, t := pe.solvable(a, b); v != nil {
+		pe.a.from, pe.a.to = append(pe.a.from, v), append(pe.a.to, t)
+	} else if v, t := pe.solvable(b, a); v != nil {
+		pe.a.from, pe.a.to = append(pe.a.from, v), append(pe.a.to, t)
+	}
+}
+
+// solvable returns v and t if the equation v == t can be solved by
+// replacing the local v with t, as matcher.solvable decides.
+func (pe *patElab) solvable(v, t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	e := pe.e
+	if v.Kind() != kernel.KFVar || v.Value() != nil || e.metaOf(v) != nil || slices.Contains(pe.cols, v) ||
+		t.Kind() != kernel.KFVar || e.metaOf(t) != nil || mentionsAny(t, map[uint64]bool{v.ID(): true}) {
+		return nil, nil
+	}
+	if !slices.ContainsFunc(e.scope, func(b binding) bool { return b.fvar == v }) {
+		return nil, nil
+	}
+	deps := e.dependents(pe.cols)
+	ids := map[uint64]bool{v.ID(): true}
+	for _, b := range e.scope {
+		y := b.fvar
+		if y != nil && y != v && !slices.Contains(deps, y) && !slices.Contains(pe.cols, y) && mentionsAny(e.instantiate(y.Type()), ids) {
+			return nil, nil
+		}
+	}
+	return v, t
 }
 
 // settle turns the pattern variables and implicit fields that

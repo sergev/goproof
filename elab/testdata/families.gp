@@ -133,3 +133,35 @@ theorem SwapSwap(v Vec[A](n + 2)) v.swap().swap() == v {
 }
 
 #eval Vec.Cons(1, Vec.Cons(2, Vec.Nil)).swap()
+
+// A case's goal sees the solutions of the index equations: here a and x
+// are made one.
+type In[a Nat] inductive(xs List[Nat]) Prop {
+	Here(r List[Nat]) : In[a](List.Cons(a, r))
+}
+
+theorem HereEq(a, x Nat, r List[Nat], h In[a](List.Cons(x, r))) a == x {
+	exact switch h {
+	case Here(_): Eq.Refl
+	}
+}
+
+theorem HereEqCases(a, x Nat, r List[Nat], h In[a](List.Cons(x, r))) x == a {
+	cases h {
+	case Here(_): rfl
+	}
+}
+
+func app(xs, ys List[Nat]) List[Nat] {
+	switch xs {
+	case Nil:        ys
+	case Cons(x, r): List.Cons(x, app(r, ys))
+	}
+}
+
+// The index computes to a constructor first.
+theorem HereApp(a, x Nat, r, ys List[Nat], h In[a](app(List.Cons(x, r), ys))) a == x {
+	exact switch h {
+	case Here(_): Eq.Refl
+	}
+}

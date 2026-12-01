@@ -43,16 +43,16 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: the package passes the T1 test with no axioms, and its proofs use `induction`, `rewrite`, `calc`, and `cases`.
 
 ## T5. `std/list`
-- [ ] Functions on `List[A]`, universe-polymorphic: `Length`, `Append`, `Map`, `Foldr`, `Foldl`, `Reverse`, `Filter`, and `Get` with a proof of bounds.
-- [ ] The membership predicate `Mem`, as an inductive predicate.
-- [ ] Lemmas:
+- [x] Functions on `List[A]`, universe-polymorphic: `Length`, `Append`, `Map`, `Foldr`, `Foldl`, `Reverse`, `Filter`, and `Get` with a proof of bounds.
+- [x] The membership predicate `Mem`, as an inductive predicate.
+- [x] Lemmas:
   - `Append` with `Nil`, and associative;
   - `Length` of `Append`, `Map`, and `Reverse`;
   - `Map` of `Append` and of a composition;
   - `Reverse` of `Append`, and `Reverse` twice;
   - `Foldr` of `Append`;
   - `Mem` of `Append` and of `Map`.
-- [ ] Their equation theorems (M6b) and `unfold` (M7) are what the proofs use.
+- [x] Their equation theorems (M6b) and `unfold` (M7) are what the proofs use.
 - Done when: the package passes the T1 test with no axioms.
 
 ## T6. `Int`
