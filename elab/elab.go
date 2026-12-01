@@ -53,6 +53,10 @@ type checker struct {
 
 	later []func() // collection steps that need all declarations
 
+	// recOccs are the uses of the members of the recursive group being
+	// elaborated (structural.go).
+	recOccs map[uint64]recOcc
+
 	// pendingDerived are inductive groups whose derived constants wait
 	// for the prelude types they need.
 	pendingDerived [][]*Object

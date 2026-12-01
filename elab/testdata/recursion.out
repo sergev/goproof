@@ -1,0 +1,13 @@
+5
+20
+55
+false
+5
+true
+false
+true
+2
+[3, 2, 1]
+[1, 2, 3]
+2
+func add(m, n Nat) Nat { Nat.BRecOn(n, func(n1 Nat, below Nat.Below(n1)) { Nat.CasesOn(n1, func(below1 Nat.Below(Nat.Zero)) { m }, func(k Nat, below1 Nat.Below(Nat.Succ(k))) { Nat.Succ(below1.fst.fst) }, below) }) }

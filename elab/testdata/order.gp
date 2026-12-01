@@ -2,10 +2,10 @@
 
 package p
 
-// Recursion is M6.
-func f(n Nat) Nat { f(n) } // ERROR "recursion is not supported yet \(M6\)"
+// Recursion that does not terminate.
+func f(n Nat) Nat { f(n) } // ERROR "cannot prove termination of f"
 
-func even(n Nat) Bool { odd(n) } // ERROR "recursion is not supported yet \(M6\)"
+func even(n Nat) Bool { odd(n) } // ERROR "cannot prove termination of even"
 func odd(n Nat) Bool { even(n) }
 
 // A declaration that uses a failed one is skipped silently.

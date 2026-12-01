@@ -396,6 +396,13 @@ func (e *elab) constant(x syntax.Expr, obj *Object) *head {
 		e.fail(x.Pos(), "%s is a field: select it from a value", obj.Name)
 	}
 	if v := e.c.groupLocals[obj]; v != nil {
+		if e.c.recOccs != nil && (obj.Kind == ObjFunc || obj.Kind == ObjTheorem) {
+			// Each use of a member of a recursive group is a local of
+			// its own, which locates it for the termination check.
+			u := kernel.NewLocal(v.Name(), kernel.BDefault, v.Type())
+			e.c.recOccs[u.ID()] = recOcc{obj: obj, pos: x.Pos()}
+			v = u
+		}
 		return &head{term: v, ty: v.Type()}
 	}
 	d, ok := e.c.env.Lookup(obj.KName)

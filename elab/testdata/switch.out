@@ -13,7 +13,7 @@ Point.Mk(2, 1)
 7
 3
 2
-func pred(n Nat) Nat { Nat.CasesOn(n, Nat.Zero, func(x Nat) { x }) }
+func pred(n Nat) Nat { Nat.CasesOn(n, Nat.Zero, func(k Nat) { k }) }
 Bool.true
 Bool.false
 Bool.false

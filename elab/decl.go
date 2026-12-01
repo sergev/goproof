@@ -157,6 +157,8 @@ func (c *checker) elabDefs(g *group) {
 			m.fvar = kernel.NewLocal(m.di.obj.Name, kernel.BDefault, m.ty)
 			c.groupLocals[m.di.obj] = m.fvar
 		}
+		c.recOccs = map[uint64]recOcc{}
+		defer func() { c.recOccs = nil }()
 	}
 	ok := true
 	for _, m := range ms {
@@ -276,15 +278,17 @@ func (c *checker) addMembers(ms []*member) bool {
 // each other, so the group is split by the calls that the bodies make;
 // each part that is not recursive is added as it is.
 func (c *checker) addRecursive(ms []*member) bool {
+	index := map[*Object]int{}
+	for i, m := range ms {
+		index[m.di.obj] = i
+	}
 	n := len(ms)
 	edges := make([][]int, n)
 	self := make([]bool, n)
 	for i, m := range ms {
-		for j, o := range ms {
-			if occurs(o.fvar, m.val) {
-				edges[i] = append(edges[i], j)
-				self[i] = self[i] || i == j
-			}
+		for _, j := range c.callees(m.val, index) {
+			edges[i] = append(edges[i], j)
+			self[i] = self[i] || i == j
 		}
 	}
 	comp := tarjan(n, edges)
@@ -297,15 +301,15 @@ func (c *checker) addRecursive(ms []*member) bool {
 		parts[k] = append(parts[k], ms[i])
 	}
 	// Members added so far become constants in the others.
-	var from, to []*kernel.Expr
 	ls := make([]*kernel.Level, len(ms[0].lps))
 	for i, p := range ms[0].lps {
 		ls[i] = kernel.LParam(p)
 	}
+	added := map[*Object]*kernel.Expr{}
 	ok := true
 	for _, part := range parts {
 		for _, m := range part {
-			m.val = kernel.Instantiate(kernel.Abstract(m.val, from...), to...)
+			m.val = c.replaceCalls(m.val, added)
 		}
 		i := slices.Index(ms, part[0])
 		if len(part) == 1 && !self[i] {
@@ -314,16 +318,40 @@ func (c *checker) addRecursive(ms []*member) bool {
 			ok = c.compileRecursion(part) && ok
 		}
 		for _, m := range part {
-			from, to = append(from, m.fvar), append(to, kernel.Const(m.di.obj.KName, ls...))
+			added[m.di.obj] = kernel.Const(m.di.obj.KName, ls...)
 		}
 	}
 	return ok
 }
 
-// compileRecursion compiles a recursive part of a group, and adds it.
-func (c *checker) compileRecursion(ms []*member) bool {
-	c.unsupported(ms[0].di.obj.Pos, "recursion is", "M6")
-	return false
+// callees returns the members, by index, that t calls.
+func (c *checker) callees(t *kernel.Expr, index map[*Object]int) []int {
+	var out []int
+	forEachExpr(t, func(x *kernel.Expr) bool {
+		if x.Kind() == kernel.KFVar {
+			if o, ok := c.recOccs[x.ID()]; ok && !slices.Contains(out, index[o.obj]) {
+				out = append(out, index[o.obj])
+			}
+		}
+		return x.HasFVar()
+	})
+	return out
+}
+
+// replaceCalls replaces the uses of the members in consts by the
+// constants.
+func (c *checker) replaceCalls(t *kernel.Expr, consts map[*Object]*kernel.Expr) *kernel.Expr {
+	if len(consts) == 0 {
+		return t
+	}
+	return mapExpr(t, map[*kernel.Expr]*kernel.Expr{}, func(x *kernel.Expr) *kernel.Expr {
+		if x.Kind() == kernel.KFVar {
+			if o, ok := c.recOccs[x.ID()]; ok && consts[o.obj] != nil {
+				return consts[o.obj]
+			}
+		}
+		return nil
+	}, nil)
 }
 
 // addDef adds a definition: λxs. val of type Πxs. ty.

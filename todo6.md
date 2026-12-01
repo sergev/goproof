@@ -96,12 +96,12 @@ Do the tasks in order. Each one ends with something tested.
   - a false method cycle (M5's methods_errors.gp) elaborates without recursion.
 
 ## T7. Structural recursion
-- [ ] For each parameter in turn, check that every recursive call passes, in that position, a variable bound by a constructor pattern on that parameter, at any depth, or the remainder of a `p + k` pattern (§6.9). Parameters before the recursive one that stay fixed become parameters of the motive.
-- [ ] Compile the body through `T.BRecOn`: replace each recursive call by the matching projection from `T.Below`.
-- [ ] Support mutual recursion where every member recurses on a type of the same inductive group, which may be one type, such as `isEven` and `isOdd` on `Nat`. The motive of each type is the product of the members' result types.
-- [ ] When no parameter works, report a `termination` error at a call that does not decrease. Name the parameters that were tried.
+- [x] For each parameter in turn, check that every recursive call passes, in that position, a variable bound by a constructor pattern on that parameter, at any depth, or the remainder of a `p + k` pattern (§6.9). Parameters before the recursive one that stay fixed become parameters of the motive.
+- [x] Compile the body through `T.BRecOn`: replace each recursive call by the matching projection from `T.Below`. Each `T.CasesOn` on a value that a `Below` mentions generalizes that `Below`, so that its cases see the results for their fields; a call's argument is found there up to definitional equality, so `fib(k + 1)` works.
+- [x] Support mutual recursion where every member recurses on a type of the same inductive group, which may be one type, such as `isEven` and `isOdd` on `Nat`. The motive of each type is the product of the members' result types.
+- [x] When no parameter works, report a `termination` error at a call that does not decrease. Name the parameters that were tried.
 - Done when:
-  - `add`, `mul`, `length`, `append`, `reverse`, Vec's `append`, a `fib` that recurses two levels deep, `even2`, and `isEven`/`isOdd` elaborate;
+  - `add`, `mul`, `length`, `append`, `reverse`, Vec's `append`, a `fib` that recurses two levels deep, `even2`, `isEven`/`isOdd`, and the size of a mutual tree type elaborate;
   - `#eval` computes each of them;
   - `loop` and `up` report `termination`.
 

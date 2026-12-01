@@ -16,6 +16,6 @@ func (n Undefined) g() Nat { 0 } // ERROR "invalid receiver type Undefined"
 
 func h() Nat { Point{1, 2}.nothing() } // ERROR "Point has no field or method nothing"
 
-func (p Point) self() Nat { p.self() } // ERROR "recursion is not supported yet \(M6\)"
+func (p Point) self() Nat { p.self() } // ERROR "cannot prove termination of self"
 
 func (p Point) twice(p Nat) Nat { p } // ERROR "duplicate|redeclared|shadows"

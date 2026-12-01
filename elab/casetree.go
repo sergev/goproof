@@ -374,6 +374,7 @@ func (m *matcher) split(j int, st state) *kernel.Expr {
 	for _, c := range ii.Ctors {
 		ct := instantiatePis(e.typeOfConst(kernel.Const(c, f.Levels()...)), params)
 		fields, res := open(ct, -1)
+		fields = m.nameFields(fields, st.rows, j, c)
 		_, rargs := kernel.AppArgs(res)
 		cidx := rargs[ii.NumParams:]
 		ctorApp := kernel.App(kernel.Const(c, f.Levels()...), append(slices.Clone(params), fields...)...)
@@ -418,6 +419,27 @@ func (m *matcher) split(j int, st state) *kernel.Expr {
 	t = kernel.App(t, refls...)
 	t = kernel.App(t, extra...)
 	return kernel.LamOver(st.deps, kernel.App(t, st.deps...))
+}
+
+// nameFields names the fields of constructor c after the variables that
+// the first row matching c at column j binds to them, for messages.
+func (m *matcher) nameFields(fields []*kernel.Expr, rows []*row, j int, c kernel.Name) []*kernel.Expr {
+	for _, r := range rows {
+		p := r.pats[j]
+		if p.ctor != c || len(p.args) != len(fields) {
+			continue
+		}
+		out := slices.Clone(fields)
+		for i, a := range p.args {
+			if a.local != nil && a.local.Name() != "_" {
+				out[i] = kernel.NewLocal(a.local.Name(), fields[i].Info(), replace(fields[i].Type(), fields[:i], out[:i]))
+			} else if i > 0 {
+				out[i] = kernel.NewLocal(fields[i].Name(), fields[i].Info(), replace(fields[i].Type(), fields[:i], out[:i]))
+			}
+		}
+		return out
+	}
+	return fields
 }
 
 // solve solves the index equations pending, one by one, and then goes on
