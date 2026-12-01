@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Goproof is a proof assistant with Go-like syntax. It is based on dependent type theory, in the spirit of Lean 4. The repository is at the design stage: there is no code yet, only [README.md](README.md) and [Roadmap.md](Roadmap.md).
+Goproof is a proof assistant with Go-like syntax. It is based on dependent type theory, in the spirit of Lean 4. The language is specified in [doc/spec.md](doc/spec.md), with examples in `examples/`. Implementation follows [Roadmap.md](Roadmap.md). The current milestone's tasks are in `todoN.md`, with task IDs `T1`, `T2`, and so on.
 
-Roadmap.md is the source of truth for the design and for milestones M1–M13. Refer to milestones by ID (for example "M2 kernel"), and update Roadmap.md when a design decision changes.
+doc/spec.md is the source of truth for the language, and Roadmap.md for milestones M1–M13. Refer to milestones by ID (for example "M2 kernel"). When a design decision changes, update the spec, and Roadmap.md if it affects the plan.
 
 ## Fixed design decisions
 
@@ -42,7 +42,7 @@ Kernel tests must include cases the kernel has to reject: non-positive inductive
 
 ## Commands
 
-Once Go code exists, use the standard Go tooling:
+The code is one Go module, `goproof`, with a minimum of Go 1.24 and no dependencies beyond the standard library. Use the standard Go tooling:
 
 ```
 go build ./...

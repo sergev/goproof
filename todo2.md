@@ -5,9 +5,9 @@ M2 builds the trusted kernel in Go: the package `kernel/`. It implements the cor
 The kernel is the whole trust base, so keep it small: about 3–5k lines of Go, excluding tests. Do the tasks in order. Each one ends with something tested.
 
 ## T1. Module setup
-- [ ] Create the Go module `goproof` (`go.mod`), with the package `kernel/` and a `kernel/doc.go` describing what the kernel trusts (spec §8.8).
-- [ ] Choose the minimum Go version. The kernel uses only the standard library; `math/big` is needed for natural number literals.
-- [ ] Make `go build ./...`, `go vet ./...`, and `go test ./...` pass on the empty package.
+- [x] Create the Go module `goproof` (`go.mod`), with the package `kernel/` and a `kernel/doc.go` describing what the kernel trusts (spec §8.8).
+- [x] Choose the minimum Go version. The kernel uses only the standard library; `math/big` is needed for natural number literals.
+- [x] Make `go build ./...`, `go vet ./...`, and `go test ./...` pass on the empty package.
 - Done when: the module builds and an empty test runs.
 
 ## T2. Names
@@ -74,54 +74,54 @@ The kernel is the whole trust base, so keep it small: about 3–5k lines of Go, 
 - Done when: a table of equal and unequal pairs passes, including η and proof-irrelevance cases.
 
 ## T10. Inductive types
-- [ ] Check an inductive group (spec §8.4):
+- [x] Check an inductive group (spec §8.4):
   - the type formers are well-formed, and all have the same parameters;
   - every constructor ends in the type applied to its unchanged parameters;
   - occurrences of the group's types are strictly positive, and there are no nested occurrences (spec §6.7.2);
   - field universes are no larger than the type's universe, unless the type is in `Prop`.
-- [ ] Support mutual groups, and indices that differ by constructor.
-- [ ] Add the types and constructors to the environment.
+- [x] Support mutual groups, and indices that differ by constructor.
+- [x] Add the types and constructors to the environment.
 - Done when: `Nat`, `List`, `Vec`, `Eq`, and the mutual `Even`/`Odd` are accepted. Non-positive, nested, and universe-violating definitions are rejected (the kernel cases of `examples/errors/inductive.gp` and `universe.gp`).
 
 ## T11. Eliminators
-- [ ] Generate `T.Rec` for each type of a group: motives, one minor premise per constructor with induction hypotheses for recursive fields, indices, and the major premise. For a mutual group, generate joint motives.
-- [ ] Apply the elimination restriction for `Prop`, which allows large elimination only for subsingletons: `False`, `And`, and `Eq` qualify; `Or` and `Exists` do not (spec §8.4).
-- [ ] Implement ι-reduction: `T.Rec` applied to a constructor, including a literal standing for `Zero` or `Succ`.
-- [ ] Decide whether to support K-like reduction for `Eq`-like types, as Lean does. It makes `Eq.Rec` reduce on any proof of `a == a`. Record the decision in the spec.
+- [x] Generate `T.Rec` for each type of a group: motives, one minor premise per constructor with induction hypotheses for recursive fields, indices, and the major premise. For a mutual group, generate joint motives.
+- [x] Apply the elimination restriction for `Prop`, which allows large elimination only for subsingletons: `False`, `And`, and `Eq` qualify; `Or` and `Exists` do not (spec §8.4).
+- [x] Implement ι-reduction: `T.Rec` applied to a constructor, including a literal standing for `Zero` or `Succ`.
+- [x] Decide whether to support K-like reduction for `Eq`-like types, as Lean does. It makes `Eq.Rec` reduce on any proof of `a == a`. Record the decision in the spec.
 - Done when: `add` written with `Nat.Rec` computes, and the Prop-elimination cases of `examples/errors/elim.gp` are rejected.
 
 ## T12. Structures and projections
-- [ ] Recognize structures: inductive types with one constructor, no indices, and not recursive.
-- [ ] Type the projection term `x.i`, and reduce it on a constructor application.
-- [ ] Use structure η in definitional equality (T9).
-- [ ] Forbid projections out of a `Prop` structure into data, following the elimination rule.
+- [x] Recognize structures: inductive types with one constructor, no indices, and not recursive.
+- [x] Type the projection term `x.i`, and reduce it on a constructor application.
+- [x] Use structure η in definitional equality (T9).
+- [x] Forbid projections out of a `Prop` structure into data, following the elimination rule.
 - Done when: projections of `And` and of a dependent pair type-check and reduce, and `x` equals `Mk(x.1, x.2)`.
 
 ## T13. Quotients
-- [ ] Add the quotient primitives `Quot`, `Quot.Mk`, `Quot.Lift`, `Quot.Ind`, and the axiom `Quot.Sound`, once `Eq` exists (spec §8.4, §8.7).
-- [ ] Implement the reduction `Quot.Lift(f, h)(Quot.Mk(r, a))` to `f(a)`.
+- [x] Add the quotient primitives `Quot`, `Quot.Mk`, `Quot.Lift`, `Quot.Ind`, and the axiom `Quot.Sound`, once `Eq` exists (spec §8.4, §8.7).
+- [x] Implement the reduction `Quot.Lift(f, h)(Quot.Mk(r, a))` to `f(a)`.
 - Done when: function extensionality can be proved from `Quot.Sound` with hand-built terms, and the kernel accepts the proof.
 
 ## T14. String literals
-- [ ] Decide the prelude's representation of `String` and `Char`, for example a structure around a list of characters, as in Lean.
-- [ ] Give string literals their type, and convert them to constructor form when matched.
+- [x] Decide the prelude's representation of `String` and `Char`, for example a structure around a list of characters, as in Lean.
+- [x] Give string literals their type, and convert them to constructor form when matched.
 - Done when: a string literal type-checks and its first character can be computed by reduction.
 
 ## T15. Testing and hardening
-- [ ] Prove a few theorems with hand-built terms: commutativity of `add`, `ReverseReverse` from `examples/list.gp`, and a mutual induction from `examples/parity.gp`.
-- [ ] Turn every kernel rejection case into a Go test that must fail with the right error:
+- [x] Prove a few theorems with hand-built terms: commutativity of `add`, `ReverseReverse` from `examples/list.gp`, and a mutual induction from `examples/parity.gp`.
+- [x] Turn every kernel rejection case into a Go test that must fail with the right error:
   - `Type : Type`;
   - non-positivity;
   - field universes;
   - Prop elimination;
   - an ill-typed application;
   - an undeclared level parameter.
-- [ ] Fuzz the kernel with random terms. It must never panic, and must never accept a term whose inferred type is not itself well-typed.
-- [ ] Benchmark type checking of a proof that relies on deep δ-unfolding and literal arithmetic.
+- [x] Fuzz the kernel with random terms. It must never panic, and must never accept a term whose inferred type is not itself well-typed.
+- [x] Benchmark type checking of a proof that relies on deep δ-unfolding and literal arithmetic.
 - Done when: `go test ./kernel/...` passes, and fuzzing runs for several minutes without failures.
 
 ## T16. Review
-- [ ] Measure the kernel's size, excluding tests, against the 3–5k line target. Move anything that is not needed for soundness out of `kernel/`.
-- [ ] Audit the trust boundary: no exported way to add unchecked declarations, and no panics on bad input.
-- [ ] Bring the spec in line with what was built, including any decisions made in T3–T14, and update `Roadmap.md` and `CLAUDE.md`.
+- [x] Measure the kernel's size, excluding tests, against the 3–5k line target. Move anything that is not needed for soundness out of `kernel/`.
+- [x] Audit the trust boundary: no exported way to add unchecked declarations, and no panics on bad input.
+- [x] Bring the spec in line with what was built, including any decisions made in T3–T14, and update `Roadmap.md` and `CLAUDE.md`.
 - Done when: the kernel, the spec, and the documentation agree.
