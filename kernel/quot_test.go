@@ -30,6 +30,20 @@ func TestQuotTypes(t *testing.T) {
 	}
 	mustFail(t, env.AddQuot(), "already declared")
 	mustFail(t, NewEnv().AddQuot(), "Eq must be declared")
+
+	// An Eq whose Refl has an extra field is rejected.
+	bad := NewEnv()
+	must(t, bad.AddInductive(nil, 0, []IndType{{nm("False"), prop, nil}}))
+	u := LParam("u")
+	must(t, bad.AddInductive([]string{"u"}, 2, []IndType{{nm("Eq"),
+		ipi("A", sortL(u), func(a *Expr) *Expr {
+			return pi("x", a, func(*Expr) *Expr { return arrow(a, prop) })
+		}),
+		[]Ctor{{nm("Eq", "Refl"),
+			ipi("A", sortL(u), func(a *Expr) *Expr {
+				return ipi("x", a, func(x *Expr) *Expr { return arrow(false_, eq(a, x, x, u)) })
+			})}}}}))
+	mustFail(t, bad.AddQuot(), "Eq must be declared")
 }
 
 func TestQuotLift(t *testing.T) {

@@ -40,6 +40,14 @@ Only `kernel/` is trusted. The parser (`syntax/`), the elaborator (`elab/`), and
 
 Kernel tests must include cases the kernel has to reject: non-positive inductive types, universe inconsistencies, and ill-typed terms.
 
+The kernel (`kernel/`, about 3k lines) follows the Lean 4 kernel:
+- **Terms and levels.** `expr.go` and `level.go` define terms and universe levels. Free variables carry their own type.
+- **Environment.** `env.go` holds the environment; the `Add*` methods are the only way in.
+- **Checking.** A `checker` per declaration does type inference (`check.go`), reduction (`reduce.go`), and definitional equality (`defeq.go`). Internal failures `panic(*Error)` and are recovered at the API boundary.
+- **Inductive types.** `inductive.go` checks inductive groups, and `rec.go` generates their eliminators.
+- **Built-ins.** `nat.go` builds Nat, Bool, and literal arithmetic; `str.go` handles string literals; `quot.go` adds quotients.
+- **Tests.** Tests build terms with the closure DSL in `kernel/dsl_test.go` and the test prelude in `kernel/prelude_test.go`.
+
 ## Commands
 
 The code is one Go module, `goproof`, with a minimum of Go 1.24 and no dependencies beyond the standard library. Use the standard Go tooling:

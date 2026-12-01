@@ -1461,6 +1461,11 @@ The kernel checks a sequence of *declarations*, each with a fully qualified name
 
 A declaration may use only declarations already in the environment. The elaborator adds declarations group by group in dependency order (§6.2). Recursive groups reach the kernel already compiled to non-recursive terms (§8.5), so the kernel never sees a recursive definition.
 
+**Built-in declarations.** Some declarations come from the kernel, not from source code:
+- **Natural numbers.** The kernel declares `Bool`, `Nat`, and the operations on `Nat` that it computes on literals: `Pred`, `Add`, `Sub`, `Mul`, `Pow`, `Div`, `Mod`, `Beq`, and `Ble`. Each operation is an ordinary definition by `Nat.Rec`, checked like any other, so literal arithmetic always agrees with it. The prelude refers to these declarations; it does not redeclare them.
+- **Strings.** The prelude declares `List`, `Char` with `Char.OfNat`, and `String` with `String.Mk`. Before it accepts string literals, the kernel checks that these declarations have exactly the expected types, so that every literal's expansion is well-typed (§8.3).
+- **Quotients.** The kernel declares the quotient primitives and `Quot.Sound` (§8.4, §8.7). It does so only after checking that `Eq` and `Eq.Refl` have exactly the prelude's types, since `Quot.Sound` produces equations.
+
 ### 8.3 Typing rules
 
 The rules are those of the Calculus of Inductive Constructions with a non-cumulative universe hierarchy, as in Lean 4. Informally:
@@ -1481,7 +1486,7 @@ The rules are those of the Calculus of Inductive Constructions with a non-cumula
 | η | `λ(x : A). f x` ≡ `f` |
 | structure η | `x` ≡ `Mk(x.1, …, x.n)`, for `x` of a structure type |
 | proof irrelevance | `p` ≡ `q` whenever `p, q : P` and `P : Prop` |
-| literals | `n` ≡ `Succ(…Succ(Zero))`. The kernel computes `+`, `-`, `*`, `/`, `%`, `^`, `==`, and `<=` on literals directly, with arbitrary precision. A string literal ≡ `String.Mk(List.Cons(Char.OfNat(c₁), …, List.Nil))`, one character per code point. |
+| literals | `n` ≡ `Succ(…Succ(Zero))`. The kernel computes `+`, `-`, `*`, `/`, `%`, `^`, `==`, and `<=` on literals directly, with arbitrary precision, treating `Zero` as `0`. As in Lean, `^` is computed only for exponents up to 2²⁴; a larger power stays unreduced. A string literal ≡ `String.Mk(List.Cons(Char.OfNat(c₁), …, List.Nil))`, one character per code point. |
 
 Levels are compared up to the equations of `max` and `imax`. Proof irrelevance is why theorems never need to be unfolded: any two proofs of the same statement are already equal.
 

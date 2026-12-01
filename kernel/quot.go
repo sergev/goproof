@@ -39,10 +39,20 @@ func (env *Env) AddQuot() (err error) {
 	wantEq := piK("A", BImplicit, sortU, func(a *Expr) *Expr {
 		return piK("a", BDefault, a, func(*Expr) *Expr { return arrowK(a, Sort(LZero())) })
 	})
-	if d == nil || d.kind != DInduct || len(d.lparams) != 1 || len(d.ind.ctors) != 1 ||
-		d.ind.ctors[0] != eqRefl ||
-		!c.isDefEq(instantiateLevelParams(d.ty, d.lparams, []*Level{u}), wantEq) {
-		c.fail("Eq must be declared before quotients, as Eq.{u} {A : Sort u} (a : A) : A → Prop", nil)
+	// Refl must have exactly this type: an extra field, such as one of
+	// type False, would make Quot.Sound unsound.
+	wantRefl := piK("A", BImplicit, sortU, func(a *Expr) *Expr {
+		return piK("a", BImplicit, a, func(x *Expr) *Expr { return eq(u, a, x, x) })
+	})
+	ok := d != nil && d.kind == DInduct && len(d.lparams) == 1 && len(d.ind.ctors) == 1 &&
+		d.ind.ctors[0] == eqRefl &&
+		c.isDefEq(instantiateLevelParams(d.ty, d.lparams, []*Level{u}), wantEq)
+	if ok {
+		r := env.decls[eqRefl]
+		ok = c.isDefEq(instantiateLevelParams(r.ty, r.lparams, []*Level{u}), wantRefl)
+	}
+	if !ok {
+		c.fail("Eq must be declared before quotients, as Eq.{u} {A : Sort u} (a : A) : A → Prop with Refl : Eq a a", nil)
 	}
 
 	rel := func(a *Expr) *Expr { return arrowK(a, arrowK(a, Sort(LZero()))) }

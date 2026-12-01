@@ -87,7 +87,7 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
 ## 3. Milestones
 
 - **M1. Spec and examples.** Write `doc/spec.md` (grammar plus informal semantics) and about 10 target example files covering Nat, List, Eq, Vec, and a few theorems. These double as acceptance tests.
-- **M2. Kernel.**
+- **M2. Kernel.** Done: `kernel/`.
   - Expressions: `Sort`, `Const`, `Var`, `App`, `Lam`, `Pi`, `Let`, literals, projections.
   - Universe levels with `max`/`imax`.
   - Reduction (β, δ, ζ, ι) and definitional equality, including eta and proof irrelevance.

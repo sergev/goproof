@@ -18,5 +18,9 @@
 //     instance resolution: recursion reaches it already compiled to
 //     eliminators (§8.6), and terms reach it fully explicit (§8.5).
 //
+// The entry points are the Add methods of Env, and InitNat, InitString,
+// and AddQuot, which declare the built-in types. An Env is not safe for
+// concurrent use. Terms must not contain nil.
+//
 // The package uses only the Go standard library.
 package kernel
