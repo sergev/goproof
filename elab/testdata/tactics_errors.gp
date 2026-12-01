@@ -86,3 +86,13 @@ var [n Nat]
 theorem noCtor() Even(1) {
 	constructor // ERROR "no constructor"
 }
+
+// §7.4: rewrite with a left-hand side that does not occur.
+theorem rewriteMiss(a, b Nat, h a == b) b == b {
+	rewrite h // ERROR "did not find"
+}
+
+// A rule that is not an equation.
+theorem rewriteNotEq(hp P) P {
+	rewrite hp // ERROR "not an equation"
+}

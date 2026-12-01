@@ -1,0 +1,184 @@
+package elab
+
+import (
+	"slices"
+
+	"goproof/kernel"
+	"goproof/syntax"
+)
+
+// rewrite runs rewrite (§7.4): each rule in order, on the target or on
+// the hypotheses named after at, then rfl if it closes the goal.
+func (e *elab) rewrite(st *proofState, t *syntax.Rewrite) {
+	for _, r := range t.Rules {
+		if len(t.At) == 0 {
+			e.rewriteTarget(st, r)
+			continue
+		}
+		for _, id := range t.At {
+			e.rewriteHyp(st, r, id)
+		}
+	}
+	e.attempt(st, func() { e.rfl(st, t.Pos()) })
+}
+
+// eqRule is an equation a == b to rewrite with, at type A.
+type eqRule struct {
+	proof, A, lhs, rhs *kernel.Expr
+	ls                 []*kernel.Level // Eq's level
+}
+
+// rule elaborates a rewrite rule in the main goal. Its parameters become
+// metavariables, which the first match fills in. With <-, the equation is
+// reversed.
+func (e *elab) rule(st *proofState, r *syntax.RewriteRule) eqRule {
+	g := st.goals[0]
+	var h, ty *kernel.Expr
+	e.inGoal(g, func() {
+		h, ty = e.elab(r.Rule, nil)
+		for {
+			ty = e.instantiate(ty)
+			f, args := kernel.AppArgs(ty)
+			if isPrelude(f, "Eq") && len(args) == 3 {
+				break
+			}
+			if isPrelude(f, "Iff") && len(args) == 2 {
+				e.c.unsupported(r.Pos(), "rewriting with an equivalence, which needs Propext from std/logic, is", "M8")
+				panic(bailout{})
+			}
+			w := e.whnf(r.Pos(), ty)
+			if w.Kind() != kernel.KPi {
+				if f, _ := kernel.AppArgs(w); isPrelude(f, "Eq") {
+					ty = w
+					continue
+				}
+				e.tfail(st, r.Pos(), "cannot rewrite with %s: its type %s is not an equation", e.str(e.instantiate(h)), e.str(ty))
+			}
+			a := e.newMeta(w.Type(), r.Pos(), w.Name(), "the argument "+w.Name()+" of the rule")
+			h = kernel.App(h, a)
+			ty = kernel.Instantiate(w.Body(), a)
+		}
+	})
+	f, args := kernel.AppArgs(ty)
+	q := eqRule{proof: h, A: args[0], lhs: args[1], rhs: args[2], ls: f.Levels()}
+	if r.Reverse {
+		q.proof = kernel.App(preludeConst("Eq.Symm", q.ls...), q.A, q.lhs, q.rhs, q.proof)
+		q.lhs, q.rhs = q.rhs, q.lhs
+	}
+	return q
+}
+
+// abstractRule finds the first instance of the rule's left side in t,
+// which fills in the rule's parameters, and abstracts its occurrences: it
+// returns the motive λ(x). t[lhs := x].
+func (e *elab) abstractRule(st *proofState, q *eqRule, t *kernel.Expr, pos syntax.Pos) *kernel.Expr {
+	lhs := e.instantiate(q.lhs)
+	head, _ := kernel.AppArgs(lhs)
+	found := false
+	forEachExpr(t, func(s *kernel.Expr) bool {
+		if found {
+			return false
+		}
+		if s.HasLooseBVars() || s.Kind() == kernel.KSort {
+			return true
+		}
+		if e.metaOf(head) == nil {
+			sh, _ := kernel.AppArgs(s)
+			if !sameHead(sh, head) {
+				return true
+			}
+		}
+		if e.unify(pos, lhs, s) {
+			found = true
+			return false
+		}
+		return true
+	})
+	if !found {
+		e.tfail(st, pos, "rewrite: did not find %s in %s", e.str(e.instantiate(q.lhs)), e.str(t))
+	}
+	q.lhs, q.rhs, q.proof, q.A = e.instantiate(q.lhs), e.instantiate(q.rhs), e.instantiate(q.proof), e.instantiate(q.A)
+	if ms := e.metas(q.proof); len(ms) > 0 {
+		e.tfail(st, pos, "rewrite: cannot infer %s", ms[0].what)
+	}
+	x := kernel.NewLocal("x", kernel.BDefault, q.A)
+	body := replaceTerm(t, q.lhs, x)
+	motive := kernel.LamOver([]*kernel.Expr{x}, body)
+	if !e.protect(func() { e.inferType(pos, motive) }) {
+		e.tfail(st, pos, "rewrite: the motive %s is not type correct", e.str(motive))
+	}
+	return motive
+}
+
+// replaceTerm replaces the occurrences of u in t by x.
+func replaceTerm(t, u, x *kernel.Expr) *kernel.Expr {
+	var rec func(t *kernel.Expr, depth int) *kernel.Expr
+	rec = func(t *kernel.Expr, depth int) *kernel.Expr {
+		if kernel.Equal(t, kernel.LiftLoose(u, 0, depth)) {
+			return kernel.LiftLoose(x, 0, depth)
+		}
+		switch t.Kind() {
+		case kernel.KApp:
+			return kernel.App(rec(t.Fn(), depth), rec(t.Arg(), depth))
+		case kernel.KLam:
+			return kernel.Lam(t.Name(), t.Info(), rec(t.Type(), depth), rec(t.Body(), depth+1))
+		case kernel.KPi:
+			return kernel.Pi(t.Name(), t.Info(), rec(t.Type(), depth), rec(t.Body(), depth+1))
+		case kernel.KLet:
+			return kernel.Let(t.Name(), rec(t.Type(), depth), rec(t.Value(), depth), rec(t.Body(), depth+1))
+		case kernel.KProj:
+			return kernel.Proj(t.ConstName(), t.Index(), rec(t.Arg(), depth))
+		}
+		return t
+	}
+	return rec(t, 0)
+}
+
+// transport proves motive(to) from p : motive(from), with eq : from == to
+// at type A.
+func (e *elab) transport(q eqRule, motive, p, from, to, eq *kernel.Expr, pos syntax.Pos) *kernel.Expr {
+	x := kernel.NewLocal("x", kernel.BDefault, q.A)
+	h := kernel.NewLocal("h", kernel.BDefault, kernel.App(preludeConst("Eq", q.ls...), q.A, from, x))
+	body := headBeta(motive, []*kernel.Expr{x})
+	m := kernel.LamOver([]*kernel.Expr{x, h}, body)
+	u := e.sortOf(&syntax.Name{}, body)
+	return kernel.App(preludeConst("Eq.Rec", append([]*kernel.Level{u}, q.ls...)...), q.A, from, m, p, to, eq)
+}
+
+// rewriteTarget rewrites the target: the new goal is target[lhs := rhs].
+func (e *elab) rewriteTarget(st *proofState, r *syntax.RewriteRule) {
+	q := e.rule(st, r)
+	g := st.goals[0]
+	motive := e.abstractRule(st, &q, e.target(g), r.Pos())
+	ng := e.newGoal(headBeta(motive, []*kernel.Expr{q.rhs}), g.scope, r.Pos())
+	// From the new goal at rhs to the target at lhs, by rhs == lhs.
+	sym := kernel.App(preludeConst("Eq.Symm", q.ls...), q.A, q.lhs, q.rhs, q.proof)
+	e.assign(e.goalMeta(g), e.transport(q, motive, ng.mv, q.rhs, q.lhs, sym, r.Pos()))
+	st.goals[0] = ng
+}
+
+// rewriteHyp rewrites the hypothesis named id, which becomes a new one of
+// the same name.
+func (e *elab) rewriteHyp(st *proofState, r *syntax.RewriteRule, id *syntax.Ident) {
+	g := st.goals[0]
+	var hyp *kernel.Expr
+	k := -1
+	for j := len(g.scope) - 1; j >= 0; j-- {
+		if g.scope[j].name == id.Name {
+			hyp, k = g.scope[j].fvar, j
+			break
+		}
+	}
+	if hyp == nil {
+		e.tfail(st, id.Pos(), "%s is not in the context", id.Name)
+	}
+	q := e.rule(st, r)
+	ty := e.instantiate(hyp.Type())
+	motive := e.abstractRule(st, &q, ty, r.Pos())
+	nty := headBeta(motive, []*kernel.Expr{q.rhs})
+	p := e.transport(q, motive, hyp, q.lhs, q.rhs, q.proof, r.Pos())
+	e.have(st, id.Name, nty, p, id.Pos())
+	// The old hypothesis is no longer visible.
+	ng := st.goals[0]
+	ng.scope = slices.Delete(slices.Clone(ng.scope), k, k+1)
+}

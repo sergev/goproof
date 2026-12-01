@@ -188,3 +188,36 @@ theorem FromCtors(n Nat, h Nat.Succ(n) == Nat.Zero) P { contradiction }
 theorem FromNumerals(h 3 == 0) P { contradiction }
 
 theorem FromUnfolding(h isOdd(0) == true) P { contradiction }
+
+// rewrite (§7.4), left to right, right to left, at a hypothesis, and with
+// a lemma whose parameters the first match fills in.
+func add(m, n Nat) Nat {
+	switch n {
+	case Zero:    m
+	case Succ(k): Nat.Succ(add(m, k))
+	}
+}
+
+theorem RewriteDemo(a, b, c Nat, h1 a == b, h2 add(b, c) == 0) add(a, c) == 0 {
+	rewrite h1
+	exact h2
+}
+
+theorem RewriteAtDemo(a, b, c Nat, h1 a == b, h2 add(b, c) == 0) add(a, c) == 0 {
+	rewrite <-h1 at h2
+	exact h2
+}
+
+theorem AddZero(n Nat) add(n, 0) == n { exact add.Eq1 }
+
+theorem RewriteLemma(a, b Nat) add(add(a, 0), b) == add(a, b) {
+	rewrite AddZero
+}
+
+theorem RewriteTwo(a, b, c Nat, h1 a == b, h2 b == c) a == c {
+	rewrite h1, h2
+}
+
+theorem RewriteAll(a, b Nat, h a == b) add(a, a) == add(b, b) {
+	rewrite h
+}

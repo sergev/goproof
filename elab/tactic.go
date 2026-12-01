@@ -130,6 +130,8 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		if !e.contradiction(st, t.Pos()) {
 			e.tfail(st, t.Pos(), "no contradiction in the context")
 		}
+	case *syntax.Rewrite:
+		e.rewrite(st, t)
 	case *syntax.Local:
 		e.localTactic(st, t.Decl)
 	default:

@@ -42,9 +42,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files use each, and their failures are reported.
 
 ## T5. Rewriting
-- [ ] `rewrite h`: elaborate the rule, a lemma whose final type is `a == b` or `a <-> b`. Fill its parameters by the first instance of `a` in the target. Abstract every occurrence of that instance, and close the goal through `Eq.Rec`. A rule `a <-> b` needs the axiom `Propext` of std/logic (§8.7), so until M8 it is an error that names M8.
-- [ ] `<-`, several rules in order, `at h`, and `rfl` afterwards.
-- [ ] Report a left-hand side that does not occur ("did not find"), and an abstraction that is ill-typed (a motive that is not type-correct).
+- [x] `rewrite h`: elaborate the rule, a lemma whose final type is `a == b` or `a <-> b`. Fill its parameters by the first instance of `a` in the target. Abstract every occurrence of that instance, and close the goal through `Eq.Rec`. A rule `a <-> b` needs the axiom `Propext` of std/logic (§8.7), so until M8 it is an error that names M8.
+- [x] `<-`, several rules in order, `at h`, and `rfl` afterwards.
+- [x] Report a left-hand side that does not occur ("did not find"), and an abstraction that is ill-typed (a motive that is not type-correct).
 - Done when: the rewriting examples of examples/tactics.gp check, and the failure is reported.
 
 ## T6. Unfolding
