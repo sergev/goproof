@@ -14,14 +14,14 @@ Do the tasks in order. Each one ends with something written down.
 - Done when: `doc/spec.md` has a complete Lexical section with token EBNF.
 
 ## T2. Terms and types
-- [ ] Application: Go-style `f(x, y)`. Decide how partial application and currying work.
-- [ ] Pi types: `func(x A) B`, with an arrow form when the type is not dependent. Lambdas as func literals: decide between `func(x A) B { ... }` and a shorter form.
-- [ ] Implicit arguments: `[T Type]` when declaring, `f[Nat](x)` to pass them explicitly, and auto-bound implicits.
-- [ ] Universes: `Prop`, `Type`, `Type(n)`, `Sort(u)`, and universe parameters on declarations.
-- [ ] Decide whether function bodies are expressions or statements with `return`. Define local `x := e` and `let`.
-- [ ] `match` expressions, including nested patterns, wildcards, and match over several values at once.
-- [ ] Logical notation: `==` meaning `Eq`, `&&`/`||`/`!` meaning And/Or/Not, `forall`/`exists`, and `<->` or an `iff` form.
-- [ ] Anonymous constructors and struct literals, and field access `x.f`.
+- [x] Application: Go-style `f(x, y)`. Decide how partial application and currying work.
+- [x] Pi types: `func(x A) B`, with an arrow form when the type is not dependent. Lambdas as func literals: decide between `func(x A) B { ... }` and a shorter form.
+- [x] Implicit arguments: `[T Type]` when declaring, `f[Nat](x)` to pass them explicitly, and auto-bound implicits.
+- [x] Universes: `Prop`, `Type`, `Type(n)`, `Sort(u)`, and universe parameters on declarations.
+- [x] Decide whether function bodies are expressions or statements with `return`. Define local `x := e` and `let`.
+- [x] `match` expressions, including nested patterns, wildcards, and match over several values at once.
+- [x] Logical notation: `==` meaning `Eq`, `&&`/`||`/`!` meaning And/Or/Not, `forall`/`exists`, and `<->` or an `iff` form.
+- [x] Anonymous constructors and struct literals, and field access `x.f`.
 - Done when: the expression grammar is in EBNF, with a precedence table.
 
 ## T3. Declarations
