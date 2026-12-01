@@ -152,13 +152,13 @@ Do the tasks in order. Each one ends with something tested.
   - a limited fuzz run (CLAUDE.md) of `FuzzCheck`, and of `FuzzKernel` after T8, finds nothing.
 
 ## T12. Review
-- [ ] Review `elab/` against spec §5.10, §5.11, §6.9, and §8.4–§8.6.
-- [ ] Record in `doc/spec.md` what M6 settled:
+- [x] Review `elab/` against spec §5.10, §5.11, §6.9, and §8.4–§8.6.
+- [x] Record in `doc/spec.md` what M6 settled:
   - the names of the derived constants;
   - how the motive generalizes scrutinees and indices;
   - which index equations are solved;
   - what the default discharger does before M11.
-- [ ] Update `Roadmap.md` if M6 moved anything, and `CLAUDE.md` for the new files of `elab/` and the kernel's theorem unfolding.
+- [x] Update `Roadmap.md` if M6 moved anything, and `CLAUDE.md` for the new files of `elab/` and the kernel's theorem unfolding.
 - Done when:
   - `go vet ./...` and `go test ./...` pass;
   - the documents agree with the code.

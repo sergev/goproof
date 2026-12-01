@@ -681,7 +681,18 @@ PatternName = identifier { "." identifier } .
   - `p + k` matches a natural number at least `k`, binding `p` to the remainder: `case n + 1:`.
 - **Implicit constructor parameters.** A constructor's implicit parameters, such as the index `n` of `Vec.Cons` (§6.7.2), are not written in patterns. They can be bound explicitly with brackets: `Cons[k](x, t)`.
 - **Case bodies.** `default:` matches everything, like `case _, …, _:`. A case body is a block body, without braces, running up to the next `case` or the closing `}`.
-- **Order and coverage.** Cases are tried in order. A switch must cover every value. Go's `fallthrough` is not supported. Coverage checking is part of M6, and recursion is defined in §6.9.
+- **Order and coverage.** Cases are tried in order. A switch must cover every value: a missing case is reported with a value it misses, as in `missing case Succ(_), 0`, with natural numbers as numerals. A case that can never match is an error. Go's `fallthrough` is not supported. Recursion is defined in §6.9.
+- **Refinement.** A scrutinee that is a local variable is replaced by each case's pattern in the expected type. Locals whose types depend on it are generalized: they are replaced as well. References to the variable in the case body are not replaced: to use the pattern, name it in the pattern. A scrutinee that is not a variable is matched as a value.
+- **Inductive families.** The indices of a scrutinee's type that are distinct local variables are generalized like the scrutinee. For the other indices, each case solves the equations between its constructor's indices and the scrutinee's:
+  - equations between equal terms are dropped;
+  - different constructors make the case impossible, and it needs no clause;
+  - equal constructors give equations between their arguments;
+  - a local variable on one side is replaced by the other side.
+
+  An equation of another form is an error that names it. Until M7, when such equations are needed, the result type may not depend on the scrutinee.
+- **Determined pattern variables.** A pattern variable that the types determine, such as the second index of `Lex.Right` (§6.13), names the value they determine. Implicit constructor fields that are not written are determined the same way, or matched as wildcards.
+- **No cases.** A `switch` with no cases on a value whose type's indices rule out every constructor, such as a proof of `Even(1)`, proves anything.
+- **Compilation.** Patterns compile to a tree of `T.CasesOn` (§8.4). Literal patterns and `p + k` compile to constructors: natural number literals to successors, characters to `Char.OfNat`, and strings to `String.Mk` of a list.
 
 ### 5.12 Header contexts
 
@@ -1072,7 +1083,11 @@ Choosing an instance never affects soundness. Instances that match the same goal
 
 Every function and theorem must terminate. There are no partial functions. A recursive declaration is accepted in one of two ways.
 
-**Structural recursion.** This is the default. Every recursive call must pass, for some fixed parameter, a value that is structurally smaller: a variable bound by a constructor pattern when matching on that parameter, possibly through several levels. This includes the remainder `p` of a pattern `p + k` (§5.11), and the variables named by `cases` and `induction` clauses (§7.5) in recursive theorems. The checker tries each parameter in turn. `add` above recurses structurally on `n`.
+**Structural recursion.** This is the default. Every recursive call must pass, for some parameter, a value that is structurally smaller: a variable bound by a constructor pattern when matching on that parameter, possibly through several levels. This includes the remainder `p` of a pattern `p + k` (§5.11), and the variables named by `cases` and `induction` clauses (§7.5) in recursive theorems. `add` above recurses structurally on `n`.
+- **Which parameter.** The checker tries each parameter in turn, and reports the parameters it tried. The parameter must be of an inductive type whose indices are other parameters. The leading parameters that every call passes unchanged are *fixed*. They cannot be the one that decreases, and the parameters of its type may mention only them.
+- **Smaller values.** An argument counts as smaller if it is definitionally equal to such a variable. So in `case k + 2:`, both `f(k)` and `f(k + 1)` recurse on smaller values.
+- **Compilation.** The definition is compiled through `T.BRecOn` (§8.4). Recursion on a proof of an inductive predicate needs another construction, and waits for M7.
+- **Mutual groups.** In a mutual group, every member recurses on a type of the same inductive group, and the members share their universe levels.
 
 **Well-founded recursion.** A `decreasing` clause after the result type gives a *measure*: an expression over the parameters whose type has a well-founded order, such as `Nat`. Lexicographic orders are written as an anonymous constructor. As a measure, `{a, b, …}` needs no expected type: it denotes nested pairs (`Prod`), ordered lexicographically. Since the measure is a header context (§5.12), the constructor must be parenthesized: `decreasing ({m, n})`. Every recursive call must make the measure smaller:
 
@@ -1086,10 +1101,19 @@ func gcd(a, b Nat) Nat decreasing b {
 Decreasing = "decreasing" Expr [ ProofExpr ] .
 ```
 
-- **Proof obligations.** Each recursive call produces an obligation: the measure of the arguments is smaller than the measure of the parameters. The hypotheses in scope at the call are available, such as `h` from `if h := …` and the equations of `switch` patterns. Above, the obligation is `a % b < b`, with `h` proving `!(b == 0)`.
-- **Discharging obligations.** Obligations are discharged by a default tactic (M6), or by the `proof { … }` after the measure, which is run on each obligation. The default tactic uses the hypotheses in scope, `omega`, and the prelude's lemmas about `/` and `%`. So it proves, for example, `a % b < b` from `!(b == 0)`, which `omega` alone cannot.
+- **Measures.** A measure is a natural number, ordered by `<`, or a tuple of measures, ordered lexicographically. Other orders need `WellFoundedRelation` instances (M10).
+- **Proof obligations.** Each recursive call produces an obligation: the measure of the arguments is smaller than the measure of the parameters. The hypotheses in scope at the call are available. These include `h` from `if h := …`, and hypotheses about a scrutinee, which a `switch` has refined (§5.11). Above, the obligation is `a % b < b`, with `h` proving `!(b == 0)`.
+- **Discharging obligations.** Obligations are discharged by a default tactic, or by the `proof { … }` after the measure, which is run on each obligation.
+  - **The default tactic.** It uses the hypotheses in scope, `omega`, and the prelude's lemmas about `/` and `%`. So it proves, for example, `a % b < b` from `!(b == 0)`, which `omega` alone cannot. Until M11 it is a simpler prover. It tries, in order:
+    - a hypothesis;
+    - a goal that computes to true;
+    - `n < n + 1`, and `a < b + 1` from `a < b`;
+    - the constructors of the lexicographic order.
+  - **An explicit proof.** Until M7, the `proof { … }` must be a lone `exact` or `sorry`. It is elaborated at each call, against that call's obligation.
+- **Compilation.** The definition is compiled through `WellFounded.Fix`, with its parameters packed in nested `PSigma`s and ordered by the inverse image of the measure's order (§8.6).
 - **Header context.** The measure is a header context.
-- **Mutual recursion.** In a mutually recursive group (§6.2), either every call is structurally decreasing, or every member has a `decreasing` clause with measures of the same type.
+- **Mutual recursion.** In a mutually recursive group (§6.2), either every call is structurally decreasing, or every member has a `decreasing` clause with measures of the same type. Well-founded recursion then packs the members' parameters in a `PSum`, and their results must be in the same universe.
+- **Calls the checker does not see.** A group is split by the calls that its bodies make, after elaboration. So declarations that the dependency order joined only through a method selector it could not resolve (§6.2) are not recursive.
 
 ### 6.10 Attributes
 
@@ -1551,9 +1575,9 @@ For a mutual group, `Below` and `BRecOn` take a motive for every type of the gro
 | `if c { a } else { b }` | `Ite c inst a b`, with `inst : Decidable c` |
 | `if h := c { a } else { b }` | `Dite c inst (λ(h : c). a) (λ(h : ¬c). b)` |
 | `switch`, destructuring, `cases` | `T.CasesOn` |
-| structural recursion | `T.Rec`, through the standard "below" construction |
-| `decreasing` recursion | `WellFounded.Fix`, with the measure's order |
-| mutual recursion | mutual eliminators, or well-founded recursion on a sum of the parameter types |
+| structural recursion | `T.BRecOn` (§8.4) |
+| `decreasing` recursion | `WellFounded.Fix`, on the parameters packed in `PSigma`s, with the measure's order |
+| mutual recursion | the `BRecOn` of the group, with the members' results tupled in `PProd`s, or well-founded recursion on a `PSum` of the packed parameters |
 | `func` | definition |
 | `theorem` | theorem |
 | `axiom` | axiom |
@@ -1571,7 +1595,15 @@ Implicitness, instances, coercions, operators, methods, and `var` are all resolv
 
 The kernel has no termination checker, and needs none. The elaborator compiles every recursive definition into a non-recursive term, built from eliminators (structural recursion) or `WellFounded.Fix` (well-founded recursion, §6.9). The proof obligations of well-founded recursion become arguments of that term, so the kernel checks them like any other proof. A definition that does not terminate cannot be expressed this way, so a bug in the termination checker can cause a rejection, but never an inconsistency.
 
-For convenience, the elaborator also produces the defining equations of each recursive function as theorems. `unfold` and `simp` use them.
+**How recursion compiles.** The body is elaborated first, with the declaration's recursive calls as calls of a local. Then each call is replaced:
+- **Structural recursion.** The body becomes the function of `T.BRecOn`. A call becomes a projection from the `Below` of a smaller value.
+- **Well-founded recursion.** The body becomes the function of `WellFounded.Fix`. A call becomes an application of its induction hypothesis to the arguments and to a proof of the obligation.
+
+In both cases, the `Below` or the induction hypothesis mentions the parameters. Each `T.CasesOn` in the body generalizes it, as a `switch` generalizes the locals that depend on its scrutinee (§5.11). So at each call it is about the parameters as the cases have refined them.
+
+**Computation.** Both forms compute. `#eval` of a definition by well-founded recursion unfolds the prelude's proofs that `<` and the lexicographic order are well-founded (§8.3). These proofs use no axioms.
+
+For convenience, the elaborator also produces the defining equations of each recursive function as theorems. `unfold` and `simp` use them (M6b).
 
 ### 8.7 Axioms
 
