@@ -150,6 +150,8 @@ Differences from Go:
 - **Subscripts** `₀ … ₉` and `ₐ … ₜ` may appear after the first character, as in `x₁` or `aₙ`.
 - **Primes** `'` may end an identifier, as in `h'` or `ih''`. An apostrophe that directly follows an identifier character is a prime. Elsewhere it starts a character literal (§4.8). So `f('a')` is a call with a character argument, and `f(a')` is a call with the identifier `a'`.
 
+  **A prime must not be followed directly by an identifier or a literal.** It is a lexical error if the character right after an identifier's last prime is a letter, a decimal digit, or a subscript. A space or punctuation must come between them. Without this rule, `x'a'` would lex as the two identifiers `x'` and `a'`, and `func(x'a')` would silently declare a parameter `x'` of type `a'`. An apostrophe after a prime is just another prime, so `x''a'` is rejected too.
+
 The identifier `_` on its own is the *blank identifier*. It names nothing. Its meaning in patterns and terms (wildcard or hole) is defined in §5.
 
 Whether an identifier is exported from its package is decided by Go's capitalization rule or by another rule. This is part of T3, in §6.
@@ -161,9 +163,9 @@ Some allowed letters look the same as others but are different code points, so t
 Such names are not errors. Instead, the checker reports a **warning** in each of the following cases:
 
 1. **Mixed scripts.** An identifier contains letters from Cyrillic and also from Latin or Greek, as in `nаt` with a Cyrillic `а`. Letters from Letterlike Symbols, Mathematical Alphanumeric Symbols, and subscripts do not count toward any script. A mix of only Latin and Greek is allowed, because names such as `hα` and `fβ'` are normal in mathematics.
-2. **Confusable identifiers.** Two different identifiers that are both visible in the same package have the same *skeleton*. The skeleton is defined by Unicode Technical Standard #39, "Unicode Security Mechanisms", which maps each character to a representative of its look-alike class. For example, `x` and `𝐱` have the same skeleton, and so do the all-Latin `cop` and the all-Cyrillic `сор`. The warning is reported at the identifier declared later, and it names the other identifier.
+2. **Confusable identifiers.** Two different identifiers declared in the current package have the same *skeleton*. This covers top-level declarations, parameters, and local names, in all files of the package. Names from imported packages are not compared: the check is about the package being written, and an imported package has already been checked on its own. The skeleton is defined by Unicode Technical Standard #39, "Unicode Security Mechanisms", which maps each character to a representative of its look-alike class. For example, `x` and `𝐱` have the same skeleton, and so do the all-Latin `cop` and the all-Cyrillic `сор`. The warning is reported at the declaration that comes later, and it names the other identifier. Files are taken in order of their file names, as in Go.
 
-The checker does not change or normalize identifiers. Warnings only point out names that may be confused.
+The checker does not change or normalize identifiers. Warnings only point out names that may be confused. They cannot be suppressed. To get rid of a warning, rename the identifier.
 
 ### 4.5 Keywords
 
@@ -183,13 +185,15 @@ Goproof adds the following keywords:
 
 ```
 axiom        exists       instance     proof        theorem
-decreasing   forall       match        sorry        Prop
-Sort         Type         inductive    Level
+decreasing   forall       inductive    sorry        Prop
+Sort         Type         Level
 ```
 
 Unlike Go's predeclared types such as `int`, the universes `Prop`, `Type`, and `Sort` are keywords, as is the pseudo-type `Level` for universe level parameters. Their arguments are universe levels, not terms, so they need their own syntax (§5.2).
 
 Tactic names are not keywords. Examples are `intro`, `exact`, `rfl`, `induction`, `simp`, and `calc`. They are ordinary identifiers, interpreted as tactics only inside a `proof` block (§7). Outside proof blocks they can be used as names freely.
+
+Lean's `noncomputable` has no counterpart. Goproof generates no code, and evaluation (`#eval`, `#reduce`) is done by kernel reduction, which simply stops at axioms and other opaque constants. So there is nothing to mark.
 
 T2–T4 may add or remove keywords from this list as the grammar is settled.
 
@@ -216,6 +220,9 @@ Compared with Go:
   - `++`, `--`, and `&^`.
 
   Goproof has no mutable variables, so these have no meaning.
+- **Changed:**
+  - `^` is exponentiation, not exclusive or;
+  - `~` is exclusive or (binary) and bitwise complement (unary), the two meanings Go gives to `^`. Go's use of `~` in type constraints has no counterpart.
 
 Precedence and associativity are defined in §5.
 
@@ -230,7 +237,12 @@ Many mathematicians are used to Unicode notation, so the following Unicode chara
 | `∃` U+2203 | `exists` | | `∧` U+2227 | `&&` |
 | `∨` U+2228 | `\|\|` | | | |
 
-The formatter (M9) rewrites the Unicode forms to ASCII by default, just as `gofmt` produces a single canonical form. Unicode characters outside this table are not operators. If such a character is not a letter, it is a lexical error.
+The Unicode forms are accepted only as a way of typing. The ASCII form is canonical:
+- **Formatter.** The formatter (M9) always rewrites the Unicode forms to ASCII. There is no option to keep them, just as `gofmt` has no style options.
+- **Display.** The checker shows goals, terms, and error messages in ASCII form.
+- **Look-alikes.** Formatted code therefore never contains `∧` next to `^`, which is exponentiation (§5.7), or `∨` next to the letter `v`.
+
+The alias table is closed. Other mathematical symbols, such as `∈`, `⊆`, `∘`, and `×`, are not aliases. They may become library notation in M10. Until then, Unicode characters outside this table are not operators. If such a character is not a letter, it is a lexical error.
 
 The characters `?`, `$`, and `\` are reserved for future use. They appear in no token and are a lexical error outside comments and literals.
 
@@ -364,7 +376,10 @@ Level parameters are declared first in a bracketed parameter list (§5.3), with 
 func id[u Level, A Sort(u)](x A) A { x }
 ```
 
-Level arguments are always inferred. They are never written explicitly, and positional bracket arguments (§5.6) skip level parameters. `Level` is a keyword.
+`Level` is a keyword. Level arguments are normally inferred.
+- **Explicit levels.** Sometimes nothing determines a level, typically when it appears only in the result type. Then give it with a keyed bracket argument (§5.6), whose value is a level: `ULift[v: 2](A)`, `Category[v: 0](C)`.
+- **Positional arguments.** Positional bracket arguments skip level parameters, so `id[Nat]` gives `A`, not `u`.
+- **Undetermined levels.** If a level is still undetermined after a declaration has been elaborated, it is an error at that declaration. The message suggests a keyed argument. Levels are never set to a default, and they never silently become new level parameters of the declaration. Either would quietly change what the declaration states.
 
 ### 5.3 Function types
 
@@ -403,7 +418,7 @@ func[A Type](xs List[A]) Nat
 func[M Monoid](xs List[M]) M        // = func[M Type, _ Monoid[M]](xs List[M]) M
 ```
 
-**No auto-bound implicits.** Every variable must be declared. Writing `List[A]` with an undeclared `A` is an error, not an implicit declaration of `A`. This follows Go's explicitness, and it prevents a typo from silently becoming a new variable.
+**No auto-bound implicits.** Every variable must be declared, either as a parameter or by a package-level `var` declaration (§6.1). Writing `List[A]` with an undeclared `A` is an error, not an implicit declaration of `A`. This follows Go's explicitness, and it prevents a typo from silently becoming a new variable.
 
 The result `Expr` of a function type extends as far to the right as possible: `func(n Nat) n + 0 == n` is the type `func(n Nat) (n + 0 == n)`.
 
@@ -448,17 +463,22 @@ A literal with several parameters is curried just like its type: `func(x, y Nat)
 
 ```
 Arguments = "(" [ ExprList [ "," ] ] ")" .
-TypeArgs  = "[" ExprList [ "," ] "]" .
+TypeArgs  = "[" TypeArg { "," TypeArg } [ "," ] "]" .
+TypeArg   = [ identifier ":" ] Expr .
 ExprList  = Expr { "," Expr } .
 ```
 
 **Application** uses Go's call syntax: `f(a, b)`. Because functions are curried, `f(a, b)` is `f(a)(b)`, and *partial application* is allowed: if `add` has type `Nat -> Nat -> Nat`, then `add(1)` has type `Nat -> Nat`. An empty argument list does nothing: `f()` is `f`. So a constant may be written with or without `()`, as in `nil` or `nil()`.
 
-**Implicit arguments.** When a function with implicit parameters is used, arguments for those parameters are inserted and inferred automatically. To give them explicitly, write them in brackets before the ordinary arguments, as in Go's generic instantiation. They are matched positionally to the implicit parameters, skipping level parameters, and `_` leaves a position to inference:
+**Implicit arguments.** When a function with implicit parameters is used, arguments for those parameters are inserted and inferred automatically. To give them explicitly, write them in brackets before the ordinary arguments, as in Go's generic instantiation. Bracket arguments are positional or keyed, as in Go's composite literals, and one bracket list may not mix the two:
+- **Positional.** Positional arguments are matched in order to the implicit parameters, skipping level parameters. `_` leaves a position to inference. Trailing implicit parameters may be left out.
+- **Keyed.** A keyed argument `name: e` names an implicit parameter, a level parameter, or a named instance parameter. Any implicit parameter that is not named is inferred. For a level parameter, `e` is a level (§5.2).
 
 ```go
 length[Nat](xs)
 cons[_](x, xs)          // same as cons(x, xs)
+fold[B: Nat](f, z, xs)  // give only the parameter B
+ULift[v: 2](A)          // explicit universe level
 ```
 
 As in Go, `e[…]` after an expression is parsed as one syntactic form. The elaborator decides between two meanings. If `e` has implicit parameters, it is explicit instantiation. Otherwise it is index notation, resolved through an interface in the standard library (M10).
@@ -480,16 +500,16 @@ Operators combine operands into expressions. Unary operators have the highest pr
 | Precedence | Operators | Associativity |
 |---|---|---|
 | 8 | `^` | right |
-| 7 | unary `!`, `-` | prefix |
+| 7 | unary `!`, `-`, `~` | prefix |
 | 6 | `*` `/` `%` `<<` `>>` `&` | left |
-| 5 | `+` `-` `\|` | left |
+| 5 | `+` `-` `\|` `~` | left |
 | 4 | `==` `!=` `<` `<=` `>` `>=` | none |
 | 3 | `&&` | right |
 | 2 | `\|\|` | right |
 | 1 | `->` | right |
 | 0 | `<->` | none |
 
-Function types and quantifiers have even lower precedence: their body extends as far to the right as possible. Function literals, `if`, and `match` end with `}` and act as operands.
+Function types and quantifiers have even lower precedence: their body extends as far to the right as possible. Function literals, `if`, and `switch` end with `}` and act as operands.
 
 ```
 Expr       = UnaryExpr | Expr binary_op Expr | FuncType | QuantExpr .
@@ -497,15 +517,16 @@ UnaryExpr  = PowerExpr | unary_op UnaryExpr .
 PowerExpr  = PrimaryExpr [ "^" UnaryExpr ] .
 binary_op  = "||" | "&&" | "->" | "<->" | rel_op | add_op | mul_op .
 rel_op     = "==" | "!=" | "<" | "<=" | ">" | ">=" .
-add_op     = "+" | "-" | "|" .
+add_op     = "+" | "-" | "|" | "~" .
 mul_op     = "*" | "/" | "%" | "<<" | ">>" | "&" .
-unary_op   = "-" | "!" .
+unary_op   = "-" | "!" | "~" .
 ```
 
 Differences from Go:
-- **`^` is exponentiation**, not exclusive or. It binds tighter than unary minus, so `-x^2` is `-(x^2)`, and it is right-associative, so `x^y^z` is `x^(y^z)`. The right operand may carry a sign: `x^-1`. Go's unary `^` (bitwise complement) does not exist.
+- **`^` is exponentiation**, not exclusive or. It binds tighter than unary minus, so `-x^2` is `-(x^2)`, and it is right-associative, so `x^y^z` is `x^(y^z)`. The right operand may carry a sign: `x^-1`.
 - **Comparisons do not associate.** `a == b == c` is a syntax error; write `a == b && b == c`.
-- **`&&` and `||` are right-associative.** The difference from Go is invisible for Bool, but it matches how `And` and `Or` nest.
+- **`~` takes over Go's `^`.** Binary `a ~ b` is exclusive or, at the same precedence as `+` and `|`, where Go puts binary `^`. Unary `~a` is bitwise complement.
+- **`&&` and `||` are right-associative**, matching how `And` and `Or` nest. Go's left association makes no difference for Booleans, but here these operators build propositions.
 - **`->` and `<->`** are new. `<->` binds loosest of all binary operators, as in Lean, so `A -> B <-> C` is `(A -> B) <-> C`.
 
 As in Go, unary operators bind tighter than binary ones, so `!a == b` is `(!a) == b`. Write `a != b` or `!(a == b)` for the negated equation.
@@ -516,15 +537,22 @@ As in Go, unary operators bind tighter than binary ones, so `!a == b` is `(!a) =
 |---|---|
 | `a == b` | `Eq(a, b)`, a proposition |
 | `a != b` | `!(a == b)` |
-| `A && B`, `A \|\| B`, `!A` | `And`, `Or`, `Not` when the operands are propositions; Boolean and, or, not when they are `Bool` |
+| `A && B`, `A \|\| B`, `!A` | `And(A, B)`, `Or(A, B)`, `Not(A)`; always propositions |
 | `A -> B` | `func(A) B` |
 | `A <-> B` | `Iff(A, B)` |
 | `a < b`, `a <= b` | the less-than and less-or-equal interfaces |
 | `a > b`, `a >= b` | `b < a`, `b <= a` |
 | `a + b`, `a - b`, `a * b`, `a / b`, `a % b`, `a ^ b`, `-a` | the arithmetic interfaces |
-| `a & b`, `a \| b`, `a << b`, `a >> b` | the bitwise interfaces (reserved for library use) |
+| `a & b`, `a \| b`, `a ~ b`, `a << b`, `a >> b`, `~a` | the bitwise interfaces: and, or, exclusive or, shifts, complement (reserved for library use) |
 
-Unlike in Go, `==` produces a proposition, not a `Bool`. `if` accepts a decidable proposition (§5.11), so `if x == y { … }` works as expected. `&&`, `||`, and `!` are overloaded on `Prop` and `Bool`. The elaborator chooses by the expected type, or failing that, by the type of the first operand.
+Unlike in Go, `==` produces a proposition, not a `Bool`. `if` accepts a decidable proposition (§5.11), so `if x == y { … }` works as expected.
+
+**Logical operators build propositions.** Like `==`, the operators `&&`, `||`, and `!` always build propositions. Their operands must be propositions, and they are never overloaded on `Bool`:
+- **Booleans as operands.** A `Bool` operand `b` is converted to the proposition `b == true`, so `even(n) && x < y` is a proposition whichever way round it is written.
+- **Boolean operations.** These are ordinary functions of the standard library: `and(a, b)`, `or(a, b)`, and `not(a)`.
+- **Decidability.** `decide(P)` turns a decidable proposition into a `Bool`.
+
+This keeps the type of an expression independent of the order of its operands, and a displayed goal `a && b` always means `And`. Go code such as `if a && b { … }` still reads the same, because `if` decides the proposition.
 
 ### 5.8 Literals
 
@@ -588,9 +616,9 @@ n, hn := h          // h proves exists(n Nat) P(n); now hn proves P(n)
 l, r := hab         // hab proves A && B
 ```
 
-Destructuring is a `match` with one case (§5.11). In proofs it follows the elimination rules of §8: an existential can be taken apart only when the block's value is itself a proof.
+Destructuring is a `switch` with one case (§5.11). In proofs it follows the elimination rules of §8: an existential can be taken apart only when the block's value is itself a proof.
 
-### 5.11 Conditional and match expressions
+### 5.11 Conditional and switch expressions
 
 **`if`** is an expression, so `else` is required:
 
@@ -603,17 +631,17 @@ if h := n == 0 { a(h) } else { b(h) }       // h proves n == 0, or proves !(n ==
 IfExpr = "if" [ identifier ":=" ] Expr Block "else" ( IfExpr | Block ) .
 ```
 
-The condition is a `Bool` or a decidable proposition. With `h := c`, the condition is named. `h` proves `c` in the first branch and `!c` in the second. This differs from Go, where `if x := f(); cond` declares an ordinary variable. Goproof has no such form.
+The condition is a decidable proposition. A `Bool` condition `b` is converted to `b == true`. With `h := c`, the condition is named. `h` proves `c` in the first branch and `!c` in the second. This differs from Go, where `if x := f(); cond` declares an ordinary variable. Goproof has no such form.
 
-**`match`** analyzes values by pattern matching. It replaces Go's expression `switch`, which only compares values:
+**`switch`** analyzes values by pattern matching. It generalizes Go's expression `switch`: Go's cases compare the value with other values, while Goproof's cases are patterns that can also bind variables. Like `if`, it is an expression:
 
 ```go
-match n {
+switch n {
 case zero:    m
 case succ(k): succ(add(m, k))
 }
 
-match xs, ys {                  // several values at once
+switch xs, ys {                 // several values at once
 case nil, _:                  ys
 case _, nil:                  xs
 case cons(x, xs'), cons(y, ys'):  …
@@ -621,7 +649,7 @@ case cons(x, xs'), cons(y, ys'):  …
 ```
 
 ```
-MatchExpr   = "match" ExprList "{" { CaseClause } "}" .
+SwitchExpr  = "switch" ExprList "{" { CaseClause } "}" .
 CaseClause  = ( "case" PatternAlts | "default" ) ":" BlockBody .
 PatternAlts = PatternList { "|" PatternList } .
 PatternList = Pattern { "," Pattern } .
@@ -631,7 +659,7 @@ SimplePattern = "_" | Literal | PatternName [ TypeArgs ] [ "(" [ PatternList [ "
 PatternName = identifier { "." identifier } .
 ```
 
-- **Commas separate scrutinees.** In a match over several values, each case has one pattern per value, separated by commas. *Unlike* Go's `case a, b:`, a comma does not mean "a or b". Alternatives are written with `|`: `case zero | succ(zero): …`. Each alternative must bind the same names with the same types.
+- **Commas separate scrutinees.** In a switch over several values, each case has one pattern per value, separated by commas. *Unlike* Go's `case a, b:`, a comma does not mean "a or b". Alternatives are written with `|`: `case zero | succ(zero): …`. Each alternative must bind the same names with the same types.
 - **Patterns.**
   - A pattern name that resolves to a constructor is a constructor pattern, as in `zero`, `nil`, or `Vec.nil`. Any other unqualified name is a variable.
   - `_` matches anything.
@@ -640,7 +668,7 @@ PatternName = identifier { "." identifier } .
   - Literals match by equality.
   - `p + k` matches a natural number at least `k`, binding `p` to the remainder: `case n + 1:`.
 - **Case bodies.** `default:` matches everything, like `case _, …, _:`. A case body is a block body, without braces, running up to the next `case` or the closing `}`.
-- **Order and coverage.** Cases are tried in order. A match must cover every value. Coverage checking and compilation to recursors are defined with recursion in §6 and M6.
+- **Order and coverage.** Cases are tried in order. A switch must cover every value. Go's `fallthrough` is not supported. Coverage checking and compilation to recursors are defined with recursion in §6 and M6.
 
 ### 5.12 Header contexts
 
@@ -648,7 +676,7 @@ In some positions a `{` must start the block that follows, not continue the expr
 - the result type of a `func`, `theorem`, or similar declaration (§6);
 - the result type of a function literal;
 - the condition of `if`;
-- the scrutinees of `match`.
+- the scrutinees of `switch`.
 
 Within a header context, at the outermost level of parentheses, composite literals and function literals are not recognized. In particular, `func(…) R` there is always a function type. This is Go's rule for `if` and `switch` headers, extended to result types because types and expressions share one syntax. To use such a literal in a header, parenthesize it:
 
@@ -674,16 +702,46 @@ PrimaryExpr = Operand
             | PrimaryExpr LiteralValue .
 Operand     = Literal | identifier | "_" | "sorry" | Universe
             | "(" Expr ")" | LiteralValue | FuncLit
-            | IfExpr | MatchExpr | ProofExpr .
+            | IfExpr | SwitchExpr | ProofExpr .
 Selector    = "." identifier .
 ProofExpr   = "proof" "{" TacticSeq "}" .          /* §7 */
 ```
 
-The productions `Universe`, `Level`, `FuncType`, `Signature`, `QuantExpr`, `FuncLit`, `Arguments`, `TypeArgs`, `LiteralValue`, `Block`, `IfExpr`, and `MatchExpr` are given in §5.2–§5.11.
+The productions `Universe`, `Level`, `FuncType`, `Signature`, `QuantExpr`, `FuncLit`, `Arguments`, `TypeArgs`, `LiteralValue`, `Block`, `IfExpr`, and `SwitchExpr` are given in §5.2–§5.11.
 
 ## 6. Declarations
 
 *TBD (T3).* Packages, imports, visibility, `func`, `theorem`, `axiom`, `inductive`, `struct`, `interface`, instances, recursion, directives, and attributes.
+
+### 6.1 Variable declarations
+
+A package-level `var` declaration declares *variables*. A variable is shared by the declarations that follow it, so related theorems need not repeat the same parameters. This plays the role of Lean's `variable` command, and replaces auto-bound implicits.
+
+```go
+var [A Type]
+var xs, ys List[A]
+
+theorem appendNil() append(xs, nil) == xs { … }
+// is the same as:
+theorem appendNil[A Type](xs List[A]) append(xs, nil) == xs { … }
+```
+
+```
+VarDecl = "var" ( VarSpec | "(" { VarSpec ";" } ")" ) .
+VarSpec = IdentifierList Expr | TypeParams .
+```
+
+- **Kind.** `var x T` declares an explicit variable. `var [A Type]` declares an implicit one, and `var [M Monoid]` an instance-implicit one, with the same shorthand as in bracket parameters (§5.3). As in Go, `var ( … )` groups several specifications.
+- **Scope.** A variable is in scope from its declaration to the end of the file. Unlike other package-level names, it is not visible in other files of the package, and it is never exported. A variable's type may use variables declared earlier.
+- **Inclusion.** A declaration receives a variable as a parameter if any of the following holds:
+  - the variable is mentioned in the declaration's signature (its parameter types or result type);
+  - the variable is mentioned in the type of another included variable;
+  - it is an instance variable whose type mentions only included variables.
+
+  Included variables are added before the declaration's own parameters, in the order they were declared, and they keep their kind. Above, `ys` is not mentioned, so `appendNil` does not get it.
+- **Body-only use is an error.** Mentioning a variable only in a declaration's body, not in its signature, is an error. So a theorem's statement never depends on how it is proved. To use such a variable, mention it in the signature.
+- **No initializer.** At package level, `var` has no `= e` part. A local `var x T = e` inside a block (§5.10) is a different construct: a local definition.
+- **No shadowing.** A declaration's own parameter may not have the name of a variable in scope.
 
 ## 7. Tactics
 
@@ -695,13 +753,5 @@ The productions `Universe`, `Level`, `FuncType`, `Signature`, `QuantExpr`, `Func
 
 ## Appendix A. Open questions
 
-- **Unicode aliases.** Should the formatter normalize them to ASCII (the current choice), keep them as written, or offer both behind a flag?
-- **`noncomputable`.** Roadmap.md lists it as an escape hatch. However, Goproof generates no code, and `#eval` works by kernel reduction, which already gets stuck on axioms. So the keyword seems unnecessary, and it is not reserved here. Confirm this, and update Roadmap.md in T8.
-- **Look-alike warnings.** Should there be a way to suppress a look-alike warning (§4.4.1) for a deliberate name? Should the confusable check also cover imported packages, or only the current package?
-- **`return`.** Blocks end with a value expression and `return` is not used (§5.10). Should `return e` be accepted as the final element of a block, for Go programmers?
-- **Auto-bound implicits.** These are rejected (§5.3), so every theorem about `List[A]` must declare `[A Type]`. A Go-flavored alternative is package-level `var` declarations that are added automatically as parameters, like Lean's `variable`. Decide in T3.
-- **`switch` versus `match`.** Go's reserved `switch` could serve for pattern matching instead of the new keyword `match`.
-- **`^` as exponentiation** (§5.7) breaks Go's meaning (exclusive or) in favor of the mathematical one.
-- **Overloaded `&&`, `||`, `!`** on `Bool` and `Prop` (§5.7). The alternative is separate operators, as in Lean.
-- **Explicit universe arguments.** These cannot be written (§5.2). Decide whether a form such as `f[Level 1]` is needed.
-- **Prime versus character literal.** `x'a'` lexes as the identifier `x'a`, followed by an apostrophe that starts a character literal, which is a lexical error. Check whether this needs special treatment or a clearer error message.
+
+None at present.

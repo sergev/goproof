@@ -22,9 +22,9 @@ type Nat inductive {
     succ(n Nat)
 }
 
-// Structural recursion through match
+// Structural recursion through switch
 func add(m, n Nat) Nat {
-    match n {
+    switch n {
     case zero:    m
     case succ(k): succ(add(m, k))
     }
@@ -65,7 +65,7 @@ Mapping of concepts:
 | `interface` | type class (instance resolution) |
 | `struct` | single-constructor inductive with projections |
 | `package` / `import` | namespaces and modules |
-| `axiom`, `noncomputable` | explicit trust escape hatches |
+| `axiom` | explicit trust escape hatch |
 
 The grammar is written in EBNF and kept in `doc/spec.md`. It uses Go-style lexing with automatic semicolon insertion.
 
@@ -80,7 +80,7 @@ kernel/           TRUSTED: terms (de Bruijn + locally nameless), levels,
                   decls (positivity, recursor generation), Quot, axioms
 elab/             surface → core: metavariables, unification (pattern
                   fragment + heuristics), implicit args, coercions,
-                  instance resolution, match → casesOn/recursors,
+                  instance resolution, switch → casesOn/recursors,
                   structural & well-founded recursion, termination check
 tactic/           proof state, goals, tactic interpreter; core tactics
 module/           package loading, dependency graph, .gpo cache of
@@ -104,7 +104,7 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
 - **M4. Basic elaborator.** Explicit-only terms, definitions, and theorems are checked through the kernel. Result: `goproof check` on simple files.
 - **M5. Full elaborator.** Metavariables, unification, implicit `[...]` args, auto-bound implicits, and error messages with positions.
 - **M6. Pattern matching and recursion.**
-  - Compile `match` to `casesOn` and recursors.
+  - Compile `switch` to `casesOn` and recursors.
   - Structural recursion first, then well-founded recursion with `decreasing` hints.
   - Mutual inductives and mutual recursion.
 - **M7. Tactic framework.**

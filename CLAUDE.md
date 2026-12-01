@@ -31,7 +31,7 @@ Roadmap.md is the source of truth for the design and for milestones M1–M13. Re
 Only `kernel/` is trusted. The parser (`syntax/`), the elaborator (`elab/`), and the tactics (`tactic/`) all produce core terms. The kernel re-checks every declaration before adding it to the environment. Two consequences:
 
 - Never add shortcuts that let the elaborator or tactics put declarations into the environment without kernel checking.
-- Keep the kernel small. Unification, type class resolution, `match` compilation, and termination checking belong in `elab/`, not in the kernel.
+- Keep the kernel small. Unification, type class resolution, `switch` compilation, and termination checking belong in `elab/`, not in the kernel.
 
 Kernel tests must include cases the kernel has to reject: non-positive inductive types, universe inconsistencies, and ill-typed terms.
 

@@ -15,7 +15,7 @@ type Nat inductive {
 }
 
 func add(m, n Nat) Nat {
-    match n {
+    switch n {
     case zero:    m
     case succ(k): succ(add(m, k))
     }

@@ -6,7 +6,7 @@ Do the tasks in order. Each one ends with something written down.
 
 ## T1. Lexical structure
 - [x] Choose the character set: UTF-8 source, ASCII required, and decide which Unicode characters are allowed in identifiers (`α`, `h'`, subscripts?).
-- [x] Take Go's keywords as the base, and add the new ones: `inductive`, `theorem`, `proof`, `match`, `forall`, `exists`, `axiom`, `instance`, `Prop`, `Type`, `Sort`, and others as needed.
+- [x] Take Go's keywords as the base, and add the new ones: `inductive`, `theorem`, `proof`, `forall`, `exists`, `axiom`, `instance`, `Prop`, `Type`, `Sort`, and others as needed.
 - [x] Decide on comments (Go's `//` and `/* */`) and on doc comments.
 - [x] Define operators and punctuation: `==`, `!=`, `<=`, `&&`, `||`, `!`, `->`, `:=`, `:`, and so on. Decide whether there are Unicode aliases (`→`, `∀`, `≤`).
 - [x] Specify the semicolon insertion rule, taken from Go's rule and adjusted for the new tokens.
@@ -19,17 +19,18 @@ Do the tasks in order. Each one ends with something written down.
 - [x] Implicit arguments: `[T Type]` when declaring, `f[Nat](x)` to pass them explicitly, and auto-bound implicits.
 - [x] Universes: `Prop`, `Type`, `Type(n)`, `Sort(u)`, and universe parameters on declarations.
 - [x] Decide whether function bodies are expressions or statements with `return`. Define local `x := e` and `let`.
-- [x] `match` expressions, including nested patterns, wildcards, and match over several values at once.
+- [x] `switch` expressions for pattern matching, including nested patterns, wildcards, and match over several values at once.
 - [x] Logical notation: `==` meaning `Eq`, `&&`/`||`/`!` meaning And/Or/Not, `forall`/`exists`, and `<->` or an `iff` form.
 - [x] Anonymous constructors and struct literals, and field access `x.f`.
 - Done when: the expression grammar is in EBNF, with a precedence table.
 
 ## T3. Declarations
 - [ ] `package` and `import`, and how names resolve: qualified `nat.add`, and exported names capitalized like Go's (or not).
-- [ ] Define `func`, `theorem` (its result must be in `Prop`), `axiom`, and `noncomputable`.
+- [ ] Define `func`, `theorem` (its result must be in `Prop`), and `axiom`.
 - [ ] `type T inductive { ... }`: parameters versus indices, constructors whose result types are indices, and mutual inductive types.
 - [ ] `struct`: fields, dependent fields, and `extends`.
 - [ ] `interface` as a type class, and the `instance` declaration. Decide whether instances are explicit, unlike Go's implicit satisfaction.
+- [x] Package-level `var` declarations: variables added automatically as parameters, replacing auto-bound implicits (§6.1).
 - [ ] Recursion: structural recursion is the default. Write well-founded recursion with a `decreasing` clause. Write mutual recursion.
 - Done when: the declaration grammar is in EBNF.
 
@@ -67,7 +68,7 @@ Do the tasks in order. Each one ends with something written down.
   - a universe inconsistency (`Type : Type`);
   - non-terminating recursion;
   - a wrong proof;
-  - an incomplete `match`;
+  - an incomplete `switch`;
   - an unresolved implicit argument;
   - a use of `sorry` where it is forbidden.
 - Use GCC style for error messages.
