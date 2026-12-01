@@ -61,19 +61,19 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: the package compiles, and nodes can be built and dumped in tests.
 
 ## T8. Parser: terms
-- [ ] Write a hand-written recursive descent parser with the operator table of spec §5.7:
+- [x] Write a hand-written recursive descent parser with the operator table of spec §5.7:
   - `^` is right-associative and takes a signed right operand;
   - comparisons do not associate;
   - `&&`, `||`, and `->` are right-associative;
   - `<->` binds loosest.
-- [ ] Parse universes and levels (§5.2).
-- [ ] Parse function types and signatures (§5.3):
+- [x] Parse universes and levels (§5.2).
+- [x] Parse function types and signatures (§5.3):
   - parameter lists that are all named or all unnamed;
   - bracket parameters with their shorthand;
   - result types that extend as far right as possible.
-- [ ] Parse quantifiers, function literals, and composite literals (§5.4, §5.5, §5.9).
-- [ ] Parse the two argument forms (§5.6): bracket arguments, either all positional or all keyed, and parenthesized arguments.
-- [ ] Implement header contexts (§5.12): at the outermost level, `{` ends the expression, and `func(…) R` is a type.
+- [x] Parse quantifiers, function literals, and composite literals (§5.4, §5.5, §5.9).
+- [x] Parse the two argument forms (§5.6): bracket arguments, either all positional or all keyed, and parenthesized arguments.
+- [x] Implement header contexts (§5.12): at the outermost level, `{` ends the expression, and `func(…) R` is a type.
 - Done when: AST dump tests cover precedence, associativity, and header contexts, and the term cases of `examples/errors/syntax.gp` are reported.
 
 ## T9. Parser: blocks and control
