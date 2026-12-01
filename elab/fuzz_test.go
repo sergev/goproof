@@ -2,8 +2,10 @@ package elab
 
 import (
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,7 +17,8 @@ import (
 // FuzzCheck checks that the elaborator never panics, that the kernel
 // accepts every declaration that the elaborator accepted (a rejection is
 // reported as an internal error), and that no metavariable is left in
-// them (strict mode panics if one reaches the kernel).
+// them (strict mode panics if one reaches the kernel), and that every
+// function compiled by recursion has its unfolding equation (§8.6).
 func FuzzCheck(f *testing.F) {
 	var names []string
 	for _, pattern := range []string{"testdata/*.gp", "../examples/*.gp", "../examples/errors/*.gp"} {
@@ -45,6 +48,15 @@ func FuzzCheck(f *testing.F) {
 				t.Fatalf("%s: %s", fset.Position(d.Pos), d.Msg)
 			}
 		}
+		objs := slices.Collect(maps.Values(pkg.Scope))
+		for _, ms := range pkg.Methods {
+			objs = append(objs, slices.Collect(maps.Values(ms))...)
+		}
+		for _, obj := range objs {
+			if obj.Kind == ObjFunc && obj.state == stateDone && obj.recursive && !obj.noUnfold && obj.Members["Unfold"] == nil {
+				t.Fatalf("%s: no unfolding equation", obj.Name)
+			}
+		}
 		for _, obj := range pkg.Scope {
 			d, ok := env.Lookup(obj.KName)
 			if !ok {
@@ -61,3 +73,4 @@ func FuzzCheck(f *testing.F) {
 		}
 	})
 }
+

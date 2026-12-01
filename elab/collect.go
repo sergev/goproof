@@ -55,7 +55,9 @@ type Object struct {
 	Index   int                // for fields: position among the fields
 	Var     *variable          // for variables
 
-	state objState
+	state     objState
+	recursive bool // compiled by recursion (§6.9)
+	noUnfold  bool // its case tree has a split that the equations cannot state
 }
 
 // variable is a package-level variable (§6.4), in scope in its file from

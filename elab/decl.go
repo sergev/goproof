@@ -341,6 +341,7 @@ func (c *checker) addRecursive(ms []*member) bool {
 		if ok && (len(part) > 1 || self[i]) {
 			for _, m := range part {
 				m.val = c.replaceCalls(m.val, added)
+				m.di.obj.recursive = true
 			}
 			c.leafEquations(part, slices.ContainsFunc(part, func(m *member) bool { return m.dec != nil }))
 		}

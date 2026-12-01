@@ -141,6 +141,9 @@ func (c *checker) leaves(xs []*kernel.Expr, body *kernel.Expr) []leaf {
 			return false // a case split that the equations cannot state
 		}
 		if subs == nil {
+			if c.stuckCases(t) {
+				return false
+			}
 			if len(out) == maxEquations {
 				return false
 			}
@@ -257,6 +260,32 @@ func (c *checker) splitLeaf(l leaf) []branch {
 		out = append(out, branch{leaf{locals: locals, pats: replaceAll(l.pats, src, dst), value: body}, fields, replaceAll(extra, src, dst)})
 	}
 	return out
+}
+
+// stuckCases reports whether t has a T.CasesOn on a local: compiling the
+// recursion has rewritten it, so that the equations at t do not hold by
+// computation.
+func (c *checker) stuckCases(t *kernel.Expr) bool {
+	found := false
+	forEachExpr(t, func(x *kernel.Expr) bool {
+		if found {
+			return false
+		}
+		f, args := kernel.AppArgs(x)
+		if f.Kind() != kernel.KConst || f.ConstName().Last() != "CasesOn" {
+			return true
+		}
+		d, ok := c.env.Lookup(f.ConstName().Prefix())
+		if !ok {
+			return true
+		}
+		ii, ok := d.Inductive()
+		if k := ii.NumParams + 1 + ii.NumIndices; ok && k < len(args) && args[k].Kind() == kernel.KFVar {
+			found = true
+		}
+		return !found
+	})
+	return found
 }
 
 // ctorType returns the type of the constructor ctor at the levels ls.
@@ -418,7 +447,8 @@ func (q *eqns) leaf(n int, l leaf) error {
 func (q *eqns) unfold(body *kernel.Expr) error {
 	proof, ok := q.unfoldProof(leaf{locals: q.xs, pats: q.xs, value: body})
 	if !ok {
-		return nil // a split it cannot follow: no unfolding equation
+		q.obj.noUnfold = true // a split it cannot follow
+		return nil
 	}
 	if proof == nil {
 		return fmt.Errorf("no proof")
@@ -451,7 +481,7 @@ func (q *eqns) unfoldProof(l leaf) (*kernel.Expr, bool) {
 	f, args := kernel.AppArgs(t)
 	isCases := f.Kind() == kernel.KConst && f.ConstName().Last() == "CasesOn"
 	if subs == nil {
-		if isCases {
+		if isCases || q.c.stuckCases(t) {
 			return nil, false
 		}
 		p, err := q.leafProof(l.pats)

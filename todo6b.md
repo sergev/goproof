@@ -86,8 +86,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files define `size`, `flatten`, and `mirror` on rose trees, evaluate them, and get their equations (T3).
 
 ## T10. Tests
-- [ ] Update examples/errors/inductive.gp: replace the nested case by one that stays unsupported (T6), and update its README entry.
-- [ ] Add the new test files to the seeds of `FuzzCheck`, and add a fuzz check that every recursive function the elaborator accepts has its equations.
+- [x] Update examples/errors/inductive.gp: replace the nested case by one that stays unsupported (T6), and update its README entry.
+- [x] Add the new test files to the seeds of `FuzzCheck`, and add a fuzz check that every recursive function the elaborator accepts has its equations.
 - Done when:
   - `go test ./...` passes;
   - the examples are formatted;
