@@ -6,3 +6,4 @@ Vec.Cons(5, Vec.Cons(7, Vec.Nil))
 1
 Vec.Cons(5, Vec.Nil)
 4
+Vec.Cons(2, Vec.Cons(1, Vec.Nil))

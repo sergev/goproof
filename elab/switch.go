@@ -423,6 +423,15 @@ func (pe *patElab) agree(p syntax.Node, t, ty *kernel.Expr, vars []*kernel.Expr)
 	deep = func(a, b *kernel.Expr, depth int) {
 		f, as := kernel.AppArgs(a)
 		g, bs := kernel.AppArgs(b)
+		// Offsets on Nat unify as wholes: ?m + 1 + 1 with n + 2.
+		if _, _, ok := natView(a); ok {
+			try(a, b)
+			return
+		}
+		if _, _, ok := natView(b); ok {
+			try(a, b)
+			return
+		}
 		if depth < 8 && f.Kind() == kernel.KConst && g.Kind() == kernel.KConst && f.ConstName() == g.ConstName() && len(as) == len(bs) {
 			for i := range as {
 				deep(e.instantiate(as[i]), e.instantiate(bs[i]), depth+1)
@@ -700,6 +709,10 @@ func (pe *patElab) ctor(p syntax.Pattern, c *kernel.Name, ty *kernel.Expr, impli
 			fp, ft = pe.implicitField(p, t.Name(), t.Type())
 		} else {
 			fp, ft = pe.pattern(sub, t.Type())
+			if !fp.isVar() {
+				// A nested constructor determines the field's indices.
+				pe.agree(sub, ft, t.Type(), nil)
+			}
 		}
 		q.args = append(q.args, fp)
 		fields = append(fields, ft)

@@ -118,3 +118,18 @@ theorem Self(v Vec[A](n + 1)) v == v {
 	case Cons(_, _): Eq.Refl
 	}
 }
+
+// Nested constructor patterns determine the indices of inner fields.
+func (v Vec[A](n + 2)) swap() Vec[A](n + 2) {
+	switch v {
+	case Cons(x, Cons(y, t)): Vec.Cons(y, Vec.Cons(x, t))
+	}
+}
+
+theorem SwapSwap(v Vec[A](n + 2)) v.swap().swap() == v {
+	exact switch v {
+	case Cons(x, Cons(y, t)): Eq.Refl
+	}
+}
+
+#eval Vec.Cons(1, Vec.Cons(2, Vec.Nil)).swap()
