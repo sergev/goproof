@@ -29,6 +29,9 @@ func shadow(B Nat) Nat { B }                  // ERROR "shadows variable B"
 var k Nat
 func bodyOnly() Nat { k }                     // ERROR "variable k .* only in the body"
 
-// §6.10: unknown attributes.
+// §6.10: unknown attributes, and attributes on the wrong declaration.
 @fast                                         // ERROR "unknown attribute"
 func attr() Nat { 0 }
+
+@simp                                         // ERROR "only to theorems"
+func notTheorem() Nat { 0 }

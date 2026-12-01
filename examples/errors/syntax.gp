@@ -24,6 +24,9 @@ func jump(n Nat) Nat {
     goto end                                  // ERROR "goto"
 }
 
+// §4.5: keywords are not identifiers.
+func type() Nat { 0 }                         // ERROR "unexpected type"
+
 // §5.11: no fallthrough.
 func fall(n Nat) Nat {
     switch n {

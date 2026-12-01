@@ -51,6 +51,28 @@ theorem noContradiction(hp P) Q {
     contradiction                             // ERROR "no contradiction"
 }
 
+// §7.4: exists with a witness of the wrong type.
+theorem existsWrong() exists(n Nat) n == n {
+    exists true                               // ERROR "type mismatch"
+}
+
+// §7.4: left on a type that does not have two constructors.
+theorem leftWrong(hp P) P {
+    left                                      // ERROR "two constructors"
+}
+
+// §7.4: unfold of a name that does not occur.
+func double(n Nat) Nat { n + n }
+
+theorem unfoldMissing(n Nat) n == n {
+    unfold double                             // ERROR "does not occur"
+}
+
+// §7.4: revert of a name that is not in the context.
+theorem revertMissing(n Nat) n == n {
+    revert m                                  // ERROR "not in the context"
+}
+
 // §7.5: a case block must list every possible constructor...
 theorem casesMissing(h P || Q) Q || P {
     cases h {                                 // ERROR "missing case Inr"

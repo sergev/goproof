@@ -46,8 +46,8 @@ instance NatAddCommMonoid CommMonoid[Nat] {
     opComm: AddComm,
 }
 
-// Lists under append (list.gp): a generic instance with no name.
-instance [A Type] Monoid[List[A]] {
+// Lists under append (list.gp): a generic instance.
+instance ListMonoid[A Type] Monoid[List[A]] {
     Semigroup: Semigroup[List[A]]{op: List.append, opAssoc: AppendAssoc},
     unit:      Nil,
     unitOp:    func(xs) { proof { rfl } },

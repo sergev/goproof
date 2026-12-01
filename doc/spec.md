@@ -150,7 +150,7 @@ Differences from Go:
 - **Subscripts** `₀ … ₉` and `ₐ … ₜ` may appear after the first character, as in `x₁` or `aₙ`.
 - **Primes** `'` may end an identifier, as in `h'` or `ih''`. An apostrophe that directly follows an identifier character is a prime. Elsewhere it starts a character literal (§4.8). So `f('a')` is a call with a character argument, and `f(a')` is a call with the identifier `a'`.
 
-  **A prime must not be followed directly by an identifier or a literal.** It is a lexical error if the character right after an identifier's last prime is a letter, a decimal digit, or a subscript. A space or punctuation must come between them. Without this rule, `x'a'` would lex as the two identifiers `x'` and `a'`, and `func(x'a')` would silently declare a parameter `x'` of type `a'`. An apostrophe after a prime is just another prime, so `x''a'` is rejected too.
+  **A prime must not be followed directly by a letter, digit, or subscript.** It is a lexical error if the character right after an identifier's last prime is a letter, a decimal digit, or a subscript. A space or punctuation must come between them. Without this rule, `x'a'` would lex as the two identifiers `x'` and `a'`, and `func(x'a')` would silently declare a parameter `x'` of type `a'`. An apostrophe after a prime is just another prime, so `x''a'` is rejected too.
 
 The identifier `_` on its own is the *blank identifier*. It names nothing. Its meaning in patterns and terms (wildcard or hole) is defined in §5.
 
@@ -331,14 +331,14 @@ attribute = "@" identifier .
 
 ```
 @simp
-theorem addZero(n Nat) add(n, zero) == n { … }
+theorem addZero(n Nat) add(n, Zero) == n { … }
 ```
 
 The `@` cannot appear in any other token. Where attributes may appear and which ones exist are defined in §6.10.
 
 ## 5. Terms and types
 
-In dependent type theory, types are terms. Goproof therefore has a single syntactic category, the *expression*, for values, types, propositions, and proofs. `Nat`, `zero`, `add(n, zero) == n`, and a proof of that equation are all expressions. Whether an expression denotes a type is decided by the elaborator, not by the parser.
+In dependent type theory, types are terms. Goproof therefore has a single syntactic category, the *expression*, for values, types, propositions, and proofs. `Nat`, `Zero`, `add(n, Zero) == n`, and a proof of that equation are all expressions. Whether an expression denotes a type is decided by the elaborator, not by the parser.
 
 This section gives the syntax of expressions and their meaning in terms of the core theory. Precise typing rules are in §8.
 
@@ -349,7 +349,9 @@ An operand name is an identifier. It is resolved in this order:
 2. a `var` variable (§6.4);
 3. a declaration of the current package, or of a package imported with `.`;
 4. a predeclared name (§6.13);
-5. a constructor of the expected type. If the expected type is known and its head is an inductive type `T` with a constructor `c`, then an unqualified `c` means `T.c`. This also applies in patterns, where the expected type is the type of the value being matched. It generalizes Go's elision of types in composite literals (§5.9). An unqualified constructor with no expected type is an error. The blank identifier `_` as an expression is a *hole*: a term the elaborator must infer, as in `f[_, Nat](x)`. An unsolved hole is an error.
+5. a constructor of the expected type. If the expected type is known and its head is an inductive type `T` with a constructor `c`, then an unqualified `c` means `T.c`. This also applies in patterns, where the expected type is the type of the value being matched. It generalizes Go's elision of types in composite literals (§5.9). An unqualified constructor with no expected type is an error.
+
+The blank identifier `_` as an expression is a *hole*: a term the elaborator must infer, as in `f[_, Nat](x)`. An unsolved hole is an error.
 
 A *selector* `x.f` has these meanings, tried in order:
 1. If `x` is an imported package name, `x.f` is the declaration `f` exported by that package, as in `nat.Add`.
@@ -437,7 +439,7 @@ QuantExpr = "forall" Signature Expr | "exists" Parameters Expr .
 
 ```go
 forall(n Nat) n + 0 == n                     // = func(n Nat) n + 0 == n
-forall[A Type](xs List[A]) append(xs, nil) == xs
+forall[A Type](xs List[A]) xs.append(Nil) == xs
 exists(n Nat) n > 0 && even(n)               // Exists(func(n Nat) n > 0 && even(n))
 exists(x, y Nat) x < y                       // exists(x Nat) exists(y Nat) x < y
 ∀(ε ℝ) ε > 0 -> ∃(δ ℝ) δ > 0                 // Unicode forms of the same
@@ -473,7 +475,7 @@ TypeArg   = [ identifier ":" ] Expr .
 ExprList  = Expr { "," Expr } .
 ```
 
-**Application** uses Go's call syntax: `f(a, b)`. Because functions are curried, `f(a, b)` is `f(a)(b)`, and *partial application* is allowed: if `add` has type `Nat -> Nat -> Nat`, then `add(1)` has type `Nat -> Nat`. An empty argument list does nothing: `f()` is `f`. So a constant may be written with or without `()`, as in `nil` or `nil()`.
+**Application** uses Go's call syntax: `f(a, b)`. Because functions are curried, `f(a, b)` is `f(a)(b)`, and *partial application* is allowed: if `add` has type `Nat -> Nat -> Nat`, then `add(1)` has type `Nat -> Nat`. An empty argument list does nothing: `f()` is `f`. So a constant may be written with or without `()`, as in `Nil` or `Nil()`.
 
 **Implicit arguments.** When a function with implicit parameters is used, arguments for those parameters are inserted and inferred automatically. To give them explicitly, write them in brackets before the ordinary arguments, as in Go's generic instantiation. Bracket arguments are positional or keyed, as in Go's composite literals, and one bracket list may not mix the two:
 - **Positional.** Positional arguments are matched in order to the implicit parameters, skipping level parameters. `_` leaves a position to inference. Trailing implicit parameters may be left out.
@@ -481,7 +483,7 @@ ExprList  = Expr { "," Expr } .
 
 ```go
 length[Nat](xs)
-cons[_](x, xs)          // same as cons(x, xs)
+Cons[_](x, xs)          // same as Cons(x, xs)
 fold[B: Nat](f, z, xs)  // give only the parameter B
 ULift[v: 2](A)          // explicit universe level
 ```
@@ -552,6 +554,12 @@ As in Go, unary operators bind tighter than binary ones, so `!a == b` is `(!a) =
 
 Unlike in Go, `==` produces a proposition, not a `Bool`. `if` accepts a decidable proposition (§5.11), so `if x == y { … }` works as expected.
 
+**Operand types.** The two operands of `==`, `!=`, `<`, `<=`, `>`, `>=`, and the arithmetic operators must have the same type. Each operand supplies the expected type of the other:
+- the left operand is elaborated first, and its type is the expected type of the right operand;
+- if the left operand cannot be elaborated without an expected type, as with an unqualified constructor, the right operand is elaborated first.
+
+So `xs.append(Nil) == Cons(h, t)` needs no qualification, but `Cons(h, t) == Cons(h, t)` needs one: `List.Cons(h, t) == Cons(h, t)`.
+
 **Logical operators build propositions.** Like `==`, the operators `&&`, `||`, and `!` always build propositions. Their operands must be propositions, and they are never overloaded on `Bool`:
 - **Booleans as operands.** A `Bool` operand `b` is converted to the proposition `b == true`, so `even(n) && x < y` is a proposition whichever way round it is written.
 - **Boolean operations.** These are ordinary functions of the standard library: `and(a, b)`, `or(a, b)`, and `not(a)`.
@@ -587,7 +595,6 @@ When the expected type is known, the type may be omitted. This *anonymous constr
 ```
 
 ```
-CompositeLit = PrimaryExpr LiteralValue | LiteralValue .
 LiteralValue = "{" [ ElementList [ "," ] ] "}" .
 ElementList  = Element { "," Element } .
 Element      = [ identifier ":" ] Expr .
@@ -642,14 +649,14 @@ The condition is a decidable proposition. A `Bool` condition `b` is converted to
 
 ```go
 switch n {
-case zero:    m
-case succ(k): succ(add(m, k))
+case Zero:    m
+case Succ(k): Succ(add(m, k))
 }
 
 switch xs, ys {                 // several values at once
-case nil, _:                  ys
-case _, nil:                  xs
-case cons(x, xs'), cons(y, ys'):  …
+case Nil, _:                  ys
+case _, Nil:                  xs
+case Cons(x, xs'), Cons(y, ys'):  …
 }
 ```
 
@@ -664,14 +671,15 @@ SimplePattern = "_" | Literal | PatternName [ TypeArgs ] [ "(" [ PatternList [ "
 PatternName = identifier { "." identifier } .
 ```
 
-- **Commas separate scrutinees.** In a switch over several values, each case has one pattern per value, separated by commas. *Unlike* Go's `case a, b:`, a comma does not mean "a or b". Alternatives are written with `|`: `case zero | succ(zero): …`. Each alternative must bind the same names with the same types.
+- **Commas separate scrutinees.** In a switch over several values, each case has one pattern per value, separated by commas. *Unlike* Go's `case a, b:`, a comma does not mean "a or b". Alternatives are written with `|`: `case Zero | Succ(Zero): …`. Each alternative must bind the same names with the same types.
 - **Patterns.**
-  - A pattern name that resolves to a constructor is a constructor pattern, as in `zero`, `nil`, or `Vec.nil`. Any other unqualified name is a variable.
+  - A pattern name that resolves to a constructor is a constructor pattern, as in `Zero`, `Nil`, or `Vec.Nil`. Any other unqualified name is a variable.
   - `_` matches anything.
-  - Constructor patterns nest: `cons(x, cons(y, _))`.
+  - Constructor patterns nest: `Cons(x, Cons(y, _))`.
   - `{p, q}` matches a single-constructor value, as an anonymous constructor does.
   - Literals match by equality.
   - `p + k` matches a natural number at least `k`, binding `p` to the remainder: `case n + 1:`.
+- **Implicit constructor parameters.** A constructor's implicit parameters, such as the index `n` of `Vec.Cons` (§6.7.2), are not written in patterns. They can be bound explicitly with brackets: `Cons[k](x, t)`.
 - **Case bodies.** `default:` matches everything, like `case _, …, _:`. A case body is a block body, without braces, running up to the next `case` or the closing `}`.
 - **Order and coverage.** Cases are tried in order. A switch must cover every value. Go's `fallthrough` is not supported. Coverage checking is part of M6, and recursion is defined in §6.9.
 
@@ -690,7 +698,7 @@ In some positions a `{` must start the block that follows, not continue the expr
 Within a header context, at the outermost level of parentheses, composite literals and function literals are not recognized. In particular, `func(…) R` there is always a function type. This is Go's rule for `if` and `switch` headers, extended to result types because types and expressions share one syntax. To use such a literal in a header, parenthesize it:
 
 ```go
-theorem t(n Nat) add(n, zero) == n { … }          // "n {" does not start a composite literal
+theorem t(n Nat) add(n, Zero) == n { … }          // "n {" does not start a composite literal
 if p == (Point{0, 0}) { … } else { … }
 ```
 
@@ -709,7 +717,7 @@ PrimaryExpr = Operand
             | PrimaryExpr TypeArgs
             | PrimaryExpr Arguments
             | PrimaryExpr LiteralValue .
-Operand     = Literal | identifier | "_" | "sorry" | Universe
+Operand     = Literal | identifier | "sorry" | Universe
             | "(" Expr ")" | LiteralValue | FuncLit
             | IfExpr | SwitchExpr | ProofExpr .
 Selector    = "." identifier .
@@ -770,9 +778,9 @@ A package-level `var` declaration declares *variables*. A variable is shared by 
 var [A Type]
 var xs, ys List[A]
 
-theorem appendNil() append(xs, nil) == xs { … }
+theorem appendNil() xs.append(Nil) == xs { … }
 // is the same as:
-theorem appendNil[A Type](xs List[A]) append(xs, nil) == xs { … }
+theorem appendNil[A Type](xs List[A]) xs.append(Nil) == xs { … }
 ```
 
 ```
@@ -1033,15 +1041,15 @@ instance NatAddMonoid Monoid[Nat] {
     oneMul:    proof { … },
 }
 
-instance [A Type] Monoid[List[A]] { … }
+instance ListMonoid[A Type] Monoid[List[A]] { … }
 ```
 
 ```
-InstanceDecl = "instance" [ identifier ] [ TypeParams ] Expr LiteralValue .
+InstanceDecl = "instance" identifier [ TypeParams ] Expr LiteralValue .
 ```
 
 - **Instance type.** The expression after the optional name and bracket parameters is the instance's type. It must be an interface applied to arguments, and it is a header context. The literal gives the members, as in a composite literal of that type.
-- **Name.** The name is optional. A named instance can also be used directly, for example as a keyed bracket argument (§5.6).
+- **Name.** The name is required. Without it, `instance X[A] …` could be an instance named `X` with parameter `A`, or an unnamed instance of type `X[A]`. An instance can also be used directly by its name, for example as a keyed bracket argument (§5.6).
 - **Parameters.** An instance has bracket parameters only. Instance parameters among them, as in `[A Monoid]`, are resolved recursively.
 - **Candidates.** The candidates for resolution are the instances of the current package and of all packages it imports, directly or indirectly.
 - **Derived instances.** Instances obtained by projection through embedding (§6.7.4) are candidates too.
@@ -1054,7 +1062,7 @@ InstanceDecl = "instance" [ identifier ] [ TypeParams ] Expr LiteralValue .
 4. **Declared before derived.** A declared instance comes before one obtained through embedding.
 
 **Ambiguity.** Some candidates are still not ordered by these rules: same priority, neither more specific, neither package downstream of the other.
-- **In the same package.** If two instances of one package overlap in this way, meaning their types can match the same goal, that is an error at the later declaration. It is checked once per package. Remove one of them, or give one a different `@priority`.
+- **In the same package.** If two *declared* instances of one package overlap in this way, meaning their types can match the same goal, that is an error at the later declaration. Derived instances are not checked: for example, two `Semigroup[Nat]` instances derived from a `Monoid[Nat]` and a `CommMonoid[Nat]` instance are definitionally the same. It is checked once per package. Remove one of them, or give one a different `@priority`.
 - **In unrelated packages.** For instances from unrelated packages, the error is reported where resolution happens, and the message names both instances. To resolve it, declare an instance in the current package that refers to the intended one, which then comes first by rule 3. Alternatively, pass the instance explicitly as a keyed bracket argument (§5.6), if the instance parameter is named.
 
 Choosing an instance never affects soundness. Instances that match the same goal are normally definitionally equal, and when they are not, the result is a type error, never a false theorem.
@@ -1063,9 +1071,9 @@ Choosing an instance never affects soundness. Instances that match the same goal
 
 Every function and theorem must terminate. There are no partial functions. A recursive declaration is accepted in one of two ways.
 
-**Structural recursion.** This is the default. Every recursive call must pass, for some fixed parameter, a value that is structurally smaller: a variable bound by a constructor pattern when matching on that parameter, possibly through several levels. The checker tries each parameter in turn. `add` above recurses structurally on `n`.
+**Structural recursion.** This is the default. Every recursive call must pass, for some fixed parameter, a value that is structurally smaller: a variable bound by a constructor pattern when matching on that parameter, possibly through several levels. This includes the remainder `p` of a pattern `p + k` (§5.11), and the variables named by `cases` and `induction` clauses (§7.5) in recursive theorems. The checker tries each parameter in turn. `add` above recurses structurally on `n`.
 
-**Well-founded recursion.** A `decreasing` clause after the result type gives a *measure*: an expression over the parameters whose type has a well-founded order, such as `Nat`. Lexicographic orders on pairs are written as an anonymous constructor. Since the measure is a header context (§5.12), the constructor must be parenthesized: `decreasing ({m, n})`. Every recursive call must make the measure smaller:
+**Well-founded recursion.** A `decreasing` clause after the result type gives a *measure*: an expression over the parameters whose type has a well-founded order, such as `Nat`. Lexicographic orders are written as an anonymous constructor. As a measure, `{a, b, …}` needs no expected type: it denotes nested pairs (`Prod`), ordered lexicographically. Since the measure is a header context (§5.12), the constructor must be parenthesized: `decreasing ({m, n})`. Every recursive call must make the measure smaller:
 
 ```go
 func gcd(a, b Nat) Nat decreasing b {
@@ -1078,7 +1086,7 @@ Decreasing = "decreasing" Expr [ ProofExpr ] .
 ```
 
 - **Proof obligations.** Each recursive call produces an obligation: the measure of the arguments is smaller than the measure of the parameters. The hypotheses in scope at the call are available, such as `h` from `if h := …` and the equations of `switch` patterns. Above, the obligation is `a % b < b`, with `h` proving `!(b == 0)`.
-- **Discharging obligations.** Obligations are discharged by a default tactic (M6), or by the `proof { … }` after the measure, which is run on each obligation.
+- **Discharging obligations.** Obligations are discharged by a default tactic (M6), or by the `proof { … }` after the measure, which is run on each obligation. The default tactic uses the hypotheses in scope, `omega`, and the prelude's lemmas about `/` and `%`. So it proves, for example, `a % b < b` from `!(b == 0)`, which `omega` alone cannot.
 - **Header context.** The measure is a header context.
 - **Mutual recursion.** In a mutually recursive group (§6.2), either every call is structurally decreasing, or every member has a `decreasing` clause with measures of the same type.
 
@@ -1095,7 +1103,7 @@ Attributes precede a declaration, on their own lines or on the same line. These 
 | `@simp` | theorem | adds the theorem to the default `simp` set (§7, M11) |
 | `@priority(n)` | instance | instance resolution priority (§6.8) |
 
-Later milestones may add more. An unknown attribute is an error.
+Later milestones may add more. An unknown attribute is an error, and so is an attribute on a kind of declaration it does not apply to.
 
 ### 6.11 Directives
 
@@ -1107,7 +1115,7 @@ Directives are top-level commands to the checker. They do not affect the declara
 
 | Directive | Effect |
 |---|---|
-| `#check e` | prints the type of `e` |
+| `#check e` | prints the type of `e`. If `e` is the bare name of a declaration, it prints the declaration's signature, with its implicit and level parameters, and inserts no arguments. |
 | `#reduce e` | prints the normal form of `e`, computed by kernel reduction |
 | `#eval e` | like `#reduce`, for closed terms of data types such as `Nat`, `List`, or `String`, printed as values |
 | `#print name` | prints the declaration `name` |
@@ -1125,7 +1133,7 @@ FuncDecl      = "func" [ Receiver ] identifier Signature Expr [ Decreasing ] Blo
 TheoremDecl   = "theorem" [ Receiver ] identifier Signature Expr [ Decreasing ] TacticBlock .
 AxiomDecl     = "axiom" identifier Signature Expr .
 TypeDecl      = "type" identifier [ TypeParams ] TypeSpec .
-InstanceDecl  = "instance" [ identifier ] [ TypeParams ] Expr LiteralValue .
+InstanceDecl  = "instance" identifier [ TypeParams ] Expr LiteralValue .
 
 TypeSpec      = "=" Expr | InductiveType | StructType | InterfaceType .
 InductiveType = "inductive" [ Parameters ] [ Expr ] "{" { CtorDecl ";" } "}" .
@@ -1139,7 +1147,7 @@ The remaining productions are given in §6.1–§6.11 and §5.
 
 As in Go, a *universe block* encloses all packages. It holds the declarations of the prelude, the package `std/prelude`, and every package sees them without importing it.
 - **Shadowing.** A package-level declaration may shadow a predeclared name, as in Go.
-- **Capitalization.** The capitalization rule (§6.3) does not apply to predeclared names, so the Boolean constructors are `true` and `false`, as in Go.
+- **Capitalization.** The capitalization rule (§6.3) does not apply to predeclared names, so the Boolean constructors are `true` and `false`, as in Go. As in Go, `true` and `false` are predeclared names in their own right, so they need no expected type.
 - **Builtins.** The prelude contains the types and interfaces that built-in syntax refers to (§8.5).
 
 | Names | Meaning |
@@ -1154,6 +1162,7 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 | `Int`, `Char`, `String` | integers, characters, strings |
 | `Prod` (fields `fst`, `snd`), `Sigma` (fields `fst`, `snd`), `ULift`, `Quot` | pairs, dependent pairs, universe lifting, quotients |
 | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, `OfNat`, `Index`, `Coe`, `Trans`, `WellFoundedRelation` | the interfaces behind operators, numerals, index notation, conversions, `calc`, and `decreasing` |
+| `Ite`, `Dite`, `WellFounded`, `SorryAx` | the targets of `if`, well-founded recursion, and `sorry` (§8.5) |
 
 Everything else in the standard library is imported explicitly, such as `std/logic` and `std/classical`.
 
@@ -1274,7 +1283,7 @@ Each tactic is listed with its syntax, its effect on the main goal, and when it 
 - **Fails:** never.
 
 **`unfold`**: `unfold f, List.append` and `unfold f at h`
-- **Effect.** Replaces the named definitions with their bodies in the target, or in the named hypotheses. A recursive function is unfolded by one step, using its defining equations. So only occurrences whose arguments select a case are unfolded: `unfold add` turns `add(m, Succ(k))` into `Succ(add(m, k))`, but leaves `add(Succ(k), m)` unchanged.
+- **Effect.** Replaces the named definitions with their bodies in the target, or in the named hypotheses. The names are applied in the order given, so `unfold f, g` can unfold a `g` that the unfolding of `f` exposed. A recursive function is unfolded by one step, using its defining equations. So only occurrences whose arguments select a case are unfolded: `unfold add` turns `add(m, Succ(k))` into `Succ(add(m, k))`, but leaves `add(Succ(k), m)` unchanged.
 - **Fails if** none of the names occurs.
 
 **`revert`**: `revert x, h`
@@ -1313,11 +1322,11 @@ TacticCase      = ( "case" identifier [ "(" [ IdentifierList ] ")" ] | "default"
 
 **`induction x`** works like `cases x`, but for each recursive field it also adds an *induction hypothesis*: the target with `x` replaced by that field.
 - **Variable only.** `x` must be a local variable of an inductive type.
-- **Generalizing.** `generalizing m` first reverts `m`, along with the hypotheses that depend on `x`, so the induction hypothesis holds for all values of `m`.
+- **Generalizing.** `generalizing m` first reverts `m`, along with the hypotheses that depend on `x`, so the induction hypothesis holds for all values of `m`. In each new goal, `m` and the reverted hypotheses are introduced again under their original names.
 - **Fails if** `x` is not a local variable of an inductive type.
 
 **Case blocks.** With a case block, each constructor is handled by its own clause, which must close its goal.
-- **Clause names.** A clause names the constructor, with names for its new variables: first the fields, in order, then the induction hypotheses for `induction`. `_` leaves a variable unnamed. Clauses may come in any order.
+- **Clause names.** A clause names the constructor, with names for its new variables: first the fields, in order, then the induction hypotheses for `induction`. Implicit constructor parameters are not named, as in patterns (§5.11). `_` leaves a variable unnamed. Clauses may come in any order.
 - **`default`.** `default:` handles every constructor not otherwise listed, with the same tactics.
 - **Errors.** A constructor that is neither listed nor covered by `default` is an error, and so is a clause for an impossible constructor.
 - **Clause bodies.** As in `switch`, a clause body runs up to the next `case` or the closing `}`.
@@ -1546,7 +1555,7 @@ For convenience, the elaborator also produces the defining equations of each rec
 
 The kernel trusts the following, and nothing else.
 
-**Quotient soundness.** This axiom is built into the kernel together with the quotient primitives. It is shown here in Goproof notation:
+**Quotient soundness.** This axiom is built into the kernel together with the quotient primitives. It is shown here in Goproof notation. Its qualified name is not valid in a source `axiom` declaration (§6.6):
 
 ```go
 axiom Quot.Sound[u Level, A Sort(u), r func(A, A) Prop, a, b A](h r(a, b)) Quot.Mk(r, a) == Quot.Mk(r, b)
@@ -1619,6 +1628,13 @@ proof.gp:7:11: note: found    a == b
 - **Source excerpt.** As in GCC, the header is followed by the source line, with a caret under the column.
 - **Notes.** Additional information follows in `note:` lines at the same position, for example the expected and actual types, or the goals at a failing tactic (§7.1).
 - **Order.** Diagnostics are reported in source order, files in order of their names.
+- **Position.** A diagnostic is positioned at the smallest construct responsible for it:
+  - a token, an expression, or a tactic;
+  - for unsolved goals, the closing `}` of the tactic block (§7.1);
+  - for a problem with a whole declaration, such as a statement that is not a proposition, its first line;
+  - for a problem with a recursive group (§6.2), the first declaration of the group in source order;
+  - for `sorry`, the `sorry` itself.
+- **Recovery.** After a lexical or syntax error, the checker skips to the next top-level declaration. So each declaration reports at most one lexical or syntax error, and no further diagnostics.
 
 **Colors.** Diagnostics are colorized when standard error is a terminal, with GCC's default colors:
 - the position is bold;

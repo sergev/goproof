@@ -76,9 +76,9 @@ Do the tasks in order. Each one ends with something written down.
 - Done when: each M2–M7 rejection rule has at least one file.
 
 ## T8. Consistency review
-- [ ] Read each example against the EBNF and confirm it parses by hand. Fix whichever is wrong, the spec or the example.
-- [ ] Check every proof by hand for mathematical correctness, step by step.
-- [ ] Translate a few examples to Lean 4 and check them there, to confirm the proofs and the core encoding.
-- [ ] Record the remaining open questions in an "Open questions" section of the spec.
-- [ ] Update the README example and the Roadmap.md syntax sketch to match the final spec.
+- [x] Read each example against the EBNF and confirm it parses by hand. Fix whichever is wrong, the spec or the example.
+- [x] Check every proof by hand for mathematical correctness, step by step.
+- [x] Translate a few examples to Lean 4 and check them there, to confirm the proofs and the core encoding.
+- [x] Record the remaining open questions in an "Open questions" section of the spec.
+- [x] Update the README example and the Roadmap.md syntax sketch to match the final spec.
 - Done when: the spec, the examples, the README, and the Roadmap all agree.

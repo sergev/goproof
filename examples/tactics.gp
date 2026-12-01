@@ -131,6 +131,11 @@ theorem SimpAtDemo(n Nat, h add(Zero, n) == 5) n == 5 {
     exact h
 }
 
+// decide
+theorem DecideDemo() 10 % 3 == 1 {
+    decide
+}
+
 // omega
 theorem OmegaDemo(a, b Nat, h a < b) a + 1 <= b {
     omega
