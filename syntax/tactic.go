@@ -35,6 +35,8 @@ func (p *parser) tacticSeq(stop ...Token) []Tactic {
 // tactic parses one tactic. Tactic names are identifiers, recognized only
 // here; "names := e" is always a local definition (§7.2).
 func (p *parser) tactic() Tactic {
+	p.enter()
+	defer p.leave()
 	pos := p.pos
 	switch p.tok {
 	case VAR:

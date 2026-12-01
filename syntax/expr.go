@@ -61,6 +61,8 @@ func binaryOp(tok Token) BinaryOp {
 
 // unaryExpr parses "op unaryExpr" or a power expression.
 func (p *parser) unaryExpr() Expr {
+	p.enter()
+	defer p.leave()
 	pos := p.pos
 	var op UnaryOp
 	switch p.tok {
@@ -443,6 +445,8 @@ func (p *parser) parenLevel() (l Level) {
 
 // level parses a universe level.
 func (p *parser) level() Level {
+	p.enter()
+	defer p.leave()
 	pos := p.pos
 	var l Level
 	switch p.tok {

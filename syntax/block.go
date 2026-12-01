@@ -184,6 +184,8 @@ func (p *parser) pattern() Pattern {
 }
 
 func (p *parser) simplePattern() Pattern {
+	p.enter()
+	defer p.leave()
 	pos := p.pos
 	switch p.tok {
 	case IDENT:

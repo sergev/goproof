@@ -102,9 +102,9 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: every proof in `examples/` parses, and `examples/errors/tactics.gp` parses without syntax errors (its errors belong to M7).
 
 ## T12. Syntax error recovery
-- [ ] After a lexical or syntax error, skip to the next top-level declaration, so each declaration reports at most one such error (Appendix B).
-- [ ] Phrase messages as Go does ("unexpected X, expected Y"), positioned at the offending token.
-- [ ] Make the parser total: it never panics and always terminates, on any input.
+- [x] After a lexical or syntax error, skip to the next top-level declaration, so each declaration reports at most one such error (Appendix B).
+- [x] Phrase messages as Go does ("unexpected X, expected Y"), positioned at the offending token.
+- [x] Make the parser total: it never panics and always terminates, on any input.
 - Done when: `examples/errors/lexical.gp` and `examples/errors/syntax.gp` produce exactly their expected diagnostics, and every other file in `examples/errors/` parses cleanly.
 
 ## T13. Formatter

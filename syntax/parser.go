@@ -28,6 +28,8 @@ type parser struct {
 	// ends the expression.
 	exprLev int
 
+	depth int // nesting of recursive constructs, limited by maxDepth
+
 	declError bool // an error was reported in the current declaration
 	lexError  bool // the scanner reported an error in the current token
 	syncing   bool // skipping tokens after an error
@@ -205,6 +207,18 @@ func (p *parser) identList() []*Ident {
 	}
 	return list
 }
+
+// maxDepth limits nesting, so that deep input cannot exhaust the stack.
+const maxDepth = 1000
+
+// enter and leave bracket a recursive construct.
+func (p *parser) enter() {
+	if p.depth++; p.depth > maxDepth {
+		p.errorf(p.pos, "nesting too deep")
+	}
+}
+
+func (p *parser) leave() { p.depth-- }
 
 // header runs f in a header context (§5.12).
 func (p *parser) header(f func()) {

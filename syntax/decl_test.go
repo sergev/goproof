@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -321,6 +322,68 @@ func TestCleanErrorFiles(t *testing.T) {
 			if !e.Warning {
 				t.Errorf("%s: %s", fset.Position(e.Pos), e.Msg)
 			}
+		}
+	}
+}
+
+// TestParserTotal parses mutated examples: the parser must not panic, and
+// must terminate.
+func TestParserTotal(t *testing.T) {
+	files, _ := filepath.Glob("../examples/*.gp")
+	errFiles, _ := filepath.Glob("../examples/errors/*.gp")
+	files = append(files, errFiles...)
+	inserts := []string{"(", ")", "{", "}", "[", "]", ",", ":", ":=", "func", "case", "default",
+		"\n", "'", "\"", "`", "/*", "//", "#check", "@simp", "proof", "if", "else", "switch",
+		"_", "0x", "->", "<-", "^", "|", "x'", "Type(", "\xff", "\uFEFF", "数"}
+	rng := rand.New(rand.NewPCG(1, 2))
+	n := 200
+	if testing.Short() {
+		n = 20
+	}
+	for _, name := range files {
+		src, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range n {
+			b := []byte(string(src))
+			for range 1 + rng.IntN(4) {
+				i := rng.IntN(len(b) + 1)
+				switch rng.IntN(3) {
+				case 0: // delete
+					j := min(len(b), i+rng.IntN(20))
+					b = append(b[:i:i], b[j:]...)
+				case 1: // insert
+					ins := inserts[rng.IntN(len(inserts))]
+					b = append(b[:i:i], append([]byte(ins), b[i:]...)...)
+				case 2: // duplicate
+					j := min(len(b), i+rng.IntN(40))
+					b = append(b[:j:j], append([]byte(string(b[i:j])), b[j:]...)...)
+				}
+			}
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						t.Fatalf("%s: panic %v on input:\n%s", name, r, b)
+					}
+				}()
+				ParseFile(NewFileSet(), name, b)
+			}()
+		}
+	}
+}
+
+func TestDeepNesting(t *testing.T) {
+	for _, src := range []string{
+		"package p\nfunc f() Nat { " + strings.Repeat("(", 100000) + " }",
+		"package p\nfunc f() Nat { " + strings.Repeat("!", 100000) + "x }",
+		"package p\nfunc f() Type(" + strings.Repeat("(", 100000) + ") { 0 }",
+		"package p\ntheorem t() P { " + strings.Repeat("{ ", 100000) + " }",
+		"package p\nfunc f() Nat { switch x { case " + strings.Repeat("{", 100000) + " } }",
+	} {
+		_, errs := ParseFile(NewFileSet(), "x.gp", []byte(src))
+		if len(errs) != 1 || errs[0].Msg != "nesting too deep" {
+			t.Errorf("%.40q: got %v", src, errs)
 		}
 	}
 }

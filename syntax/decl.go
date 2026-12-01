@@ -63,6 +63,7 @@ func (p *parser) protect(parse func(), bad func(Pos)) {
 			panic(r)
 		}
 		errPos := p.pos
+		p.exprLev, p.depth = 0, 0 // a panic skipped the restores
 		p.sync(start)
 		bad(errPos)
 		p.declError = false
