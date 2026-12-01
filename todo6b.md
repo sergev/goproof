@@ -27,10 +27,10 @@ Do the tasks in order. Each one ends with something tested.
   - a test proves the unfolding of `count` (elab/testdata/wf.gp) from `FixEq` by `exact`.
 
 ## T2. Function namespaces
-- [ ] Give functions and theorems a namespace for their equations: `f.Eq1` resolves through `f`, and `T.f.Eq1` through a method `T.f`.
-- [ ] Reserve the names `Unfold` and `Eq1`, `Eq2`, … in it.
-- [ ] Add the namespace to the dependency order (§6.2): a use of `f.Eq1` depends on `f`.
-- [ ] Record the kernel names in §8.9.
+- [x] Give functions and theorems a namespace for their equations: `f.Eq1` resolves through `f`, and `T.f.Eq1` through a method `T.f`.
+- [x] Reserve the names `Unfold` and `Eq1`, `Eq2`, … in it.
+- [x] Add the namespace to the dependency order (§6.2): a use of `f.Eq1` depends on `f`.
+- [x] Record the kernel names in §8.9.
 - Done when: test files resolve and `#check` equations declared by hand under these names, and the clashes are reported.
 
 ## T3. Equations of structural recursion

@@ -266,6 +266,14 @@ func (w *refWalker) selector(e *syntax.Select) {
 			}
 			return
 		}
+		if obj := w.c.pkg.Scope[n.Name]; obj != nil && (obj.Kind == ObjFunc || obj.Kind == ObjTheorem) && isEquationName(e.Sel.Name) {
+			w.ref(obj)
+			return
+		}
+	}
+	if s, ok := e.X.(*syntax.Select); ok && isEquationName(e.Sel.Name) {
+		w.selector(s) // T.f.Eq1 depends on T.f
+		return
 	}
 	w.expr(e.X)
 	head := ""

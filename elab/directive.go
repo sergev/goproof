@@ -105,6 +105,7 @@ func (e *elab) declName(x syntax.Expr) *Object {
 		if obj := e.namespace(x.X); obj != nil {
 			return e.c.method(obj, x.Sel.Name)
 		}
+		return e.equation(x)
 	}
 	return nil
 }

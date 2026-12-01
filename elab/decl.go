@@ -187,6 +187,9 @@ func (c *checker) elabDefs(g *group) {
 			d.obj.state = stateFailed
 		}
 	}
+	if ok {
+		c.equations(ms)
+	}
 }
 
 func levelList(lps []string) string {

@@ -333,6 +333,9 @@ func (e *elab) head(x syntax.Expr, expected *kernel.Expr, bracketFirst bool) *he
 			}
 			return e.constant(x, m)
 		}
+		if m := e.equation(x); m != nil {
+			return e.constant(x, m)
+		}
 		return e.selector(x)
 	}
 	t, ty := e.elab(x, nil)

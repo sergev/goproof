@@ -355,7 +355,8 @@ A *selector* `x.f` has these meanings, tried in order:
 1. If `x` is an imported package name, `x.f` is the declaration `f` exported by that package, as in `nat.Add`.
 2. If `x` is a type, `x.f` is a constructor, eliminator, or method in the type's namespace, as in `Vec.Nil` (§6.7.2) or `List.length` (§6.5).
 3. If the type of `x` is a structure (§6.7.3) with a field `f`, `x.f` is the projection of that field. This includes single-constructor inductive types with named constructor parameters, so `h.left` projects a proof of `A && B`.
-4. If a method `f` is declared for the head type of `x`'s type, `x.f` is that method applied to `x`. Method declarations, similar to Go's, are defined in §6.5. For example, `xs.length()` stands for `List.length(xs)`.
+4. If `x` names a function or theorem, as `f` or `T.f`, and `f` is `Unfold` or `Eq` followed by a number, `x.f` is an equation theorem in the function's namespace (§8.6), as in `add.Eq1` or `Nat.Double.Unfold`. These names are reserved there. Other selectors on a function's name are selectors on its value.
+5. If a method `f` is declared for the head type of `x`'s type, `x.f` is that method applied to `x`. Method declarations, similar to Go's, are defined in §6.5. For example, `xs.length()` stands for `List.length(xs)`.
 
 ### 5.2 Universes
 
@@ -1654,7 +1655,11 @@ Every declaration has a fully qualified kernel name. It consists of the import p
 "std/nat".Nat.Rec                its eliminator
 "std/nat".AddComm                a theorem
 "example/lemmas".Nat.Double      a method on Nat, declared in another package (§6.5)
+"std/nat".Add.Eq2                an equation of a recursive function (§8.6)
+"example/lemmas".Nat.Double.Unfold   the unfolding equation of a method
 ```
+
+A function or theorem has a namespace of its own, which holds its equation theorems. A use of `f.Eq1` depends on `f` in the declaration order (§6.2).
 
 Because the declaring package is part of the name, methods on the same type declared in different packages never clash in the kernel. Only selector resolution can be ambiguous (§6.5).
 
