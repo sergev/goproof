@@ -6,44 +6,36 @@ Goproof is a new proof assistant, built from scratch. It works like Lean: depend
 Design decisions:
 - **Implementation language:** Go.
 - **Core theory:** a Lean-like Calculus of Inductive Constructions. It has a universe hierarchy and an impredicative, proof-irrelevant `Prop`. It supports inductive families and definitional eta.
-- **Proof style:** both styles are supported, with tactics as the main one. A `proof { ... }` block holds tactics, and proof terms are also accepted.
+- **Proof style:** both styles are supported, with tactics as the main one. A theorem's body is a tactic block, `proof { ... }` embeds tactics in a term, and proof terms are also accepted.
 - **Scope:** proofs only. There is no code generation. A small kernel evaluator for `#eval`/`#reduce` is enough.
 
 ## 1. Language sketch (surface syntax)
 
+The full language is specified in `doc/spec.md`, with examples in `examples/`.
+
 ```go
-package nat
+package arith
 
-import "std/logic"
-
-// Inductive type: a Go-like "type ... inductive" with one constructor per line
-type Nat inductive {
-    zero
-    succ(n Nat)
-}
-
-// Structural recursion through switch
+// Structural recursion through switch, on the predeclared Nat
 func add(m, n Nat) Nat {
     switch n {
-    case zero:    m
-    case succ(k): succ(add(m, k))
+    case Zero:    m
+    case Succ(k): Succ(add(m, k))
     }
 }
 
-// A theorem is a func whose result type is a Prop
-theorem zeroAdd(n Nat) add(zero, n) == n {
-    proof {
-        induction n {
-        case zero:        rfl
-        case succ(k, ih): simp [add]; rewrite ih
-        }
+// A theorem's statement is a proposition; its body is a tactic block
+theorem ZeroAdd(n Nat) add(Zero, n) == n {
+    induction n {
+    case Zero:        rfl
+    case Succ(k, ih): unfold add; rewrite ih
     }
 }
 
-// Indexed family; implicit params use Go-generic brackets
+// Indexed family; the parameter A goes in brackets, the index n in parentheses
 type Vec[A Type] inductive(n Nat) {
-    nil                          : Vec[A](zero)
-    cons(x A, xs Vec[A](n))      : Vec[A](succ(n))
+    Nil                      : Vec[A](0)
+    Cons(x A, xs Vec[A](n))  : Vec[A](n + 1)
 }
 
 // Type classes as Go interfaces; structures as structs
@@ -59,8 +51,9 @@ Mapping of concepts:
 | Goproof syntax | Core concept |
 |---|---|
 | `func(x A) B` (as a type) | Π-type; arrow when not dependent |
-| `forall x A, P(x)` / `exists x A, P(x)` | sugar over Π / `Exists` |
+| `forall(x A) P(x)` / `exists(x A) P(x)` | sugar over Π / `Exists` |
 | `[T Type]` params | implicit arguments |
+| `var [A Type]` | variables shared by the following declarations |
 | `Type`, `Type(1)`, `Prop`, `Sort(u)` | universes |
 | `interface` | type class (instance resolution) |
 | `struct` | single-constructor inductive with projections |

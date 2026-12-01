@@ -4,36 +4,32 @@ Goproof is a proof assistant with the look and feel of Go. You use it to write m
 
 It is inspired by [Lean](https://lean-lang.org) and is based on dependent type theory, specifically a variant of the Calculus of Inductive Constructions. Propositions are types, and a proof is a term of that type. A small trusted kernel checks every proof, so a bug elsewhere in the tool cannot make a false theorem pass.
 
-Goproof's syntax follows Go. Code is organized in packages and uses `func`, `type`, `struct`, and `interface`, with braces and no semicolons. Proofs go in `proof { ... }` blocks of tactics, or you can write them directly as terms.
+Goproof's syntax follows Go. Code is organized in packages and uses `func`, `type`, `struct`, and `interface`, with braces and no semicolons. A theorem's body is a block of tactics, and proofs can also be written directly as terms.
 
 ```go
-package nat
+package arith
 
-type Nat inductive {
-    zero
-    succ(n Nat)
-}
-
+// Addition on the predeclared natural numbers, by recursion on n.
 func add(m, n Nat) Nat {
     switch n {
-    case zero:    m
-    case succ(k): succ(add(m, k))
+    case Zero:    m
+    case Succ(k): Succ(add(m, k))
     }
 }
 
-theorem zeroAdd(n Nat) add(zero, n) == n {
-    proof {
-        induction n {
-        case zero:        rfl
-        case succ(k, ih): simp [add]; rewrite ih
-        }
+// ZeroAdd is exported, because its name is capitalized, as in Go.
+// The body of a theorem is a block of tactics.
+theorem ZeroAdd(n Nat) add(Zero, n) == n {
+    induction n {
+    case Zero:        rfl
+    case Succ(k, ih): unfold add; rewrite ih
     }
 }
 ```
 
 ## Status
 
-Goproof is at the design stage, and the syntax above is a draft that may change. The planned milestones are in [Roadmap.md](Roadmap.md).
+Goproof is at the design stage. The language is specified in [doc/spec.md](doc/spec.md), with examples in [examples/](examples/). The planned milestones are in [Roadmap.md](Roadmap.md).
 
 ## Implementation
 
