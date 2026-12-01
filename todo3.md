@@ -11,10 +11,10 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: positions round-trip to line and column in unit tests, including multi-byte characters and a leading BOM.
 
 ## T2. Diagnostics
-- [ ] Create the package `diag/`, for errors, warnings, and notes in the GCC style of spec Appendix B: the header line, the source excerpt with a caret, and `note:` lines.
-- [ ] Sort diagnostics in source order, with files in order of their names.
-- [ ] Colorize when standard error is a terminal, with GCC's colors. Support `-color=auto|always|never` and `NO_COLOR`. Detect a terminal with the standard library only.
-- [ ] Count errors, so the CLI can set its exit status.
+- [x] Create the package `diag/`, for errors, warnings, and notes in the GCC style of spec Appendix B: the header line, the source excerpt with a caret, and `note:` lines.
+- [x] Sort diagnostics in source order, with files in order of their names.
+- [x] Colorize when standard error is a terminal, with GCC's colors. Support `-color=auto|always|never` and `NO_COLOR`. Detect a terminal with the standard library only.
+- [x] Count errors, so the CLI can set its exit status.
 - Done when: golden tests show the exact output, with and without colors.
 
 ## T3. Tokens and the lexer core

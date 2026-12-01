@@ -1,0 +1,15 @@
+error: no files
+a.gp:3:6: warning: identifier nаt mixes Cyrillic with Latin letters
+    3 | func nаt(x Nat) Nat { x }   // ℕ
+      |      ^
+a.gp:4:16: error: floating-point literals are not supported
+    4 | func f() Nat { 1.5 }
+      |                ^
+proof.gp:4:8: error: type mismatch
+    4 | 	exact h
+      | 	      ^
+proof.gp:4:8: note: expected b == a
+proof.gp:4:8: note: found    a == b
+proof.gp:5:1: error: unsolved goals
+    5 | }
+      | ^

@@ -1,0 +1,15 @@
+[01;31merror:[m no files
+[01ma.gp:3:6:[m [01;35mwarning:[m identifier nаt mixes Cyrillic with Latin letters
+    3 | func nаt(x Nat) Nat { x }   // ℕ
+      |      [01;32m^[m
+[01ma.gp:4:16:[m [01;31merror:[m floating-point literals are not supported
+    4 | func f() Nat { 1.5 }
+      |                [01;32m^[m
+[01mproof.gp:4:8:[m [01;31merror:[m type mismatch
+    4 | 	exact h
+      | 	      [01;32m^[m
+[01mproof.gp:4:8:[m [01;36mnote:[m expected b == a
+[01mproof.gp:4:8:[m [01;36mnote:[m found    a == b
+[01mproof.gp:5:1:[m [01;31merror:[m unsolved goals
+    5 | }
+      | [01;32m^[m
