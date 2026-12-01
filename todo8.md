@@ -72,8 +72,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: the package passes the T1 test, and `#axioms` shows `Choice` for `Choose`.
 
 ## T8. Tests
-- [ ] Every gap fixed in T2–T7 has a test in `elab/testdata`.
-- [ ] A limited fuzz run (CLAUDE.md) with the new seeds finds nothing.
+- [x] Every gap fixed in T2–T7 has a test in `elab/testdata`.
+- [x] A limited fuzz run (CLAUDE.md) with the new seeds finds nothing.
 - Done when:
   - `go test ./...` passes;
   - the examples are formatted.
