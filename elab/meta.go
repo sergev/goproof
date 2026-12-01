@@ -34,7 +34,10 @@ type metaCtx struct {
 	lmetas   map[string]*lmeta
 	order    []*meta // in order of creation
 	lorder   []*lmeta
-	assigned int // assignments so far: nothing to instantiate while 0
+	assigned int   // assignments in force: nothing to instantiate while 0
+	trail    []any // the assigned *meta and *lmeta, for undo
+
+	postponed []constraint // unification problems waiting for assignments
 }
 
 // newMeta returns a fresh metavariable of type ty, in the current scope.
@@ -87,11 +90,33 @@ func (e *elab) levelMetaOf(l *kernel.Level) *lmeta {
 func (e *elab) assign(m *meta, val *kernel.Expr) {
 	m.val = val
 	e.mctx.assigned++
+	e.mctx.trail = append(e.mctx.trail, m)
 }
 
 func (e *elab) assignLevel(m *lmeta, val *kernel.Level) {
 	m.val = val
 	e.mctx.assigned++
+	e.mctx.trail = append(e.mctx.trail, m)
+}
+
+// mark is a state of the assignments, to go back to.
+type mark struct{ trail, postponed int }
+
+func (e *elab) mark() mark { return mark{len(e.mctx.trail), len(e.mctx.postponed)} }
+
+// undo goes back to the assignments at mk.
+func (e *elab) undo(mk mark) {
+	for _, x := range e.mctx.trail[mk.trail:] {
+		switch m := x.(type) {
+		case *meta:
+			m.val = nil
+		case *lmeta:
+			m.val = nil
+		}
+		e.mctx.assigned--
+	}
+	e.mctx.trail = e.mctx.trail[:mk.trail]
+	e.mctx.postponed = e.mctx.postponed[:mk.postponed]
 }
 
 // instantiate replaces the assigned metavariables of t by their values.
@@ -101,8 +126,7 @@ func (e *elab) instantiate(t *kernel.Expr) *kernel.Expr {
 	}
 	return mapExpr(t, map[*kernel.Expr]*kernel.Expr{}, func(x *kernel.Expr) *kernel.Expr {
 		if m := e.metaOf(x); m != nil && m.val != nil {
-			m.val = e.instantiate(m.val)
-			return m.val
+			return e.instantiate(m.val)
 		}
 		// An assigned metavariable applied to arguments is β-reduced.
 		if x.Kind() == kernel.KApp {
@@ -127,8 +151,7 @@ func (e *elab) instLevel(l *kernel.Level) *kernel.Level {
 	switch l.Kind() {
 	case kernel.LevelParam:
 		if m := e.levelMetaOf(l); m != nil && m.val != nil {
-			m.val = e.instLevel(m.val)
-			return m.val
+			return e.instLevel(m.val)
 		}
 	case kernel.LevelSucc:
 		a, _ := l.Args()

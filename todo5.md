@@ -26,13 +26,13 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: unit tests create, assign, instantiate, and abstract metavariables, and print terms that contain them.
 
 ## T3. Unification
-- [ ] Unify two terms under the local context:
+- [x] Unify two terms under the local context:
   - assign a metavariable applied to distinct locals (the pattern fragment), with an occurs check and a scope check;
   - compare rigid heads and their arguments, then unfold definitions lazily by height (T1), as the kernel does;
   - η for functions and structures, and proof irrelevance;
   - defer to the kernel's `IsDefEq` when neither term has metavariables.
-- [ ] Unify levels: solve `?u =?= ℓ` and `?u + k =?= ℓ`, and postpone constraints with `max` or `imax` until more is known.
-- [ ] Postpone constraints outside the pattern fragment, and retry them whenever a metavariable is assigned. A constraint left at the end of a declaration is an error with both sides as notes.
+- [x] Unify levels: solve `?u =?= ℓ` and `?u + k =?= ℓ`, and postpone constraints with `max` or `imax` until more is known.
+- [x] Postpone constraints outside the pattern fragment, and retry them whenever a metavariable is assigned. A constraint left at the end of a declaration is an error with both sides as notes.
 - Done when: table tests unify terms built with the kernel API, including failures (occurs check, rigid mismatch, escaping locals) and postponed constraints.
 
 ## T4. Implicit arguments and holes
