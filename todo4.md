@@ -45,15 +45,15 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: tests cover redeclarations, attributes, and the look-alike cases of `examples/errors/lookalike.gp`.
 
 ## T4. Dependency order
-- [ ] Find the references of each declaration in its signature and its body: identifiers and selector prefixes that resolve to package declarations, taking local shadowing into account.
-- [ ] Compute the strongly connected components, and order them so that each group comes after the groups it uses (§6.2). Among independent groups, keep source order, so that diagnostics are stable.
-- [ ] Classify each group:
+- [x] Find the references of each declaration in its signature and its body: identifiers and selector prefixes that resolve to package declarations, taking local shadowing into account.
+- [x] Compute the strongly connected components, and order them so that each group comes after the groups it uses (§6.2). Among independent groups, keep source order, so that diagnostics are stable.
+- [x] Classify each group:
   - a recursive group of type declarations is a mutual inductive group (T7);
   - a recursive group of functions or theorems is reported: "recursion is not supported yet (M6)";
   - a group that mixes types with functions, or contains an axiom, is an error.
 
   Report a group's errors at its first declaration in source order (Appendix B).
-- [ ] Skip a group, without further errors, when a group it depends on failed.
+- [x] Skip a group, without further errors, when a group it depends on failed.
 - Done when: tests check the order and the group errors, including the cycle of `examples/errors/inductive.gp`.
 
 ## T5. Terms

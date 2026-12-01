@@ -43,7 +43,8 @@ type checker struct {
 type declInfo struct {
 	decl syntax.Decl
 	file *syntax.SourceFile
-	obj  *Object // nil for directives
+	obj  *Object   // nil for directives
+	refs []*Object // the package objects it refers to
 }
 
 // Check elaborates the files of one package, in order of their names, and
@@ -60,7 +61,31 @@ func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, co
 	c.printer = Printer{Env: env, Pkg: c.pkg.Path}
 	c.collect()
 	c.lookalikes()
+	for _, g := range c.order() {
+		c.checkGroup(g)
+	}
 	return c.pkg
+}
+
+// checkGroup elaborates a group of declarations. A group that uses a
+// failed declaration is skipped: its problem has been reported.
+func (c *checker) checkGroup(g *group) {
+	for _, d := range g.decls {
+		failed := d.obj.state == stateFailed
+		for _, r := range d.refs {
+			failed = failed || r.state == stateFailed
+		}
+		if failed {
+			for _, d := range g.decls {
+				d.obj.state = stateFailed
+			}
+			return
+		}
+	}
+	if !c.classify(g) {
+		return
+	}
+	c.elabGroup(g)
 }
 
 func (c *checker) errorf(pos syntax.Pos, format string, args ...any) *diag.Diagnostic {
