@@ -58,12 +58,12 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files match on `Vec[A](n + 1)` with a result type that mentions the vector, and the kernel accepts the terms.
 
 ## T8. Case analysis
-- [ ] `cases e`: split the main goal by the constructors of `e`'s type, through the case tree of `switch` with the goal's target as the result. `e` may be any term. A term that is not a variable is generalized first.
-- [ ] Leave out the impossible constructors, and substitute the solved index equations in the goals.
-- [ ] Case blocks: clauses in any order, `default`, names for the fields, and `_`. Report a missing constructor ("missing case"), a clause for an impossible one ("impossible"), and a clause that leaves its goal open.
-- [ ] Without a case block, leave the goals in constructor order, with fields named as in the constructor.
-- [ ] Eliminating a proof into a target that is not a proposition is an error, as for `switch`.
-- [ ] Complete destructuring (T3) for any single-constructor type.
+- [x] `cases e`: split the main goal by the constructors of `e`'s type, through the case tree of `switch` with the goal's target as the result. `e` may be any term. A term that is not a variable is generalized first.
+- [x] Leave out the impossible constructors, and substitute the solved index equations in the goals.
+- [x] Case blocks: clauses in any order, `default`, names for the fields, and `_`. Report a missing constructor ("missing case"), a clause for an impossible one ("impossible"), and a clause that leaves its goal open.
+- [x] Without a case block, leave the goals in constructor order, with fields named as in the constructor.
+- [x] Eliminating a proof into a target that is not a proposition is an error, as for `switch`.
+- [x] Complete destructuring (T3) for any single-constructor type.
 - Done when: test files use `cases` on `||`, `exists`, `Bool`, `Nat`, and `Even(n + 2)`, with and without case blocks, and the failures of examples/errors/tactics.gp are reported.
 
 ## T9. Induction

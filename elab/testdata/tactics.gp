@@ -260,3 +260,94 @@ theorem UnfoldCons(x Nat, r List[Nat]) List.Cons(x, r).app(List.Nil) == List.Con
 	show List.Cons(x, r.app(List.Nil)) == List.Cons(x, r.app(List.Nil))
 	rfl
 }
+
+// cases (§7.5), with and without a case block.
+theorem CasesOr(h P || Q) Q || P {
+	cases h {
+	case Inl(hp): right; exact hp
+	case Inr(hq): left; exact hq
+	}
+}
+
+theorem CasesOrGoals(h P || Q) Q || P {
+	cases h
+	right
+	assumption
+	left
+	assumption
+}
+
+theorem CasesExists(h exists(n Nat) n + 1 == 3) exists(m Nat) 3 == m + 1 {
+	cases h {
+	case Intro(n, hn): exact Exists.Intro(n, hn.Symm())
+	}
+}
+
+func negb(b Bool) Bool {
+	switch b {
+	case true:  false
+	case false: true
+	}
+}
+
+theorem CasesBool(b Bool) negb(negb(b)) == b {
+	cases b {
+	case true:  rfl
+	case false: rfl
+	}
+}
+
+theorem DefaultDemo(b Bool) and(b, true) == b {
+	cases b {
+	case true: rfl
+	default:   rfl
+	}
+}
+
+theorem CasesNat(n Nat) n == 0 || exists(k Nat) n == k+1 {
+	cases n {
+	case Zero:    left; rfl
+	case Succ(k): right; exists k
+	}
+}
+
+// A family: the impossible constructor is left out.
+type Even inductive(n Nat) Prop {
+	Zero            : Even(0)
+	Step(h Even(n)) : Even(n + 2)
+}
+
+var [n Nat]
+
+theorem EvenPred(h Even(n + 2)) Even(n) {
+	cases h {
+	case Step(h'): exact h'
+	}
+}
+
+theorem NotEvenOne(h Even(1)) False {
+	cases h
+}
+
+// A variable index is generalized.
+theorem EvenCases(h Even(n)) n == 0 || exists(m Nat) n == m+2 {
+	cases h {
+	case Zero:    left; rfl
+	case Step(_): right; exact Exists.Intro(_, Eq.Refl)
+	}
+}
+
+// A term that is not a variable.
+theorem CasesTerm(b Bool) negb(b) == true || negb(b) == false {
+	cases negb(b)
+	right
+	rfl
+	left
+	rfl
+}
+
+// Nested patterns of intro.
+theorem NestedIntro() P && (Q && R) -> R {
+	intro {hp, {hq, hr}}
+	exact hr
+}

@@ -152,6 +152,10 @@ type matcher struct {
 	roots  []*kernel.Expr   // the columns of the scrutinees
 	famIdx [][]*kernel.Expr // for each, its indices if they are variables
 	failed bool             // a case failed, or a missing case was reported
+
+	// caseBody, if set, makes the body of a clause instead of elaborating
+	// it, with the pattern locals in scope: cases uses it for goals.
+	caseBody func(cl syntax.SwitchClause, a *alt, exp *kernel.Expr) *kernel.Expr
 }
 
 // indexVars returns, for each index of the type of x if x is of an
@@ -242,7 +246,13 @@ func (m *matcher) clause(cl syntax.SwitchClause, cols, deps []*kernel.Expr, goal
 			n++
 		}
 		var t *kernel.Expr
-		e.recovering(func() { t = e.block(body, exp) }, func() {
+		e.recovering(func() {
+			if m.caseBody != nil {
+				t = m.caseBody(cl, a, exp)
+			} else {
+				t = e.block(body, exp)
+			}
+		}, func() {
 			t = e.errorTerm(exp)
 			m.failed = true
 		})

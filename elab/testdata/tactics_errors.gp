@@ -103,3 +103,25 @@ func double(m Nat) Nat { m + m }
 theorem unfoldMissing(m Nat) m == m {
 	unfold double // ERROR "does not occur"
 }
+
+// §7.5: a case block must list every possible constructor...
+theorem casesMissing(h P || Q) Q || P {
+	cases h { // ERROR "missing case Inr"
+	case Inl(hp): right; exact hp
+	}
+}
+
+// ...and only possible ones.
+theorem casesImpossible(h Even(1)) P {
+	cases h {
+	case Zero: contradiction // ERROR "impossible"
+	}
+}
+
+// A clause that leaves its goal.
+theorem casesOpen(h P || Q) Q || P {
+	cases h {
+	case Inl(hp): right // ERROR "unsolved goals in case Inl"
+	case Inr(hq): left; exact hq
+	}
+}

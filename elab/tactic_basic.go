@@ -99,33 +99,17 @@ func (e *elab) introPattern(st *proofState, p syntax.Pattern, pos syntax.Pos) {
 }
 
 // destructLocal takes apart the local x of the main goal, of a type with
-// one constructor, naming its fields by pats. Extra patterns take the last
-// field apart in turn, as anonymous constructors nest (§5.9).
+// one constructor, by the anonymous pattern {pats} (§5.9), as a one-case
+// switch.
 func (e *elab) destructLocal(st *proofState, x *kernel.Expr, pats []syntax.Pattern, pos syntax.Pos) {
-	ii, _, _ := e.inductiveOfLocal(st, x, pos)
-	if len(ii.Ctors) != 1 {
-		e.tfail(st, pos, "cannot take apart %s: its type %s does not have exactly one constructor", x.Name(), e.str(e.instantiate(x.Type())))
+	ty := e.instantiate(x.Type())
+	ii, _, _, ok := e.inductiveOf(pos, ty)
+	if !ok || len(ii.Ctors) != 1 {
+		e.tfail(st, pos, "cannot take apart %s: its type %s does not have exactly one constructor", x.Name(), e.str(ty))
 	}
-	_, fields := e.casesLocal(st, x, pos, func(_ int, k int, def string) string {
-		if k < len(pats) {
-			if n, ok := patternName(pats[k]); ok {
-				return n
-			}
-		}
-		return def
-	})
-	fs := fields[0]
-	if len(pats) > len(fs) && len(fs) > 0 {
-		e.destructLocal(st, fs[len(fs)-1], pats[len(fs)-1:], pos)
-		return
-	}
-	for k, p := range pats {
-		if k < len(fs) {
-			if a, ok := p.(*syntax.AnonPat); ok {
-				e.destructLocal(st, fs[k], a.Elems, a.Pos())
-			}
-		}
-	}
+	span := syntax.Span{From: pos, To: pos}
+	sw := &syntax.SwitchCase{Span: span, Alts: []*syntax.PatternRow{{Patterns: []syntax.Pattern{&syntax.AnonPat{Span: span, Elems: pats}}}}}
+	e.splitGoal(st, pos, x, ty, []*caseClause{{sw: sw, ctor: ii.Ctors[0], explicit: true, pos: pos, end: pos}})
 }
 
 // patternName returns the name that a pattern binds, if it is a name or
@@ -142,110 +126,6 @@ func patternName(p syntax.Pattern) (string, bool) {
 		return patternName(p.X)
 	}
 	return "", false
-}
-
-// inductiveOfLocal returns the inductive type of the local x.
-func (e *elab) inductiveOfLocal(st *proofState, x *kernel.Expr, pos syntax.Pos) (kernel.InductiveInfo, *kernel.Expr, []*kernel.Expr) {
-	ty := e.whnf(pos, x.Type())
-	f, args := kernel.AppArgs(ty)
-	if f.Kind() == kernel.KConst {
-		if d, ok := e.c.env.Lookup(f.ConstName()); ok {
-			if ii, ok := d.Inductive(); ok {
-				return ii, f, args
-			}
-		}
-	}
-	e.tfail(st, pos, "%s is not of an inductive type: %s", x.Name(), e.str(e.instantiate(x.Type())))
-	return kernel.InductiveInfo{}, nil, nil
-}
-
-// casesLocal splits the main goal by the constructors of the type of the
-// local x, which has no indices (T8 adds them). The hypotheses that depend
-// on x are reverted, and introduced again in each case. It replaces the
-// main goal by one goal per constructor, in order, and returns them with
-// their fields. name(c, k, def) names the k-th field of constructor c.
-func (e *elab) casesLocal(st *proofState, x *kernel.Expr, pos syntax.Pos, name func(c, k int, def string) string) ([]*goal, [][]*kernel.Expr) {
-	g := st.goals[0]
-	ii, f, targs := e.inductiveOfLocal(st, x, pos)
-	if ii.NumIndices > 0 {
-		e.c.unsupported(pos, "case analysis on an inductive family is", "M7")
-		panic(bailout{})
-	}
-	params := targs[:ii.NumParams]
-	xi := slices.IndexFunc(g.scope, func(b binding) bool { return b.fvar == x })
-	if xi < 0 {
-		e.tfail(st, pos, "%s is not in the context", x.Name())
-	}
-	// The hypotheses after x that depend on it, directly or not.
-	ids := map[uint64]bool{x.ID(): true}
-	var deps []binding
-	var kept []binding
-	for i, b := range g.scope {
-		if i > xi && mentionsAny(e.instantiate(b.fvar.Type()), ids) {
-			ids[b.fvar.ID()] = true
-			deps = append(deps, b)
-		} else if i != xi {
-			kept = append(kept, b)
-		}
-	}
-	depVars := make([]*kernel.Expr, len(deps))
-	for i, b := range deps {
-		depVars[i] = b.fvar
-	}
-	target := e.target(g)
-	// The motive: λ(y). Π(deps[x := y]). target[x := y].
-	y := kernel.NewLocal(x.Name(), kernel.BDefault, e.instantiate(x.Type()))
-	body := e.replace(kernel.PiOver(depVars, target), []*kernel.Expr{x}, []*kernel.Expr{y})
-	motive := kernel.LamOver([]*kernel.Expr{y}, body)
-	level := e.sortOf(&syntax.Name{}, body)
-	casesName := f.ConstName().Append("CasesOn")
-	cd, ok := e.c.env.Lookup(casesName)
-	if !ok {
-		e.tfail(st, pos, "%s has no CasesOn", e.str(f))
-	}
-	d, _ := e.c.env.Lookup(f.ConstName())
-	ls := f.Levels()
-	if len(cd.LevelParams()) > len(d.LevelParams()) {
-		ls = append([]*kernel.Level{level}, ls...)
-	} else if !kernel.LevelEquiv(e.instLevel(level), kernel.LZero()) {
-		e.tfail(st, pos, "cannot take apart a proof of %s to produce a value of type %s: a proof of a proposition (Prop) can only produce proofs (§8.4)",
-			e.str(e.instantiate(x.Type())), e.str(target))
-	}
-	var goals []*goal
-	var allFields [][]*kernel.Expr
-	var minors []*kernel.Expr
-	for ci, c := range ii.Ctors {
-		ct := instantiatePis(e.typeOfConst(kernel.Const(c, f.Levels()...)), params)
-		fields0, _ := open(ct, -1)
-		scope := slices.Clone(kept)
-		fields := make([]*kernel.Expr, len(fields0))
-		for k, fl := range fields0 {
-			n := freshName(scope, name(ci, k, fl.Name()))
-			fields[k] = kernel.NewLocal(n, fl.Info(), replace(fl.Type(), fields0[:k], fields[:k]))
-			scope = append(scope, binding{name: n, fvar: fields[k]})
-		}
-		ctorApp := kernel.App(kernel.Const(c, f.Levels()...), append(slices.Clone(params), fields...)...)
-		from, to := []*kernel.Expr{x}, []*kernel.Expr{ctorApp}
-		var newDeps []*kernel.Expr
-		for _, b := range deps {
-			nd := kernel.NewLocal(b.name, b.fvar.Info(), e.replace(e.instantiate(b.fvar.Type()), from, to))
-			from, to = append(from, b.fvar), append(to, nd)
-			newDeps = append(newDeps, nd)
-			scope = append(scope, binding{name: b.name, fvar: nd})
-		}
-		ng := e.newGoal(e.replace(target, from, to), scope, pos)
-		minorTy := kernel.PiOver(append(slices.Clone(fields), newDeps...), e.replace(target, from, to))
-		minor := e.addMeta(minorTy, ctxOf(kept), pos, "minor", "a case")
-		e.delay(e.metaOf(minor), append(slices.Clone(fields), newDeps...), ng.mv)
-		minors = append(minors, minor)
-		goals = append(goals, ng)
-		allFields = append(allFields, fields)
-	}
-	t := kernel.App(kernel.Const(casesName, ls...), append(append(slices.Clone(params), motive), x)...)
-	t = kernel.App(kernel.App(t, minors...), depVars...)
-	e.assign(e.goalMeta(g), t)
-	st.goals = append(goals, st.goals[1:]...)
-	return goals, allFields
 }
 
 func ctxOf(scope []binding) []*kernel.Expr {
