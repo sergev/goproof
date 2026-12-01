@@ -87,9 +87,6 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
 
 ## 3. Milestones
 
-- **M6b. Equation theorems and nested inductive types.**
-  - Equation theorems of recursive definitions (§8.6), for `unfold` and `simp`.
-  - Nested inductive types, translated into mutual ones in the elaborator.
 - **M7. Tactic framework.**
   - Proof-state monad and `proof { }` blocks.
   - Tactics: `intro`, `exact`, `apply`, `rfl`, `rewrite`, `cases`, `induction`, `have`, `show`, `calc`, `constructor`, `exists`, `contradiction`, and `sorry`.
