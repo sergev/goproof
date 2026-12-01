@@ -30,18 +30,18 @@ Do the tasks in order. Each one ends with something tested.
   - the kernel accepts each one.
 
 ## T2. Switch on simple types
-- [ ] Resolve patterns (§5.11):
+- [x] Resolve patterns (§5.11):
   - a name that is a constructor of the scrutinee's type is a constructor pattern, and any other unqualified name is a variable;
   - `_`;
   - nested constructor patterns;
   - `{p, q}` for a single-constructor type;
   - bracket patterns `Cons[k](x, t)` for implicit constructor parameters.
-- [ ] Compile the cases into a case tree of `CasesOn`, tried in order:
+- [x] Compile the cases into a case tree of `CasesOn`, tried in order:
   - several scrutinees, with one pattern per value;
   - alternatives with `|`;
   - `default`.
-- [ ] Build the motive from the expected type. A scrutinee that is a local variable is replaced by the pattern in the expected type and in the types of locals that depend on it, which are reverted and reintroduced. Any other scrutinee is matched as a value.
-- [ ] Report these errors (examples/errors/switch.gp):
+- [x] Build the motive from the expected type. A scrutinee that is a local variable is replaced by the pattern in the expected type and in the types of locals that depend on it, which are reverted and reintroduced. Any other scrutinee is matched as a value.
+- [x] Report these errors (examples/errors/switch.gp):
   - a missing case, with an example of a value it misses, such as `missing case Zero`;
   - a case that can never match;
   - alternatives that bind different names, or the same names with different types;
@@ -49,7 +49,7 @@ Do the tasks in order. Each one ends with something tested.
   - a constructor of another type.
 - Done when:
   - test files switch on `Bool`, `Nat`, `List`, and a structure, with nesting, several scrutinees, alternatives, and `default`;
-  - `#reduce` computes them, including `beqNat` (examples/bool.gp);
+  - `#reduce` computes them (`beqNat` of examples/bool.gp recurses, so it waits for T7);
   - each error has a test.
 
 ## T3. Literal and `n + k` patterns

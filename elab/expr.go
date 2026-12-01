@@ -282,8 +282,7 @@ func (e *elab) elab(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel
 		e.c.unsupported(x.Pos(), "if is", "M10")
 		panic(bailout{})
 	case *syntax.Switch:
-		e.c.unsupported(x.Pos(), "switch is", "M6")
-		panic(bailout{})
+		return e.switchExpr(x, expected)
 	case *syntax.ProofExpr:
 		e.c.unsupported(x.Pos(), "proof is", "M7")
 		panic(bailout{})
