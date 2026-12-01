@@ -221,3 +221,42 @@ theorem RewriteTwo(a, b, c Nat, h1 a == b, h2 b == c) a == c {
 theorem RewriteAll(a, b Nat, h a == b) add(a, a) == add(b, b) {
 	rewrite h
 }
+
+// unfold (§7.4): a definition by δ, and a recursive function by one step,
+// where its arguments select a case.
+theorem UnfoldDemo(n Nat) add(n, Nat.Succ(Nat.Zero)) == Nat.Succ(n) {
+	unfold add
+	show Nat.Succ(add(n, 0)) == Nat.Succ(n)
+	unfold add
+	show Nat.Succ(n) == Nat.Succ(n)
+	rfl
+}
+
+theorem UnfoldStuck(n, k Nat, h add(Nat.Succ(k), n) == 0) add(Nat.Succ(k), n) == 0 {
+	unfold add
+	exact h
+}
+
+theorem UnfoldDouble(n Nat) double(n) == n + n {
+	unfold double
+	show n + n == n + n
+	rfl
+}
+
+theorem UnfoldAt(n Nat, h double(n) == 4) n + n == 4 {
+	unfold double at h
+	exact h
+}
+
+func (xs List[Nat]) app(ys List[Nat]) List[Nat] {
+	switch xs {
+	case Nil:        ys
+	case Cons(x, r): Cons(x, r.app(ys))
+	}
+}
+
+theorem UnfoldCons(x Nat, r List[Nat]) List.Cons(x, r).app(List.Nil) == List.Cons(x, r.app(List.Nil)) {
+	unfold List.app
+	show List.Cons(x, r.app(List.Nil)) == List.Cons(x, r.app(List.Nil))
+	rfl
+}

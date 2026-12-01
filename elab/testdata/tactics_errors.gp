@@ -96,3 +96,10 @@ theorem rewriteMiss(a, b Nat, h a == b) b == b {
 theorem rewriteNotEq(hp P) P {
 	rewrite hp // ERROR "not an equation"
 }
+
+// §7.4: unfold of a name that does not occur.
+func double(m Nat) Nat { m + m }
+
+theorem unfoldMissing(m Nat) m == m {
+	unfold double // ERROR "does not occur"
+}

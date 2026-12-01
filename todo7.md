@@ -48,8 +48,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: the rewriting examples of examples/tactics.gp check, and the failure is reported.
 
 ## T6. Unfolding
-- [ ] `unfold f`: a non-recursive definition is replaced by its body, by δ and β. A recursive function is unfolded by one step, with its leaf equations (M6b): each occurrence whose arguments match a leaf is rewritten. `unfold f, g` in order, and `at h`.
-- [ ] Report a name that does not occur.
+- [x] `unfold f`: a non-recursive definition is replaced by its body, by δ and β. A recursive function is unfolded by one step, with its leaf equations (M6b): each occurrence whose arguments match a leaf is rewritten. `unfold f, g` in order, and `at h`.
+- [x] Report a name that does not occur.
 - Done when: `unfold add` turns `add(m, Succ(k))` into `Succ(add(m, k))` and leaves `add(Succ(k), m)`, as §7.4 says.
 
 ## T7. Dependent switch on families

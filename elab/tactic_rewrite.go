@@ -32,10 +32,15 @@ type eqRule struct {
 // metavariables, which the first match fills in. With <-, the equation is
 // reversed.
 func (e *elab) rule(st *proofState, r *syntax.RewriteRule) eqRule {
-	g := st.goals[0]
 	var h, ty *kernel.Expr
+	e.inGoal(st.goals[0], func() { h, ty = e.elab(r.Rule, nil) })
+	return e.ruleOf(st, h, ty, r.Reverse, r.Pos())
+}
+
+// ruleOf is rule for the term h of type ty.
+func (e *elab) ruleOf(st *proofState, h, ty *kernel.Expr, reverse bool, pos syntax.Pos) eqRule {
+	g := st.goals[0]
 	e.inGoal(g, func() {
-		h, ty = e.elab(r.Rule, nil)
 		for {
 			ty = e.instantiate(ty)
 			f, args := kernel.AppArgs(ty)
@@ -43,25 +48,25 @@ func (e *elab) rule(st *proofState, r *syntax.RewriteRule) eqRule {
 				break
 			}
 			if isPrelude(f, "Iff") && len(args) == 2 {
-				e.c.unsupported(r.Pos(), "rewriting with an equivalence, which needs Propext from std/logic, is", "M8")
+				e.c.unsupported(pos, "rewriting with an equivalence, which needs Propext from std/logic, is", "M8")
 				panic(bailout{})
 			}
-			w := e.whnf(r.Pos(), ty)
+			w := e.whnf(pos, ty)
 			if w.Kind() != kernel.KPi {
 				if f, _ := kernel.AppArgs(w); isPrelude(f, "Eq") {
 					ty = w
 					continue
 				}
-				e.tfail(st, r.Pos(), "cannot rewrite with %s: its type %s is not an equation", e.str(e.instantiate(h)), e.str(ty))
+				e.tfail(st, pos, "cannot rewrite with %s: its type %s is not an equation", e.str(e.instantiate(h)), e.str(ty))
 			}
-			a := e.newMeta(w.Type(), r.Pos(), w.Name(), "the argument "+w.Name()+" of the rule")
+			a := e.newMeta(w.Type(), pos, w.Name(), "the argument "+w.Name()+" of the rule")
 			h = kernel.App(h, a)
 			ty = kernel.Instantiate(w.Body(), a)
 		}
 	})
 	f, args := kernel.AppArgs(ty)
 	q := eqRule{proof: h, A: args[0], lhs: args[1], rhs: args[2], ls: f.Levels()}
-	if r.Reverse {
+	if reverse {
 		q.proof = kernel.App(preludeConst("Eq.Symm", q.ls...), q.A, q.lhs, q.rhs, q.proof)
 		q.lhs, q.rhs = q.rhs, q.lhs
 	}
@@ -147,19 +152,26 @@ func (e *elab) transport(q eqRule, motive, p, from, to, eq *kernel.Expr, pos syn
 
 // rewriteTarget rewrites the target: the new goal is target[lhs := rhs].
 func (e *elab) rewriteTarget(st *proofState, r *syntax.RewriteRule) {
-	q := e.rule(st, r)
+	e.rewriteTargetWith(st, e.rule(st, r), r.Pos())
+}
+
+func (e *elab) rewriteTargetWith(st *proofState, q eqRule, pos syntax.Pos) {
 	g := st.goals[0]
-	motive := e.abstractRule(st, &q, e.target(g), r.Pos())
-	ng := e.newGoal(headBeta(motive, []*kernel.Expr{q.rhs}), g.scope, r.Pos())
+	motive := e.abstractRule(st, &q, e.target(g), pos)
+	ng := e.newGoal(headBeta(motive, []*kernel.Expr{q.rhs}), g.scope, pos)
 	// From the new goal at rhs to the target at lhs, by rhs == lhs.
 	sym := kernel.App(preludeConst("Eq.Symm", q.ls...), q.A, q.lhs, q.rhs, q.proof)
-	e.assign(e.goalMeta(g), e.transport(q, motive, ng.mv, q.rhs, q.lhs, sym, r.Pos()))
+	e.assign(e.goalMeta(g), e.transport(q, motive, ng.mv, q.rhs, q.lhs, sym, pos))
 	st.goals[0] = ng
 }
 
 // rewriteHyp rewrites the hypothesis named id, which becomes a new one of
 // the same name.
 func (e *elab) rewriteHyp(st *proofState, r *syntax.RewriteRule, id *syntax.Ident) {
+	e.rewriteHypWith(st, func() eqRule { return e.rule(st, r) }, id, r.Pos())
+}
+
+func (e *elab) rewriteHypWith(st *proofState, rule func() eqRule, id *syntax.Ident, pos syntax.Pos) {
 	g := st.goals[0]
 	var hyp *kernel.Expr
 	k := -1
@@ -172,11 +184,11 @@ func (e *elab) rewriteHyp(st *proofState, r *syntax.RewriteRule, id *syntax.Iden
 	if hyp == nil {
 		e.tfail(st, id.Pos(), "%s is not in the context", id.Name)
 	}
-	q := e.rule(st, r)
+	q := rule()
 	ty := e.instantiate(hyp.Type())
-	motive := e.abstractRule(st, &q, ty, r.Pos())
+	motive := e.abstractRule(st, &q, ty, pos)
 	nty := headBeta(motive, []*kernel.Expr{q.rhs})
-	p := e.transport(q, motive, hyp, q.lhs, q.rhs, q.proof, r.Pos())
+	p := e.transport(q, motive, hyp, q.lhs, q.rhs, q.proof, pos)
 	e.have(st, id.Name, nty, p, id.Pos())
 	// The old hypothesis is no longer visible.
 	ng := st.goals[0]

@@ -132,6 +132,8 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		}
 	case *syntax.Rewrite:
 		e.rewrite(st, t)
+	case *syntax.Unfold:
+		e.unfold(st, t)
 	case *syntax.Local:
 		e.localTactic(st, t.Decl)
 	default:
