@@ -94,12 +94,12 @@ Do the tasks in order. Each one ends with something tested.
   - a limited fuzz run (CLAUDE.md) finds nothing.
 
 ## T11. Review
-- [ ] Review `elab/` against spec §6.5, §6.7.2, §8.4–§8.6, and §8.9.
-- [ ] Record in `doc/spec.md`:
+- [x] Review `elab/` against spec §6.5, §6.7.2, §8.4–§8.6, and §8.9.
+- [x] Record in `doc/spec.md`:
   - the names and forms of the equations;
   - the translation of nested types, and that their fields have auxiliary types;
   - the conversions.
-- [ ] Update `Roadmap.md` if M6b moved anything, and `CLAUDE.md` for the new files of `elab/`.
+- [x] Update `Roadmap.md` if M6b moved anything, and `CLAUDE.md` for the new files of `elab/`.
 - Done when:
   - `go vet ./...` and `go test ./...` pass;
   - the documents agree with the code.

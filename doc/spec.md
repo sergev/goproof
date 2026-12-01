@@ -949,6 +949,7 @@ CtorDecl      = identifier [ TypeParams ] [ Parameters ] [ ":" Expr ] .
   - **Auxiliary types.** Each distinct nested occurrence becomes an auxiliary type of the group: a copy of the occurring type, specialized to its arguments, with the group's parameters and the occurring type's indices. Its constructors have the original names. It is named after the occurring type in the namespace of the group's first type, with a number if that name is taken: `Tree.List`, `LTree.List2`. The fields of the constructors have the auxiliary types, not the occurrences: `Tree.Node`'s `children` is a `Tree.List[A]`. Messages print an auxiliary type as the occurrence it stands for, `List[Tree[A]]`.
   - **Use.** Unqualified constructors resolve through the auxiliary type as for any type, so `Node(1, Cons(t, Nil))` and `case Node(_, Cons(t, r)):` work. Recursion over the group is mutual structural recursion (§6.9).
   - **Conversions.** For an occurrence of `T`, the auxiliary type `X` has `X.ToT` and `X.OfT`, which convert to and from the occurrence, and the theorems `X.ToTOfT`, `X.ToT(X.OfT(x)) == x`, and `X.OfTToT`, `X.OfT(X.ToT(x)) == x`: `Tree.List.ToList`, `Tree.List.OfList`, `Tree.List.ToListOfList`, `Tree.List.OfListToList`. They are not generated where a constructor's field types depend on earlier fields, or where a field is a function into the group.
+  - **Methods.** An auxiliary type exists only once its group is checked, after receivers are resolved, so it cannot be a receiver type. Recursion on it is written with functions, as `func sizeAll(cs Tree.List[A]) Nat`.
   - **Limits.** An occurrence may mention only the group's parameters, not a bound variable. The group's types may not be in an index of the occurring type, nor may an occurrence be in an index of the group's types. The occurring type must eliminate into every universe, not only into `Prop`. Each limit is an error that names the occurrence.
 - **Mutual inductive types.** Type declarations that refer to each other form a recursive group (§6.2), and are checked together:
   - They must have the same parameters, but their indices may differ.
@@ -1183,7 +1184,7 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 | Names | Meaning |
 |---|---|
 | `True` (constructor `Intro`), `False` | the true and the false proposition |
-| `Eq` (constructor `Refl`) | equality, written `==` |
+| `Eq` (constructor `Refl`, methods `Symm`, `Trans`), `CongrArg` | equality, written `==`, and its basic lemmas |
 | `HEq` (constructor `Refl`) | heterogeneous equality, for constructor fields whose types depend on earlier fields (§8.4) |
 | `And` (fields `left`, `right`), `Or` (constructors `Inl`, `Inr`), `Not`, `Iff` (fields `mp`, `mpr`) | connectives, written `&&`, `\|\|`, `!`, `<->` |
 | `Exists` (constructor `Intro`) | existential quantifier, written `exists` |
@@ -1196,7 +1197,7 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 | `PUnit` (constructor `Mk`), `PProd` (fields `fst`, `snd`) | the unit type and pairs in any universe, `Prop` included, used by `Below` (§8.4) |
 | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, `OfNat`, `Index`, `Coe`, `Trans`, `WellFoundedRelation` | the interfaces behind operators, numerals, index notation, conversions, `calc`, and `decreasing` |
 | `Ite`, `Dite`, `SorryAx` | the targets of `if` and `sorry` (§8.5) |
-| `Acc` (constructor `Intro`), `WellFounded` (field `apply`, method `Fix`), `InvImage`, `InvImageWf`, `Lex` (constructors `Left`, `Right`), `LexWf`, `NatLtWf`, `PSum` (constructors `Inl`, `Inr`) | well-founded recursion (§6.9): accessibility, well-founded relations and the recursion they allow, inverse images, the lexicographic order, the order of `Nat`, and sums for mutual recursion. They need no axioms, so recursion through them computes (§8.3). |
+| `Acc` (constructor `Intro`, methods `Inv`, `Fix`, `FixEq`), `WellFounded` (field `apply`, methods `Fix`, `FixEq`), `InvImage`, `InvImageWf`, `Lex` (constructors `Left`, `Right`), `LexWf`, `NatLtWf`, `PSum` (constructors `Inl`, `Inr`) | well-founded recursion (§6.9): accessibility, well-founded relations and the recursion they allow with its unfolding, inverse images, the lexicographic order, the order of `Nat`, and sums for mutual recursion. They need no axioms, so recursion through them computes (§8.3). |
 | `Nat.Lt`, `Nat.LeRefl`, `Nat.LeStep`, `Nat.LtSuccSelf`, `Nat.LtSucc`, `Nat.LtSuccCases`, `Nat.AccLt` | the order of `Nat` as a relation, and the lemmas behind `NatLtWf` and the default proof of `decreasing` obligations |
 
 Everything else in the standard library is imported explicitly, such as `std/logic` and `std/classical`.
@@ -1608,7 +1609,18 @@ In both cases, the `Below` or the induction hypothesis mentions the parameters. 
 
 **Computation.** Both forms compute. `#eval` of a definition by well-founded recursion unfolds the prelude's proofs that `<` and the lexicographic order are well-founded (§8.3). These proofs use no axioms.
 
-For convenience, the elaborator also produces the defining equations of each recursive function as theorems. `unfold` and `simp` use them (M6b).
+**Equation theorems.** For convenience, the elaborator also states the defining equations of each recursive function as theorems, for `unfold` and `simp` (§7). They live in the function's namespace (§5.1, §8.9):
+- **Leaf equations.** The body's case tree, as compiled from its `switch`es on the parameters and on the fields of their cases, gives one equation per leaf, `f.Eq1`, `f.Eq2`, … in the order of the leaves. Its left side is the function applied to the patterns of the leaf, with natural numbers written as numerals and `n + k`. Its right side is the leaf's value, with the recursive calls as calls of `f`. The leaves do not overlap, so the equations need no hypotheses. Their parameters, the pattern variables, are implicit:
+
+  ```go
+  add.Eq1[m Nat]() add(m, 0) == m
+  add.Eq2[m, k Nat]() add(m, k + 1) == Nat.Succ(add(m, k))
+  ```
+
+  A `default` case that the tree splits gives several equations. A function with more than 64 leaves has none.
+- **Unfolding.** `f.Unfold` states `f(xs) == body` for all parameters `xs`, with the parameters of `f` and the recursive calls in the body as calls of `f`. It exists whatever the number of leaves.
+- **Proofs.** With structural recursion, the equations hold by computation, so their proofs are `Eq.Refl`. With well-founded recursion, each is `WellFounded.FixEq` at the leaf, after which the rest computes. `f.Unfold` is proved by the case split of the body, with equations as motives.
+- **Limits.** There are no equations, neither leaf nor unfolding ones, for a function whose body has a case split that is not at the head of a leaf, as in `Nat.Succ(switch n {…})`, or that needs index equations (§5.11). Nor for theorems, or functions that are not recursive: `unfold` unfolds those by δ.
 
 ### 8.7 Axioms
 
