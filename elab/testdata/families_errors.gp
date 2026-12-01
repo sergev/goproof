@@ -19,13 +19,6 @@ func none[A Type, n Nat](v Vec[A](n + 1)) A {
 	}
 }
 
-// The result depends on v, whose indices are not variables.
-theorem Dep[A Type, n Nat](v Vec[A](n + 1)) v == v {
-	exact switch v {
-	case Cons(x, _): Eq.Refl // ERROR "the result depends on it"
-	}
-}
-
 // §8.4: a proof of a disjunction cannot produce data.
 type Or2[a, b Prop] inductive Prop {
 	L(h a)

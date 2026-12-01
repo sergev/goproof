@@ -53,8 +53,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `unfold add` turns `add(m, Succ(k))` into `Succ(add(m, k))` and leaves `add(Succ(k), m)`, as §7.4 says.
 
 ## T7. Dependent switch on families
-- [ ] Lift the M6 restriction of §5.11: a `switch` on a value whose indices are not variables may have a result that depends on the scrutinee. The motive takes heterogeneous equations (`HEq`) for the scrutinee, and the solution step turns them into `Eq` once the types agree.
-- [ ] Update §5.11, and the error that names M7.
+- [x] Lift the M6 restriction of §5.11: a `switch` on a value whose indices are not variables may have a result that depends on the scrutinee. The motive takes heterogeneous equations (`HEq`) for the scrutinee, and the solution step turns them into `Eq` once the types agree.
+- [x] Update §5.11, and the error that names M7.
 - Done when: test files match on `Vec[A](n + 1)` with a result type that mentions the vector, and the kernel accepts the terms.
 
 ## T8. Case analysis

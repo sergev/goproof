@@ -91,3 +91,18 @@ theorem CongrArg(f func(x A) B, h a == b) f(a) == f(b) {
 	case Refl: Eq.Refl
 	}
 }
+
+// Cast along an equation of types.
+func Cast[w Level, X, Y Sort(w)](h X == Y, x X) Y {
+	Eq.Rec[motive: func(T Sort(w), _ X == T) { T }](x, h)
+}
+
+theorem HEqCast[w Level, X, Y Sort(w), x X, y Y](h HEq[X, x](Y, y)) forall(e X == Y) Cast(e, x) == y {
+	exact switch h {
+	case Refl: func(e X == X) { Eq.Refl }
+	}
+}
+
+// Heterogeneous equality at one type is equality: switch uses it once the
+// types agree.
+theorem (h HEq[A, a](A, b)) ToEq() a == b { exact HEqCast(h)(Eq.Refl) }

@@ -346,11 +346,17 @@ func (m *matcher) split(j int, st state) *kernel.Expr {
 			}
 		}
 	}
+	// If the indices are not all variables, and the result depends on x,
+	// the motive keeps x, with an equation HEq(y, x) that each case
+	// solves last, once the index equations make the types agree.
 	xid := map[uint64]bool{x.ID(): true}
-	if !direct && (slices.ContainsFunc(extra, func(c *kernel.Expr) bool { return mentionsAny(c.Type(), xid) }) ||
+	dep := !direct && (slices.ContainsFunc(extra, func(c *kernel.Expr) bool { return mentionsAny(c.Type(), xid) }) ||
 		mentionsAny(e.instantiate(st.goal), xid) ||
-		slices.ContainsFunc(st.deps, func(d *kernel.Expr) bool { return mentionsAny(e.instantiate(d.Type()), xid) })) {
-		e.fail(pos, "cannot switch on %s: the indices of its type %s are not variables, and the result depends on it", x.Name(), e.str(xty))
+		slices.ContainsFunc(st.deps, func(d *kernel.Expr) bool { return mentionsAny(e.instantiate(d.Type()), xid) }))
+	if dep {
+		vars = make([]*kernel.Expr, len(vars))
+		gen = nil
+		extra = dependentCols(st, j, []*kernel.Expr{x})
 	}
 
 	// The motive takes the indices is and the value y. The variable
@@ -377,7 +383,16 @@ func (m *matcher) split(j int, st state) *kernel.Expr {
 		refls = append(refls, kernel.App(preludeConst("Eq.Refl", l), ts[k].Type(), idx[k]))
 	}
 	body0 := e.piOver(extra, e.piOver(st.deps, st.goal))
-	motiveBody := e.piOver(eqs, e.replace(body0, append(slices.Clone(gen), x), append(isAt(is, vars), y)))
+	var motiveBody *kernel.Expr
+	var hx *kernel.Expr
+	if dep {
+		xl := e.sortOf(m.sw, xty)
+		hx = kernel.NewLocal("h", kernel.BDefault, kernel.App(preludeConst("HEq", xl), y.Type(), y, xty, x))
+		motiveBody = e.piOver(append(slices.Clone(eqs), hx), body0)
+		refls = append(refls, kernel.App(preludeConst("HEq.Refl", xl), xty, x))
+	} else {
+		motiveBody = e.piOver(eqs, e.replace(body0, append(slices.Clone(gen), x), append(isAt(is, vars), y)))
+	}
 	level := e.sortLevel(m.sw, motiveBody, e.inferType(pos, motiveBody))
 	casesName := f.ConstName().Append("CasesOn")
 	cd, ok := e.c.env.Lookup(casesName)
@@ -418,6 +433,9 @@ func (m *matcher) split(j int, st state) *kernel.Expr {
 		// The generalized columns, introduced again.
 		newExtra := make([]*kernel.Expr, len(extra))
 		from, to := append([]*kernel.Expr{x}, gen...), append([]*kernel.Expr{ctorApp}, isAt(cidx, vars)...)
+		if dep {
+			from, to = nil, nil
+		}
 		for k, c := range extra {
 			newExtra[k] = kernel.NewLocal(c.Name(), c.Info(), e.replace(c.Type(), from, to))
 			from, to = append(from, c), append(to, newExtra[k])
@@ -430,6 +448,9 @@ func (m *matcher) split(j int, st state) *kernel.Expr {
 			var pending []*kernel.Expr
 			for _, h := range eqs {
 				pending = append(pending, replace(h.Type(), is, cidx))
+			}
+			if dep {
+				pending = append(pending, replace(hx.Type(), append(slices.Clone(is), y), append(slices.Clone(cidx), ctorApp)))
 			}
 			body = m.solve(sub, pending)
 		}
@@ -484,10 +505,16 @@ func (m *matcher) solve(st state, pending []*kernel.Expr) *kernel.Expr {
 	}
 	f, args := kernel.AppArgs(pending[0])
 	if f.ConstName().Last() == "HEq" {
-		if e.isDefEq(pos, args[0], args[2]) && e.isDefEq(pos, args[1], args[3]) {
+		if !e.isDefEq(pos, args[0], args[2]) {
+			e.fail(pos, "cannot solve the equation %s, between values of different types", e.str(e.instantiate(pending[0])))
+		}
+		if e.isDefEq(pos, args[1], args[3]) {
 			return e.lamOver([]*kernel.Expr{h}, m.solve(st, rest))
 		}
-		e.fail(pos, "cannot solve the equation %s, between values of different types", e.str(pending[0]))
+		// At one type, HEq is Eq.
+		eq := kernel.App(preludeConst("Eq", f.Levels()...), args[0], args[1], args[3])
+		toEq := kernel.App(preludeConst("HEq.ToEq", f.Levels()...), args[0], args[1], args[3], h)
+		return e.lamOver([]*kernel.Expr{h}, kernel.App(m.solve(st, append([]*kernel.Expr{eq}, rest...)), toEq))
 	}
 	A, a, b := args[0], args[1], args[2]
 	// Deletion.

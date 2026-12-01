@@ -104,3 +104,17 @@ theorem Symm[a, b A](h a == b) b == a {
 #reduce Vec.Cons(5, Vec.Cons(6, Vec.Nil)).prevLength()
 #reduce Vec.Cons(5, Vec.Nil).same()
 #reduce Vec.Cons(4, Vec.Nil).first(Eq.Refl)
+
+// §5.11: the result depends on the scrutinee, whose indices are not
+// variables. The motive keeps v, with an HEq that each case solves.
+theorem Eta(v Vec[A](n + 1)) v == Vec.Cons(v.head(), v.tail()) {
+	exact switch v {
+	case Cons(x, t): Eq.Refl
+	}
+}
+
+theorem Self(v Vec[A](n + 1)) v == v {
+	exact switch v {
+	case Cons(_, _): Eq.Refl
+	}
+}

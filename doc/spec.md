@@ -690,7 +690,7 @@ PatternName = identifier { "." identifier } .
   - equal constructors give equations between their arguments;
   - a local variable on one side is replaced by the other side.
 
-  An equation of another form is an error that names it. Until M7, when such equations are needed, the result type may not depend on the scrutinee.
+  An equation of another form is an error that names it. If the result type depends on the scrutinee, every index gets an equation, and so does the scrutinee itself: a heterogeneous one, `HEq(c(…), v)`, since the constructor and the scrutinee have types with different indices. It is solved last, when the index equations have made the types agree, as an `Eq`, by replacing the scrutinee with the constructor. So `switch v { case Cons(x, t): … }` on `v Vec[A](n + 1)` may prove `v == Vec.Cons(v.head(), v.tail())`.
 - **Determined pattern variables.** A pattern variable that the types determine, such as the second index of `Lex.Right` (§6.13), names the value they determine. Implicit constructor fields that are not written are determined the same way, or matched as wildcards.
 - **No cases.** A `switch` with no cases on a value whose type's indices rule out every constructor, such as a proof of `Even(1)`, proves anything.
 - **Compilation.** Patterns compile to a tree of `T.CasesOn` (§8.4). Literal patterns and `p + k` compile to constructors: natural number literals to successors, characters to `Char.OfNat`, and strings to `String.Mk` of a list.
@@ -1185,7 +1185,7 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 |---|---|
 | `True` (constructor `Intro`), `False` | the true and the false proposition |
 | `Eq` (constructor `Refl`, methods `Symm`, `Trans`), `CongrArg` | equality, written `==`, and its basic lemmas |
-| `HEq` (constructor `Refl`) | heterogeneous equality, for constructor fields whose types depend on earlier fields (§8.4) |
+| `HEq` (constructor `Refl`, method `ToEq`), `Cast`, `HEqCast` | heterogeneous equality, for constructor fields whose types depend on earlier fields (§8.4) and for `switch` (§5.11); `ToEq` holds by K-like reduction (§8.3) |
 | `And` (fields `left`, `right`), `Or` (constructors `Inl`, `Inr`), `Not`, `Iff` (fields `mp`, `mpr`) | connectives, written `&&`, `\|\|`, `!`, `<->` |
 | `Exists` (constructor `Intro`) | existential quantifier, written `exists` |
 | `Nonempty`, `Decidable` (constructors `IsFalse`, `IsTrue`) | inhabitedness and decidability |
