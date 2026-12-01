@@ -352,59 +352,6 @@ primes:
 	return string(s.src[off:s.offset])
 }
 
-func (s *Scanner) scanNumber() (Token, string) {
-	off := s.offset
-	for isDecimal(s.ch) {
-		s.next()
-	}
-	return INT, string(s.src[off:s.offset])
-}
-
-// scanString scans an interpreted string after its opening quote.
-func (s *Scanner) scanString(off int) string {
-	for s.ch != '"' {
-		if s.ch == '\n' || s.ch == eof {
-			s.error(off, "string literal not terminated")
-			return string(s.src[off:s.offset])
-		}
-		if s.ch == '\\' {
-			s.next()
-		}
-		s.next()
-	}
-	s.next()
-	return string(s.src[off:s.offset])
-}
-
-// scanRawString scans a raw string after its opening back quote.
-func (s *Scanner) scanRawString(off int) string {
-	for s.ch != '`' {
-		if s.ch == eof {
-			s.error(off, "raw string literal not terminated")
-			return string(s.src[off:s.offset])
-		}
-		s.next()
-	}
-	s.next()
-	return string(s.src[off:s.offset])
-}
-
-// scanChar scans a character literal after its opening quote.
-func (s *Scanner) scanChar(off int) string {
-	for s.ch != '\'' {
-		if s.ch == '\n' || s.ch == eof {
-			s.error(off, "character literal not terminated")
-			return string(s.src[off:s.offset])
-		}
-		if s.ch == '\\' {
-			s.next()
-		}
-		s.next()
-	}
-	s.next()
-	return string(s.src[off:s.offset])
-}
-
 // isLetter reports whether ch is a letter by the rule of §3.1.
 func isLetter(ch rune) bool {
 	if ch < utf8.RuneSelf {

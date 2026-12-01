@@ -40,9 +40,9 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: the cases of §4.4 lex as specified, and the identifier and character cases of `examples/errors/lexical.gp` are reported.
 
 ## T5. Literals, directives, and attributes
-- [ ] Lex integer literals with Go's syntax: base prefixes and underscores, and values of any size (§4.7). Report legacy octal (`0755`) and floating-point text (`1.5`, `1e9`) as errors.
-- [ ] Lex character literals and interpreted strings with Go's escapes, and raw strings without carriage returns (§4.8, §4.9). Store the decoded values.
-- [ ] Lex `#name` as a directive and `@name` as an attribute (§4.10, §4.11). Reject `#` and `@` anywhere else.
+- [x] Lex integer literals with Go's syntax: base prefixes and underscores, and values of any size (§4.7). Report legacy octal (`0755`) and floating-point text (`1.5`, `1e9`) as errors.
+- [x] Lex character literals and interpreted strings with Go's escapes, and raw strings without carriage returns (§4.8, §4.9). Store the decoded values.
+- [x] Lex `#name` as a directive and `@name` as an attribute (§4.10, §4.11). Reject `#` and `@` anywhere else.
 - Done when: table tests cover every literal form and escape, and the literal cases of `examples/errors/lexical.gp` are reported.
 
 ## T6. Look-alike letters

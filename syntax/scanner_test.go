@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -269,6 +270,161 @@ func TestIdentifierErrors(t *testing.T) {
 		toks, errs := scanAll(tt.src, 0)
 		if got := tokString(toks); got != tt.toks || fmt.Sprint(errs) != tt.errs {
 			t.Errorf("%q:\ngot  %s %v\nwant %s %s", tt.src, got, errs, tt.toks, tt.errs)
+		}
+	}
+}
+
+func TestIntLiterals(t *testing.T) {
+	tests := []struct{ src, value string }{
+		{"0", "0"},
+		{"42", "42"},
+		{"4_294_967_296", "4294967296"},
+		{"0b1011", "11"},
+		{"0B_1", "1"},
+		{"0o755", "493"},
+		{"0O7", "7"},
+		{"0xFF", "255"},
+		{"0x_ff_ff", "65535"},
+		{"123456789012345678901234567890", "123456789012345678901234567890"},
+	}
+	for _, tt := range tests {
+		toks, errs := scanAll(tt.src, 0)
+		if len(errs) > 0 || len(toks) != 2 || toks[0].tok != INT || toks[0].lit != tt.src {
+			t.Errorf("%q: got %v %v", tt.src, toks, errs)
+			continue
+		}
+		if v := IntValue(tt.src).String(); v != tt.value {
+			t.Errorf("%q: value %s, want %s", tt.src, v, tt.value)
+		}
+	}
+}
+
+func TestCharAndStringLiterals(t *testing.T) {
+	chars := []struct {
+		src  string
+		want rune
+	}{
+		{`'a'`, 'a'},
+		{`'ж'`, 'ж'},
+		{`'\n'`, '\n'},
+		{`'\''`, '\''},
+		{`'\"'`, '"'},
+		{`'\\'`, '\\'},
+		{`'\x41'`, 'A'},
+		{`'\xff'`, 0xff},
+		{`'\101'`, 'A'},
+		{`'\u00e9'`, 'é'},
+		{`'\U0001D524'`, '𝔤'},
+	}
+	for _, tt := range chars {
+		toks, errs := scanAll(tt.src, 0)
+		if len(errs) > 0 || len(toks) != 2 || toks[0].tok != CHAR {
+			t.Errorf("%s: got %v %v", tt.src, toks, errs)
+			continue
+		}
+		if v := CharValue(tt.src); v != tt.want {
+			t.Errorf("%s: value %q, want %q", tt.src, v, tt.want)
+		}
+	}
+	strs := []struct{ src, want string }{
+		{`""`, ""},
+		{`"abc"`, "abc"},
+		{`"a\tb\n"`, "a\tb\n"},
+		{`"\"q\" \'"`, `"q" '`},
+		{`"\xe2\x84\x95"`, "ℕ"},
+		{`"\u2115\U0001D524"`, "ℕ𝔤"},
+		{`"\377"`, "\xff"},
+		{"`raw\\n`", `raw\n`},
+		{"`a\r\nb`", "a\nb"},
+		{"`multi\nline`", "multi\nline"},
+	}
+	for _, tt := range strs {
+		toks, errs := scanAll(tt.src, 0)
+		if len(errs) > 0 || len(toks) != 2 || toks[0].tok != STRING || toks[0].lit != tt.src {
+			t.Errorf("%q: got %v %v", tt.src, toks, errs)
+			continue
+		}
+		if v := StringValue(tt.src); v != tt.want {
+			t.Errorf("%q: value %q, want %q", tt.src, v, tt.want)
+		}
+	}
+}
+
+func TestLiteralErrors(t *testing.T) {
+	tests := []struct{ src, toks, errs string }{
+		// No legacy octal, no floating point (§4.7).
+		{"0755", "0755 \\n", "[0: legacy octal literal 0755 is not supported: use 0o755]"},
+		{"1.5", "1.5 \\n", "[0: floating-point literal 1.5 is not supported]"},
+		{"1e9", "1e9 \\n", "[0: floating-point literal 1e9 is not supported]"},
+		{"2.5e-3", "2.5e-3 \\n", "[0: floating-point literal 2.5e-3 is not supported]"},
+		{"0x1p4", "0x1p4 \\n", "[0: floating-point literal 0x1p4 is not supported]"},
+		{"x.1", "x . 1 \\n", "[]"},
+		{"1.x", "1 . x \\n", "[]"},
+		{"12ab", "12 ab \\n", "[]"},
+		{"0x", "0x \\n", "[0: hexadecimal literal has no digits]"},
+		{"0b102", "0b102 \\n", "[4: invalid digit '2' in binary literal]"},
+		{"0o8", "0o8 \\n", "[2: invalid digit '8' in octal literal]"},
+		{"1__2", "1__2 \\n", "[1: '_' must separate successive digits]"},
+		{"1_", "1_ \\n", "[1: '_' must separate successive digits]"},
+		{"0x__1", "0x__1 \\n", "[3: '_' must separate successive digits]"},
+		// Character literals (§4.8).
+		{"''", "'' \\n", "[0: empty character literal]"},
+		{"'ab'", "'ab' \\n", "[0: more than one character in character literal]"},
+		{"'a", "'a \\n", "[0: character literal not terminated]"},
+		{`'\q'`, `'\q' \n`, "[1: unknown escape sequence]"},
+		{`'\x4'`, `'\x4' \n`, "[4: invalid character U+0027 ''' in escape sequence]"},
+		{`'\400'`, `'\400' \n`, "[1: escape sequence is invalid Unicode code point]"},
+		{`'\uD800'`, `'\uD800' \n`, "[1: escape sequence is invalid Unicode code point]"},
+		{`'\U00110000'`, `'\U00110000' \n`, "[1: escape sequence is invalid Unicode code point]"},
+		// Strings (§4.9).
+		{"\"a\nb\"", "\"a \\n b \" \\n", "[0: string literal not terminated 4: string literal not terminated]"},
+		{`"\z"`, `"\z" \n`, "[1: unknown escape sequence]"},
+	}
+	for _, tt := range tests {
+		toks, errs := scanAll(tt.src, 0)
+		if got := tokString(toks); got != tt.toks || fmt.Sprint(errs) != tt.errs {
+			t.Errorf("%q:\ngot  %s %v\nwant %s %s", tt.src, got, errs, tt.toks, tt.errs)
+		}
+	}
+	// The values of malformed literals do not panic.
+	for _, lit := range []string{"'", "'\\x'", "'\\", "\"", "\"\\u12\"", "`"} {
+		CharValue(lit)
+		StringValue(lit)
+	}
+}
+
+// TestLexicalErrorsFile scans examples/errors/lexical.gp and matches the
+// errors against its ERROR comments.
+func TestLexicalErrorsFile(t *testing.T) {
+	fset := NewFileSet()
+	f, err := ReadFile(fset, "../examples/errors/lexical.gp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[int]*regexp.Regexp{}
+	for n := 1; n <= f.LineCount(); n++ {
+		if m := regexp.MustCompile(`// ERROR "(.*)"`).FindSubmatch(f.Line(n)); m != nil {
+			want[n] = regexp.MustCompile(string(m[1]))
+		}
+	}
+	got := map[int]string{}
+	var s Scanner
+	s.Init(f, func(pos Pos, msg string) {
+		got[fset.Position(pos).Line] = msg
+	}, 0)
+	for {
+		if _, tok, _ := s.Scan(); tok == EOF {
+			break
+		}
+	}
+	for line, re := range want {
+		if !re.MatchString(got[line]) {
+			t.Errorf("line %d: got %q, want match for %q", line, got[line], re)
+		}
+	}
+	for line, msg := range got {
+		if want[line] == nil {
+			t.Errorf("line %d: unexpected error %q", line, msg)
 		}
 	}
 }
