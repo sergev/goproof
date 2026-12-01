@@ -9,6 +9,9 @@ func ParseFile(fset *FileSet, filename string, src []byte) (*SourceFile, []*Erro
 	return parseFile(fset.AddFile(filename, src))
 }
 
+// Parse parses a file already in a file set, as ParseFile does.
+func Parse(f *File) (*SourceFile, []*Error) { return parseFile(f) }
+
 func parseFile(f *File) (sf *SourceFile, errs []*Error) {
 	var p parser
 	sf = &SourceFile{Filename: f.Name(), Span: Span{f.Pos(0), f.Pos(f.Size())}}

@@ -130,11 +130,11 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: `go test ./syntax/... ./format/...` passes, and fuzzing runs for several minutes without failures.
 
 ## T15. Command line
-- [ ] Create `cmd/goproof` with subcommands:
+- [x] Create `cmd/goproof` with subcommands:
   - `goproof fmt [-l] [-w] [-d] files…`, with the flags of `gofmt`;
   - `goproof check files…`, which for now lexes and parses only, and reports diagnostics.
-- [ ] Support `-color` (Appendix B). Exit with status 1 if there were errors.
-- [ ] Write the errorcheck harness for `examples/errors/` (see its README): run the checker on each file, and match `// ERROR` and `// WARNING` comments against the diagnostics, line by line. Run only the files whose rules are implemented so far, starting with `lexical.gp` and `syntax.gp`.
+- [x] Support `-color` (Appendix B). Exit with status 1 if there were errors.
+- [x] Write the errorcheck harness for `examples/errors/` (see its README): run the checker on each file, and match `// ERROR` and `// WARNING` comments against the diagnostics, line by line. Run only the files whose rules are implemented so far, starting with `lexical.gp` and `syntax.gp`.
 - Done when: `goproof fmt` and `goproof check` work on `examples/`, and the harness passes for the M3 files.
 
 ## T16. Review

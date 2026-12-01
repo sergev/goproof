@@ -1,0 +1,89 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func runCmd(t *testing.T, stdin string, args ...string) (int, string, string) {
+	t.Helper()
+	var out, errOut bytes.Buffer
+	code := run(args, strings.NewReader(stdin), &out, &errOut)
+	return code, out.String(), errOut.String()
+}
+
+func TestCheck(t *testing.T) {
+	if code, _, stderr := runCmd(t, "", "check", "../../examples"); code != 0 || stderr != "" {
+		t.Errorf("check examples: exit %d\n%s", code, stderr)
+	}
+	code, _, stderr := runCmd(t, "", "check", "-color=never", "../../examples/errors/lexical.gp")
+	if code != 1 || !strings.Contains(stderr, "lexical.gp:6:10: error: letter U+6570 '数' not allowed in identifiers\n") {
+		t.Errorf("check lexical.gp: exit %d\n%s", code, stderr)
+	}
+	code, _, stderr = runCmd(t, "", "check", "-color=always", "../../examples/errors/lexical.gp")
+	if code != 1 || !strings.Contains(stderr, "\x1b[01;31merror:\x1b[m") {
+		t.Errorf("check -color=always: exit %d\n%q", code, stderr)
+	}
+	// Warnings do not fail.
+	if code, _, stderr := runCmd(t, "", "check", "../../examples/errors/lookalike.gp"); code != 0 || !strings.Contains(stderr, "warning: identifier nаt mixes Cyrillic") {
+		t.Errorf("check lookalike.gp: exit %d\n%s", code, stderr)
+	}
+	if code, _, _ := runCmd(t, "", "check", "-color=sometimes"); code != 2 {
+		t.Errorf("bad flag: exit %d", code)
+	}
+	if code, _, _ := runCmd(t, "", "check", "no/such/file.gp"); code != 1 {
+		t.Errorf("missing file: exit %d", code)
+	}
+}
+
+func TestFmt(t *testing.T) {
+	code, stdout, _ := runCmd(t, "package p\nfunc f( x Nat ) Nat {x+1}\n", "fmt")
+	if code != 0 || stdout != "package p\nfunc f(x Nat) Nat { x + 1 }\n" {
+		t.Errorf("fmt stdin: exit %d\n%s", code, stdout)
+	}
+	if code, _, stderr := runCmd(t, "package p\nfunc f( {", "fmt"); code != 1 || stderr == "" {
+		t.Errorf("fmt syntax error: exit %d", code)
+	}
+
+	dir := t.TempDir()
+	messy := filepath.Join(dir, "a.gp")
+	clean := filepath.Join(dir, "b.gp")
+	os.WriteFile(messy, []byte("package p\nfunc f( x Nat ) Nat {x+1}\nfunc g() Nat { 1 }\n"), 0o644)
+	os.WriteFile(clean, []byte("package p\n"), 0o644)
+
+	if code, stdout, _ := runCmd(t, "", "fmt", "-l", dir); code != 0 || stdout != messy+"\n" {
+		t.Errorf("fmt -l: exit %d\n%s", code, stdout)
+	}
+	code, stdout, _ = runCmd(t, "", "fmt", "-d", messy)
+	want := "@@ -1,3 +1,3 @@\n package p\n-func f( x Nat ) Nat {x+1}\n+func f(x Nat) Nat { x + 1 }\n func g() Nat { 1 }\n"
+	if code != 0 || !strings.HasSuffix(stdout, want) {
+		t.Errorf("fmt -d: exit %d\n%s", code, stdout)
+	}
+	if code, _, _ := runCmd(t, "", "fmt", "-w", dir); code != 0 {
+		t.Errorf("fmt -w: exit %d", code)
+	}
+	if src, _ := os.ReadFile(messy); string(src) != "package p\nfunc f(x Nat) Nat { x + 1 }\nfunc g() Nat { 1 }\n" {
+		t.Errorf("fmt -w wrote:\n%s", src)
+	}
+	if code, stdout, _ := runCmd(t, "", "fmt", "-l", dir); code != 0 || stdout != "" {
+		t.Errorf("fmt -l after -w: exit %d\n%s", code, stdout)
+	}
+	if code, _, _ := runCmd(t, "", "fmt", "-w"); code != 2 {
+		t.Errorf("fmt -w on stdin: exit %d", code)
+	}
+}
+
+func TestUsage(t *testing.T) {
+	if code, _, _ := runCmd(t, ""); code != 2 {
+		t.Errorf("no command: exit %d", code)
+	}
+	if code, _, _ := runCmd(t, "", "frob"); code != 2 {
+		t.Errorf("unknown command: exit %d", code)
+	}
+	if code, stdout, _ := runCmd(t, "", "help"); code != 0 || !strings.Contains(stdout, "usage:") {
+		t.Errorf("help: exit %d", code)
+	}
+}

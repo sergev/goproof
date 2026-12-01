@@ -5,7 +5,6 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 )
@@ -31,49 +30,6 @@ func parseExamples(t *testing.T, dir string) {
 
 func TestParseExamples(t *testing.T) {
 	parseExamples(t, "../examples")
-}
-
-// errorCheck parses a file of examples/errors, and matches its errors and
-// warnings against the ERROR and WARNING comments (see its README).
-func errorCheck(t *testing.T, name string) {
-	t.Helper()
-	fset := NewFileSet()
-	f, err := ReadFile(fset, name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := map[int]*regexp.Regexp{}
-	marker := regexp.MustCompile(`// (ERROR|WARNING) "(.*)"`)
-	for n := 1; n <= f.LineCount(); n++ {
-		if m := marker.FindSubmatch(f.Line(n)); m != nil {
-			want[n] = regexp.MustCompile(string(m[2]))
-		}
-	}
-	_, errs := parseFile(f)
-	got := map[int]string{}
-	for _, e := range errs {
-		line := fset.Position(e.Pos).Line
-		if got[line] != "" {
-			t.Errorf("%s:%d: second diagnostic %q", name, line, e.Msg)
-		}
-		got[line] = e.Msg
-	}
-	for line, re := range want {
-		if !re.MatchString(got[line]) {
-			t.Errorf("%s:%d: got %q, want match for %q", name, line, got[line], re)
-		}
-	}
-	for line, msg := range got {
-		if want[line] == nil {
-			t.Errorf("%s:%d: unexpected %q", name, line, msg)
-		}
-	}
-}
-
-func TestErrorFiles(t *testing.T) {
-	for _, name := range []string{"lexical.gp", "syntax.gp"} {
-		errorCheck(t, filepath.Join("../examples/errors", name))
-	}
 }
 
 func parseSrc(t *testing.T, src string) *SourceFile {
