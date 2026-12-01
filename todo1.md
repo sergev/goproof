@@ -42,10 +42,10 @@ Do the tasks in order. Each one ends with something written down.
 - Done when: the spec has a Tactics section listing each tactic's syntax, effect on the goal, and failure cases.
 
 ## T5. Semantics
-- [ ] Give each surface construct's meaning in core terms: Pi, Sort, Const, inductive declarations and recursors, projections.
-- [ ] Specify the typing rules informally: universe levels (`imax` for Prop), proof irrelevance, and the strict positivity requirement.
-- [ ] State the axioms: `propext`, `Quot.sound`, `Classical.choice`, and when each may be used.
-- [ ] Specify name resolution, the package and namespace model, and visibility.
+- [x] Give each surface construct's meaning in core terms: Pi, Sort, Const, inductive declarations and recursors, projections.
+- [x] Specify the typing rules informally: universe levels (`imax` for Prop), proof irrelevance, and the strict positivity requirement.
+- [x] State the axioms: `propext`, `Quot.sound`, `Classical.choice`, and when each may be used.
+- [x] Specify name resolution, the package and namespace model, and visibility.
 - Done when: the spec has a Semantics section that relates each construct to M2's kernel.
 
 ## T6. Example files (`examples/`)

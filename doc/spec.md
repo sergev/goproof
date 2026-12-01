@@ -621,7 +621,7 @@ n, hn := h          // h proves exists(n Nat) P(n); now hn proves P(n)
 l, r := hab         // hab proves A && B
 ```
 
-Destructuring is a `switch` with one case (§5.11). In proofs it follows the elimination rules of §8: an existential can be taken apart only when the block's value is itself a proof.
+Destructuring is a `switch` with one case (§5.11). In proofs it follows the elimination rules of §8.4: an existential can be taken apart only when the block's value is itself a proof.
 
 ### 5.11 Conditional and switch expressions
 
@@ -696,7 +696,7 @@ if p == (Point{0, 0}) { … } else { … }
 
 ### 5.13 Proof expressions and `sorry`
 
-`proof { … }` is an expression. It has the type expected at its position, and the tactics inside (§7) construct its value. `sorry` is an expression of any type that stands for a missing proof or term. A declaration that uses `sorry` is accepted with a warning, and it cannot be relied on (§8).
+`proof { … }` is an expression. It has the type expected at its position, and the tactics inside (§7) construct its value. `sorry` is an expression of any type that stands for a missing proof or term. A declaration that uses `sorry` is accepted with a warning, and it cannot be relied on (§8.7).
 
 ### 5.14 Grammar summary
 
@@ -794,7 +794,7 @@ VarSpec = IdentifierList Expr | TypeParams .
 
 ### 6.5 Function declarations
 
-A function declaration defines a constant by a term. Within its type, the constant unfolds to its body (δ-reduction, §8).
+A function declaration defines a constant by a term. Within its type, the constant unfolds to its body (δ-reduction, §8.3).
 
 ```go
 func add(m, n Nat) Nat {
@@ -865,7 +865,7 @@ theorem (h a == b) Symm() b == a { … }    // h.Symm() proves b == a
 
 **`sorry`.** A declaration whose body uses `sorry` is accepted with a warning. It is marked as incomplete, and so is everything that depends on it (`#axioms`, §6.11).
 
-**Axioms.** An axiom declares a constant with a type and no body, so the kernel takes it on trust. Unlike a theorem, its type may be any type, not only a proposition. An example is `Classical.Choice`, which produces a value. Every axiom a declaration depends on is recorded and can be listed with `#axioms`. The standard axioms of the standard library are described in §8.
+**Axioms.** An axiom declares a constant with a type and no body, so the kernel takes it on trust. Unlike a theorem, its type may be any type, not only a proposition. An example is `classical.Choice`, which produces a value. Every axiom a declaration depends on is recorded and can be listed with `#axioms`. The standard axioms of the standard library are described in §8.7.
 
 ### 6.7 Type declarations
 
@@ -923,7 +923,7 @@ CtorDecl      = identifier [ TypeParams ] [ Parameters ] [ ":" Expr ] .
   - **Result type.** The `: T…` part gives the constructor's result. It is required when the type has indices, and otherwise defaults to the type applied to its parameters.
   - **Index names.** The index names of the header are in scope in constructor signatures. A constructor that mentions one gets it as an implicit parameter, as with `var` (§6.4). Above, `Vec.Cons` gets `[n Nat]`. A constructor may also declare implicit parameters of its own in brackets.
 - **Namespace.** Constructors live in the type's namespace, as in `Nat.Zero`, `Vec.Nil`, and `Even.Zero`. So different types in one package may use the same constructor names. Where the expected type is known, the constructor may be written unqualified (§5.1). This covers patterns and arguments: `add(m, Succ(k))`.
-- **Positivity.** The type may occur in the fields of its own constructors only *strictly positively*, never to the left of an arrow (§8).
+- **Positivity.** The type may occur in the fields of its own constructors only *strictly positively*, never to the left of an arrow (§8.4).
 - **No nested occurrences.** The type may not occur as an argument of another inductive type in its own constructors, as in `Node(children List[Tree[A]])`. Write the mutual form instead (below). Nested inductive types may be added later, translated into mutual ones by the elaborator, so the kernel stays unchanged.
 - **Mutual inductive types.** Type declarations that refer to each other form a recursive group (§6.2), and are checked together:
   - They must have the same parameters, but their indices may differ.
@@ -941,7 +941,7 @@ type Forest[A Type] inductive {
     Cons(t Tree[A], rest Forest[A])
 }
 ```
-- **Eliminators.** Declaring an inductive type also declares its eliminators (recursors) in the type's namespace (§8). `switch` and recursion are compiled to them.
+- **Eliminators.** Declaring an inductive type also declares its eliminators (recursors) in the type's namespace (§8.4). `switch` and recursion are compiled to them.
 
 #### 6.7.3 Structures
 
@@ -1394,7 +1394,185 @@ Quoted tactic names other than the keywords `exists`, `for`, and `sorry` are ide
 
 ## 8. Semantics
 
-*TBD (T5).*
+Goproof source is translated by the *elaborator* into a small core language, which is checked by the *kernel* (M2). Only the kernel is trusted. Termination checking, instance resolution, tactics, and `switch` compilation all happen in the elaborator. They are trusted only insofar as their output passes the kernel. This section defines the core language, its typing rules, and how each surface construct maps to it.
+
+### 8.1 Core terms
+
+```
+Level ℓ  ::= 0 | ℓ+1 | max(ℓ, ℓ) | imax(ℓ, ℓ) | u          (u a level parameter)
+
+Term  e  ::= Sort(ℓ)                          universe
+           | c[ℓ…]                            constant, with level arguments
+           | x                                variable
+           | e e                              application
+           | λ(x : e). e                      abstraction
+           | Π(x : e). e                      dependent function type
+           | let x : e := e; e                local definition
+           | n | s                            natural number or string literal
+           | e.i                              projection of field i of a structure
+```
+
+The kernel represents bound variables by de Bruijn indices. Binder names, and whether a binder is explicit, implicit, or instance-implicit, are kept only for the elaborator and for display. The kernel ignores them.
+
+### 8.2 Environment
+
+The kernel checks a sequence of *declarations*, each with a fully qualified name (§8.9) and a list of level parameters:
+
+| Declaration | Content | Unfolds? |
+|---|---|---|
+| definition | type and value | yes (δ) |
+| theorem | statement (a proposition) and proof | no (§8.3) |
+| axiom | type only | never |
+| inductive group | types, constructors, generated eliminators | (ι-reduction, §8.4) |
+| quotient primitives | `Quot`, `Quot.Mk`, `Quot.Lift`, `Quot.Ind` | (ι-reduction for `Quot.Lift`) |
+
+A declaration may use only declarations already in the environment. The elaborator adds declarations group by group in dependency order (§6.2). Recursive groups reach the kernel already compiled to non-recursive terms (§8.5), so the kernel never sees a recursive definition.
+
+### 8.3 Typing rules
+
+The rules are those of the Calculus of Inductive Constructions with a non-cumulative universe hierarchy, as in Lean 4. Informally:
+
+- **Universes.** `Sort(ℓ)` has type `Sort(ℓ+1)`. `Prop` is `Sort(0)`, and `Type(n)` is `Sort(n+1)`. There is no `Type : Type`, and universes are not cumulative: `Nat : Type` does not imply `Nat : Type(1)`. `ULift` moves a type up.
+- **Function types and impredicativity.** If `A : Sort(u)` and `B : Sort(v)`, possibly depending on `x : A`, then `Π(x : A). B : Sort(imax(u, v))`. Here `imax(u, v)` is `0` when `v` is `0`, and `max(u, v)` otherwise. So a `forall` whose body is a proposition is itself a proposition, whatever it quantifies over. This is why `forall(n Nat) n + 0 == n` is in `Prop`.
+- **Abstraction, application, and local definitions.** These are typed as usual. Application substitutes the argument into the result type. A `let` body is checked with the definition's value visible.
+- **Conversion.** If `e : A` and `A` is definitionally equal to `B`, then `e : B`.
+
+**Definitional equality** is the least congruence closed under these rules:
+
+| Rule | Meaning |
+|---|---|
+| β | `(λ(x : A). b) a` ≡ `b[a/x]` |
+| δ | a constant ≡ its definition, with level arguments substituted |
+| ζ | `let x := v; b` ≡ `b[v/x]` |
+| ι | an eliminator applied to a constructor ≡ the corresponding case (§8.4) |
+| η | `λ(x : A). f x` ≡ `f` |
+| structure η | `x` ≡ `Mk(x.1, …, x.n)`, for `x` of a structure type |
+| proof irrelevance | `p` ≡ `q` whenever `p, q : P` and `P : Prop` |
+| literals | `n` ≡ `Succ(…Succ(Zero))`. The kernel computes `+`, `-`, `*`, `/`, `%`, `==`, and `<=` on literals directly, with arbitrary precision. |
+
+Levels are compared up to the equations of `max` and `imax`. Proof irrelevance is why theorems never need to be unfolded: any two proofs of the same statement are already equal.
+
+### 8.4 Inductive types
+
+An inductive group (§6.7.2) is accepted if all of the following hold:
+
+1. **Well-formed types.** Each type has the form `Π(params). Π(indices). Sort(ℓ)`, and all types of the group have the same parameters.
+2. **Constructor types.** Each constructor has the form `Π(params). Π(fields). T(params, idx…)`. The parameters are those of the type, unchanged, and `T` is one of the group's types.
+3. **Strict positivity.** In each field type, the group's types do not occur at all, or the field type is `Π(y : B…). T'(params, idx…)`, where the `B`s and `idx…` do not mention the group's types. So `Node(children Forest[A])` and `Lim(f func(Nat) Ord)` are allowed, but `Bad(f func(Bad) Nat)` is not.
+4. **Universe.** If the type is not in `Prop`, each field's type must live in a universe no larger than the type's own.
+
+For each type `T`, the kernel generates an eliminator `T.Rec`:
+- **Motive.** It takes a *motive* `C : Π(indices). Π(t : T(params, indices)). Sort(w)`.
+- **Minor premises.** It takes one *minor premise* per constructor, which receives the fields and an induction hypothesis for each recursive field.
+- **Major premise.** It takes the *major premise*, the value being eliminated.
+- **ι-reduction.** `T.Rec` applied to a constructor reduces to that constructor's minor premise, applied to the fields and to the recursive results.
+
+**Elimination from `Prop`.** A type in `Prop` may in general be eliminated only into `Prop`: its motive must have `w = 0`. The exception is a type with at most one constructor, all of whose fields are proofs or appear in the indices of the constructor's result. Such a type may be eliminated into any universe. `False`, `And`, and `Eq` qualify. `Or` and `Exists` do not. So a proof of `exists(n Nat) P(n)` cannot be taken apart to compute a natural number. That is why destructuring an existential requires a propositional target (§5.10, §7.3).
+
+The elaborator derives further constants from `T.Rec`: `T.CasesOn`, and the injectivity and distinctness lemmas used by `cases` and `contradiction`. These are ordinary definitions and theorems, checked by the kernel like any other.
+
+**Structures** (§6.7.3) are inductive types with one constructor, `T.Mk`. Field access `x.f` is the primitive projection `x.i`, with structure η.
+
+**Quotients.** The kernel has built-in `Quot[A](r)`, `Quot.Mk`, `Quot.Lift`, and `Quot.Ind`, as in Lean 4. `Quot.Lift(f, h)(Quot.Mk(r, a))` reduces to `f(a)`. The equation `Quot.Mk(r, a) == Quot.Mk(r, b)` for related `a` and `b` is the axiom `Quot.Sound` (§8.7).
+
+### 8.5 From surface to core
+
+| Surface (§5–§7) | Core |
+|---|---|
+| `Prop`, `Type(n)`, `Sort(u)` | `Sort(0)`, `Sort(n+1)`, `Sort(u)` |
+| `func(x A) B`, `forall(x A) B`, `A -> B` | `Π(x : A). B` |
+| `[x A]` bracket parameter | `Π`, marked implicit or instance-implicit for the elaborator only |
+| `func(x A) { e }` | `λ(x : A). e` |
+| `f(a, b)` | `f a b`, with implicit and instance arguments inserted |
+| `T(e)` (conversion) | `e`, with a coercion function applied if one was needed |
+| `x := e` in a block | `let x := e; …` |
+| `x.f` (field) | projection `x.i` |
+| `x.f(…)` (method) | `T.f x …` |
+| `T{…}`, `{…}` | `T.Mk …` (constructor application) |
+| `a == b` | `Eq a b` |
+| `A && B`, `A \|\| B`, `!A`, `A <-> B` | `And A B`, `Or A B`, `Not A` (`A → False`), `Iff A B` |
+| `exists(x A) P` | `Exists (λ(x : A). P)` |
+| arithmetic and comparison operators | interface members (§5.7) |
+| `42` at type `T` | `42` if `T` is `Nat`, otherwise `OfNat.OfNat T 42 inst` |
+| `if c { a } else { b }` | `Ite c inst a b`, with `inst : Decidable c` |
+| `if h := c { a } else { b }` | `Dite c inst (λ(h : c). a) (λ(h : ¬c). b)` |
+| `switch`, destructuring, `cases` | `T.CasesOn` |
+| structural recursion | `T.Rec`, through the standard "below" construction |
+| `decreasing` recursion | `WellFounded.Fix`, with the measure's order |
+| mutual recursion | mutual eliminators, or well-founded recursion on a sum of the parameter types |
+| `func` | definition |
+| `theorem` | theorem |
+| `axiom` | axiom |
+| `type T = E` | definition, unfolded eagerly by the elaborator |
+| `type T inductive {…}`, `struct` | inductive group |
+| `interface` | structure, marked as a class for the elaborator |
+| `instance` | definition, registered for instance resolution |
+| `var` declarations | extra leading `Π` parameters of each including declaration |
+| `proof { … }` | the term built by the tactics |
+| `sorry` | the axiom `SorryAx T` (§8.7) |
+
+Implicitness, instances, coercions, operators, methods, and `var` are all resolved by the elaborator. The kernel sees only fully explicit terms.
+
+### 8.6 Termination
+
+The kernel has no termination checker, and needs none. The elaborator compiles every recursive definition into a non-recursive term, built from eliminators (structural recursion) or `WellFounded.Fix` (well-founded recursion, §6.9). The proof obligations of well-founded recursion become arguments of that term, so the kernel checks them like any other proof. A definition that does not terminate cannot be expressed this way, so a bug in the termination checker can cause a rejection, but never an inconsistency.
+
+For convenience, the elaborator also produces the defining equations of each recursive function as theorems. `unfold` and `simp` use them.
+
+### 8.7 Axioms
+
+The kernel trusts the following, and nothing else.
+
+**Quotient soundness.** This axiom is built into the kernel together with the quotient primitives. It is shown here in Goproof notation:
+
+```go
+axiom Quot.Sound[u Level, A Sort(u), r func(A, A) Prop, a, b A](h r(a, b)) Quot.Mk(r, a) == Quot.Mk(r, b)
+```
+
+**The axioms of the standard library.** These are declared in source code, in packages `std/logic` and `std/classical`:
+
+```go
+axiom Propext[a, b Prop](h a <-> b) a == b       // package std/logic
+axiom Choice[u Level, A Sort(u)](h Nonempty[A]) A          // package std/classical
+```
+
+- **`Propext`** makes equivalent propositions equal. `rewrite` with an equivalence relies on it.
+- **`Choice`** turns non-emptiness into an element. Excluded middle, `forall(p Prop) p || !p`, follows from `Choice`, `Propext`, and `Quot.Sound`. So it is a theorem in `std/classical`, not an axiom.
+- **Funext.** Function extensionality follows from `Quot.Sound` and is a theorem.
+
+**When they may be used.**
+- **Consistency.** These axioms are consistent together, as they are in Lean 4. Any declaration may use them.
+- **Reporting.** `#axioms name` (§6.11) reports which axioms a declaration depends on, so constructive results can be told apart from classical ones.
+- **Computation.** Reduction stops at axioms: a term built with `Choice` does not compute under `#eval`, `#reduce`, or `decide`. This is the only practical difference between using them and not.
+
+**User axioms and `sorry`.**
+- **User axioms.** An `axiom` declaration in user code is a new assumption. It is reported by `#axioms` in the same way, and it is the user's responsibility.
+- **`sorry`.** `sorry` elaborates to the special axiom `SorryAx(T)`, which the checker always reports with a warning. A theorem whose `#axioms` list includes `SorryAx` is not proved.
+
+### 8.8 What the kernel trusts
+
+The trusted base of a proof consists of:
+1. the kernel (M2);
+2. the axioms of §8.7, and any user axioms reported by `#axioms`;
+3. the statements of the theorems being relied on, as read by a person.
+
+The rest of the system is not trusted: the parser, the elaborator, instance resolution, termination checking, tactics, and automation. An error in any of these can only cause a correct proof to be rejected, or produce a term that the kernel then rejects.
+
+### 8.9 Names in the core
+
+Every declaration has a fully qualified kernel name. It consists of the import path of its package, then its namespace path (a type name for constructors, eliminators, and methods), then its own name:
+
+```
+"std/nat".Nat                    the type
+"std/nat".Nat.Succ               a constructor
+"std/nat".Nat.Rec                its eliminator
+"std/nat".AddComm                a theorem
+"example/lemmas".Nat.Double      a method on Nat, declared in another package (§6.5)
+```
+
+Because the declaring package is part of the name, methods on the same type declared in different packages never clash in the kernel. Only selector resolution can be ambiguous (§6.5).
+
+Name resolution (§5.1), declaration order (§6.2), and visibility (§6.3) are enforced by the elaborator. The kernel ignores visibility: an unexported definition still unfolds wherever it is used, through the definitions that mention it. Visibility restricts only which names source code may refer to.
 
 ## Appendix A. Open questions
 
