@@ -32,3 +32,15 @@ LTree.List.OfListToList(x List[List[LTree]]) LTree.List.OfList(LTree.List.ToList
 [Tree.Node(2, Tree.List.Nil), Tree.Node(3, Tree.List.Nil)]
 [Tree.Node(4, Tree.List.Nil)]
 [[LTree.Node(LTree.List.Nil)]]
+5
+[1, 1, 2, 3, 4]
+[1, 4, 1, 3, 2]
+2
+Tree.size.Eq1[A Type, label A, cs List[Tree[A]]]() Tree.size(Tree.Node(label, cs)) == sizeAll(cs) + 1
+sizeAll.Eq2[A Type, t Tree[A], r List[Tree[A]]]() sizeAll(Tree.List.Cons(t, r)) == Tree.size(t) + sizeAll(r)
+flattenAll.Eq2[A Type, t Tree[A], r List[Tree[A]]]() flattenAll(Tree.List.Cons(t, r)) == List.app(Tree.flatten(t), flattenAll(r))
+Tree.mirror.Eq1[A Type, a A, cs List[Tree[A]]]() Tree.mirror(Tree.Node(a, cs)) == Tree.Node(a, mirrorAll(cs, Tree.List.Nil))
+mirrorAll.Eq2[A Type, t Tree[A], r, acc List[Tree[A]]]() mirrorAll(Tree.List.Cons(t, r), acc) == mirrorAll(r, Tree.List.Cons(Tree.mirror(t), acc))
+mirrorAll.Unfold[A Type](cs, acc List[Tree[A]]) mirrorAll(cs, acc) == Tree.List.CasesOn(cs, acc, func(t Tree[A], r List[Tree[A]]) { mirrorAll(r, Tree.List.Cons(Tree.mirror(t), acc)) })
+[1, 2, 3]
+[0]

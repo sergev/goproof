@@ -80,9 +80,9 @@ Do the tasks in order. Each one ends with something tested.
   - the theorems are accepted, and `#axioms` reports no axioms.
 
 ## T9. Using nested types
-- [ ] Unqualified constructors and patterns resolve through the auxiliary type, as for any type, so `Node(1, Cons(t, Nil))` and `case Node(_, Cons(t, r)):` work.
-- [ ] Recursion over a tree and its children is mutual structural recursion, with no change to M6.
-- [ ] A `List` function applies to the children through `ToList`.
+- [x] Unqualified constructors and patterns resolve through the auxiliary type, as for any type, so `Node(1, Cons(t, Nil))` and `case Node(_, Cons(t, r)):` work.
+- [x] Recursion over a tree and its children is mutual structural recursion, with no change to M6.
+- [x] A `List` function applies to the children through `ToList`.
 - Done when: test files define `size`, `flatten`, and `mirror` on rose trees, evaluate them, and get their equations (T3).
 
 ## T10. Tests

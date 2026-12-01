@@ -61,3 +61,93 @@ type LTree inductive {
 #eval Tree.List.ToList(Cons(leaf(2), Cons(leaf(3), Nil)))
 #eval Tree.List.ToList(Tree.List.OfList(List.Cons(leaf(4), List.Nil)))
 #eval LTree.List.ToList(LTree.List.OfList(List.Cons(List.Cons(LTree.Node(LTree.List.Nil), List.Nil), List.Nil)))
+
+// Recursion over a tree and its children is mutual structural recursion.
+var [A Type]
+
+func (t Tree[A]) size() Nat {
+	switch t {
+	case Node(_, cs): sizeAll(cs) + 1
+	}
+}
+
+func sizeAll(cs Tree.List[A]) Nat {
+	switch cs {
+	case Nil:        0
+	case Cons(t, r): t.size() + sizeAll(r)
+	}
+}
+
+func (xs List[A]) app(ys List[A]) List[A] {
+	switch xs {
+	case Nil:        ys
+	case Cons(x, r): Cons(x, r.app(ys))
+	}
+}
+
+func (t Tree[A]) flatten() List[A] {
+	switch t {
+	case Node(a, cs): Cons(a, flattenAll(cs))
+	}
+}
+
+func flattenAll(cs Tree.List[A]) List[A] {
+	switch cs {
+	case Nil:        Nil
+	case Cons(t, r): t.flatten().app(flattenAll(r))
+	}
+}
+
+func (t Tree[A]) mirror() Tree[A] {
+	switch t {
+	case Node(a, cs): Node(a, mirrorAll(cs, Nil))
+	}
+}
+
+func mirrorAll(cs, acc Tree.List[A]) Tree.List[A] {
+	switch cs {
+	case Nil:        acc
+	case Cons(t, r): mirrorAll(r, Cons(t.mirror(), acc))
+	}
+}
+
+// A List function applies to the children through ToList.
+func (xs List[A]) length() Nat {
+	switch xs {
+	case Nil:        0
+	case Cons(_, r): r.length() + 1
+	}
+}
+
+func (t Tree[A]) degree() Nat {
+	switch t {
+	case Node(_, cs): Tree.List.ToList(cs).length()
+	}
+}
+
+func three() Tree[Nat] { Node(1, Cons(two(), Cons(leaf(4), Nil))) }
+
+#eval three().size()
+#eval three().flatten()
+#eval three().mirror().flatten()
+#eval three().degree()
+
+#check Tree.size.Eq1
+#check sizeAll.Eq2
+#check flattenAll.Eq2
+#check Tree.mirror.Eq1
+#check mirrorAll.Eq2
+#check mirrorAll.Unfold
+
+theorem MirrorNode(a A, cs Tree.List[A]) Tree.Node(a, cs).mirror() == Tree.Node(a, mirrorAll(cs, Nil)) { exact Tree.mirror.Eq1 }
+
+// Patterns go through the auxiliary type.
+func firstChild(t, d Tree[A]) Tree[A] {
+	switch t {
+	case Node(_, Cons(c, _)): c
+	default:                  d
+	}
+}
+
+#eval firstChild(three(), leaf(0)).flatten()
+#eval firstChild(leaf(5), leaf(0)).flatten()
