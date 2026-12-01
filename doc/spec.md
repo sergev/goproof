@@ -1648,7 +1648,7 @@ axiom Choice[u Level, A Sort(u)](h Nonempty[A]) A          // package std/classi
 ```
 
 - **`Propext`** makes equivalent propositions equal. `rewrite` with an equivalence relies on it.
-- **`Choice`** turns non-emptiness into an element. Excluded middle, `forall(p Prop) p || !p`, follows from `Choice`, `Propext`, and `Quot.Sound`. So it is a theorem in `std/classical`, not an axiom.
+- **`Choice`** turns non-emptiness into an element. Excluded middle, `forall(p Prop) p || !p`, follows from `Choice`, `Propext`, and `Quot.Sound`. So it is a theorem in `std/classical`, not an axiom. Since `std/classical` cannot import `std/logic` before imports (M9), it has only what follows from `Choice` alone until then: `IndefiniteDescription`, `Choose` and `ChooseSpec`, and `Skolem`.
 - **Funext.** Function extensionality follows from `Quot.Sound` and is a theorem.
 
 **When they may be used.**

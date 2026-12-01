@@ -66,9 +66,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `#eval` computes with integers, and the package passes the T1 test with no axioms.
 
 ## T7. `std/classical`
-- [ ] Declare `axiom Choice` (§8.7).
-- [ ] Indefinite description from `Choice` alone: `Choose` for a proof of `exists(x A) p(x)`, and `ChooseSpec`, its property.
-- [ ] Record in §8.7 that excluded middle, which needs `Propext` too, waits for imports (M9).
+- [x] Declare `axiom Choice` (§8.7).
+- [x] Indefinite description from `Choice` alone: `Choose` for a proof of `exists(x A) p(x)`, and `ChooseSpec`, its property.
+- [x] Record in §8.7 that excluded middle, which needs `Propext` too, waits for imports (M9).
 - Done when: the package passes the T1 test, and `#axioms` shows `Choice` for `Choose`.
 
 ## T8. Tests
