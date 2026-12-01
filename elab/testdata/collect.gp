@@ -30,8 +30,6 @@ theorem S2() True { exact True.Intro }
 // Features of later milestones.
 
 
-func g(n Nat) Nat decreasing n { n } // ERROR "decreasing is not supported yet \(M6\)"
-
 type I interface { // ERROR "interfaces are not supported yet \(M10\)"
 	f Nat
 }

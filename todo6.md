@@ -128,17 +128,17 @@ Do the tasks in order. Each one ends with something tested.
   - `#reduce` of `WellFounded.Fix` on a small example computes.
 
 ## T10. Well-founded recursion
-- [ ] Elaborate a `decreasing` clause (§6.9):
+- [x] Elaborate a `decreasing` clause (§6.9):
   - a measure of type `Nat` orders by `<`;
   - an anonymous constructor `{a, b, …}` denotes nested pairs, ordered lexicographically.
-- [ ] Compile the definition through `WellFounded.Fix` on the measure's `InvImage`. Each recursive call produces an obligation, with the hypotheses in scope, including those that `switch` introduced.
-- [ ] Discharge obligations by:
-  - the `proof { … }` after the measure, a lone `exact` or `sorry` until M7;
+- [x] Compile the definition through `WellFounded.Fix` on the measure's `InvImage`, with the varying parameters packed in `PSigma`s (added to the prelude). Each recursive call produces an obligation, with the hypotheses in scope, including those that `switch` generalized: each `T.CasesOn` generalizes the induction hypothesis of `Fix`, as for structural recursion.
+- [x] Discharge obligations by:
+  - the `proof { … }` after the measure, a lone `exact` or `sorry` until M7, elaborated at each call with the locals there in scope;
   - otherwise the default discharger: a hypothesis, a closed goal decided by reduction, or the prelude lemmas of T9, applied recursively through `Prod.Lex`.
-- [ ] Report an obligation that is not discharged, with the goal and its hypotheses: `n + 1 < n` in examples/errors/termination.gp.
-- [ ] Mutual recursion: every member has a `decreasing` clause, and all measures have the same type (§6.9). Compile the group through `PSum` of the parameter types. Report measures of different types.
+- [x] Report an obligation that is not discharged, with the goal and its hypotheses: `n + 1 < n` in examples/errors/termination.gp.
+- [x] Mutual recursion: every member has a `decreasing` clause, and all measures have the same type (§6.9). Compile the group through `PSum` of the parameter types. Report measures of different types.
 - Done when:
-  - `ack` (examples/gcd.gp) and a halving function on `Nat` elaborate;
+  - `ack` (examples/gcd.gp), a halving function on `Nat`, and mutual recursion of two and three members elaborate;
   - `#eval ack(2, 3)` gives 9;
   - each error has a test.
 

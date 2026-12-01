@@ -299,10 +299,6 @@ type structural struct {
 
 }
 
-func (s *structural) fail(pos syntax.Pos, format string, args ...any) {
-	panic(&termination{pos, fmt.Sprintf(format, args...)})
-}
-
 func (s *structural) levels(u *kernel.Level) []*kernel.Level {
 	return append([]*kernel.Level{u}, s.tf.Levels()...)
 }
@@ -466,60 +462,18 @@ func (s *structural) function(r *recMember, is []*kernel.Expr, x, b *kernel.Expr
 	_, others := s.result(r, is, x)
 	from := append(append(slices.Clone(r.is), r.bs[r.k]), r.others...)
 	to := append(append(slices.Clone(is), x), others...)
-	return kernel.LamOver(others, s.rewrite(replace(r.body, from, to), []*kernel.Expr{b}))
-}
-
-// rewrite replaces the recursive calls in t, given the locals belows,
-// each of type Below(…) of a value. It passes them on to the
-// eliminations of the values they mention.
-func (s *structural) rewrite(t *kernel.Expr, belows []*kernel.Expr) *kernel.Expr {
-	if !t.HasFVar() {
-		return t
-	}
-	switch t.Kind() {
-	case kernel.KFVar:
-		if o, ok := s.c.recOccs[t.ID()]; ok {
-			s.fail(o.pos, "cannot prove termination of %s: it is used here without its arguments", o.obj.Name)
-		}
-		return t
-	case kernel.KApp:
-		f, args := kernel.AppArgs(t)
-		if f.Kind() == kernel.KFVar {
-			if o, ok := s.c.recOccs[f.ID()]; ok {
-				return s.call(o, args, belows)
-			}
-		}
-		if r := s.cases(f, args, belows); r != nil {
-			return r
-		}
-		f = s.rewrite(f, belows)
-		out := make([]*kernel.Expr, len(args))
-		for i, a := range args {
-			out[i] = s.rewrite(a, belows)
-		}
-		return kernel.App(f, out...)
-	case kernel.KLam, kernel.KPi:
-		x := kernel.NewLocal(t.Name(), t.Info(), s.rewrite(t.Type(), belows))
-		body := s.rewrite(kernel.Instantiate(t.Body(), x), belows)
-		if t.Kind() == kernel.KLam {
-			return kernel.LamOver([]*kernel.Expr{x}, body)
-		}
-		return kernel.PiOver([]*kernel.Expr{x}, body)
-	case kernel.KLet:
-		x := kernel.NewLetFVar(t.Name(), s.rewrite(t.Type(), belows), s.rewrite(t.Value(), belows))
-		return kernel.LamOver([]*kernel.Expr{x}, s.rewrite(kernel.Instantiate(t.Body(), x), belows))
-	case kernel.KProj:
-		return kernel.Proj(t.ConstName(), t.Index(), s.rewrite(t.Arg(), belows))
-	}
-	return t
+	rw := &rewriter{c: s.c, e: s.e, call: s.call}
+	sc := rscope{tracked: []*kernel.Expr{b}}
+	return kernel.LamOver(others, rw.rewrite(replace(r.body, from, to), sc))
 }
 
 // call replaces a recursive call: its argument in x's place must be a
-// value smaller than x, whose result one of belows holds.
-func (s *structural) call(o recOcc, args, belows []*kernel.Expr) *kernel.Expr {
+// value smaller than x, whose result one of the Belows in scope holds.
+func (s *structural) call(rw *rewriter, o recOcc, args []*kernel.Expr, sc rscope) *kernel.Expr {
+	belows := sc.tracked
 	r := s.member[o.obj]
 	if r == nil || len(args) < len(r.bs) {
-		s.fail(o.pos, "cannot prove termination of %s: this call does not give all its arguments", o.obj.Name)
+		fail(o.pos, "cannot prove termination of %s: this call does not give all its arguments", o.obj.Name)
 	}
 	y := args[r.k]
 	var res *kernel.Expr
@@ -527,17 +481,17 @@ func (s *structural) call(o recOcc, args, belows []*kernel.Expr) *kernel.Expr {
 		res = s.find(belows[i], belows[i].Type(), r.typ, y)
 	}
 	if res == nil {
-		s.fail(o.pos, "cannot prove termination of %s: in this call, %s is not structurally smaller than %s",
+		fail(o.pos, "cannot prove termination of %s: in this call, %s is not structurally smaller than %s",
 			o.obj.Name, s.e.str(s.e.instantiate(y)), r.bs[r.k].Name())
 	}
 	var rest []*kernel.Expr
 	for j, b := range r.bs {
 		if slices.Contains(r.others, b) {
-			rest = append(rest, s.rewrite(args[j], belows))
+			rest = append(rest, rw.rewrite(args[j], sc))
 		}
 	}
 	for _, a := range args[len(r.bs):] {
-		rest = append(rest, s.rewrite(a, belows))
+		rest = append(rest, rw.rewrite(a, sc))
 	}
 	return kernel.App(s.component(res, r), rest...)
 }
@@ -574,101 +528,3 @@ func (s *structural) find(b, ty *kernel.Expr, j int, y *kernel.Expr) *kernel.Exp
 	}
 }
 
-// cases rewrites T.CasesOn(params, motive, indices, z, minors…)(extra…)
-// where z is a local that some of belows mention, and T is a type of the
-// group: the motive generalizes those belows too, so that each case sees
-// them at its constructor, where they reduce to the results for its
-// recursive fields. It returns nil for other terms.
-func (s *structural) cases(f *kernel.Expr, args, belows []*kernel.Expr) *kernel.Expr {
-	if f.Kind() != kernel.KConst || f.ConstName().Last() != "CasesOn" {
-		return nil
-	}
-	tname := f.ConstName().Prefix()
-	j := slices.Index(s.group, tname)
-	if j < 0 {
-		return nil
-	}
-	d, _ := s.c.env.Lookup(tname)
-	ii, _ := d.Inductive()
-	np, ni, nc := ii.NumParams, ii.NumIndices, len(ii.Ctors)
-	if len(args) < np+2+ni+nc {
-		return nil
-	}
-	z := args[np+1+ni]
-	idx := args[np+1 : np+1+ni]
-	if z.Kind() != kernel.KFVar || z.Value() != nil {
-		return nil
-	}
-	from := []*kernel.Expr{z}
-	for _, i := range idx {
-		if i.Kind() != kernel.KFVar || i.Value() != nil || slices.Contains(from, i) {
-			return nil
-		}
-		from = append(from, i)
-	}
-	ids := map[uint64]bool{}
-	for _, x := range from {
-		ids[x.ID()] = true
-	}
-	var gens, kept []*kernel.Expr
-	for _, b := range belows {
-		if mentionsAny(b.Type(), ids) {
-			gens = append(gens, b)
-		} else {
-			kept = append(kept, b)
-		}
-	}
-	if len(gens) == 0 {
-		return nil
-	}
-	at := func(is []*kernel.Expr, v *kernel.Expr) []*kernel.Expr {
-		var out []*kernel.Expr
-		for _, g := range gens {
-			out = append(out, kernel.NewLocal(g.Name(), kernel.BDefault, replace(g.Type(), from, append([]*kernel.Expr{v}, is...))))
-		}
-		return out
-	}
-	is, y := s.openType(j)
-	gy := at(is, y)
-	nbody := kernel.PiOver(gy, headBeta(args[np], append(slices.Clone(is), y)))
-	level := s.sortOf(nbody)
-	nmotive := kernel.LamOver(append(is, y), nbody)
-	ls := f.Levels()
-	nf := kernel.Const(f.ConstName(), append([]*kernel.Level{level}, ls[1:]...)...)
-	tls := ls[1:]
-	params := args[:np]
-
-	var minors []*kernel.Expr
-	for ci, c := range ii.Ctors {
-		ct := instantiatePis(s.e.typeOfConst(kernel.Const(c, tls...)), params)
-		fields, res := open(ct, -1)
-		// Keep the names that the case gave its fields.
-		minor := args[np+2+ni+ci]
-		for k := range fields {
-			if minor.Kind() != kernel.KLam {
-				break
-			}
-			if n := minor.Name(); n != fields[k].Name() {
-				nf := kernel.NewLocal(n, fields[k].Info(), fields[k].Type())
-				for q := k + 1; q < len(fields); q++ {
-					fields[q] = kernel.NewLocal(fields[q].Name(), fields[q].Info(), replace(fields[q].Type(), fields[k:k+1], []*kernel.Expr{nf}))
-				}
-				res = replace(res, fields[k:k+1], []*kernel.Expr{nf})
-				fields[k] = nf
-			}
-			minor = minor.Body()
-		}
-		_, rargs := kernel.AppArgs(res)
-		ctorApp := kernel.App(kernel.Const(c, tls...), append(slices.Clone(params), fields...)...)
-		gc := at(rargs[np:], ctorApp)
-		body := s.rewrite(headBeta(args[np+2+ni+ci], fields), append(slices.Clone(kept), gc...))
-		minors = append(minors, kernel.LamOver(append(fields, gc...), body))
-	}
-	out := append(append(slices.Clone(params), nmotive), args[np+1:np+2+ni]...)
-	out = append(out, minors...)
-	out = append(out, gens...)
-	for _, a := range args[np+2+ni+nc:] {
-		out = append(out, s.rewrite(a, belows))
-	}
-	return kernel.App(nf, out...)
-}

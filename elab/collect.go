@@ -145,19 +145,11 @@ func (c *checker) collectDecl(f *syntax.SourceFile, d syntax.Decl, vars []*varia
 		} else {
 			obj = c.declare(ObjFunc, d.Name)
 		}
-		if d.Decreasing != nil {
-			c.unsupported(d.Decreasing.Pos(), "decreasing is", "M6")
-			obj.state = stateFailed
-		}
 	case *syntax.TheoremDecl:
 		if d.Recv != nil {
 			obj = c.declareMethod(ObjTheorem, d.Recv, d.Name)
 		} else {
 			obj = c.declare(ObjTheorem, d.Name)
-		}
-		if d.Decreasing != nil {
-			c.unsupported(d.Decreasing.Pos(), "decreasing is", "M6")
-			obj.state = stateFailed
 		}
 	case *syntax.AxiomDecl:
 		obj = c.declare(ObjAxiom, d.Name)

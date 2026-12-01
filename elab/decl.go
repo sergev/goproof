@@ -120,6 +120,10 @@ type member struct {
 	ty      *kernel.Expr   // Π(binders). r, closed
 	val     *kernel.Expr   // λ(binders). body: closed, but for the group's locals
 	fvar    *kernel.Expr   // stands for it in the bodies of its group
+
+	dec     *syntax.Decreasing
+	measure *kernel.Expr // its measure, λ(binders). m after the body
+	mty     *kernel.Expr // the type of the measure
 }
 
 // elabDefs elaborates a group of functions and theorems: first all
@@ -201,9 +205,9 @@ func (c *checker) defSignature(di *declInfo) *member {
 	m := &member{di: di}
 	switch d := di.decl.(type) {
 	case *syntax.FuncDecl:
-		recv, sig, result = d.Recv, d.Sig, d.Result
+		recv, sig, result, m.dec = d.Recv, d.Sig, d.Result, d.Decreasing
 	case *syntax.TheoremDecl:
-		recv, sig, result, m.thm = d.Recv, d.Sig, d.Statement, true
+		recv, sig, result, m.thm, m.dec = d.Recv, d.Sig, d.Statement, true, d.Decreasing
 	}
 	own, implicit, ok := c.levelParams(sig.Implicit)
 	if !ok {
@@ -230,6 +234,11 @@ func (c *checker) defSignature(di *declInfo) *member {
 		m.binders = append(vs, m.xs...)
 		m.ty = e.finish(e.piOver(m.binders, m.r))[0]
 		e.closed(di.obj.Pos, m.ty)
+		if m.dec != nil {
+			m.measure, m.mty = e.measureExpr(m.dec.Measure)
+			ts := e.finish(m.measure, m.mty)
+			m.measure, m.mty = ts[0], ts[1]
+		}
 	})
 	if !ok {
 		return nil
@@ -252,6 +261,9 @@ func (c *checker) defBody(m *member) bool {
 		ts := e.finish(e.piOver(m.binders, m.r), e.lamOver(m.binders, body))
 		e.bodyOnly(m.di.obj.Pos, ts[1], m.lps)
 		m.ty, m.val = ts[0], ts[1]
+		if m.measure != nil {
+			m.measure = e.lamOver(m.binders, m.measure)
+		}
 	})
 }
 
@@ -312,9 +324,12 @@ func (c *checker) addRecursive(ms []*member) bool {
 			m.val = c.replaceCalls(m.val, added)
 		}
 		i := slices.Index(ms, part[0])
-		if len(part) == 1 && !self[i] {
+		switch {
+		case len(part) == 1 && !self[i]:
 			ok = c.addMembers(part) && ok
-		} else {
+		case slices.ContainsFunc(part, func(m *member) bool { return m.dec != nil }):
+			ok = c.compileWF(part) && ok
+		default:
 			ok = c.compileRecursion(part) && ok
 		}
 		for _, m := range part {

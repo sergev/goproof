@@ -87,9 +87,7 @@ func (e *elab) switchExpr(x *syntax.Switch, expected *kernel.Expr) (*kernel.Expr
 		m.clause(cl, cols, deps, goal)
 	}
 	t := m.compile(state{cols: cols, rows: m.rows, deps: deps, goal: goal, ex: map[*kernel.Expr]example{}})
-	if len(deps) > 0 {
-		t = kernel.App(t, deps...)
-	}
+	t = headBeta(t, deps)
 	for _, a := range m.alts {
 		if !a.used && !m.failed {
 			e.c.errorf(a.pos, "case can never match")

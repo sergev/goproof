@@ -82,6 +82,14 @@ func (l *List) AddSyntax(errs []*syntax.Error) {
 	}
 }
 
+// Len returns the number of diagnostics added so far.
+func (l *List) Len() int { return len(l.diags) }
+
+// Truncate drops the diagnostics added after the first n, to retract
+// those of an attempt that failed. Diagnostics must not have been called
+// in between: it sorts them.
+func (l *List) Truncate(n int) { l.diags = l.diags[:n] }
+
 // Diagnostics returns the diagnostics in source order.
 func (l *List) Diagnostics() []*Diagnostic {
 	l.sort()

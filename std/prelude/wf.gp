@@ -99,6 +99,13 @@ theorem LexWf[w1, w2 Level, X Type(w1), Y Type(w2), rx func(a, b X) Prop, ry fun
 	}
 }
 
+// Dependent pairs in any universe, which pack the parameters of a function
+// defined by well-founded recursion.
+type PSigma[w1, w2 Level, X Sort(w1), Y func(x X) Sort(w2)] struct Sort(max(max(1, w1), w2)) {
+	fst X
+	snd Y(fst)
+}
+
 // Sums of types in any universe, for mutual well-founded recursion.
 type PSum[w1, w2 Level, X Sort(w1), Y Sort(w2)] inductive Sort(max(max(1, w1), w2)) {
 	Inl(a X)

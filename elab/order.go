@@ -153,11 +153,13 @@ func (c *checker) refs(di *declInfo) []*Object {
 	case *syntax.FuncDecl:
 		n := w.recv(d.Recv) + w.sig(d.Sig)
 		w.expr(d.Result)
+		w.decreasing(d.Decreasing)
 		w.block(d.Body)
 		w.pop(n)
 	case *syntax.TheoremDecl:
 		n := w.recv(d.Recv) + w.sig(d.Sig)
 		w.expr(d.Statement)
+		w.decreasing(d.Decreasing)
 		w.tactics(d.Body)
 		w.pop(n)
 	case *syntax.AxiomDecl:
@@ -219,6 +221,16 @@ func (w *refWalker) ref(obj *Object) {
 	if obj != nil && !w.seen[obj] {
 		w.seen[obj] = true
 		w.out = append(w.out, obj)
+	}
+}
+
+// decreasing walks a decreasing clause.
+func (w *refWalker) decreasing(d *syntax.Decreasing) {
+	if d != nil {
+		w.expr(d.Measure)
+		if d.Proof != nil {
+			w.tactics(d.Proof)
+		}
 	}
 }
 
