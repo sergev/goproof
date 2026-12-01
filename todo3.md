@@ -52,12 +52,12 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: `x` and `𝐱` have the same skeleton, `cop` and `сор` do too, and the mixed-script case of `examples/errors/lookalike.gp` is reported.
 
 ## T7. AST
-- [ ] Define the AST nodes for every production of spec §5, §6, and §7, as defined in [doc/ast.asdl](doc/ast.asdl):
+- [x] Define the AST nodes for every production of spec §5, §6, and §7, as defined in [doc/ast.asdl](doc/ast.asdl):
   - **Terms:** universes and levels, function types, quantifiers, function literals, applications with bracket and parenthesized arguments, composite literals, blocks, `if`, `switch` with patterns, `proof`, and `sorry`.
   - **Declarations:** the package clause, imports, `var`, `func`, `theorem`, `axiom`, types (alias, inductive, struct, interface), `instance`, attributes, and directives.
   - **Tactics:** every tactic of §7.9, with case clauses, `calc` steps, and the combinators.
-- [ ] Give every node its position and end position. Attach doc comments to declarations.
-- [ ] Write a debug dump of the AST, for parser tests.
+- [x] Give every node its position and end position. Attach doc comments to declarations.
+- [x] Write a debug dump of the AST, for parser tests.
 - Done when: the package compiles, and nodes can be built and dumped in tests.
 
 ## T8. Parser: terms

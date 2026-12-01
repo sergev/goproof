@@ -28,8 +28,10 @@
 --    A sum of constructors without fields (UnaryOp, BinaryOp) is an int
 --    enumeration instead.
 --  * A product type is a struct, used through a pointer: *Ident, *Block.
---  * Attributes are fields of every constructor's struct, and every node
---    has the methods Pos() and End().
+--  * The attributes pos and end are an embedded Span, which provides the
+--    methods Pos() and End(). The attributes of Decl are an embedded
+--    DeclCommon. Nodes without attributes compute Pos() and End() from
+--    their parts, if they are nodes at all.
 --  * T? is a pointer, or an interface, that may be nil. T* is a slice.
 --  * Field names map to exported Go names: recv → Recv, else → Else.
 --  * Pos is syntax.Pos, an int32 offset into the file set; 0 means no
@@ -40,12 +42,13 @@ module AST {
 
     -- Packages and files (§6.1)
 
-    Package = (string name, File* files)
+    Package = (string name, SourceFile* files)
 
     -- comments holds every comment of the file in source order, including
     -- the doc comments that are also attached to nodes.
-    File = (string filename, CommentGroup? doc, Pos package, Ident name,
-            ImportDecl* imports, Decl* decls, CommentGroup* comments)
+    SourceFile = (string filename, CommentGroup? doc, Pos package, Ident name,
+                  ImportDecl* imports, Decl* decls, CommentGroup* comments)
+                 attributes (Pos pos, Pos end)
 
     Pos = (int offset)
 
@@ -106,7 +109,7 @@ module AST {
     Receiver = (Ident name, Expr type)              -- (xs List[A])
 
     Decreasing = (Expr measure, TacticBlock? proof) -- decreasing m proof { }
-                 attributes (Pos pos)
+                 attributes (Pos pos, Pos end)
 
     TypeSpec = Alias(Expr type)                                     -- §6.7.1
              | Inductive(ParamDecl* indices, Expr? universe,
@@ -183,7 +186,7 @@ module AST {
 
     Element = (Ident? key, Expr value)              -- x: 1, or 1
 
-    Else = ElseIf(Expr ifExpr)                      -- else if …; always an If
+    Else = ElseIf(Expr ifExpr)                      -- else if …; an *If in Go
          | ElseBlock(Block block)                   -- else { … }
 
     -- Blocks (§5.10). A case body of switch is a Block without braces.
@@ -253,7 +256,7 @@ module AST {
            attributes (Pos pos, Pos end)
 
     RewriteRule = (bool reverse, Expr rule)         -- h, or <-h
-                  attributes (Pos pos)
+                  attributes (Pos pos, Pos end)
 
     CaseBlock = (TacticCase* cases)
                 attributes (Pos pos, Pos end)
