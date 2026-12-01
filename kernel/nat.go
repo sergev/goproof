@@ -37,10 +37,18 @@ var natBinOps = map[Name]func(a, b *big.Int) *Expr{
 		}
 		return NatLit(new(big.Int).Rem(a, b))
 	},
-	natName.Append("Pow"): func(a, b *big.Int) *Expr { return NatLit(new(big.Int).Exp(a, b, nil)) },
+	natName.Append("Pow"): func(a, b *big.Int) *Expr {
+		// Like Lean, compute only moderate powers; others stay unreduced.
+		if b.Cmp(maxPowExponent) > 0 {
+			return nil
+		}
+		return NatLit(new(big.Int).Exp(a, b, nil))
+	},
 	natName.Append("Beq"): func(a, b *big.Int) *Expr { return boolLit(a.Cmp(b) == 0) },
 	natName.Append("Ble"): func(a, b *big.Int) *Expr { return boolLit(a.Cmp(b) <= 0) },
 }
+
+var maxPowExponent = big.NewInt(1 << 24)
 
 func boolLit(b bool) *Expr {
 	if b {
@@ -60,8 +68,8 @@ func (c *checker) reduceNat(e *Expr) *Expr {
 		return nil
 	}
 	if f.cname == natSucc && len(args) == 1 {
-		if a := c.whnf(args[0]); a.kind == KNatLit {
-			return NatLit(new(big.Int).Add(a.nat, big.NewInt(1)))
+		if a := c.natValue(args[0]); a != nil {
+			return NatLit(new(big.Int).Add(a, big.NewInt(1)))
 		}
 		return nil
 	}
@@ -69,15 +77,29 @@ func (c *checker) reduceNat(e *Expr) *Expr {
 	if !ok || len(args) != 2 {
 		return nil
 	}
-	a := c.whnf(args[0])
-	if a.kind != KNatLit {
+	a := c.natValue(args[0])
+	if a == nil {
 		return nil
 	}
-	b := c.whnf(args[1])
-	if b.kind != KNatLit {
+	b := c.natValue(args[1])
+	if b == nil {
 		return nil
 	}
-	return op(a.nat, b.nat)
+	return op(a, b)
+}
+
+var bigZero = new(big.Int)
+
+// natValue returns the value of e if it reduces to a literal or to Zero.
+func (c *checker) natValue(e *Expr) *big.Int {
+	e = c.whnf(e)
+	switch {
+	case e.kind == KNatLit:
+		return e.nat
+	case e.kind == KConst && e.cname == natZero:
+		return bigZero
+	}
+	return nil
 }
 
 // natLitToCtor returns the constructor form of a literal: Zero, or Succ

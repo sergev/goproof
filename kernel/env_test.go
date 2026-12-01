@@ -18,7 +18,7 @@ func axiomEnv(t *testing.T) *Env {
 	return env
 }
 
-func must(t *testing.T, err error) {
+func must(t testing.TB, err error) {
 	t.Helper()
 	if err != nil {
 		t.Fatal(err)
@@ -26,7 +26,7 @@ func must(t *testing.T, err error) {
 }
 
 // mustFail checks that err is a kernel error mentioning want.
-func mustFail(t *testing.T, err error, want string) {
+func mustFail(t testing.TB, err error, want string) {
 	t.Helper()
 	if err == nil {
 		t.Fatalf("accepted, want error %q", want)

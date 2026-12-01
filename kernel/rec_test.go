@@ -195,3 +195,20 @@ func TestEliminationRestriction(t *testing.T) {
 	})
 	mustFail(t, env.AddDefinition(nm("witness"), nil, arrow(ex, nat), witness), "wrong type")
 }
+
+// TestNoReductionBlowup is a regression test for exponential reduction
+// found by fuzzing: whnf re-reduced terms it had already reduced.
+func TestNoReductionBlowup(t *testing.T) {
+	env := natEnv(t)
+	c := newChecker(env, Name{}, nil)
+	c.noNatOps = true // force unfolding through Nat.Rec
+	mul := Const(natName.Append("Mul"))
+	if got := c.whnf(app(mul, zero, NatLitU(2000))); !exprEqual(got, zero) {
+		t.Errorf("0 * 2000 = %s", got)
+	}
+	// With literal arithmetic, Zero counts as 0.
+	c = newChecker(env, Name{}, nil)
+	if got := c.whnf(app(mul, app(mul, zero, NatLitU(48)), NatLitU(48))); !exprEqual(got, NatLitU(0)) {
+		t.Errorf("(0 * 48) * 48 = %s", got)
+	}
+}

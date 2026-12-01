@@ -51,4 +51,10 @@ go test ./kernel -run TestName   # single test
 go vet ./...
 ```
 
+Fuzz only with CPU and memory limits; an unbounded run can exhaust the machine:
+
+```
+(ulimit -v 3000000; GOMAXPROCS=2 GOMEMLIMIT=1GiB nice -n 19 go test -run='^$' -fuzz=FuzzKernel -fuzztime=3m -parallel=2 ./kernel/)
+```
+
 Parser and formatter tests are planned as golden tests over `testdata/*.gp` files that must round-trip. The examples in `examples/` must check as one package. The negative examples in `examples/errors/` are checked file by file against their `// ERROR "regexp"` comments, following the Go compiler's test convention (see `examples/errors/README.md`). The end-to-end check is planned as `goproof check ./std/...`, which must pass with no `sorry`.

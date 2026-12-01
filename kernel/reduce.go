@@ -9,6 +9,12 @@ func (c *checker) whnfCore(e *Expr) *Expr {
 	}
 	start := e
 	for {
+		if e != start {
+			if r, ok := c.whnfCoreCache[e]; ok {
+				c.whnfCoreCache[start] = r
+				return r
+			}
+		}
 		switch e.kind {
 		case KFVar:
 			if e.val != nil {
@@ -56,6 +62,12 @@ func (c *checker) whnf(e *Expr) *Expr {
 	}
 	start := e
 	for {
+		if e != start {
+			if r, ok := c.whnfCache[e]; ok {
+				c.whnfCache[start] = r
+				return r
+			}
+		}
 		e = c.whnfCore(e)
 		if r := c.reduceNat(e); r != nil {
 			e = r
