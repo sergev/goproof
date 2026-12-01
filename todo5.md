@@ -77,9 +77,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files declare and call methods on `List`, `Vec`, and a structure, without recursion, and `#check` and `#print` show them.
 
 ## T9. Error messages
-- [ ] Show types with their metavariables instantiated in `expected` and `found` notes. When the two types print the same, add the parts that differ: implicit arguments or universe levels.
-- [ ] Report a type mismatch at the argument that caused it, not at the whole application, when unification fails on an explicit argument.
-- [ ] Recover within a declaration: an expression that fails becomes an error term of its expected type, so that independent errors in one declaration are all reported. Errors caused only by an error term are not reported. The declaration is not added to the environment.
+- [x] Show types with their metavariables instantiated in `expected` and `found` notes. When the two types print the same, add the parts that differ: implicit arguments or universe levels.
+- [x] Report a type mismatch at the argument that caused it, not at the whole application, when unification fails on an explicit argument.
+- [x] Recover within a declaration: an expression that fails becomes an error term of its expected type, so that independent errors in one declaration are all reported. Errors caused only by an error term are not reported. The declaration is not added to the environment.
 - Done when: test files show the notes and several errors in one declaration, and the negative examples of M4 still pass unchanged.
 
 ## T10. Tests

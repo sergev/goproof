@@ -118,7 +118,10 @@ func TestElabErrors(t *testing.T) {
 		{"func[u Level]() Nat", "1:6: level parameters may only be declared in declarations"},
 		{"_", "1:1: cannot infer the type of the hole"},
 		{"func(x) { x }", "1:6: cannot infer the type of x"},
-		{"func(A) A", "1:6: undefined: A"},
+		{"func(A) Nat", "1:6: undefined: A"},
+		// Types that print alike are shown with their implicit arguments.
+		{"func(f func(List.Nil[Nat] == List.Nil[Nat]) Nat, h List.Nil[Bool] == List.Nil[Bool]) { f(h) }",
+			"1:90: type mismatch; expected Eq[List[Nat]](List.Nil[Nat], List.Nil[Nat]); found    Eq[List[Bool]](List.Nil[Bool], List.Nil[Bool])"},
 		{"sorry", "1:1: cannot infer the type of sorry"},
 		{"List.Nil[Nat](Nat.Zero)", "1:15: too many arguments: List.Nil is not a function"},
 		{"List.Nil[u: 0, u: 1]", "1:16: level u given twice"},

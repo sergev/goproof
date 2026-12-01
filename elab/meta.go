@@ -443,3 +443,68 @@ func (e *elab) raiseMeta(m *meta, in map[uint64]bool) {
 	n := e.addMeta(ty, ctx, m.pos, m.fvar.Name()[1:], m.what)
 	e.assign(m, kernel.App(n, args...))
 }
+
+// refresh prepares t for the kernel. Free variables keep the types they
+// were created with, which may have metavariables assigned since: the
+// kernel would not see the assignments. So t is instantiated, and such
+// variables are replaced by copies with instantiated types. It returns
+// the copies and the variables they replace, to map results back.
+func (e *elab) refresh(ts ...*kernel.Expr) (rs, olds, news []*kernel.Expr) {
+	rs = make([]*kernel.Expr, len(ts))
+	any := false
+	for i, t := range ts {
+		rs[i] = e.instantiate(t)
+		any = any || rs[i].HasFVar()
+	}
+	if e.mctx.assigned == 0 || !any {
+		return rs, nil, nil
+	}
+	done := map[uint64]*kernel.Expr{}
+	cache := map[*kernel.Expr]*kernel.Expr{}
+	var fix func(t *kernel.Expr) *kernel.Expr
+	fixVar := func(x *kernel.Expr) *kernel.Expr {
+		if y, ok := done[x.ID()]; ok {
+			return y
+		}
+		done[x.ID()] = x
+		ty := fix(e.instantiate(x.Type()))
+		var val *kernel.Expr
+		if x.Value() != nil {
+			val = fix(e.instantiate(x.Value()))
+		}
+		if ty == x.Type() && val == x.Value() {
+			return x
+		}
+		var y *kernel.Expr
+		if val != nil {
+			y = kernel.NewLetFVar(x.Name(), ty, val)
+		} else {
+			y = kernel.NewLocal(x.Name(), x.Info(), ty)
+		}
+		done[x.ID()] = y
+		olds, news = append(olds, x), append(news, y)
+		return y
+	}
+	fix = func(t *kernel.Expr) *kernel.Expr {
+		return mapExpr(t, cache, func(x *kernel.Expr) *kernel.Expr {
+			if x.Kind() == kernel.KFVar {
+				if y := fixVar(x); y != x {
+					return y
+				}
+			}
+			return nil
+		}, nil)
+	}
+	for i, t := range rs {
+		rs[i] = fix(t)
+	}
+	return rs, olds, news
+}
+
+// unrefresh maps a result of the kernel back to the original variables.
+func unrefresh(r *kernel.Expr, olds, news []*kernel.Expr) *kernel.Expr {
+	if len(news) == 0 {
+		return r
+	}
+	return kernel.Instantiate(kernel.Abstract(r, news...), olds...)
+}

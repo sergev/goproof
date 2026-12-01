@@ -17,6 +17,7 @@ type elab struct {
 	// resuming is set while pending elaboration resumes, and final at the
 	// end of the declaration, when nothing waits any more.
 	resuming, final bool
+	failed          bool // an error has been reported: the declaration fails
 
 	vars      []*variable           // the variables in scope (§6.4)
 	fileVars  []*variable           // all variables of the file so far
@@ -70,11 +71,12 @@ func (e *elab) kernelError(pos syntax.Pos, err error) {
 }
 
 func (e *elab) inferType(pos syntax.Pos, t *kernel.Expr) *kernel.Expr {
-	ty, err := e.tc.InferOnly(e.instantiate(t))
+	ts, olds, news := e.refresh(t)
+	ty, err := e.tc.InferOnly(ts[0])
 	if err != nil {
 		e.kernelError(pos, err)
 	}
-	return ty
+	return unrefresh(ty, olds, news)
 }
 
 func (e *elab) whnf(pos syntax.Pos, t *kernel.Expr) *kernel.Expr {
@@ -86,7 +88,8 @@ func (e *elab) whnf(pos syntax.Pos, t *kernel.Expr) *kernel.Expr {
 }
 
 func (e *elab) isDefEq(pos syntax.Pos, a, b *kernel.Expr) bool {
-	ok, err := e.tc.IsDefEq(e.instantiate(a), e.instantiate(b))
+	ts, _, _ := e.refresh(a, b)
+	ok, err := e.tc.IsDefEq(ts[0], ts[1])
 	if err != nil {
 		e.kernelError(pos, err)
 	}
@@ -116,9 +119,47 @@ func (e *elab) sortOf(x syntax.Node, ty *kernel.Expr) *kernel.Level {
 }
 
 // typ elaborates x as a type, and returns it with its universe level.
-func (e *elab) typ(x syntax.Expr) (*kernel.Expr, *kernel.Level) {
-	t, tt := e.elab(x, nil)
-	return t, e.sortLevel(x, t, tt)
+func (e *elab) typ(x syntax.Expr) (t *kernel.Expr, l *kernel.Level) {
+	e.recovering(func() {
+		var tt *kernel.Expr
+		t, tt = e.elab(x, nil)
+		l = e.sortLevel(x, t, tt)
+	}, func() {
+		l = e.newLevelMeta(x.Pos(), "u", "the universe of an error")
+		t = e.errorTerm(kernel.Sort(l))
+	})
+	return t, l
+}
+
+// recovering runs f. If f fails with an error, which has been reported,
+// the declaration has failed, but elaboration goes on with what instead
+// supplies: an error term, so that independent errors are reported too.
+func (e *elab) recovering(f, instead func()) {
+	scope, resuming, final := len(e.scope), e.resuming, e.final
+	failed := true
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				if _, ok := r.(bailout); !ok {
+					panic(r)
+				}
+			}
+		}()
+		f()
+		failed = false
+	}()
+	if failed {
+		e.scope, e.resuming, e.final = e.scope[:scope], resuming, final
+		e.failed = true
+		instead()
+	}
+}
+
+// errorTerm stands for a term that failed to elaborate. It is a
+// metavariable, so that it fits wherever it is used, and what it causes
+// is not reported.
+func (e *elab) errorTerm(ty *kernel.Expr) *kernel.Expr {
+	return e.newMeta(ty, syntax.NoPos, "error", "error")
 }
 
 // sortLevel returns the level of the universe tt, the type of t. A
@@ -144,10 +185,15 @@ func (e *elab) freshType(pos syntax.Pos, what string) *kernel.Expr {
 }
 
 // check elaborates x against the type expected.
-func (e *elab) check(x syntax.Expr, expected *kernel.Expr) *kernel.Expr {
-	t, ty := e.elab(x, expected)
-	e.ensure(x, ty, expected)
-	e.resume(false)
+func (e *elab) check(x syntax.Expr, expected *kernel.Expr) (t *kernel.Expr) {
+	e.recovering(func() {
+		var ty *kernel.Expr
+		t, ty = e.elab(x, expected)
+		e.ensure(x, ty, expected)
+		e.resume(false)
+	}, func() {
+		t = e.errorTerm(expected)
+	})
 	return e.instantiate(t)
 }
 
@@ -160,9 +206,27 @@ func (e *elab) ensure(x syntax.Node, ty, expected *kernel.Expr) {
 
 func (e *elab) mismatch(pos syntax.Pos, msg string, expected, found *kernel.Expr) {
 	d := e.c.errorf(pos, "%s", msg)
-	d.Notef(pos, "expected %s", e.str(expected))
-	d.Notef(pos, "found    %s", e.str(found))
+	exp, fnd := e.distinct(expected, found)
+	d.Notef(pos, "expected %s", exp)
+	d.Notef(pos, "found    %s", fnd)
 	e.failDiag(d)
+}
+
+// distinct prints a and b so that they differ, if they do: with implicit
+// arguments, and then with universe levels.
+func (e *elab) distinct(a, b *kernel.Expr) (string, string) {
+	p := &e.c.printer
+	defer func() { p.Explicit, p.EqType, p.Levels = false, false, false }()
+	sa, sb := p.String(a), p.String(b)
+	if sa == sb {
+		p.Explicit, p.EqType = true, true
+		sa, sb = p.String(a), p.String(b)
+	}
+	if sa == sb {
+		p.Levels = true
+		sa, sb = p.String(a), p.String(b)
+	}
+	return sa, sb
 }
 
 // elab elaborates x. The type expected, if not nil, guides elaboration,
@@ -425,9 +489,14 @@ func (e *elab) blockInfer(b *syntax.Block, expected *kernel.Expr) (*kernel.Expr,
 		for i, v := range values {
 			if ty != nil {
 				vals[i], tys[i] = e.check(v, ty), ty
-			} else {
-				vals[i], tys[i] = e.elab(v, nil)
+				continue
 			}
+			e.recovering(func() {
+				vals[i], tys[i] = e.elab(v, nil)
+			}, func() {
+				tys[i] = e.freshType(v.Pos(), "an error")
+				vals[i] = e.errorTerm(tys[i])
+			})
 		}
 		for i, id := range names {
 			x := kernel.NewLetFVar(id.Name, tys[i], vals[i])

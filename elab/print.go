@@ -19,6 +19,8 @@ type Printer struct {
 	Env      *kernel.Env
 	Pkg      string // the current package: its names are unqualified
 	Explicit bool   // print implicit arguments
+	EqType   bool   // print == as Eq[A](a, b)
+	Levels   bool   // print the universe levels of constants
 
 	taken map[string]int // names in scope or used, by count
 }
@@ -190,6 +192,15 @@ func (p *Printer) expr(b *strings.Builder, e *kernel.Expr, prec int) {
 		p.sort(b, e.SortLevel())
 	case kernel.KConst:
 		b.WriteString(p.constName(e.ConstName()))
+		if ls := e.Levels(); p.Levels && len(ls) > 0 && p.Env != nil {
+			if d, ok := p.Env.Lookup(e.ConstName()); ok && len(d.LevelParams()) == len(ls) {
+				var parts []string
+				for i, n := range d.LevelParams() {
+					parts = append(parts, n+": "+p.Level(ls[i]))
+				}
+				b.WriteString("[" + strings.Join(parts, ", ") + "]")
+			}
+		}
 	case kernel.KNatLit:
 		b.WriteString(e.Nat().String())
 	case kernel.KStrLit:
@@ -257,6 +268,9 @@ func (p *Printer) app(b *strings.Builder, e *kernel.Expr, prec int) {
 	f, args := kernel.AppArgs(e)
 	name := shortName(f)
 	// a <= b is Nat.Ble(a, b) == true, and a < b is Nat.Ble(a + 1, b) == true.
+	if p.EqType && name == "Eq" {
+		name = ""
+	}
 	if name == "Eq" && len(args) == 3 && shortName(args[2]) == "Bool.true" {
 		if g, xs := kernel.AppArgs(args[1]); shortName(g) == "Nat.Ble" && len(xs) == 2 {
 			op := binop{"<=", precCmp, none, 2}

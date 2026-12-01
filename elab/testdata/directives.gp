@@ -31,6 +31,7 @@ func useChoice() Nat { Choice[Nat](Nonempty.Intro[Nat](0)) }
 #check List.Nil()
 #check Eq.Refl()
 #check func(x) { x }
+#check forall(A) A -> A
 
 #check double
 #check id

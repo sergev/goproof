@@ -69,6 +69,9 @@ func (e *elab) resume(final bool) {
 func (e *elab) finish(ts ...*kernel.Expr) []*kernel.Expr {
 	e.resume(true)
 	e.solvePostponed()
+	if e.failed {
+		panic(bailout{}) // the rest may be caused by the errors
+	}
 	out := make([]*kernel.Expr, len(ts))
 	var ms []*meta
 	var ls []*lmeta

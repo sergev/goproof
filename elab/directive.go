@@ -49,6 +49,9 @@ func (e *elab) directive(d *syntax.Directive) {
 		t, ty := e.elab(d.Arg, nil)
 		e.resume(true)
 		e.solvePostponed()
+		if e.failed {
+			panic(bailout{})
+		}
 		e.c.printf("%s : %s\n", e.str(e.instantiate(t)), e.str(e.instantiate(ty)))
 	case "reduce":
 		t := e.finish(e.elab(d.Arg, nil))[0]
