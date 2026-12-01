@@ -238,7 +238,7 @@ Many mathematicians are used to Unicode notation, so the following Unicode chara
 | `∨` U+2228 | `\|\|` | | | |
 
 The Unicode forms are accepted only as a way of typing. The ASCII form is canonical:
-- **Formatter.** The formatter (M9) always rewrites the Unicode forms to ASCII. There is no option to keep them, just as `gofmt` has no style options.
+- **Formatter.** The formatter (M3) always rewrites the Unicode forms to ASCII. There is no option to keep them, just as `gofmt` has no style options.
 - **Display.** The checker shows goals, terms, and error messages in ASCII form.
 - **Look-alikes.** Formatted code therefore never contains `∧` next to `^`, which is exponentiation (§5.7), or `∨` next to the letter `v`.
 
