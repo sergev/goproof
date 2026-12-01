@@ -135,3 +135,36 @@ func nonzero(n Nat, h n == 0 -> False) Nat {
 #reduce pred2(5)
 #reduce nonzero(3, func(h 3 == 0) { Nat.NoConfusion(h) })
 #print pred
+
+// Literal and n + k patterns (§5.11).
+func even2(n Nat) Bool {
+	switch n {
+	case 0:     true
+	case 1:     false
+	case k + 2: not2(small(k))
+	}
+}
+
+func classify(c Char) Nat {
+	switch c {
+	case 'a': 1
+	case 'b': 2
+	default:  0
+	}
+}
+
+func greet(s String) Nat {
+	switch s {
+	case "hi":    1
+	case "hello": 2
+	default:      0
+	}
+}
+
+#reduce even2(0)
+#reduce even2(1)
+#reduce even2(3)
+#reduce classify('b')
+#reduce classify('z')
+#reduce greet("hello")
+#reduce greet("hi!")

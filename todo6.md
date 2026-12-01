@@ -53,11 +53,11 @@ Do the tasks in order. Each one ends with something tested.
   - each error has a test.
 
 ## T3. Literal and `n + k` patterns
-- [ ] Compile `Nat` literal patterns and `p + k` patterns into nested `Succ` patterns, where the variable `p` binds the remainder.
-- [ ] Compile `Char` and `String` literal patterns through their constructors (§8.3).
-- [ ] Coverage counts these patterns as the constructor patterns they stand for, so `case 0`, `case 1`, and `case k + 2` together are complete.
+- [x] Compile `Nat` literal patterns and `p + k` patterns into nested `Succ` patterns, where the variable `p` binds the remainder.
+- [x] Compile `Char` and `String` literal patterns through their constructors (§8.3).
+- [x] Coverage counts these patterns as the constructor patterns they stand for, so `case 0`, `case 1`, and `case k + 2` together are complete.
 - Done when:
-  - `even2` (examples/parity.gp), without its recursion, and literal patterns on strings elaborate and compute;
+  - `even2` (examples/parity.gp), without its recursion, and literal patterns on characters and strings elaborate and compute;
   - coverage errors name a missing literal, such as `missing case 1`.
 
 ## T4. Inductive families

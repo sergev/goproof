@@ -3,7 +3,9 @@ package elab
 import (
 	"fmt"
 	"maps"
+	"math/big"
 	"slices"
+	"strconv"
 	"strings"
 
 	"goproof/kernel"
@@ -299,10 +301,64 @@ func (pe *patElab) pattern(p syntax.Pattern, ty *kernel.Expr) (*pat, *kernel.Exp
 	case *syntax.AnonPat:
 		ct := pe.structCtor(p, ty)
 		return pe.ctor(p, ct, ty, nil, p.Elems)
-	case *syntax.IntPat, *syntax.CharPat, *syntax.StringPat, *syntax.AddPat:
-		e.fail(p.Pos(), "literal patterns are not supported yet")
+	case *syntax.IntPat:
+		pe.literal(p, ty, "Nat")
+		pe.small(p, p.Value)
+		return natPat(p.Pos(), p.Value, nil), kernel.NatLit(p.Value)
+	case *syntax.AddPat:
+		pe.literal(p, ty, "Nat")
+		pe.small(p, p.Offset)
+		q, t := pe.pattern(p.Base, ty)
+		return natPat(p.Pos(), p.Offset, q), kernel.App(preludeConst("Nat.Add"), t, kernel.NatLit(p.Offset))
+	case *syntax.CharPat:
+		pe.literal(p, ty, "Char")
+		return charPat(p.Pos(), p.Value), kernel.App(preludeConst("Char.OfNat"), kernel.NatLitU(uint64(p.Value)))
+	case *syntax.StringPat:
+		pe.literal(p, ty, "String")
+		list := &pat{pos: p.Pos(), ctor: kernel.MkName(preludePath, "List", "Nil")}
+		rs := []rune(p.Value)
+		for i := len(rs) - 1; i >= 0; i-- {
+			list = &pat{pos: p.Pos(), ctor: kernel.MkName(preludePath, "List", "Cons"), args: []*pat{charPat(p.Pos(), rs[i]), list}}
+		}
+		q := &pat{pos: p.Pos(), ctor: kernel.MkName(preludePath, "String", "Mk"), args: []*pat{list}}
+		return q, kernel.StrLit(p.Value)
 	}
 	panic("unknown pattern")
+}
+
+// literal checks that a literal pattern p is of the prelude type name.
+func (pe *patElab) literal(p syntax.Pattern, ty *kernel.Expr, name string) {
+	f, _ := kernel.AppArgs(pe.e.whnf(p.Pos(), ty))
+	if f.Kind() != kernel.KConst || f.ConstName() != kernel.MkName(preludePath, name) {
+		pe.e.fail(p.Pos(), "%s pattern for a value of type %s", strings.ToLower(name), pe.e.str(ty))
+	}
+}
+
+// small checks that a literal in a pattern is small enough: it becomes a
+// chain of successors.
+func (pe *patElab) small(p syntax.Pattern, n *big.Int) {
+	if !n.IsInt64() || n.Int64() > maxLiteralPattern {
+		pe.e.fail(p.Pos(), "literal pattern %v is too large: the limit is %d", n, maxLiteralPattern)
+	}
+}
+
+// natPat returns the pattern base + n, as n successors of base, or of
+// Zero if base is nil.
+func natPat(pos syntax.Pos, n *big.Int, base *pat) *pat {
+	q := base
+	if q == nil {
+		q = &pat{pos: pos, ctor: kernel.MkName(preludePath, "Nat", "Zero")}
+	}
+	for range n.Int64() {
+		q = &pat{pos: pos, ctor: kernel.MkName(preludePath, "Nat", "Succ"), args: []*pat{q}}
+	}
+	return q
+}
+
+const maxLiteralPattern = 1 << 16
+
+func charPat(pos syntax.Pos, r rune) *pat {
+	return &pat{pos: pos, ctor: kernel.MkName(preludePath, "Char", "OfNat"), args: []*pat{natPat(pos, big.NewInt(int64(r)), nil)}}
 }
 
 func pathString(p *syntax.Path) string {
@@ -445,7 +501,7 @@ func (pe *patElab) ctor(p syntax.Pattern, c *kernel.Name, ty *kernel.Expr, impli
 // example describes a value that a case tree path stands for: a local
 // split into a constructor with fields.
 type example struct {
-	ctor   string
+	ctor   kernel.Name
 	fields []*kernel.Expr // the explicit ones
 }
 
@@ -454,14 +510,74 @@ func renderExample(x *kernel.Expr, ex map[*kernel.Expr]example) string {
 	if !ok {
 		return "_"
 	}
+	switch c.ctor {
+	case kernel.MkName(preludePath, "Char", "OfNat"):
+		if r, ok := exampleChar(c, ex); ok {
+			return strconv.QuoteRune(r)
+		}
+		return "_"
+	case kernel.MkName(preludePath, "String", "Mk"):
+		var b strings.Builder
+		l, ok := ex[c.fields[0]]
+		for ok && l.ctor == kernel.MkName(preludePath, "List", "Cons") {
+			ch, ok2 := ex[l.fields[0]]
+			r, ok3 := exampleChar(ch, ex)
+			if !ok2 || !ok3 {
+				return "_"
+			}
+			b.WriteRune(r)
+			l, ok = ex[l.fields[1]]
+		}
+		if !ok {
+			return "_"
+		}
+		return strconv.Quote(b.String())
+	}
+	// Natural numbers as n or _ + n.
+	succ := kernel.MkName(preludePath, "Nat", "Succ")
+	if c.ctor == succ || c.ctor == kernel.MkName(preludePath, "Nat", "Zero") {
+		n := 0
+		for ok && c.ctor == succ {
+			n++
+			x = c.fields[0]
+			c, ok = ex[x]
+		}
+		switch {
+		case ok:
+			return fmt.Sprint(n)
+		case n == 0:
+			return "_"
+		}
+		return fmt.Sprintf("_ + %d", n)
+	}
 	if len(c.fields) == 0 {
-		return c.ctor
+		return c.ctor.Last()
 	}
 	var args []string
 	for _, f := range c.fields {
 		args = append(args, renderExample(f, ex))
 	}
-	return c.ctor + "(" + strings.Join(args, ", ") + ")"
+	return c.ctor.Last() + "(" + strings.Join(args, ", ") + ")"
+}
+
+// exampleChar returns the character that c, Char.OfNat(n), stands for,
+// if n is known.
+func exampleChar(c example, ex map[*kernel.Expr]example) (rune, bool) {
+	if c.ctor != kernel.MkName(preludePath, "Char", "OfNat") {
+		return 0, false
+	}
+	n, x := 0, c.fields[0]
+	for {
+		d, found := ex[x]
+		if !found {
+			return 0, false
+		}
+		if d.ctor == kernel.MkName(preludePath, "Nat", "Zero") {
+			return rune(n), true
+		}
+		n++
+		x = d.fields[0]
+	}
 }
 
 // compile builds the case tree for rows, whose patterns match the locals
@@ -568,7 +684,7 @@ func (m *matcher) split(j int, cols []*kernel.Expr, rows []*row, deps []*kernel.
 				explicit = append(explicit, fl)
 			}
 		}
-		ex2[x] = example{ctor: c.Last(), fields: explicit}
+		ex2[x] = example{ctor: c, fields: explicit}
 		t := m.compile(newCols, sub, newDeps, g, ex2)
 		// t is λ(newDeps). …: the minor premise takes the fields first.
 		minors = append(minors, e.lamOver(fields, t))

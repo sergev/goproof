@@ -3,13 +3,13 @@
 package p
 
 func pred(n Nat) Nat {
-	switch n { // ERROR "missing case Zero"
+	switch n { // ERROR "missing case (Zero|0)"
 	case Succ(k): k
 	}
 }
 
 func both(m, n Nat) Nat {
-	switch m, n { // ERROR "missing case Succ\(_\), Zero"
+	switch m, n { // ERROR "missing case _ \+ 1, 0"
 	case Zero, _:    0
 	case _, Succ(k): k
 	}
@@ -102,5 +102,31 @@ func side(h True || True) Bool {
 	switch h {
 	case Inl(_): true // ERROR "Prop"
 	case Inr(_): false
+	}
+}
+
+func lit(n Nat) Bool {
+	switch n { // ERROR "missing case 1"
+	case 0:     true
+	case k + 2: false
+	}
+}
+
+func lit2(n Nat) Bool {
+	switch n { // ERROR "missing case _ \+ 3"
+	case 0 | 1 | 2: true
+	}
+}
+
+func wrongLit(b Bool) Bool {
+	switch b {
+	case 0:  true // ERROR "nat pattern for a value of type Bool"
+	default: false
+	}
+}
+
+func strMissing(s String) Nat {
+	switch s { // ERROR "missing case \"\""
+	case "a": 1
 	}
 }

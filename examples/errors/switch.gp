@@ -4,7 +4,7 @@ package p
 
 // §5.11: a switch must cover every value.
 func pred(n Nat) Nat {
-	switch n { // ERROR "missing case Zero"
+	switch n { // ERROR "missing case (Zero|0)"
 	case Succ(k): k
 	}
 }
