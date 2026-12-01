@@ -42,8 +42,6 @@ func (d *Decl) Value() *Expr          { return d.val }
 
 // Filled in by later parts of the kernel.
 type (
-	indInfo  struct{}
-	ctorInfo struct{}
 	recInfo  struct{}
 	quotKind uint8
 )
