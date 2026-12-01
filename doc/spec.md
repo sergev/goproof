@@ -1202,7 +1202,18 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 | `Acc` (constructor `Intro`, methods `Inv`, `Fix`, `FixEq`), `WellFounded` (field `apply`, methods `Fix`, `FixEq`), `InvImage`, `InvImageWf`, `Lex` (constructors `Left`, `Right`), `LexWf`, `NatLtWf`, `PSum` (constructors `Inl`, `Inr`) | well-founded recursion (§6.9): accessibility, well-founded relations and the recursion they allow with its unfolding, inverse images, the lexicographic order, the order of `Nat`, and sums for mutual recursion. They need no axioms, so recursion through them computes (§8.3). |
 | `Nat.Lt`, `Nat.LeRefl`, `Nat.LeStep`, `Nat.LeTrans`, `Nat.LtSuccSelf`, `Nat.LtSucc`, `Nat.LtSuccCases`, `Nat.AccLt` | the order of `Nat` as a relation, and the lemmas behind `NatLtWf`, the default proof of `decreasing` obligations, and `calc` (§7.6) |
 
-Everything else in the standard library is imported explicitly, such as `std/logic` and `std/classical`.
+Everything else in the standard library is imported explicitly, such as `std/logic` and `std/classical`:
+
+| Package | Contents |
+|---|---|
+| `std/eq` | substitution, congruence, transport along equations of types (`Eq.Mp`, `Eq.Mpr`, `Cast`), and heterogeneous equality |
+| `std/logic` | the axiom `Propext`, and the laws of the connectives, of `True`, `False`, and `exists` |
+| `std/nat` | the laws of `+` and `*`, the order, subtraction, division, remainder, and decidable equality on `Nat`, as methods such as `Nat.AddComm` |
+| `std/list` | `Length`, `Append`, `Map`, `Foldr`, `Foldl`, `Reverse`, `Filter`, `Get`, and the membership predicate `Mem`, with their laws |
+| `std/int` | the laws of a commutative ring for `Int` |
+| `std/classical` | the axiom `Choice`, and indefinite description |
+
+Lemmas about a type of the prelude are methods on it (§6.5). Until imports (M9), each package checks on its own, against the prelude: what one package proves that another needs is proved there again, unexported.
 
 ## 7. Tactics
 

@@ -79,12 +79,12 @@ Do the tasks in order. Each one ends with something tested.
   - the examples are formatted.
 
 ## T9. Review
-- [ ] Review the standard packages for naming consistency: methods on the types they are about, and capitalized names (§6.3).
-- [ ] Record in `doc/spec.md` the standard packages and their axioms (§6.13, §8.7).
-- [ ] Update `Roadmap.md`:
+- [x] Review the standard packages for naming consistency: methods on the types they are about, and capitalized names (§6.3).
+- [x] Record in `doc/spec.md` the standard packages and their axioms (§6.13, §8.7).
+- [x] Update `Roadmap.md`:
   - the algebraic hierarchy moves after interfaces (M10);
   - excluded middle and the packages' imports of each other move to M9.
-- [ ] Update `CLAUDE.md` for the standard library and its test.
+- [x] Update `CLAUDE.md` for the standard library and its test.
 - Done when:
   - `go vet ./...` and `go test ./...` pass;
   - the documents agree with the code.
