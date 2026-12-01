@@ -87,10 +87,6 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
 
 ## 3. Milestones
 
-- **M6. Pattern matching and recursion.**
-  - Compile `switch` to `casesOn` and recursors.
-  - Structural recursion first, then well-founded recursion with `decreasing` hints.
-  - Mutual recursion.
 - **M6b. Equation theorems and nested inductive types.**
   - Equation theorems of recursive definitions (§8.6), for `unfold` and `simp`.
   - Nested inductive types, translated into mutual ones in the elaborator.
