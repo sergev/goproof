@@ -464,7 +464,12 @@ func (e *elab) block(b *syntax.Block, expected *kernel.Expr) *kernel.Expr {
 // (§5.10).
 func (e *elab) blockInfer(b *syntax.Block, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	var lets []*kernel.Expr
-	for _, d := range b.Decls {
+	for i, d := range b.Decls {
+		if d, ok := d.(*syntax.Define); ok && len(d.Values) == 1 && len(d.Names) > 1 {
+			t, ty := e.destructure(d, &syntax.Block{Span: syntax.Span{From: d.End(), To: b.End()}, Decls: b.Decls[i+1:], Value: b.Value}, expected)
+			e.pop(len(lets))
+			return e.lamOver(lets, t), e.piOver(lets, ty)
+		}
 		var names []*syntax.Ident
 		var values []syntax.Expr
 		var ty *kernel.Expr
@@ -476,10 +481,6 @@ func (e *elab) blockInfer(b *syntax.Block, expected *kernel.Expr) (*kernel.Expr,
 			ty, _ = e.typ(d.Type)
 		}
 		if len(values) != len(names) {
-			if len(values) == 1 {
-				e.c.unsupported(d.Pos(), "destructuring is", "M6")
-				panic(bailout{})
-			}
 			e.fail(d.Pos(), "%d names but %d values", len(names), len(values))
 		}
 		// The values are elaborated before the names come into scope.
@@ -506,6 +507,30 @@ func (e *elab) blockInfer(b *syntax.Block, expected *kernel.Expr) (*kernel.Expr,
 	t, ty := e.elab(b.Value, expected)
 	e.pop(len(lets))
 	return e.lamOver(lets, t), e.piOver(lets, ty)
+}
+
+// destructure elaborates "a, b := v; rest" as a switch with one case,
+// {a, b}: rest (§5.10).
+func (e *elab) destructure(d *syntax.Define, rest *syntax.Block, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	span := syntax.Span{From: d.Pos(), To: d.End()}
+	var elems []syntax.Pattern
+	for _, id := range d.Names {
+		if id.Name == "_" {
+			elems = append(elems, &syntax.WildPat{Span: syntax.Span{From: id.Pos(), To: id.End()}})
+		} else {
+			elems = append(elems, &syntax.NamePat{Span: syntax.Span{From: id.Pos(), To: id.End()}, Name: &syntax.Path{Parts: []*syntax.Ident{id}}})
+		}
+	}
+	sw := &syntax.Switch{
+		Span:       span,
+		Scrutinees: d.Values,
+		Clauses: []syntax.SwitchClause{&syntax.SwitchCase{
+			Span: span,
+			Alts: []*syntax.PatternRow{{Patterns: []syntax.Pattern{&syntax.AnonPat{Span: span, Elems: elems}}}},
+			Body: rest,
+		}},
+	}
+	return e.switchExpr(sw, expected)
 }
 
 // sorry elaborates sorry as SorryAx at the expected type, with a warning

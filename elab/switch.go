@@ -562,7 +562,7 @@ func (pe *patElab) ctorNamed(p *syntax.NamePat, ty *kernel.Expr) *kernel.Name {
 func (pe *patElab) structCtor(p syntax.Node, ty *kernel.Expr) *kernel.Name {
 	ii, _, _, ok := pe.e.inductiveOf(p.Pos(), ty)
 	if !ok || len(ii.Ctors) != 1 {
-		pe.e.fail(p.Pos(), "{…} pattern for %s, which is not a single-constructor type", pe.e.str(ty))
+		pe.e.fail(p.Pos(), "cannot take apart a value of type %s with {…}: it is not a single-constructor type", pe.e.str(ty))
 	}
 	return &ii.Ctors[0]
 }

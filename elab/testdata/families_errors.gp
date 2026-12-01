@@ -33,8 +33,8 @@ type Or2[a, b Prop] inductive Prop {
 }
 
 func side(h Or2[True, True]) Bool {
-	switch h {
-	case L(_): true // ERROR "Prop"
+	switch h { // ERROR "Prop"
+	case L(_): true
 	case R(_): false
 	}
 }

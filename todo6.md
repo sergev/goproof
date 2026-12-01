@@ -77,8 +77,8 @@ Do the tasks in order. Each one ends with something tested.
   - switching on it into `Bool` is the `Prop` error.
 
 ## T5. Destructuring
-- [ ] Compile `a, b := e` with one right-hand side as a one-case switch (§5.10). The last name takes the rest, nested as in anonymous constructors.
-- [ ] Report a type with several constructors (`single-constructor`), and an existential taken apart in a block whose value is not a proof (`Prop`).
+- [x] Compile `a, b := e` with one right-hand side as a one-case switch (§5.10). The last name takes the rest, nested as in anonymous constructors.
+- [x] Report a type with several constructors (`single-constructor`), and an existential taken apart in a block whose value is not a proof (`Prop`).
 - Done when:
   - test files destructure pairs, `And`, `Sigma`, and `Exists` in proofs, including the three-name form of examples/logic.gp;
   - examples/errors/switch.gp and elim.gp report their destructuring cases.

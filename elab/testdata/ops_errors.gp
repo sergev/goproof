@@ -37,11 +37,6 @@ func anon() Nat {
 }
 
 // Features of later milestones.
-func split(n Nat) Nat {
-	a, b := n // ERROR "destructuring is not supported yet \(M6\)"
-	a
-}
-
 func cond(n Nat) Nat {
 	if n == 0 { 1 } else { 2 } // ERROR "if is not supported yet \(M10\)"
 }

@@ -359,7 +359,7 @@ func (m *matcher) split(j int, st state) *kernel.Expr {
 	if len(cd.LevelParams()) > len(ls) {
 		ls = append([]*kernel.Level{level}, ls...)
 	} else if !kernel.LevelEquiv(e.instLevel(level), kernel.LZero()) {
-		e.fail(pos, "cannot switch on a proof of %s to produce a value of type %s: a proof of a proposition (Prop) can only produce proofs (§8.4)",
+		e.fail(m.sw.Pos(), "cannot take apart a proof of %s to produce a value of type %s: a proof of a proposition (Prop) can only produce proofs (§8.4)",
 			e.str(xty), e.str(e.instantiate(st.goal)))
 	}
 	var motive *kernel.Expr

@@ -99,8 +99,8 @@ func anon(n Nat) Nat {
 
 // §8.4: a proof of a disjunction cannot produce data.
 func side(h True || True) Bool {
-	switch h {
-	case Inl(_): true // ERROR "Prop"
+	switch h { // ERROR "Prop"
+	case Inl(_): true
 	case Inr(_): false
 	}
 }
