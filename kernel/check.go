@@ -1,0 +1,217 @@
+package kernel
+
+// checker infers types for one declaration. It has two modes: checking,
+// which verifies every subterm, and infer-only, which trusts that the term
+// is well-typed and only computes its type.
+type checker struct {
+	env     *Env
+	decl    Name
+	lparams []string
+
+	inferCache [2]map[*Expr]*Expr // [0]: infer-only, [1]: checking
+}
+
+func newChecker(env *Env, decl Name, lparams []string) *checker {
+	return &checker{
+		env: env, decl: decl, lparams: lparams,
+		inferCache: [2]map[*Expr]*Expr{{}, {}},
+	}
+}
+
+// infer returns the type of e, checking that e is well-typed.
+func (c *checker) infer(e *Expr) *Expr { return c.inferType(e, true) }
+
+// inferOnly returns the type of e, assuming e is well-typed.
+func (c *checker) inferOnly(e *Expr) *Expr { return c.inferType(e, false) }
+
+func (c *checker) inferType(e *Expr, check bool) *Expr {
+	mode := 0
+	if check {
+		mode = 1
+	}
+	if t, ok := c.inferCache[mode][e]; ok {
+		return t
+	}
+	var t *Expr
+	switch e.kind {
+	case KBVar:
+		c.fail("loose bound variable", e)
+	case KFVar:
+		t = e.ty
+	case KSort:
+		if check {
+			c.checkLevel(e.level, e)
+		}
+		t = Sort(LSucc(e.level))
+	case KConst:
+		t = c.inferConst(e, check)
+	case KApp:
+		t = c.inferApp(e, check)
+	case KLam:
+		t = c.inferLam(e, check)
+	case KPi:
+		t = Sort(c.inferPi(e, check))
+	case KLet:
+		t = c.inferLet(e, check)
+	case KNatLit:
+		t = c.inferNatLit(e)
+	case KStrLit:
+		t = c.inferStrLit(e)
+	case KProj:
+		t = c.inferProj(e, check)
+	}
+	c.inferCache[mode][e] = t
+	return t
+}
+
+func (c *checker) checkLevel(l *Level, e *Expr) {
+	if p, ok := undeclaredParam(l, c.lparams); ok {
+		c.fail("undeclared level parameter "+p, e)
+	}
+}
+
+func (c *checker) inferConst(e *Expr, check bool) *Expr {
+	d, ok := c.env.decls[e.cname]
+	if !ok {
+		c.fail("unknown constant", e)
+	}
+	if len(e.levels) != len(d.lparams) {
+		c.failf(e, "constant expects %d level arguments, got %d", len(d.lparams), len(e.levels))
+	}
+	if check {
+		for _, l := range e.levels {
+			c.checkLevel(l, e)
+		}
+	}
+	return instantiateLevelParams(d.ty, d.lparams, e.levels)
+}
+
+func (c *checker) inferApp(e *Expr, check bool) *Expr {
+	f, args := appArgs(e)
+	ft := c.inferType(f, check)
+	j := 0 // args[:j] are substituted into ft
+	for i, a := range args {
+		if ft.kind != KPi {
+			ft = c.ensurePi(instantiateRev(ft, args[j:i]), e)
+			j = i
+		}
+		if check {
+			dom := instantiateRev(ft.ty, args[j:i])
+			if at := c.infer(a); !c.isDefEq(at, dom) {
+				c.failMismatch("argument has the wrong type", a, dom, at)
+			}
+		}
+		ft = ft.body
+	}
+	return instantiateRev(ft, args[j:])
+}
+
+// openBinders replaces the leading binders of kind k in e by free variables,
+// checking their domains are types. It returns the variables, the domain
+// sorts, and the body.
+func (c *checker) openBinders(e *Expr, k ExprKind, check bool) ([]*Expr, []*Level, *Expr) {
+	var fvars []*Expr
+	var sorts []*Level
+	for e.kind == k {
+		dom := instantiateRev(e.ty, fvars)
+		var s *Level
+		if check || k == KPi {
+			s = c.ensureSort(c.inferType(dom, check), dom)
+		}
+		x := NewFVar(e.name, dom)
+		x.binfo = e.binfo
+		fvars = append(fvars, x)
+		sorts = append(sorts, s)
+		e = e.body
+	}
+	return fvars, sorts, instantiateRev(e, fvars)
+}
+
+func (c *checker) inferLam(e *Expr, check bool) *Expr {
+	fvars, _, body := c.openBinders(e, KLam, check)
+	return piOver(fvars, c.inferType(body, check))
+}
+
+func (c *checker) inferPi(e *Expr, check bool) *Level {
+	_, sorts, body := c.openBinders(e, KPi, check)
+	r := c.ensureSort(c.inferType(body, check), body)
+	for i := len(sorts) - 1; i >= 0; i-- {
+		r = mkIMax(sorts[i], r)
+	}
+	return r
+}
+
+func (c *checker) inferLet(e *Expr, check bool) *Expr {
+	if check {
+		c.ensureSort(c.infer(e.ty), e.ty)
+		if vt := c.infer(e.val); !c.isDefEq(vt, e.ty) {
+			c.failMismatch("let value has the wrong type", e.val, e.ty, vt)
+		}
+	}
+	x := NewLetFVar(e.name, e.ty, e.val)
+	bt := c.inferType(instantiate1(e.body, x), check)
+	return instantiate1(abstractFVars(bt, []*Expr{x}), e.val)
+}
+
+func (c *checker) inferNatLit(e *Expr) *Expr {
+	c.fail("natural number literals are not supported yet", e)
+	return nil
+}
+
+func (c *checker) inferStrLit(e *Expr) *Expr {
+	c.fail("string literals are not supported yet", e)
+	return nil
+}
+
+func (c *checker) inferProj(e *Expr, check bool) *Expr {
+	c.fail("projections are not supported yet", e)
+	return nil
+}
+
+// piOver returns Π(fvars). body.
+func piOver(fvars []*Expr, body *Expr) *Expr {
+	return bindOver(KPi, fvars, body)
+}
+
+// lamOver returns λ(fvars). body.
+func lamOver(fvars []*Expr, body *Expr) *Expr {
+	return bindOver(KLam, fvars, body)
+}
+
+func bindOver(k ExprKind, fvars []*Expr, body *Expr) *Expr {
+	r := abstractFVars(body, fvars)
+	for i := len(fvars) - 1; i >= 0; i-- {
+		x := fvars[i]
+		r = binder(k, x.name, x.binfo, abstractFVars(x.ty, fvars[:i]), r)
+	}
+	return r
+}
+
+// ensureSort returns the level of t, which must reduce to a sort.
+func (c *checker) ensureSort(t, e *Expr) *Level {
+	if t.kind != KSort {
+		t = c.whnf(t)
+	}
+	if t.kind != KSort {
+		c.failMismatch("not a type", e, nil, t)
+	}
+	return t.level
+}
+
+// ensurePi returns t reduced to a function type.
+func (c *checker) ensurePi(t, e *Expr) *Expr {
+	if t.kind != KPi {
+		t = c.whnf(t)
+	}
+	if t.kind != KPi {
+		c.failMismatch("not a function", e, nil, t)
+	}
+	return t
+}
+
+// whnf reduces e to weak head normal form. Implemented in T8.
+func (c *checker) whnf(e *Expr) *Expr { return e }
+
+// isDefEq reports whether a and b are definitionally equal. Implemented in
+// T9; for now only structural equality.
+func (c *checker) isDefEq(a, b *Expr) bool { return exprEqual(a, b) }

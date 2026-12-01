@@ -36,17 +36,17 @@ The kernel is the whole trust base, so keep it small: about 3–5k lines of Go, 
 - Done when: the test prelude can be built, and printed in readable form.
 
 ## T6. Environment and declarations
-- [ ] Represent declarations, each with a name and level parameters: axiom, definition (with a height, for lazy unfolding), theorem, inductive group, and the quotient primitives (spec §8.2).
-- [ ] Make adding a declaration the only way into the environment, and only after it has been checked. There is no unchecked path (CLAUDE.md, trust boundary).
-- [ ] Check the general conditions for every declaration: no free variables, no undeclared level parameters, no duplicate names, only existing constants referenced.
-- [ ] Represent local contexts for type checking under binders.
+- [x] Represent declarations, each with a name and level parameters: axiom, definition (with a height, for lazy unfolding), theorem, inductive group, and the quotient primitives (spec §8.2).
+- [x] Make adding a declaration the only way into the environment, and only after it has been checked. There is no unchecked path (CLAUDE.md, trust boundary).
+- [x] Check the general conditions for every declaration: no free variables, no undeclared level parameters, no duplicate names, only existing constants referenced.
+- [x] Represent local contexts for type checking under binders.
 - Done when: axioms and non-recursive definitions can be added, and invalid ones are rejected.
 
 ## T7. Type inference
-- [ ] Infer the type of every term form, with the rules of spec §8.3, including `imax` for `Π` and level instantiation for constants.
-- [ ] Check a definition's value against its declared type, using definitional equality (T9).
-- [ ] Provide a fast "infer only" mode for terms already known to be well-typed, as Lean does.
-- [ ] Report errors with the offending term, its context, and the expected and actual types, so the elaborator can turn them into diagnostics (spec Appendix B).
+- [x] Infer the type of every term form, with the rules of spec §8.3, including `imax` for `Π` and level instantiation for constants.
+- [x] Check a definition's value against its declared type, using definitional equality (T9).
+- [x] Provide a fast "infer only" mode for terms already known to be well-typed, as Lean does.
+- [x] Report errors with the offending term, its context, and the expected and actual types, so the elaborator can turn them into diagnostics (spec Appendix B).
 - Done when: the test prelude's definitions type-check, and ill-typed terms are rejected with clear errors.
 
 ## T8. Reduction
