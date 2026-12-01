@@ -51,4 +51,4 @@ go test ./kernel -run TestName   # single test
 go vet ./...
 ```
 
-Parser and formatter tests are planned as golden tests over `testdata/*.gp` files that must round-trip. The end-to-end check is planned as `goproof check ./std/...`, which must pass with no `sorry`.
+Parser and formatter tests are planned as golden tests over `testdata/*.gp` files that must round-trip. The examples in `examples/` must check as one package. The negative examples in `examples/errors/` are checked file by file against their `// ERROR "regexp"` comments, following the Go compiler's test convention (see `examples/errors/README.md`). The end-to-end check is planned as `goproof check ./std/...`, which must pass with no `sorry`.

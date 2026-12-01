@@ -62,8 +62,8 @@ Do the tasks in order. Each one ends with something written down.
 - Done when: every construct in the spec appears in at least one example.
 
 ## T7. Negative examples (`examples/errors/`)
-- [ ] Choose the expected-error convention: a Go-style `// ERROR "regexp"` comment on the offending line.
-- [ ] Write files the checker must reject:
+- [x] Choose the expected-error convention: a Go-style `// ERROR "regexp"` comment on the offending line.
+- [x] Write files the checker must reject:
   - a non-positive inductive type;
   - a universe inconsistency (`Type : Type`);
   - non-terminating recursion;
@@ -71,8 +71,8 @@ Do the tasks in order. Each one ends with something written down.
   - an incomplete `switch`;
   - an unresolved implicit argument;
   - a use of `sorry` where it is forbidden.
-- Use GCC style for error messages.
-- Colorize error messages when stdout is a tty.
+- [x] Use GCC style for error messages. (spec Appendix B)
+- [x] Colorize error messages when stderr is a tty. (spec Appendix B)
 - Done when: each M2–M7 rejection rule has at least one file.
 
 ## T8. Consistency review

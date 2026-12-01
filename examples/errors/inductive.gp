@@ -1,0 +1,41 @@
+// errorcheck
+
+package p
+
+// §8.4: strict positivity.
+type Bad inductive {
+    Mk(f func(Bad) Nat)                       // ERROR "non-positive"
+}
+
+// §6.7.2: no nested occurrences.
+type List[A Type] inductive {
+    Nil
+    Cons(head A, tail List[A])
+}
+
+type Tree inductive {
+    Node(children List[Tree])                 // ERROR "nested"
+}
+
+// §6.7.2: with indices, the constructor result type is required.
+type Vec[A Type] inductive(n Nat) {
+    Nil                                       // ERROR "result type"
+    Cons(x A, xs Vec[A](n)) : Vec[A](n + 1)
+}
+
+// §6.7.2: mutually inductive types have the same parameters.
+type Even[A Type] inductive {                 // ERROR "same parameters"
+    Zero
+    Succ(o Odd)
+}
+
+type Odd inductive {
+    Succ(e Even[Nat])
+}
+
+// §6.2: a cycle may not mix types and functions.
+type Loop inductive {                         // ERROR "cycle"
+    Mk(n Nat, w Wrap(n))
+}
+
+func Wrap(n Nat) Type { Loop }

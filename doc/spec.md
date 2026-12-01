@@ -1600,3 +1600,29 @@ Name resolution (§5.1), declaration order (§6.2), and visibility (§6.3) are e
 ## Appendix A. Open questions
 
 None at present.
+
+## Appendix B. Diagnostics
+
+The checker reports errors, warnings, and notes in the style of GCC, on standard error. Output of directives goes to standard output (§6.11), so the two can be separated.
+
+**Format.** Each diagnostic starts with the source position and the severity:
+
+```
+proof.gp:7:11: error: type mismatch
+    7 |     exact h
+      |           ^
+proof.gp:7:11: note: expected b == a
+proof.gp:7:11: note: found    a == b
+```
+
+- **Header.** The header line is `file:line:column: severity: message`. Lines and columns start at 1, and columns count Unicode code points. The severity is `error`, `warning`, or `note`.
+- **Source excerpt.** As in GCC, the header is followed by the source line, with a caret under the column.
+- **Notes.** Additional information follows in `note:` lines at the same position, for example the expected and actual types, or the goals at a failing tactic (§7.1).
+- **Order.** Diagnostics are reported in source order, files in order of their names.
+
+**Colors.** Diagnostics are colorized when standard error is a terminal, with GCC's default colors:
+- the position is bold;
+- `error:` is bold red, `warning:` bold magenta, and `note:` bold cyan;
+- the caret is green.
+
+The option `-color=auto|always|never` overrides this, like GCC's `-fdiagnostics-color`. The default is `auto`. A non-empty `NO_COLOR` environment variable disables colors in `auto` mode.
