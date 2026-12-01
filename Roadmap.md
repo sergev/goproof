@@ -87,12 +87,6 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
 
 ## 3. Milestones
 
-- **M7. Tactic framework.**
-  - Proof-state monad and `proof { }` blocks.
-  - Tactics: `intro`, `exact`, `apply`, `rfl`, `rewrite`, `cases`, `induction`, `have`, `show`, `calc`, `constructor`, `exists`, `contradiction`, and `sorry`.
-  - Tactic combinators.
-  - Induction on proofs of inductive predicates, and `switch` on a value whose type's indices are not variables when the result depends on it (`HEq`).
-  - Equation theorems for bodies whose case splits are below the head of a leaf, or need index equations (§8.6). Left: the unfolding equation of a body whose split needs index equations.
 - **M8. Stdlib bootstrap.**
   - `std/logic`: And, Or, Not, Iff, Exists, classical axioms.
   - Data types: `std/nat`, `std/int`, `std/list`, `std/eq`.
@@ -105,6 +99,7 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
   - `if`, whose condition needs a `Decidable` instance.
   - Methods on the auxiliary types of nested inductive types (§6.7.2).
 - **M11. Automation.**
+  - The unfolding equation of a recursive function whose case split needs index equations (§8.6).
   - `simp` with `@simp` lemma sets and `decide`.
   - Linear arithmetic over Nat/Int (`omega`), which completes the default proof of `decreasing` obligations.
   - A basic `auto`/search tactic.
