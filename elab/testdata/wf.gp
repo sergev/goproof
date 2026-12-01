@@ -6,24 +6,44 @@ package p
 #axioms InvImageWf
 #axioms Nat.LtSuccSelf
 #axioms Nat.LtSucc
+#axioms Eq.Symm
+#axioms Eq.Trans
+#axioms CongrArg
+#axioms Acc.Inv
+#axioms Acc.FixEq
+#axioms WellFounded.FixEq
+#axioms CountSucc
 
 #check WellFounded.Fix
 #check Lex.Left
 #check Lex.Right
+#check Eq.Symm
+#check Eq.Trans
+#check CongrArg
+#check WellFounded.FixEq
 
 // Recursion through Fix, by hand: it computes.
-func count(n Nat) Nat {
-	WellFounded.Fix[C: func(n Nat) { Nat }](
-		NatLtWf(),
-		func(x Nat, ih func(y Nat, h y < x) Nat) {
-			switch x {
-			case Zero:    0
-			case Succ(k): ih(k, k.LtSuccSelf()) + 1
-			}
-		},
-		n,
-	)
+func countF(x Nat, ih func(y Nat, h y < x) Nat) Nat {
+	switch x {
+	case Zero:    0
+	case Succ(k): ih(k, k.LtSuccSelf()) + 1
+	}
 }
+
+func count(n Nat) Nat {
+	WellFounded.Fix[C: func(n Nat) { Nat }](NatLtWf(), countF, n)
+}
+
+// Its unfolding, from FixEq.
+theorem CountSucc(k Nat) count(k + 1) == count(k) + 1 {
+	exact NatLtWf().FixEq[C: func(n Nat) { Nat }](countF, k+1)
+}
+
+theorem CountUnfold(n Nat) count(n) == countF(n, func(y Nat, h y < n) { count(y) }) {
+	exact NatLtWf().FixEq[C: func(n Nat) { Nat }](countF, n)
+}
+
+theorem CountTwo() count(2) == count(1) + 1 { exact CountSucc(1) }
 
 func ackF(p Prod[Nat, Nat], ih func(q Prod[Nat, Nat], h Lex[Nat, Nat, Nat.Lt, Nat.Lt](q, p)) Nat) Nat {
 	switch p {

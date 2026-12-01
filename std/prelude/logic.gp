@@ -63,3 +63,31 @@ type Decidable[p Prop] inductive {
 
 // The axiom behind sorry (spec §8.7).
 axiom SorryAx[u Level, A Sort(u)]() A
+
+var (
+	[u, v Level]
+	[A Sort(u)]
+	[B Sort(v)]
+	[a, b, c A]
+)
+
+// Equality is symmetric.
+theorem (h Eq[A, a](b)) Symm() b == a {
+	exact switch h {
+	case Refl: Eq.Refl
+	}
+}
+
+// Equality is transitive.
+theorem (h1 Eq[A, a](b)) Trans(h2 b == c) a == c {
+	exact switch h2 {
+	case Refl: h1
+	}
+}
+
+// Functions respect equality.
+theorem CongrArg(f func(x A) B, h a == b) f(a) == f(b) {
+	exact switch h {
+	case Refl: Eq.Refl
+	}
+}

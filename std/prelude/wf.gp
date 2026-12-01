@@ -9,6 +9,7 @@ var (
 	[u, v Level]
 	[A Sort(u)]
 	[r func(a, b A) Prop]
+	[z A]
 )
 
 // Accessibility: x is accessible if every y with r(y, x) is.
@@ -21,10 +22,34 @@ type WellFounded struct Prop {
 	apply forall(a A) Acc[A, r](a)
 }
 
+// The accessible values below an accessible value.
+theorem (a Acc[A, r](z)) Inv() forall(y A) r(y, z) -> Acc[A, r](y) {
+	exact switch a {
+	case Intro(h): h
+	}
+}
+
+// Fix for one accessible value: F computes the result for x from the
+// results for the values below it.
+func (a Acc[A, r](z)) Fix[C func(a A) Sort(v)](F func(x A, ih func(y A, h r(y, x)) C(y)) C(x)) C(z) {
+	Acc.Rec[motive: func(x A, a Acc[A, r](x)) { C(x) }](func[x1 A](h forall(y A) r(y, x1) -> Acc[A, r](y), ih func(y A, hy r(y, x1)) C(y)) { F(x1, ih) }, a)
+}
+
+theorem (a Acc[A, r](z)) FixEq[C func(a A) Sort(v)](F func(x A, ih func(y A, h r(y, x)) C(y)) C(x)) a.Fix[C: C](F) == F(z, func(y A, h r(y, z)) { a.Inv()(y, h).Fix[C: C](F) }) {
+	exact switch a {
+	case Intro(_): Eq.Refl
+	}
+}
+
 // Fix defines a function by well-founded recursion: F computes the result
 // for x from the results for the values below it.
 func (hwf WellFounded[A, r]) Fix[C func(a A) Sort(v)](F func(x A, ih func(y A, h r(y, x)) C(y)) C(x), x A) C(x) {
-	Acc.Rec[motive: func(x A, a Acc[A, r](x)) { C(x) }](func[x1 A](h forall(y A) r(y, x1) -> Acc[A, r](y), ih func(y A, hy r(y, x1)) C(y)) { F(x1, ih) }, hwf.apply(x))
+	hwf.apply(x).Fix[C: C](F)
+}
+
+// The unfolding of Fix.
+theorem (hwf WellFounded[A, r]) FixEq[C func(a A) Sort(v)](F func(x A, ih func(y A, h r(y, x)) C(y)) C(x), x A) hwf.Fix[C: C](F, x) == F(x, func(y A, h r(y, x)) { hwf.Fix[C: C](F, y) }) {
+	exact hwf.apply(x).FixEq[C: C](F)
 }
 
 // The inverse image of a relation on B under f.

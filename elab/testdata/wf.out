@@ -3,9 +3,20 @@ LexWf depends on no axioms
 InvImageWf depends on no axioms
 Nat.LtSuccSelf depends on no axioms
 Nat.LtSucc depends on no axioms
+Eq.Symm depends on no axioms
+Eq.Trans depends on no axioms
+CongrArg depends on no axioms
+Acc.Inv depends on no axioms
+Acc.FixEq depends on no axioms
+WellFounded.FixEq depends on no axioms
+CountSucc depends on no axioms
 WellFounded.Fix[u, v Level, A Sort(u), r A -> A -> Prop, C A -> Sort(v)](hwf WellFounded[A, r], F func(x A) (func(y A) r(y, x) -> C(y)) -> C(x), x A) C(x)
 Lex.Left[w1, w2 Level, X Type(w1), Y Type(w2), rx X -> X -> Prop, ry Y -> Y -> Prop](a1, a2 X, b1, b2 Y, h rx(a1, a2)) Lex[X, Y, rx, ry](Prod.Mk(a1, b1), Prod.Mk(a2, b2))
 Lex.Right[w1, w2 Level, X Type(w1), Y Type(w2), rx X -> X -> Prop, ry Y -> Y -> Prop](a X, b1, b2 Y, h ry(b1, b2)) Lex[X, Y, rx, ry](Prod.Mk(a, b1), Prod.Mk(a, b2))
+Eq.Symm[u Level, A Sort(u), a, b A](h a == b) b == a
+Eq.Trans[u Level, A Sort(u), a, b, c A](h1 a == b, h2 b == c) a == c
+CongrArg[u, v Level, A Sort(u), B Sort(v), a, b A](f A -> B, h a == b) f(a) == f(b)
+WellFounded.FixEq[u, v Level, A Sort(u), r A -> A -> Prop, C A -> Sort(v)](hwf WellFounded[A, r], F func(x A) (func(y A) r(y, x) -> C(y)) -> C(x), x A) WellFounded.Fix(hwf, F, x) == F(x, func(y A, h r(y, x)) { WellFounded.Fix(hwf, F, y) })
 10
 7
 9

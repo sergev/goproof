@@ -18,10 +18,10 @@ Design decisions:
 Do the tasks in order. Each one ends with something tested.
 
 ## T1. Equality lemmas
-- [ ] Add to the prelude what the equation proofs need:
+- [x] Add to the prelude what the equation proofs need:
   - `Eq.Symm`, `Eq.Trans`, and `CongrArg`;
   - `WellFounded.FixEq`: `hwf.Fix(F, x) == F(x, func(y, h) { hwf.Fix(F, y) })`.
-- [ ] Prove `FixEq` by `Acc.Rec` on the accessibility proof, with proof irrelevance, and no axioms.
+- [x] Prove `FixEq` by `Acc.Rec` on the accessibility proof, with proof irrelevance, and no axioms.
 - Done when:
   - `#axioms` reports none for these lemmas;
   - a test proves the unfolding of `count` (elab/testdata/wf.gp) from `FixEq` by `exact`.
