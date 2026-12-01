@@ -57,18 +57,18 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: tests check the order and the group errors, including the cycle of `examples/errors/inductive.gp`.
 
 ## T5. Terms
-- [ ] Keep a local context of free variables, with source names for messages. Resolve names in the order of §5.1: locals, then the package, then the prelude. Report an undefined name as "undefined: x".
-- [ ] Elaborate universes and levels (§5.2). Bracket parameters of type `Level` become level parameters of the declaration.
-- [ ] Elaborate function types, `forall`, arrows, and function literals (§5.3–§5.5). Parameter and result types of a literal may be left out when the expected type is a function type.
-- [ ] Elaborate application (§5.6):
+- [x] Keep a local context of free variables, with source names for messages. Resolve names in the order of §5.1: locals, then the package, then the prelude. Report an undefined name as "undefined: x".
+- [x] Elaborate universes and levels (§5.2). Bracket parameters of type `Level` become level parameters of the declaration.
+- [x] Elaborate function types, `forall`, arrows, and function literals (§5.3–§5.5). Parameter and result types of a literal may be left out when the expected type is a function type.
+- [x] Elaborate application (§5.6):
   - explicit arguments, partial application, and `f()` as `f`;
   - bracket arguments, positional (skipping level parameters) or keyed (implicit, level, and named instance parameters);
   - a missing implicit argument is an error that names the parameter: "cannot infer A".
-- [ ] Infer the level arguments of a constant. Give each omitted level parameter a level variable, and solve it when an argument whose binder type is a universe `Sort(ℓ)` has the type `Sort(ℓ')`: match `u + k` against `ℓ'`. A level that is still unknown is an error that suggests a keyed argument (§5.2).
-- [ ] Elaborate conversion `T(e)`: check `e` against `T`, with no coercions. Report "cannot convert" and "one argument" (§5.6).
-- [ ] Elaborate blocks (§5.10): `x := e`, `var x T = e`, and several names at once, as `let`.
-- [ ] Elaborate `sorry` as `SorryAx` at the expected type, with a warning (§5.13).
-- [ ] Report a type mismatch at the smallest responsible expression, with `expected` and `found` notes (Appendix B).
+- [x] Infer the level arguments of a constant. Give each omitted level parameter a level variable, and solve it when an argument whose binder type is a universe `Sort(ℓ)` has the type `Sort(ℓ')`: match `u + k` against `ℓ'`. A level that is still unknown is an error that suggests a keyed argument (§5.2).
+- [x] Elaborate conversion `T(e)`: check `e` against `T`, with no coercions. Report "cannot convert" and "one argument" (§5.6).
+- [x] Elaborate blocks (§5.10): `x := e`, `var x T = e`, and several names at once, as `let`.
+- [x] Elaborate `sorry` as `SorryAx` at the expected type, with a warning (§5.13).
+- [x] Report a type mismatch at the smallest responsible expression, with `expected` and `found` notes (Appendix B).
 - Done when: tests elaborate terms in a hand-built environment and compare the printed core terms, and the mismatch errors show the right positions and notes.
 
 ## T6. Functions, theorems, and axioms

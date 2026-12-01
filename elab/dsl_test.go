@@ -91,5 +91,31 @@ func testEnv(t testing.TB) *k.Env {
 				})
 			})}},
 	}}))
+	// List[A Type(u)], with an implicit parameter, as the elaborator makes it.
+	list := func(a *k.Expr) *k.Expr { return k.App(cn("List", u), a) }
+	tu := k.Sort(k.LSucc(u))
+	mustT(t, env.AddInductive([]string{"u"}, 1, []k.IndType{{
+		Name: pn("List"),
+		Type: ipiT("A", tu, func(*k.Expr) *k.Expr { return tu }),
+		Ctors: []k.Ctor{
+			{Name: pn("List", "Nil"), Type: ipiT("A", tu, func(a *k.Expr) *k.Expr { return list(a) })},
+			{Name: pn("List", "Cons"), Type: ipiT("A", tu, func(a *k.Expr) *k.Expr {
+				return piT("head", a, func(*k.Expr) *k.Expr { return arrowT(list(a), list(a)) })
+			})},
+		},
+	}}))
+	mustT(t, env.AddAxiom(pn("SorryAx"), []string{"u"}, ipiT("A", k.Sort(u), func(a *k.Expr) *k.Expr { return a })))
 	return env
+}
+
+// testUniverse returns a universe block with the declarations of testEnv.
+func testUniverse(env *k.Env) *Package {
+	scope := map[string]*Object{}
+	for _, n := range []string{"Nat", "Bool", "Eq", "And", "List", "SorryAx"} {
+		declareKernel(env, scope, pn(n))
+	}
+	for _, n := range []string{"Add", "Sub", "Mul", "Div", "Mod", "Pow", "Beq", "Ble", "Pred"} {
+		declareKernel(env, scope, pn("Nat", n))
+	}
+	return &Package{Name: "prelude", Path: preludePath, Scope: scope}
 }

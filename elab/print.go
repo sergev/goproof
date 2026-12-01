@@ -287,13 +287,14 @@ func (p *Printer) app(b *strings.Builder, e *kernel.Expr, prec int) {
 	}
 	p.expr(b, f, precAtom)
 	infos := p.binderInfos(f, len(args))
+	explicit := p.Explicit || p.isType(f)
 	for i := 0; i < len(args); {
 		implicit := infos[i] != kernel.BDefault
 		j := i
 		for j < len(args) && (infos[j] != kernel.BDefault) == implicit {
 			j++
 		}
-		if implicit && !p.Explicit {
+		if implicit && !explicit {
 			i = j
 			continue
 		}
@@ -311,6 +312,16 @@ func (p *Printer) app(b *strings.Builder, e *kernel.Expr, prec int) {
 		b.WriteString(close)
 		i = j
 	}
+}
+
+// isType reports whether f is an inductive type, whose bracket arguments
+// are always printed, as in List[Nat].
+func (p *Printer) isType(f *kernel.Expr) bool {
+	if f.Kind() != kernel.KConst || p.Env == nil {
+		return false
+	}
+	d, ok := p.Env.Lookup(f.ConstName())
+	return ok && d.Kind() == kernel.DInduct
 }
 
 // binderInfos returns the binder info of the first n parameters of f.

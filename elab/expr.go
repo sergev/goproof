@@ -1,0 +1,418 @@
+package elab
+
+import (
+	"fmt"
+
+	"goproof/diag"
+	"goproof/kernel"
+	"goproof/syntax"
+)
+
+// elab elaborates the terms of one declaration.
+type elab struct {
+	c       *checker
+	tc      *kernel.TypeChecker
+	lparams []string // the declaration's level parameters
+	scope   []binding
+	nlvars  int // level variables created so far
+}
+
+// binding is a local name in scope.
+type binding struct {
+	name string
+	fvar *kernel.Expr
+}
+
+// bailout aborts the elaboration of a declaration after an error.
+type bailout struct{}
+
+func (c *checker) newElab(lparams []string) *elab {
+	return &elab{c: c, tc: c.env.NewTypeChecker(lparams), lparams: lparams}
+}
+
+// protect runs f, and reports whether it finished without an error.
+func (e *elab) protect(f func()) (ok bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			if _, isBailout := r.(bailout); !isBailout {
+				panic(r)
+			}
+			ok = false
+		}
+	}()
+	f()
+	return true
+}
+
+// fail reports an error and abandons the declaration.
+func (e *elab) fail(pos syntax.Pos, format string, args ...any) {
+	e.c.errorf(pos, format, args...)
+	panic(bailout{})
+}
+
+// failDiag abandons the declaration after a reported error.
+func (e *elab) failDiag(*diag.Diagnostic) { panic(bailout{}) }
+
+func (e *elab) str(t *kernel.Expr) string { return e.c.printer.String(t) }
+
+// kernelError reports a failure of the kernel's type checker. It means
+// the elaborator built an ill-typed term: a bug.
+func (e *elab) kernelError(pos syntax.Pos, err error) {
+	e.fail(pos, "internal error: %v", err)
+}
+
+func (e *elab) inferType(pos syntax.Pos, t *kernel.Expr) *kernel.Expr {
+	ty, err := e.tc.InferOnly(t)
+	if err != nil {
+		e.kernelError(pos, err)
+	}
+	return ty
+}
+
+func (e *elab) whnf(pos syntax.Pos, t *kernel.Expr) *kernel.Expr {
+	r, err := e.tc.WHNF(t)
+	if err != nil {
+		e.kernelError(pos, err)
+	}
+	return r
+}
+
+func (e *elab) isDefEq(pos syntax.Pos, a, b *kernel.Expr) bool {
+	ok, err := e.tc.IsDefEq(a, b)
+	if err != nil {
+		e.kernelError(pos, err)
+	}
+	return ok
+}
+
+// push brings a local into scope.
+func (e *elab) push(name string, fvar *kernel.Expr) {
+	e.scope = append(e.scope, binding{name, fvar})
+}
+
+// pop removes the last n locals from scope.
+func (e *elab) pop(n int) { e.scope = e.scope[:len(e.scope)-n] }
+
+func (e *elab) local(name string) *kernel.Expr {
+	for i := len(e.scope) - 1; i >= 0; i-- {
+		if e.scope[i].name == name {
+			return e.scope[i].fvar
+		}
+	}
+	return nil
+}
+
+// sortOf returns the universe level of type ty, the type of x.
+func (e *elab) sortOf(x syntax.Node, ty *kernel.Expr) *kernel.Level {
+	s := e.whnf(x.Pos(), e.inferType(x.Pos(), ty))
+	if s.Kind() != kernel.KSort {
+		e.fail(x.Pos(), "%s is not a type", e.str(ty))
+	}
+	return s.SortLevel()
+}
+
+// typ elaborates x as a type, and returns it with its universe level.
+func (e *elab) typ(x syntax.Expr) (*kernel.Expr, *kernel.Level) {
+	t, tt := e.elab(x, nil)
+	s := e.whnf(x.Pos(), tt)
+	if s.Kind() != kernel.KSort {
+		e.fail(x.Pos(), "%s is not a type", e.str(t))
+	}
+	return t, s.SortLevel()
+}
+
+// check elaborates x against the type expected.
+func (e *elab) check(x syntax.Expr, expected *kernel.Expr) *kernel.Expr {
+	t, ty := e.elab(x, expected)
+	e.ensure(x, ty, expected)
+	return t
+}
+
+// ensure checks that the type ty of x is the type expected.
+func (e *elab) ensure(x syntax.Node, ty, expected *kernel.Expr) {
+	if !e.isDefEq(x.Pos(), ty, expected) {
+		e.mismatch(x.Pos(), "type mismatch", expected, ty)
+	}
+}
+
+func (e *elab) mismatch(pos syntax.Pos, msg string, expected, found *kernel.Expr) {
+	d := e.c.errorf(pos, "%s", msg)
+	d.Notef(pos, "expected %s", e.str(expected))
+	d.Notef(pos, "found    %s", e.str(found))
+	e.failDiag(d)
+}
+
+// elab elaborates x. The type expected, if not nil, guides elaboration,
+// but the result's type need not match it: callers check. It returns the
+// term and its type.
+func (e *elab) elab(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	switch x := x.(type) {
+	case *syntax.Paren:
+		return e.elab(x.X, expected)
+	case *syntax.Prop:
+		return kernel.Sort(kernel.LZero()), kernel.Sort(kernel.LNum(1))
+	case *syntax.Type:
+		l := kernel.LNum(1)
+		if x.Level != nil {
+			l = kernel.LSucc(e.level(x.Level))
+		}
+		return kernel.Sort(l), kernel.Sort(kernel.LSucc(l))
+	case *syntax.Sort:
+		l := e.level(x.Level)
+		return kernel.Sort(l), kernel.Sort(kernel.LSucc(l))
+	case *syntax.Name, *syntax.Select, *syntax.Bracket, *syntax.Call:
+		return e.app(x, expected)
+	case *syntax.FuncType:
+		return e.pi(x.Sig, x.Result, false)
+	case *syntax.Forall:
+		return e.pi(x.Sig, x.Body, true)
+	case *syntax.Binary:
+		if x.Op == syntax.Implies {
+			a, _ := e.typ(x.X)
+			b, _ := e.typ(x.Y)
+			t := kernel.Pi("_", kernel.BDefault, a, kernel.LiftLoose(b, 0, 1))
+			return t, e.inferType(x.Pos(), t)
+		}
+	case *syntax.FuncLit:
+		return e.funcLit(x, expected)
+	case *syntax.Sorry:
+		return e.sorry(x, expected)
+	case *syntax.Hole:
+		e.c.unsupported(x.Pos(), "holes are", "M5")
+		panic(bailout{})
+	case *syntax.If:
+		e.c.unsupported(x.Pos(), "if is", "M10")
+		panic(bailout{})
+	case *syntax.Switch:
+		e.c.unsupported(x.Pos(), "switch is", "M6")
+		panic(bailout{})
+	case *syntax.ProofExpr:
+		e.c.unsupported(x.Pos(), "proof is", "M7")
+		panic(bailout{})
+	}
+	e.fail(x.Pos(), "not implemented yet")
+	return nil, nil
+}
+
+// level elaborates a universe level.
+func (e *elab) level(l syntax.Level) *kernel.Level {
+	switch l := l.(type) {
+	case *syntax.LevelNum:
+		return kernel.LNum(l.Value)
+	case *syntax.LevelParam:
+		return e.levelParam(l.Pos(), l.Name)
+	case *syntax.LevelAdd:
+		return succN(e.level(l.Base), l.Offset)
+	case *syntax.LevelMax:
+		return kernel.LMax(e.level(l.X), e.level(l.Y))
+	case *syntax.LevelIMax:
+		return kernel.LIMax(e.level(l.X), e.level(l.Y))
+	case *syntax.LevelParen:
+		return e.level(l.X)
+	}
+	panic("unknown level")
+}
+
+func (e *elab) levelParam(pos syntax.Pos, name string) *kernel.Level {
+	for _, p := range e.lparams {
+		if p == name {
+			return kernel.LParam(name)
+		}
+	}
+	e.fail(pos, "undefined level: %s", name)
+	return nil
+}
+
+// levelExpr elaborates an expression that denotes a level: the value of
+// a keyed level argument, as in ULift[v: u + 1].
+func (e *elab) levelExpr(x syntax.Expr) *kernel.Level {
+	switch x := x.(type) {
+	case *syntax.IntLit:
+		if x.Value.IsInt64() && x.Value.Int64() < 1<<16 {
+			return kernel.LNum(int(x.Value.Int64()))
+		}
+	case *syntax.Name:
+		return e.levelParam(x.Pos(), x.Name)
+	case *syntax.Paren:
+		return e.levelExpr(x.X)
+	case *syntax.Binary:
+		if n, ok := x.Y.(*syntax.IntLit); ok && x.Op == syntax.Add && n.Value.IsInt64() && n.Value.Int64() < 1<<16 {
+			return succN(e.levelExpr(x.X), int(n.Value.Int64()))
+		}
+	case *syntax.Call:
+		if f, ok := x.Fun.(*syntax.Name); ok && len(x.Args) == 2 && (f.Name == "max" || f.Name == "imax") {
+			a, b := e.levelExpr(x.Args[0]), e.levelExpr(x.Args[1])
+			if f.Name == "max" {
+				return kernel.LMax(a, b)
+			}
+			return kernel.LIMax(a, b)
+		}
+	}
+	e.fail(x.Pos(), "not a universe level")
+	return nil
+}
+
+// params elaborates parameters and brings them into scope. It returns the
+// free variables. Bare names, in quantifiers and literals, are allowed
+// when their type is given by typeOf.
+func (e *elab) params(ps []*syntax.ParamDecl, bi kernel.BinderInfo, typeOf func(i int) *kernel.Expr) []*kernel.Expr {
+	var out []*kernel.Expr
+	for _, p := range ps {
+		if p.Level {
+			e.fail(p.Names[0].Pos(), "level parameters may only be declared in declarations")
+		}
+		var ty *kernel.Expr
+		if p.Type != nil {
+			ty, _ = e.typ(p.Type)
+		}
+		names := p.Names
+		if len(names) == 0 {
+			names = []*syntax.Ident{{NamePos: p.Type.Pos(), Name: "_"}}
+		}
+		for _, id := range names {
+			t := ty
+			if t == nil && typeOf != nil {
+				t = typeOf(len(out))
+			}
+			if t == nil {
+				e.c.unsupported(id.Pos(), fmt.Sprintf("inferring the type of %s is", id.Name), "M5")
+				panic(bailout{})
+			}
+			x := kernel.NewLocal(id.Name, bi, t)
+			out = append(out, x)
+			e.push(id.Name, x)
+		}
+	}
+	return out
+}
+
+// pi elaborates a function type or a forall.
+func (e *elab) pi(sig *syntax.Signature, result syntax.Expr, forall bool) (*kernel.Expr, *kernel.Expr) {
+	xs := e.params(sig.Implicit, kernel.BImplicit, nil)
+	xs = append(xs, e.params(sig.Explicit, kernel.BDefault, nil)...)
+	r, _ := e.typ(result)
+	e.pop(len(xs))
+	t := kernel.PiOver(xs, r)
+	return t, e.inferType(result.Pos(), t)
+}
+
+// funcLit elaborates a function literal. Parameters without types take
+// them from the expected type.
+func (e *elab) funcLit(x *syntax.FuncLit, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	var xs []*kernel.Expr
+	exp := expected
+	typeOf := func(bi kernel.BinderInfo) func(int) *kernel.Expr {
+		return func(int) *kernel.Expr {
+			if exp == nil {
+				return nil
+			}
+			exp = e.whnf(x.Pos(), exp)
+			if exp.Kind() != kernel.KPi || exp.Info() != bi {
+				exp = nil
+				return nil
+			}
+			return exp.Type()
+		}
+	}
+	// next instantiates the expected type with the parameter just added.
+	add := func(ps []*kernel.Expr) {
+		for _, p := range ps {
+			if exp != nil {
+				exp = e.whnf(x.Pos(), exp)
+				if exp.Kind() == kernel.KPi {
+					exp = kernel.Instantiate(exp.Body(), p)
+				} else {
+					exp = nil
+				}
+			}
+		}
+		xs = append(xs, ps...)
+	}
+	for _, p := range x.Sig.Implicit {
+		add(e.params([]*syntax.ParamDecl{p}, kernel.BImplicit, typeOf(kernel.BImplicit)))
+	}
+	for _, p := range x.Sig.Explicit {
+		if p.Type != nil {
+			add(e.params([]*syntax.ParamDecl{p}, kernel.BDefault, nil))
+			continue
+		}
+		for _, id := range p.Names {
+			add(e.params([]*syntax.ParamDecl{{Names: []*syntax.Ident{id}}}, kernel.BDefault, typeOf(kernel.BDefault)))
+		}
+	}
+	var body, bodyTy *kernel.Expr
+	if x.Result != nil {
+		r, _ := e.typ(x.Result)
+		body = e.block(x.Body, r)
+		bodyTy = r
+	} else {
+		body, bodyTy = e.blockInfer(x.Body, exp)
+	}
+	e.pop(len(xs))
+	return kernel.LamOver(xs, body), kernel.PiOver(xs, bodyTy)
+}
+
+// block elaborates a block against the type expected.
+func (e *elab) block(b *syntax.Block, expected *kernel.Expr) *kernel.Expr {
+	t, ty := e.blockInfer(b, expected)
+	e.ensure(b.Value, ty, expected)
+	return t
+}
+
+// blockInfer elaborates a block: its local definitions become lets
+// (§5.10).
+func (e *elab) blockInfer(b *syntax.Block, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	var lets []*kernel.Expr
+	for _, d := range b.Decls {
+		var names []*syntax.Ident
+		var values []syntax.Expr
+		var ty *kernel.Expr
+		switch d := d.(type) {
+		case *syntax.Define:
+			names, values = d.Names, d.Values
+		case *syntax.VarDef:
+			names, values = d.Names, d.Values
+			ty, _ = e.typ(d.Type)
+		}
+		if len(values) != len(names) {
+			if len(values) == 1 {
+				e.c.unsupported(d.Pos(), "destructuring is", "M6")
+				panic(bailout{})
+			}
+			e.fail(d.Pos(), "%d names but %d values", len(names), len(values))
+		}
+		// The values are elaborated before the names come into scope.
+		vals := make([]*kernel.Expr, len(values))
+		tys := make([]*kernel.Expr, len(values))
+		for i, v := range values {
+			if ty != nil {
+				vals[i], tys[i] = e.check(v, ty), ty
+			} else {
+				vals[i], tys[i] = e.elab(v, nil)
+			}
+		}
+		for i, id := range names {
+			x := kernel.NewLetFVar(id.Name, tys[i], vals[i])
+			lets = append(lets, x)
+			e.push(id.Name, x)
+		}
+	}
+	t, ty := e.elab(b.Value, expected)
+	e.pop(len(lets))
+	return kernel.LamOver(lets, t), kernel.PiOver(lets, ty)
+}
+
+// sorry elaborates sorry as SorryAx at the expected type, with a warning
+// (§5.13).
+func (e *elab) sorry(x *syntax.Sorry, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	if expected == nil {
+		e.fail(x.Pos(), "cannot infer the type of sorry")
+	}
+	name := kernel.MkName(preludePath, "SorryAx")
+	if _, ok := e.c.env.Lookup(name); !ok {
+		e.fail(x.Pos(), "SorryAx is not declared")
+	}
+	l := e.sortOf(x, expected)
+	e.c.warningf(x.Pos(), "declaration uses sorry")
+	return kernel.App(kernel.Const(name, l), expected), expected
+}
