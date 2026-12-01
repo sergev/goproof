@@ -32,8 +32,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files use each of them, and their failures in examples/errors/tactics.gp are reported.
 
 ## T3. Local definitions in tactic blocks
-- [ ] `h := e` and `var h T = e`: a proof adds a hypothesis whose value is forgotten, and any other term adds a `let` (§7.3).
-- [ ] Destructuring replaces the main goal by one in which the components are named, as a one-case `cases`. In the meantime, until T8, it supports single-constructor types without indices.
+- [x] `h := e` and `var h T = e`: a proof adds a hypothesis whose value is forgotten, and any other term adds a `let` (§7.3).
+- [x] Destructuring replaces the main goal by one in which the components are named, as a one-case `cases`. In the meantime, until T8, it supports single-constructor types without indices.
 - Done when: test files use hypotheses, `let`s, and destructured existentials.
 
 ## T4. Constructors

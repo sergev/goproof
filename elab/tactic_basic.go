@@ -417,3 +417,74 @@ func (e *elab) revert(st *proofState, t *syntax.Revert) {
 	e.assign(e.goalMeta(g), kernel.App(ng.mv, args...))
 	st.goals[0] = ng
 }
+
+// localTactic runs a local definition as a tactic (§7.3). A proof adds a
+// hypothesis, whose value is forgotten; another term adds a let. Several
+// names with one value destructure it.
+func (e *elab) localTactic(st *proofState, d syntax.LocalDecl) {
+	g := st.goals[0]
+	var names []*syntax.Ident
+	var values []syntax.Expr
+	var tyx syntax.Expr
+	switch d := d.(type) {
+	case *syntax.Define:
+		names, values = d.Names, d.Values
+	case *syntax.VarDef:
+		names, values, tyx = d.Names, d.Values, d.Type
+	}
+	destruct := len(names) > 1 && len(values) == 1
+	if !destruct && len(values) != len(names) {
+		e.tfail(st, d.Pos(), "%d names but %d values", len(names), len(values))
+	}
+	vals := make([]*kernel.Expr, len(values))
+	tys := make([]*kernel.Expr, len(values))
+	e.inGoal(g, func() {
+		var ty *kernel.Expr
+		if tyx != nil {
+			ty, _ = e.typ(tyx)
+		}
+		for i, v := range values {
+			if ty != nil {
+				vals[i], tys[i] = e.check(v, ty), ty
+			} else {
+				vals[i], tys[i] = e.elab(v, nil)
+			}
+		}
+		e.resume(false)
+	})
+	if destruct {
+		x := e.have(st, "_", e.instantiate(tys[0]), e.instantiate(vals[0]), d.Pos())
+		var pats []syntax.Pattern
+		for _, id := range names {
+			pats = append(pats, &syntax.NamePat{Span: syntax.Span{From: id.Pos(), To: id.End()}, Name: &syntax.Path{Parts: []*syntax.Ident{id}}})
+		}
+		e.destructLocal(st, x, pats, d.Pos())
+		return
+	}
+	for i, id := range names {
+		e.have(st, id.Name, e.instantiate(tys[i]), e.instantiate(vals[i]), id.Pos())
+	}
+}
+
+// have adds a local name: ty := val to the main goal: a hypothesis if ty
+// is a proposition, a let otherwise. It returns the local.
+func (e *elab) have(st *proofState, name string, ty, val *kernel.Expr, pos syntax.Pos) *kernel.Expr {
+	g := st.goals[0]
+	target := e.target(g)
+	var x *kernel.Expr
+	if e.isProp(&syntax.Name{}, ty) {
+		x = kernel.NewLocal(name, kernel.BDefault, ty)
+	} else {
+		x = kernel.NewLetFVar(name, ty, val)
+	}
+	ng := e.newGoal(target, append(slices.Clone(g.scope), binding{name: name, fvar: x}), pos)
+	if x.Value() != nil {
+		e.delay(e.goalMeta(g), []*kernel.Expr{x}, ng.mv)
+	} else {
+		m := e.addMeta(kernel.PiOver([]*kernel.Expr{x}, target), ctxOf(g.scope), pos, "have", "a hypothesis")
+		e.delay(e.metaOf(m), []*kernel.Expr{x}, ng.mv)
+		e.assign(e.goalMeta(g), kernel.App(m, val))
+	}
+	st.goals[0] = ng
+	return x
+}

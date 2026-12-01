@@ -118,6 +118,8 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		}
 	case *syntax.Revert:
 		e.revert(st, t)
+	case *syntax.Local:
+		e.localTactic(st, t.Decl)
 	default:
 		e.c.unsupported(t.Pos(), "this tactic is", "M7")
 		panic(bailout{})

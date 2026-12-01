@@ -98,3 +98,31 @@ theorem Revert(n Nat, h n == 0) n == 0 {
 	intro m, hm
 	exact hm
 }
+
+// Local definitions (§7.3): a hypothesis, a let, one proved by a nested
+// tactic block, and destructuring.
+theorem LocalDemo(hpq P -> Q, hp P) Q && P {
+	hq := hpq(hp)
+	var both Q && P = proof {
+		apply And.Mk
+		exact hq
+		exact hp
+	}
+	exact both
+}
+
+theorem LetDemo() double(2) == 4 {
+	n := 2
+	show double(n) == 4
+	rfl
+}
+
+theorem Destructure(h exists(n Nat) n + 1 == 3) exists(m Nat) 3 == m + 1 {
+	n, hn := h
+	exact Exists.Intro(n, hn.Symm())
+}
+
+theorem DestructurePair(h P && Q && R) R {
+	_, _, hr := h
+	exact hr
+}
