@@ -119,7 +119,7 @@ type leaf struct {
 // applications on the binders and on the fields that the cases bind. It
 // returns nil if there are more than maxEquations leaves, if it meets a
 // split it cannot follow, or if the body does not split.
-func (c *checker) leaves(xs []*kernel.Expr, body *kernel.Expr) []leaf {
+func (c *checker) leaves(tc *kernel.TypeChecker, xs []*kernel.Expr, body *kernel.Expr) []leaf {
 	var out []leaf
 	var walk func(l leaf) bool
 	walk = func(l leaf) bool {
@@ -136,7 +136,10 @@ func (c *checker) leaves(xs []*kernel.Expr, body *kernel.Expr) []leaf {
 			break
 		}
 		l.value = t
-		subs := c.splitLeaf(l)
+		subs, _ := c.splitLeaf(tc, l)
+		if subs == nil && isCasesApp(t) {
+			subs = c.splitIndexed(tc, l)
+		}
 		if f, _ := kernel.AppArgs(t); subs == nil && f.Kind() == kernel.KConst && f.ConstName().Last() == "CasesOn" {
 			return false // a case split that the equations cannot state
 		}
@@ -167,11 +170,43 @@ func (c *checker) leaves(xs []*kernel.Expr, body *kernel.Expr) []leaf {
 // minors…)(extra…), where z and the indices are distinct pattern
 // variables and the extra arguments are locals, into one leaf per
 // constructor. It returns nil for other values.
-func (c *checker) splitLeaf(l leaf) []branch {
-	f, args := kernel.AppArgs(l.value)
-	if f.Kind() != kernel.KConst || f.ConstName().Last() != "CasesOn" {
-		return nil
+func (c *checker) splitLeaf(tc *kernel.TypeChecker, l leaf) ([]branch, *kernel.Expr) {
+	if isCasesApp(l.value) {
+		return c.splitLeafAt(tc, l, l.value, true), l.value
 	}
+	return c.splitBelow(tc, l)
+}
+
+// splitBelow splits l at a T.CasesOn below the head of its value.
+func (c *checker) splitBelow(tc *kernel.TypeChecker, l leaf) ([]branch, *kernel.Expr) {
+	// A split below the head, as in Nat.Succ(switch n {…}): split on its
+	// local, after which it computes.
+	var out []branch
+	var at *kernel.Expr
+	forEachExpr(l.value, func(x *kernel.Expr) bool {
+		if out != nil || x.HasLooseBVars() || !x.HasFVar() {
+			return false
+		}
+		if isCasesApp(x) {
+			if bs := c.splitLeafAt(tc, l, x, false); bs != nil {
+				out, at = bs, x
+				return false
+			}
+		}
+		return true
+	})
+	return out, at
+}
+
+func isCasesApp(t *kernel.Expr) bool {
+	f, _ := kernel.AppArgs(t)
+	return f.Kind() == kernel.KConst && f.ConstName().Last() == "CasesOn"
+}
+
+// splitLeafAt splits l at the T.CasesOn application cases, which is its
+// value if head, or a subterm of it.
+func (c *checker) splitLeafAt(tc *kernel.TypeChecker, l leaf, cases *kernel.Expr, head bool) []branch {
+	f, args := kernel.AppArgs(cases)
 	tname := f.ConstName().Prefix()
 	d, ok := c.env.Lookup(tname)
 	if !ok {
@@ -208,6 +243,9 @@ func (c *checker) splitLeaf(l leaf) []branch {
 		if !slices.Contains(l.locals, x) {
 			return nil
 		}
+	}
+	if !head {
+		extra = nil
 	}
 	params := args[:np]
 	var out []branch
@@ -256,10 +294,273 @@ func (c *checker) splitLeaf(l leaf) []branch {
 		if !ordered(locals) {
 			return nil
 		}
-		body := replace(headBeta(minor, append(slices.Clone(fields), extra...)), src, dst)
+		var body *kernel.Expr
+		if head {
+			body = replace(headBeta(minor, append(slices.Clone(fields), extra...)), src, dst)
+		} else {
+			body = reduceCases(tc, replace(l.value, src, dst))
+		}
 		out = append(out, branch{leaf{locals: locals, pats: replaceAll(l.pats, src, dst), value: body}, fields, replaceAll(extra, src, dst)})
 	}
 	return out
+}
+
+// splitIndexed splits l at its value T.CasesOn(params, motive, indices,
+// z, minors…)(equations…), where the indices are not variables: the case
+// of a constructor whose indices match them, solving for its fields, has
+// the constructor in place of z; a constructor whose indices conflict
+// with them has no case. It returns nil if some indices neither match nor
+// conflict. The cases' proofs need no split, so this serves the leaf
+// equations only.
+func (c *checker) splitIndexed(tc *kernel.TypeChecker, l leaf) []branch {
+	f, args := kernel.AppArgs(l.value)
+	d, ok := c.env.Lookup(f.ConstName().Prefix())
+	if !ok {
+		return nil
+	}
+	ii, ok := d.Inductive()
+	if !ok {
+		return nil
+	}
+	cd, _ := c.env.Lookup(f.ConstName())
+	tls := f.Levels()
+	if len(cd.LevelParams()) > len(d.LevelParams()) {
+		tls = tls[1:]
+	}
+	np, ni, nc := ii.NumParams, ii.NumIndices, len(ii.Ctors)
+	if len(args) < np+2+ni+nc {
+		return nil
+	}
+	z := args[np+1+ni]
+	idx := args[np+1 : np+1+ni]
+	if z.Kind() != kernel.KFVar || z.Value() != nil || !slices.Contains(l.locals, z) {
+		return nil
+	}
+	params := args[:np]
+	var out []branch
+	for _, ctor := range ii.Ctors {
+		fields, res := open(instantiatePis(c.ctorType(ctor, tls), params), -1)
+		_, rargs := kernel.AppArgs(res)
+		vars := map[uint64]bool{}
+		for _, fl := range fields {
+			vars[fl.ID()] = true
+		}
+		sub := map[uint64]*kernel.Expr{}
+		conflict, unknown := false, false
+		for k := range idx {
+			switch matchIndex(rargs[np+k], idx[k], vars, sub) {
+			case matchConflict:
+				conflict = true
+			case matchUnknown:
+				unknown = true
+			}
+		}
+		if conflict {
+			continue
+		}
+		if unknown {
+			return nil
+		}
+		// The fields that the indices determine go; the others remain.
+		var from, to, kept []*kernel.Expr
+		for _, fl := range fields {
+			if v, ok := sub[fl.ID()]; ok {
+				from, to = append(from, fl), append(to, v)
+				continue
+			}
+			nf := kernel.NewLocal(fl.Name(), fl.Info(), replace(fl.Type(), from, to))
+			from, to = append(from, fl), append(to, nf)
+			kept = append(kept, nf)
+		}
+		ctorApp := replace(kernel.App(kernel.Const(ctor, tls...), append(slices.Clone(params), fields...)...), from, to)
+		src, dst := []*kernel.Expr{z}, []*kernel.Expr{ctorApp}
+		var locals []*kernel.Expr
+		for _, x := range l.locals {
+			if x == z {
+				locals = append(locals, kept...)
+				continue
+			}
+			ty := replace(x.Type(), src, dst)
+			if !kernel.Equal(ty, x.Type()) {
+				y := kernel.NewLocal(x.Name(), x.Info(), ty)
+				src, dst = append(src, x), append(dst, y)
+				x = y
+			}
+			locals = append(locals, x)
+		}
+		if !ordered(locals) {
+			return nil
+		}
+		body := c.reduceHead(tc, replace(l.value, src, dst))
+		out = append(out, branch{leaf{locals: locals, pats: replaceAll(l.pats, src, dst), value: body}, kept, nil})
+	}
+	return out
+}
+
+type matchResult int
+
+const (
+	matchOK matchResult = iota
+	matchConflict
+	matchUnknown
+)
+
+// matchIndex matches the index p of a constructor, over the variables
+// vars, against t, extending sub.
+func matchIndex(p, t *kernel.Expr, vars map[uint64]bool, sub map[uint64]*kernel.Expr) matchResult {
+	if p.Kind() == kernel.KFVar && vars[p.ID()] {
+		if v, ok := sub[p.ID()]; ok {
+			if kernel.Equal(v, t) {
+				return matchOK
+			}
+			return matchUnknown
+		}
+		sub[p.ID()] = t
+		return matchOK
+	}
+	if kernel.Equal(p, t) {
+		return matchOK
+	}
+	bp, kp, okp := natView(p)
+	bt, kt, okt := natView(t)
+	zero := func(x *kernel.Expr) bool {
+		return x.Kind() == kernel.KNatLit && x.Nat().Sign() == 0 || isPrelude(x, "Nat.Zero")
+	}
+	switch {
+	case okp && okt:
+		m := min(kp, kt)
+		rebuild := func(b *kernel.Expr, k uint64) *kernel.Expr {
+			if b == nil {
+				return kernel.NatLitU(k)
+			}
+			if k == 0 {
+				return b
+			}
+			return kernel.App(preludeConst("Nat.Add"), b, kernel.NatLitU(k))
+		}
+		if bp == nil && bt == nil {
+			if kp == kt {
+				return matchOK
+			}
+			return matchConflict
+		}
+		if bp == nil && kp < kt || bt == nil && kt < kp {
+			return matchConflict
+		}
+		return matchIndex(rebuild(bp, kp-m), rebuild(bt, kt-m), vars, sub)
+	case okp && zero(t), okt && zero(p):
+		return matchConflict
+	}
+	fp, ap := kernel.AppArgs(p)
+	ft, at := kernel.AppArgs(t)
+	if fp.Kind() == kernel.KConst && ft.Kind() == kernel.KConst && len(ap) == len(at) && fp.ConstName() == ft.ConstName() {
+		for i := range ap {
+			if r := matchIndex(ap[i], at[i], vars, sub); r != matchOK {
+				return r
+			}
+		}
+		return matchOK
+	}
+	return matchUnknown
+}
+
+// reduceHead reduces t at its head, unfolding the derived constants that
+// case analysis and the solution of index equations use: a CasesOn only
+// on a constructor.
+func (c *checker) reduceHead(tc *kernel.TypeChecker, t *kernel.Expr) *kernel.Expr {
+	for range 100 {
+		r, err := tc.WHNFCore(t)
+		if err != nil {
+			return t
+		}
+		f, args := kernel.AppArgs(r)
+		if f.Kind() != kernel.KConst {
+			return r
+		}
+		switch f.ConstName().Last() {
+		case "NoConfusion", "NoConfusionType":
+		case "CasesOn":
+			if !c.onCtor(tc, f, args) {
+				return r
+			}
+		default:
+			return r
+		}
+		u, err := tc.Unfold(r)
+		if err != nil || u == r {
+			return r
+		}
+		t = u
+	}
+	return t
+}
+
+// onCtor reports whether the T.CasesOn application f(args) has a
+// constructor or a numeral as its major premise.
+func (c *checker) onCtor(tc *kernel.TypeChecker, f *kernel.Expr, args []*kernel.Expr) bool {
+	d, ok := c.env.Lookup(f.ConstName().Prefix())
+	if !ok {
+		return false
+	}
+	ii, ok := d.Inductive()
+	k := ii.NumParams + 1 + ii.NumIndices
+	if !ok || k >= len(args) {
+		return false
+	}
+	m, err := tc.WHNF(args[k])
+	if err != nil {
+		return false
+	}
+	if m.Kind() == kernel.KNatLit {
+		return true
+	}
+	h, _ := kernel.AppArgs(m)
+	if h.Kind() != kernel.KConst {
+		return false
+	}
+	hd, ok := c.env.Lookup(h.ConstName())
+	_, isCtor := hd.Ctor()
+	return ok && isCtor
+}
+
+// reduceCases reduces the T.CasesOn applications of t whose major premise
+// is a constructor.
+func reduceCases(tc *kernel.TypeChecker, t *kernel.Expr) *kernel.Expr {
+	var rec func(t *kernel.Expr) *kernel.Expr
+	rec = func(t *kernel.Expr) *kernel.Expr {
+		switch t.Kind() {
+		case kernel.KApp:
+			f, args := kernel.AppArgs(t)
+			for i, a := range args {
+				args[i] = rec(a)
+			}
+			t = kernel.App(rec(f), args...)
+			if isCasesApp(t) {
+				if r, err := tc.Unfold(t); err == nil && r != t {
+					if r2, err := tc.WHNFCore(r); err == nil && !isRecApp(r2) {
+						return rec(r2)
+					}
+				}
+			}
+			return t
+		case kernel.KLam:
+			return kernel.Lam(t.Name(), t.Info(), rec(t.Type()), rec(t.Body()))
+		case kernel.KPi:
+			return kernel.Pi(t.Name(), t.Info(), rec(t.Type()), rec(t.Body()))
+		case kernel.KLet:
+			return kernel.Let(t.Name(), rec(t.Type()), rec(t.Value()), rec(t.Body()))
+		case kernel.KProj:
+			return kernel.Proj(t.ConstName(), t.Index(), rec(t.Arg()))
+		}
+		return t
+	}
+	return rec(t)
+}
+
+// isRecApp reports whether t is stuck on an eliminator.
+func isRecApp(t *kernel.Expr) bool {
+	f, _ := kernel.AppArgs(t)
+	return f.Kind() == kernel.KConst && f.ConstName().Last() == "Rec"
 }
 
 // stuckCases reports whether t has a T.CasesOn on a local: compiling the
@@ -400,7 +701,7 @@ func (c *checker) leafEquations(ms []*member, wf bool) {
 		}
 		q.xs, q.r = open(m.ty, len(m.binders))
 		body := headBeta(m.val, q.xs)
-		for i, l := range c.leaves(q.xs, body) {
+		for i, l := range c.leaves(q.tc, q.xs, body) {
 			if err := q.leaf(i+1, l); err != nil {
 				c.equationError(q.obj, fmt.Sprintf("equation %d", i+1), err)
 				return
@@ -477,9 +778,8 @@ func (q *eqns) unfoldProof(l leaf) (*kernel.Expr, bool) {
 		break
 	}
 	l.value = t
-	subs := q.c.splitLeaf(l)
-	f, args := kernel.AppArgs(t)
-	isCases := f.Kind() == kernel.KConst && f.ConstName().Last() == "CasesOn"
+	subs, at := q.c.splitLeaf(q.tc, l)
+	isCases := isCasesApp(t)
 	if subs == nil {
 		if isCases || q.c.stuckCases(t) {
 			return nil, false
@@ -491,7 +791,8 @@ func (q *eqns) unfoldProof(l leaf) (*kernel.Expr, bool) {
 		return p, true
 	}
 	// T.CasesOn(params, motive, indices, z, minors…)(extra…), as splitLeaf
-	// found it.
+	// found it, at the head of t or below.
+	f, args := kernel.AppArgs(at)
 	tname := f.ConstName().Prefix()
 	d, _ := q.c.env.Lookup(tname)
 	ii, _ := d.Inductive()
@@ -500,6 +801,9 @@ func (q *eqns) unfoldProof(l leaf) (*kernel.Expr, bool) {
 	idx := args[np+1 : np+1+ni]
 	z := args[np+1+ni]
 	extra := args[np+2+ni+nc:]
+	if at != t {
+		extra = nil
+	}
 	from := append(append(slices.Clone(idx), z), extra...)
 	// The other pattern variables must not depend on those.
 	ids := map[uint64]bool{}

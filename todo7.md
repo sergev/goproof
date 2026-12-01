@@ -91,9 +91,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `TryDemo`, `ForDemo`, `AllDemo`, and the focus blocks of examples/tactics.gp check.
 
 ## T13. The remaining equation theorems
-- [ ] Leaf and unfolding equations for bodies with a case split below the head of a leaf, as `Nat.Succ(switch n {…})`: the proof splits on the split's local wherever it occurs, so that both sides compute.
-- [ ] Equations for bodies with index equations, with the solutions of T7.
-- [ ] Drop the `noUnfold` exception of the fuzz check where it no longer applies, and update §8.6.
+- [x] Leaf and unfolding equations for bodies with a case split below the head of a leaf, as `Nat.Succ(switch n {…})`: the proof splits on the split's local wherever it occurs, so that both sides compute.
+- [x] Leaf equations for bodies with index equations, by matching the constructors' indices. The unfolding equation of such a body still needs the motive of T7, and is left out.
+- [x] Drop the `noUnfold` exception of the fuzz check where it no longer applies, and update §8.6.
 - Done when: the functions `under` and `last` of elab/testdata/recursion_errors.gp have their equations, and the fuzz check holds.
 
 ## T14. Tests

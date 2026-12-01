@@ -43,3 +43,8 @@ Vec.append.Unfold[A Type, n, m Nat](xs Vec[A](n), ys Vec[A](m)) Vec.append(xs, y
 Vec.toList.Unfold[A Type, n Nat](xs Vec[A](n)) Vec.toList(xs) == Vec.CasesOn(xs, List.Nil, func[n1 Nat](x A, t Vec[A](n1)) { List.Cons(x, Vec.toList(t)) })
 Tree.size.Unfold(t Tree) Tree.size(t) == Tree.CasesOn(t, func(label Nat, cs Forest) { Forest.size(cs) + 1 })
 Forest.size.Unfold(f Forest) Forest.size(f) == Forest.CasesOn(f, 0, func(t Tree, r Forest) { Tree.size(t) + Forest.size(r) })
+under.Eq1() under(0) == Nat.Succ(0)
+under.Eq2[k Nat]() under(k + 1) == Nat.Succ(under(k))
+under.Unfold(p Nat) under(p) == Nat.Succ(Nat.CasesOn(p, 0, func(k Nat) { under(k) }))
+under2.Eq2[a, k Nat]() under2(a, k + 1) == add(a, under2(a, k) + 1)
+under2.Unfold(a, p Nat) under2(a, p) == add(a, Nat.CasesOn(p, 0, func(k Nat) { under2(a, k) + 1 }))

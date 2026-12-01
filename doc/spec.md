@@ -1621,7 +1621,9 @@ In both cases, the `Below` or the induction hypothesis mentions the parameters. 
   A `default` case that the tree splits gives several equations. A function with more than 64 leaves has none.
 - **Unfolding.** `f.Unfold` states `f(xs) == body` for all parameters `xs`, with the parameters of `f` and the recursive calls in the body as calls of `f`. It exists whatever the number of leaves.
 - **Proofs.** With structural recursion, the equations hold by computation, so their proofs are `Eq.Refl`. With well-founded recursion, each is `WellFounded.FixEq` at the leaf, after which the rest computes. `f.Unfold` is proved by the case split of the body, with equations as motives.
-- **Limits.** There are no equations, neither leaf nor unfolding ones, for a function whose body has a case split that is not at the head of a leaf, as in `Nat.Succ(switch n {…})`, or that needs index equations (§5.11). Nor for theorems, or functions that are not recursive: `unfold` unfolds those by δ.
+- **Splits below the head.** A case split that is not at the head of a leaf, as in `Nat.Succ(switch n {…})`, splits the leaf too: `under.Eq2[k Nat]() under(k + 1) == Nat.Succ(under(k))`. Then both sides compute.
+- **Index equations.** A split that solves index equations (§5.11) gives leaf equations for the constructors whose indices match the scrutinee's, solving for the constructors' fields; those whose indices conflict have none. Such a body has no unfolding equation.
+- **Limits.** There are no equations, neither leaf nor unfolding ones, when a split's indices neither match nor conflict. Nor for theorems, or functions that are not recursive: `unfold` unfolds those by δ.
 
 ### 8.7 Axioms
 

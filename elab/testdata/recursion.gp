@@ -203,3 +203,32 @@ theorem AppendCons(x Nat, t Vec[Nat](n), ys Vec[Nat](m)) Vec.Cons(x, t).append(y
 #check Forest.size.Unfold
 
 theorem AddZero(a Nat) add(a, 0) == a { exact add.Unfold(a, 0) }
+
+// A split below the head of the body: the equations split on its local.
+func under(p Nat) Nat {
+	Nat.Succ(
+		switch p {
+		case Zero:    0
+		case Succ(k): under(k)
+		},
+	)
+}
+
+#check under.Eq1
+#check under.Eq2
+#check under.Unfold
+
+theorem Under() under(0) == 1 { exact under.Unfold(0) }
+
+func under2(a, p Nat) Nat {
+	add(
+		a,
+		switch p {
+		case Zero:    0
+		case Succ(k): under2(a, k) + 1
+		},
+	)
+}
+
+#check under2.Eq2
+#check under2.Unfold

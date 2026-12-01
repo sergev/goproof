@@ -202,19 +202,7 @@ theorem Few() few(64) == few(1) { exact few.Eq64 }
 // Past the limit, the unfolding equation is still there.
 theorem ManyZero() many(0) == 0 { exact many.Unfold(0) }
 
-// A split below the head of the body: no equations.
-func under(n Nat) Nat {
-	Nat.Succ(
-		switch n {
-		case Zero:    0
-		case Succ(k): under(k)
-		},
-	)
-}
-
-theorem Under() under(0) == 1 { exact under.Unfold(0) } // ERROR "undefined: under.Unfold"
-
-// A split with index equations: no equations.
+// A split with index equations: leaf equations, but no unfolding one.
 type Vec[A Type] inductive(n Nat) {
 	Nil                     : Vec[A](0)
 	Cons(x A, xs Vec[A](n)) : Vec[A](n + 1)
@@ -229,7 +217,9 @@ func last(n Nat, v Vec[Nat](n + 1)) Nat {
 	}
 }
 
-theorem Last() True { exact last.Eq1 } // ERROR "undefined: last.Eq1"
+theorem LastOne(x Nat) last(0, Vec.Cons(x, Vec.Nil)) == x { exact last.Eq1 }
+
+theorem LastUnfold() True { exact last.Unfold } // ERROR "undefined: last.Unfold"
 
 // Recursion on a proof uses only the subproofs of the case.
 type Tr inductive Prop {
