@@ -34,3 +34,7 @@ Goproof is at the design stage. The language is specified in [doc/spec.md](doc/s
 ## Implementation
 
 The checker is written in Go. Goproof is for proofs only: it does not compile programs into executables.
+
+## License
+
+Goproof is released under the MIT License. See [LICENSE](LICENSE).
