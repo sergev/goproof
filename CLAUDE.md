@@ -59,6 +59,12 @@ go test ./kernel -run TestName   # single test
 go vet ./...
 ```
 
+The abstract syntax is in `doc/grammar.asdl`. After changing it, validate it (needs the Python package `pyasdl`):
+
+```
+scripts/validate_asdl.py doc/grammar.asdl
+```
+
 Fuzz only with CPU and memory limits; an unbounded run can exhaust the machine:
 
 ```

@@ -1,0 +1,242 @@
+-- Abstract syntax of Goproof, in Zephyr ASDL.
+--
+-- This is the AST that the parser (syntax/) produces and the formatter
+-- (format/) prints. The concrete grammar is in doc/spec.md (EBNF in §5–§7);
+-- the section numbers below refer to it.
+--
+-- Conventions:
+--  * Every type and constructor name is unique in the module, so each maps
+--    to one Go type: a sum type to an interface, a constructor or a product
+--    to a struct.
+--  * Positions are byte offsets in the file set: "pos" is the first byte of
+--    a node, "end" the byte after it. Columns in diagnostics are computed
+--    from them (Appendix B).
+--  * Literals keep their source text, so the formatter can print 0xFF as
+--    written. The lexer also checks and decodes them (§4.7–§4.9).
+--  * Unicode spellings of operators (§4.6) are not kept: they produce the
+--    same tokens, and the formatter prints the ASCII form.
+--  * Parentheses written by the author are kept (Paren, ParenPat), so the
+--    formatter can preserve them. Other details of layout are not kept:
+--    "f" and "f()", "inductive" and "inductive()", optional commas.
+--  * Some distinctions are left to the elaborator, because the parser cannot
+--    make them:
+--      - e[...] is explicit instantiation or index notation (§5.6);
+--      - T(e) is application or conversion (§5.6);
+--      - a keyed bracket argument may be a level, as in ULift[v: 2] (§5.2);
+--        such levels are parsed as expressions;
+--      - a pattern name is a constructor or a variable (§5.11).
+--  * The parser does resolve the meaning of bare identifiers in parameter
+--    lists: in a function type they are unnamed parameter types, in
+--    quantifiers and function literals they are names (§5.3–§5.5). So a
+--    ParamDecl has names, a type, or both.
+--  * Comments are kept in SourceFile.comments in source order, for the
+--    formatter. Doc comments are also attached to top-level declarations.
+
+module Goproof {
+
+    -- Source files (§6.1)
+
+    SourceFile = (Ident package, Import* imports, TopLevel* decls,
+                  Comment* comments)
+
+    Import = (ImportName? name, string path)
+             attributes (int pos, int end)
+
+    ImportName = NamedImport(Ident name)            -- import n "p"; _ is a name
+               | DotImport                          -- import . "p"
+
+    TopLevel = DeclItem(CommentGroup? doc, Attribute* attrs, Decl decl)
+             | Directive(identifier name, Expr? arg)    -- #check e (§6.11)
+             attributes (int pos, int end)
+
+    Attribute = (identifier name, Expr* args)       -- @priority(200) (§6.10)
+                attributes (int pos, int end)
+
+    Comment = (string text)                         -- with // or /* */
+              attributes (int pos, int end)
+
+    CommentGroup = (Comment* list)
+
+    -- Identifiers and parameters
+
+    Ident = (identifier name)
+            attributes (int pos)
+
+    Path = (Ident* parts)                           -- List.append
+
+    -- [A Type](x, y Nat): bracket parameters are implicit (§5.3).
+    Signature = (ParamDecl* implicit, ParamDecl* explicit)
+
+    -- x, y Nat | Nat | x (names only, in quantifiers and literals)
+    ParamDecl = (Ident* names, Expr? type)
+
+    -- Declarations (§6)
+
+    Decl = VarDecl(VarSpec* specs, bool grouped)                    -- §6.4
+         | FuncDecl(Receiver? recv, Ident name, Signature sig,
+                    Expr result, Decreasing? decreasing, Block body)  -- §6.5
+         | TheoremDecl(Receiver? recv, Ident name, Signature sig,
+                       Expr statement, Decreasing? decreasing,
+                       TacticBlock body)                              -- §6.6
+         | AxiomDecl(Ident name, Signature sig, Expr type)
+         | TypeDecl(Ident name, ParamDecl* params, TypeSpec spec)     -- §6.7
+         | InstanceDecl(Ident name, ParamDecl* params, Expr type,
+                        Element* members)                             -- §6.8
+         attributes (int pos, int end)
+
+    VarSpec = ExplicitVar(Ident* names, Expr type)  -- var x, y Nat
+            | ImplicitVar(ParamDecl* params)        -- var [A Type]
+
+    Receiver = (Ident name, Expr type)              -- (xs List[A])
+
+    Decreasing = (Expr measure, TacticBlock? proof) -- decreasing m proof { }
+
+    TypeSpec = Alias(Expr type)                                     -- §6.7.1
+             | Inductive(ParamDecl* indices, Expr? universe,
+                         Ctor* ctors)                               -- §6.7.2
+             | Struct(Expr? universe, Field* fields)                -- §6.7.3
+             | Interface(Expr? universe, Member* members)           -- §6.7.4
+
+    -- Cons[k Nat](x A, xs Vec[A](k)) : Vec[A](k + 1)
+    Ctor = (Ident name, ParamDecl* implicit, ParamDecl* fields, Expr? result)
+           attributes (int pos, int end)
+
+    Field = NamedField(Ident* names, Expr type)     -- x, y Int
+          | EmbeddedField(Expr type)                -- Semigroup[M]
+          attributes (int pos, int end)
+
+    Member = Method(Ident name, Signature sig, Expr result)  -- mulOne(a M) P
+           | FieldMember(Field field)               -- one M, or embedded
+
+    -- Terms (§5)
+
+    Expr = Name(identifier name)                    -- §5.1
+         | Hole                                     -- _
+         | Sorry                                    -- §5.13
+         | Lit(Literal lit)                         -- §5.8
+         | Prop                                     -- §5.2
+         | Type(Level? level)                       -- Type, Type(1)
+         | Sort(Level level)
+         | Paren(Expr x)
+         | Select(Expr x, Ident sel)                -- x.f (§5.1)
+         | Bracket(Expr x, TypeArg* args)           -- f[A], xs[i] (§5.6)
+         | Call(Expr fun, Expr* args)               -- f(a, b), T(e)
+         | CompositeLit(Expr? type, Element* elems) -- Point{1, 2}, {h1, h2}
+         | Unary(UnaryOp op, Expr x)                -- §5.7
+         | Binary(BinaryOp op, Expr x, Expr y)
+         | FuncType(Signature sig, Expr result)     -- func(n Nat) P(n) (§5.3)
+         | Forall(Signature sig, Expr body)         -- §5.4
+         | Exists(ParamDecl* params, Expr body)
+         | FuncLit(Signature sig, Expr? result, Block body)     -- §5.5
+         | If(Ident? name, Expr cond, Block then, Else else)    -- §5.11
+         | Switch(Expr* scrutinees, SwitchClause* clauses)
+         | ProofExpr(TacticBlock block)             -- proof { } (§5.13)
+         attributes (int pos, int end)
+
+    Literal = IntLit(string text)                   -- 42, 0xFF, 1_000
+            | CharLit(string text)                  -- 'a', '\n'
+            | StringLit(string text)                -- "abc", `raw`
+
+    Level = LevelNum(string text)                   -- 0, 1
+          | LevelParam(identifier name)             -- u
+          | LevelAdd(Level base, string offset)     -- u + 1
+          | LevelMax(Level x, Level y)              -- max(u, v)
+          | LevelIMax(Level x, Level y)             -- imax(u, v)
+          | LevelParen(Level x)
+          attributes (int pos, int end)
+
+    UnaryOp = Neg                                   -- -
+            | Not                                   -- !
+            | Compl                                 -- ~
+
+    BinaryOp = Pow                                  -- ^
+             | Mul | Div | Mod | Shl | Shr | BitAnd -- * / % << >> &
+             | Add | Sub | BitOr | Xor              -- + - | ~
+             | Eq | Ne | Lt | Le | Gt | Ge          -- == != < <= > >=
+             | And                                  -- &&
+             | Or                                   -- ||
+             | Implies                              -- ->
+             | Iff                                  -- <->
+
+    TypeArg = (Ident? key, Expr value)              -- A, or B: Nat, or v: 2
+
+    Element = (Ident? key, Expr value)              -- x: 1, or 1
+
+    Else = ElseIf(Expr ifExpr)                      -- else if …
+         | ElseBlock(Block block)                   -- else { … }
+
+    -- Blocks (§5.10). A case body of switch is a Block without braces.
+
+    Block = (LocalDecl* decls, Expr value)
+            attributes (int pos, int end)
+
+    LocalDecl = Define(Ident* names, Expr* values)            -- a, b := e1, e2
+              | VarDef(Ident* names, Expr type, Expr* values) -- var x T = e
+              attributes (int pos, int end)
+
+    -- Switch and patterns (§5.11)
+
+    SwitchClause = SwitchCase(PatternRow* alts, Block body)  -- case p, q | r, s:
+                 | SwitchDefault(Block body)                 -- default:
+                 attributes (int pos, int end)
+
+    PatternRow = (Pattern* patterns)                -- one pattern per scrutinee
+
+    Pattern = WildPat                               -- _
+            | LitPat(Literal lit)                   -- 0, 'a'
+            | NamePat(Path name, PatternArg* implicit, Pattern* args)
+                                                    -- x, Zero, Cons[k](x, t)
+            | AnonPat(Pattern* elems)               -- {p, q}
+            | AddPat(Pattern base, string offset)   -- n + 1
+            | ParenPat(Pattern x)
+            attributes (int pos, int end)
+
+    PatternArg = (Ident? key, Pattern pattern)      -- [k] or [n: k]
+
+    -- Tactics (§7). The end of a TacticBlock locates unsolved goals.
+
+    TacticBlock = (Tactic* tactics)
+                  attributes (int pos, int end)
+
+    Tactic = Local(LocalDecl decl)                  -- h := e (§7.3)
+           | Intro(Pattern* names)                  -- intro x, {y, hy} (§7.4)
+           | Exact(Expr e)
+           | Apply(Expr e)
+           | Rfl
+           | Rewrite(RewriteRule* rules, Ident* at) -- rewrite h, <-g at h2
+           | Show(Expr e)
+           | Constructor
+           | Left
+           | Right
+           | ExistsTactic(Expr* witnesses)          -- exists e1, e2
+           | Assumption
+           | Contradiction
+           | Exfalso
+           | Unfold(Path* names, Ident* at)         -- unfold f, List.append
+           | Revert(Ident* names)
+           | SorryTactic
+           | Cases(Expr e, CaseBlock? block)        -- §7.5
+           | Induction(Ident var, Ident* generalizing, CaseBlock? block)
+           | Calc(CalcStep* steps)                  -- §7.6
+           | Focus(TacticBlock block)               -- { … } (§7.7)
+           | Try(TacticBlock block, Tactic? orElse) -- orElse is Try or Focus
+           | For(TacticBlock block)
+           | All(TacticBlock block)
+           | Simp(bool only, Expr* lemmas, Ident* at)   -- §7.8
+           | Decide
+           | Omega
+           attributes (int pos, int end)
+
+    RewriteRule = (bool reverse, Expr rule)         -- h, or <-h
+
+    CaseBlock = (TacticCase* cases)
+                attributes (int pos, int end)
+
+    TacticCase = CtorCase(Ident ctor, Ident* names, Tactic* body)
+                                                    -- case Succ(k, ih): …
+               | DefaultCase(Tactic* body)          -- default: …
+               attributes (int pos, int end)
+
+    CalcStep = (Expr relation, Expr proof)          -- a == b : h
+               attributes (int pos, int end)
+}
