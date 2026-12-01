@@ -18,11 +18,11 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: golden tests show the exact output, with and without colors.
 
 ## T3. Tokens and the lexer core
-- [ ] Define the token kinds: identifiers, keywords (spec §4.5), operators and punctuation (§4.6), literals, directives, attributes, and semicolons.
-- [ ] Lex by longest match, including `...`, `<->`, `<-`, `->`, and `:=`.
-- [ ] Map the Unicode aliases of §4.6 (`→`, `∀`, `≤`, and the others) to the same tokens as their ASCII forms. Keep the source spelling only for positions.
-- [ ] Skip comments, and keep them, with positions, for doc comments and the formatter (§4.1). A general comment with no newline acts as a space; any other comment acts as a newline.
-- [ ] Insert semicolons by the rule of §4.3.
+- [x] Define the token kinds: identifiers, keywords (spec §4.5), operators and punctuation (§4.6), literals, directives, attributes, and semicolons.
+- [x] Lex by longest match, including `...`, `<->`, `<-`, `->`, and `:=`.
+- [x] Map the Unicode aliases of §4.6 (`→`, `∀`, `≤`, and the others) to the same tokens as their ASCII forms. Keep the source spelling only for positions.
+- [x] Skip comments, and keep them, with positions, for doc comments and the formatter (§4.1). A general comment with no newline acts as a space; any other comment acts as a newline.
+- [x] Insert semicolons by the rule of §4.3.
 - Done when: table tests cover every operator, every alias, comments, and semicolon insertion, including after `sorry`, `Prop`, `)`, and an attribute.
 
 ## T4. Identifiers

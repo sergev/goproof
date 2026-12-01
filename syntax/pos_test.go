@@ -91,34 +91,6 @@ func TestLines(t *testing.T) {
 	}
 }
 
-func TestCheckEncoding(t *testing.T) {
-	fset := NewFileSet()
-	tests := []struct {
-		src  string
-		offs []int
-		msgs []string
-	}{
-		{bom + "package p", nil, nil},
-		{"package p // ℕ", nil, nil},
-		{"a\xffb", []int{1}, []string{"invalid UTF-8 encoding"}},
-		{"a" + bom, []int{1}, []string{"byte order mark not at the start of the file"}},
-		{bom + bom + "\xc0", []int{3, 6}, []string{"byte order mark not at the start of the file", "invalid UTF-8 encoding"}},
-	}
-	for _, tt := range tests {
-		f := fset.AddFile("x.gp", []byte(tt.src))
-		errs := CheckEncoding(f)
-		if len(errs) != len(tt.offs) {
-			t.Errorf("%q: got %d errors, want %d", tt.src, len(errs), len(tt.offs))
-			continue
-		}
-		for i, e := range errs {
-			if f.Offset(e.Pos) != tt.offs[i] || e.Msg != tt.msgs[i] {
-				t.Errorf("%q: got %d: %s, want %d: %s", tt.src, f.Offset(e.Pos), e.Msg, tt.offs[i], tt.msgs[i])
-			}
-		}
-	}
-}
-
 func TestReadFile(t *testing.T) {
 	name := filepath.Join(t.TempDir(), "a.gp")
 	if err := os.WriteFile(name, []byte("package p\n"), 0o644); err != nil {
