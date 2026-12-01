@@ -184,6 +184,3 @@ func (c *checker) reduceElim(e *Expr) *Expr {
 	}
 	return nil
 }
-
-// reduceQuot reduces Quot.Lift and Quot.Ind. Implemented in T13.
-func (c *checker) reduceQuot(d *Decl, args []*Expr) *Expr { return nil }
