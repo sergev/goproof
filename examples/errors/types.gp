@@ -23,14 +23,3 @@ func andNat(n Nat) Prop { n && True } // ERROR "not a proposition"
 // §5.6: a conversion with no coercion, and one with two arguments.
 func badConv() Nat { Nat(True) } // ERROR "cannot convert"
 func twoArgs() Nat { Nat(1, 2) } // ERROR "one argument"
-
-// §5.10: destructuring needs a single-constructor type.
-func split(n Nat) Nat {
-	a, b := n // ERROR "single-constructor"
-	a
-}
-
-// §5.11: the condition of if must be decidable.
-func undecidable(p Prop) Nat {
-	if p { 0 } else { 1 } // ERROR "Decidable"
-}

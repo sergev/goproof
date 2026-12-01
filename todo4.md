@@ -125,15 +125,15 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: golden tests in `elab/testdata` show the output of each directive.
 
 ## T11. `goproof check`
-- [ ] Run the elaborator from `goproof check` when the files parse without errors. Print directive output to standard output, and diagnostics to standard error.
-- [ ] Sort the negative examples by milestone, so that each file of `examples/errors/` belongs to one milestone:
+- [x] Run the elaborator from `goproof check` when the files parse without errors. Print directive output to standard output, and diagnostics to standard error.
+- [x] Sort the negative examples by milestone, so that each file of `examples/errors/` belongs to one milestone:
   - In `universe.gp`, give `A` explicitly: `#check id[u: 0, A: Nat]`.
   - Move the `var` cases of `names.gp` to `implicit.gp` (M5), its unused import to a new file for M9, the destructuring case of `types.gp` to `switch.gp` (M6), and its `if` case to `instances.gp` (M10).
   - `elim.gp` needs `switch` and destructuring, so it belongs to M6.
 
   Then add `lookalike.gp`, `names.gp`, `types.gp`, `universe.gp`, `inductive.gp`, and `sorry.gp` to the files of `TestErrorCheck`, and update the table in `examples/errors/README.md`.
-- [ ] Add positive test files in `elab/testdata` that check with no diagnostics: explicit versions of parts of `examples/`, such as `Eq.Symm` by `Eq.Rec`, `add` by `Nat.Rec`, and `Vec` with its constructors.
-- [ ] Add `FuzzCheck` over parsing and elaboration. Inputs come from the test files and the examples. A panic is a failure, and so is a kernel rejection of a term that the elaborator accepted.
+- [x] Add positive test files in `elab/testdata` that check with no diagnostics: explicit versions of parts of `examples/`, such as `Eq.Symm` by `Eq.Rec`, `add` by `Nat.Rec`, and `Vec` with its constructors.
+- [x] Add `FuzzCheck` over parsing and elaboration. Inputs come from the test files and the examples. A panic is a failure, and so is a kernel rejection of a term that the elaborator accepted.
 - Done when: `goproof check` passes the positive files, `TestErrorCheck` passes on the M4 files, and a limited fuzz run (CLAUDE.md) finds nothing.
 
 ## T12. Review

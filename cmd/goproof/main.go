@@ -5,7 +5,9 @@
 //	goproof check [-color=auto|always|never] [files or directories]
 //	goproof fmt [-l] [-w] [-d] [files or directories]
 //
-// For now, check only lexes and parses (milestone M3).
+// A directory is a package; files named on the command line form one
+// package. Directives print to standard output, and diagnostics to
+// standard error.
 package main
 
 import (
@@ -17,7 +19,7 @@ import (
 const usage = `usage: goproof <command> [arguments]
 
 Commands:
-	check   check packages: for now, lex and parse them
+	check   check packages
 	fmt     format source files
 
 Run "goproof <command> -h" for the options of a command.

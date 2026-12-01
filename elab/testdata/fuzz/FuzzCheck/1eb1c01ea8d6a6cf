@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("//\npackage A0\ntype Point struct {}\nfunc A()Point {{}} ")

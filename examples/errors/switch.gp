@@ -24,3 +24,9 @@ func count(n Nat) Nat {
 	default:         1
 	}
 }
+
+// §5.10: destructuring needs a single-constructor type.
+func split(n Nat) Nat {
+	a, b := n // ERROR "single-constructor"
+	a
+}

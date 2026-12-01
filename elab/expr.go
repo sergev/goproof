@@ -15,6 +15,11 @@ type elab struct {
 	lparams []string // the declaration's level parameters
 	scope   []binding
 	nlvars  int // level variables created so far
+
+	// result is the value of resultLevel, when a use of the inductive
+	// group being elaborated has fixed its universe, as in F(T) with
+	// F(A Type).
+	result *kernel.Level
 }
 
 // binding is a local name in scope.
@@ -130,9 +135,21 @@ func (e *elab) check(x syntax.Expr, expected *kernel.Expr) *kernel.Expr {
 
 // ensure checks that the type ty of x is the type expected.
 func (e *elab) ensure(x syntax.Node, ty, expected *kernel.Expr) {
-	if !e.isDefEq(x.Pos(), ty, expected) {
-		e.mismatch(x.Pos(), "type mismatch", expected, ty)
+	if e.isDefEq(x.Pos(), ty, expected) {
+		return
 	}
+	if e.c.groupLocals != nil {
+		lv := &levelVars{names: []string{resultLevel}, vals: []*kernel.Level{e.result}}
+		if e.result == nil {
+			lv.match(ty, expected)
+			lv.match(expected, ty)
+		}
+		if r := lv.vals[0]; r != nil && e.isDefEq(x.Pos(), lv.subst(ty), lv.subst(expected)) {
+			e.result = r
+			return
+		}
+	}
+	e.mismatch(x.Pos(), "type mismatch", expected, ty)
 }
 
 func (e *elab) mismatch(pos syntax.Pos, msg string, expected, found *kernel.Expr) {

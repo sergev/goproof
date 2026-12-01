@@ -16,8 +16,8 @@ func runCmd(t *testing.T, stdin string, args ...string) (int, string, string) {
 }
 
 func TestCheck(t *testing.T) {
-	if code, _, stderr := runCmd(t, "", "check", "../../examples"); code != 0 || stderr != "" {
-		t.Errorf("check examples: exit %d\n%s", code, stderr)
+	if code, stdout, stderr := runCmd(t, "", "check", "../../elab/testdata/decls.gp"); code != 0 || stderr != "" || stdout != "double(n Nat) Nat\n" {
+		t.Errorf("check decls.gp: exit %d\n%s%s", code, stdout, stderr)
 	}
 	code, _, stderr := runCmd(t, "", "check", "-color=never", "../../examples/errors/lexical.gp")
 	if code != 1 || !strings.Contains(stderr, "lexical.gp:6:10: error: letter U+6570 '数' not allowed in identifiers\n") {

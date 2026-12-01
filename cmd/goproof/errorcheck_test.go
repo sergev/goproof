@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"path/filepath"
 	"regexp"
 	"testing"
@@ -13,8 +14,14 @@ import (
 // The files of examples/errors whose rules are implemented so far. Add a
 // file here once the milestone that checks it is done (see its README).
 var errorFiles = []string{
+	"inductive.gp",
 	"lexical.gp",
+	"lookalike.gp",
+	"names.gp",
+	"sorry.gp",
 	"syntax.gp",
+	"types.gp",
+	"universe.gp",
 }
 
 var marker = regexp.MustCompile(`// (ERROR|WARNING) "(.*)"`)
@@ -36,7 +43,9 @@ type expectation struct {
 
 func errorCheck(t *testing.T, path string) {
 	fset := syntax.NewFileSet()
-	diags := checkFiles(fset, []string{path}).Diagnostics()
+	list := diag.NewList(fset)
+	checkPackage(fset, []string{path}, io.Discard, list)
+	diags := list.Diagnostics()
 	if len(diags) == 0 {
 		t.Errorf("%s: no diagnostics", path)
 		return

@@ -31,3 +31,8 @@ type Both struct { // ERROR "val .* Left .* Right"
 	Left
 	Right
 }
+
+// §5.11: the condition of if must be decidable.
+func undecidable(p Prop) Nat {
+	if p { 0 } else { 1 } // ERROR "Decidable"
+}

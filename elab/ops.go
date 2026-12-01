@@ -294,7 +294,7 @@ func (e *elab) fields(pos syntax.Pos, v, T *kernel.Expr, elems []*syntax.Element
 		}
 	}
 	keyed := len(elems) > 0 && elems[0].Key != nil
-	for _, el := range elems[1:] {
+	for _, el := range elems {
 		if (el.Key != nil) != keyed {
 			e.fail(el.Value.Pos(), "cannot mix positional and keyed elements")
 		}

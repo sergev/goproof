@@ -1,0 +1,2 @@
+42
+Vec.Cons(1, Vec.Cons(2, Vec.Nil))

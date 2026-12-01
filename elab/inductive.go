@@ -179,6 +179,14 @@ func (e *elab) inductives(types []*indType, lps []string) {
 			level = kernel.LMax(level, kernel.InstantiateLevel(l, []string{resultLevel}, zero))
 		}
 		level = factorSucc(kernel.NormalizeLevel(level))
+		if e.result != nil {
+			if fixed := kernel.LSucc(e.result); kernel.LevelGeq(fixed, level) {
+				level = fixed
+			} else {
+				e.fail(types[0].decl.Name.Pos(), "%s must be in %s, but its fields need %s",
+					types[0].obj.Name, e.str(kernel.Sort(fixed)), e.str(kernel.Sort(level)))
+			}
+		}
 		if r, n := level.Offset(); n > 0 {
 			subst = []*kernel.Level{succN(r, n-1)}
 		}
