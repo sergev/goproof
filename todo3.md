@@ -5,9 +5,9 @@ M3 builds the frontend: source positions and diagnostics, the lexer, the AST, th
 The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (diagnostics), and `format/` (the formatter). None of them is trusted. Do the tasks in order. Each one ends with something tested.
 
 ## T1. Source files and positions
-- [ ] Create the package `syntax/`, with a compact position type, a file set that maps positions to file, line, and column, and line tables for excerpts.
-- [ ] Count columns in Unicode code points, as Appendix B requires.
-- [ ] Read source files as UTF-8: reject invalid UTF-8, ignore a byte order mark at the start, and reject one anywhere else (spec §3).
+- [x] Create the package `syntax/`, with a compact position type, a file set that maps positions to file, line, and column, and line tables for excerpts.
+- [x] Count columns in Unicode code points, as Appendix B requires.
+- [x] Read source files as UTF-8: reject invalid UTF-8, ignore a byte order mark at the start, and reject one anywhere else (spec §3).
 - Done when: positions round-trip to line and column in unit tests, including multi-byte characters and a leading BOM.
 
 ## T2. Diagnostics
