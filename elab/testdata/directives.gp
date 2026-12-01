@@ -27,6 +27,11 @@ theorem Sorry() 1 == 2 {
 
 func useChoice() Nat { Choice[Nat](Nonempty.Intro[Nat](0)) }
 
+// Unsolved implicit arguments show as metavariables.
+#check List.Nil()
+#check Eq.Refl()
+#check func(x) { x }
+
 #check double
 #check id
 #check Point.Mk

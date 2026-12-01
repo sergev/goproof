@@ -93,6 +93,7 @@ func (e *elab) inductives(types []*indType, lps []string) {
 			universe = spec.Universe
 		}
 		t.indices = e.params(indices, kernel.BDefault, nil)
+		e.finish(e.piOver(append(slices.Clone(params), t.indices...), propType))
 		e.pop(len(t.indices) + len(params))
 		if universe == nil {
 			continue
@@ -221,6 +222,12 @@ func (e *elab) inductives(types []*indType, lps []string) {
 			}
 			ct.Type = e.finish(ct.Type)[0]
 			ind[k].Ctors = append(ind[k].Ctors, ct)
+		}
+	}
+	for _, t := range ind {
+		e.closed(types[0].decl.Name.Pos(), t.Type)
+		for _, ct := range t.Ctors {
+			e.closed(types[0].decl.Name.Pos(), ct.Type)
 		}
 	}
 	if err := c.env.AddInductive(lps, len(params), ind); err != nil {

@@ -50,15 +50,15 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files use each form, and the M4 error "inferring the type of x is not supported yet" is gone.
 
 ## T6. Declarations with metavariables
-- [ ] Elaborate each signature completely before the body, and report its unsolved metavariables there. A body's metavariables cannot change the statement.
-- [ ] At the end of a declaration, instantiate everything. Report each unsolved metavariable once, at the position that created it:
+- [x] Elaborate each signature completely before the body, and report its unsolved metavariables there. A body's metavariables cannot change the statement.
+- [x] At the end of a declaration, instantiate everything. Report each unsolved metavariable once, at the position that created it:
   - "cannot infer A" for an implicit argument, naming the parameter;
   - "cannot infer the hole" for `_`;
   - "cannot infer the type of x" for a binder;
   - "cannot determine universe level u of C", with the keyed-argument hint (§5.2).
-- [ ] Inductive types: allow metavariables in constructor types and in the inferred universe, and solve them before the group goes to the kernel.
-- [ ] Directives: `#check e` accepts unsolved implicit arguments and prints them as `?A`, as Lean does. The other directives need a fully solved term.
-- [ ] Assert that no metavariable reaches the kernel: a panic in tests, an internal error otherwise.
+- [x] Inductive types: allow metavariables in constructor types and in the inferred universe, and solve them before the group goes to the kernel.
+- [x] Directives: `#check e` accepts unsolved implicit arguments and prints them as `?A`, as Lean does. The other directives need a fully solved term.
+- [x] Assert that no metavariable reaches the kernel: a panic in tests, an internal error otherwise.
 - Done when: test files cover each message, and `examples/errors/implicit.gp` reports its first three cases.
 
 ## T7. `var` declarations

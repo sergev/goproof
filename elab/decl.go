@@ -65,7 +65,26 @@ func (e *elab) signature(implicit, explicit []*syntax.ParamDecl) []*kernel.Expr 
 // it already, so a rejection is a bug.
 func (e *elab) add(pos syntax.Pos, err error) {
 	if err != nil {
+		if strict {
+			panic(err)
+		}
 		e.fail(pos, "internal error: the kernel rejected the declaration: %v", err)
+	}
+}
+
+// strict makes internal errors panic, in tests.
+var strict = false
+
+// closed checks that terms going to the kernel have no free variables,
+// and in particular no metavariables.
+func (e *elab) closed(pos syntax.Pos, ts ...*kernel.Expr) {
+	for _, t := range ts {
+		if t.HasFVar() || len(e.levelMetas(t)) > 0 {
+			if strict {
+				panic("elab: a free variable or metavariable reaches the kernel: " + e.str(t))
+			}
+			e.fail(pos, "internal error: a metavariable reaches the kernel")
+		}
 	}
 }
 
@@ -84,6 +103,7 @@ func (c *checker) elabFunc(d *syntax.FuncDecl) bool {
 	return e.protect(func() {
 		xs := e.signature(implicit, d.Sig.Explicit)
 		r, _ := e.typ(d.Result)
+		e.finish(e.piOver(xs, r)) // the signature is settled before the body
 		if e.isProp(d.Result, r) {
 			e.fail(d.Name.Pos(), "the result type of %s is a proposition: use theorem, not func", d.Name.Name)
 		}
@@ -91,6 +111,7 @@ func (c *checker) elabFunc(d *syntax.FuncDecl) bool {
 		e.pop(len(xs))
 		ts := e.finish(e.piOver(xs, r), e.lamOver(xs, body))
 		obj := c.pkg.Scope[d.Name.Name]
+		e.closed(d.Name.Pos(), ts...)
 		e.add(d.Name.Pos(), c.env.AddDefinition(obj.KName, lps, ts[0], ts[1]))
 	})
 }
@@ -106,6 +127,7 @@ func (c *checker) elabTheorem(d *syntax.TheoremDecl) bool {
 	return e.protect(func() {
 		xs := e.signature(implicit, d.Sig.Explicit)
 		stmt, _ := e.typ(d.Statement)
+		e.finish(e.piOver(xs, stmt))
 		if !e.isProp(d.Statement, stmt) {
 			e.fail(d.Name.Pos(), "the statement of %s is not a proposition", d.Name.Name)
 		}
@@ -113,6 +135,7 @@ func (c *checker) elabTheorem(d *syntax.TheoremDecl) bool {
 		e.pop(len(xs))
 		ts := e.finish(e.piOver(xs, stmt), e.lamOver(xs, proof))
 		obj := c.pkg.Scope[d.Name.Name]
+		e.closed(d.Name.Pos(), ts...)
 		e.add(d.Name.Pos(), c.env.AddTheorem(obj.KName, lps, ts[0], ts[1]))
 	})
 }
@@ -149,7 +172,9 @@ func (c *checker) elabAxiom(d *syntax.AxiomDecl) bool {
 		t, _ := e.typ(d.Type)
 		e.pop(len(xs))
 		obj := c.pkg.Scope[d.Name.Name]
-		e.add(d.Name.Pos(), c.env.AddAxiom(obj.KName, lps, e.finish(e.piOver(xs, t))[0]))
+		ty := e.finish(e.piOver(xs, t))[0]
+		e.closed(d.Name.Pos(), ty)
+		e.add(d.Name.Pos(), c.env.AddAxiom(obj.KName, lps, ty))
 	})
 }
 
@@ -167,6 +192,7 @@ func (c *checker) elabAlias(d *syntax.TypeDecl) bool {
 		e.pop(len(xs))
 		ts := e.finish(e.piOver(xs, kernel.Sort(l)), e.lamOver(xs, t))
 		obj := c.pkg.Scope[d.Name.Name]
+		e.closed(d.Name.Pos(), ts...)
 		e.add(d.Name.Pos(), c.env.AddDefinition(obj.KName, lps, ts[0], ts[1]))
 	})
 }

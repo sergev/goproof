@@ -45,8 +45,11 @@ func (e *elab) directive(d *syntax.Directive) {
 			e.c.printf("%s\n", e.sigString(e.qualifiedName(d.Arg), decl.LevelParams(), decl.Type()))
 			return
 		}
-		ts := e.finish(e.elab(d.Arg, nil))
-		e.c.printf("%s : %s\n", e.str(ts[0]), e.str(ts[1]))
+		// Unsolved implicit arguments are shown as ?A.
+		t, ty := e.elab(d.Arg, nil)
+		e.resume(true)
+		e.solvePostponed()
+		e.c.printf("%s : %s\n", e.str(e.instantiate(t)), e.str(e.instantiate(ty)))
 	case "reduce":
 		t := e.finish(e.elab(d.Arg, nil))[0]
 		r, err := e.tc.Reduce(t)

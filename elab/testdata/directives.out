@@ -1,3 +1,6 @@
+List.Nil : List[?A]
+Eq.Refl : ?a == ?a
+func(x ?T) { x } : ?T -> ?T
 double(n Nat) Nat
 id[u Level, A Sort(u)](x A) A
 Point.Mk(x, y Nat) Point
