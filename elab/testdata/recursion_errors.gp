@@ -230,3 +230,17 @@ func last(n Nat, v Vec[Nat](n + 1)) Nat {
 }
 
 theorem Last() True { exact last.Eq1 } // ERROR "undefined: last.Eq1"
+
+// Recursion on a proof uses only the subproofs of the case.
+type Tr inductive Prop {
+	Leaf
+	Node(l, r Tr)
+}
+
+theorem Deep(h Tr) True {
+	exact switch h {
+	case Leaf:                True.Intro
+	case Node(Leaf, _):       True.Intro
+	case Node(Node(a, _), _): Deep(a) // ERROR "subproof of the case"
+	}
+}

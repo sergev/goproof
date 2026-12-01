@@ -74,9 +74,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `AddAccEq` of examples/tactics.gp checks, an induction on `Even(n)` proves a property of `n`, and "not an inductive type" is reported.
 
 ## T10. Recursion on proofs
-- [ ] Derive `Below` and `BRecOn` for inductive predicates too, with motives in `Prop` and `And` for the pairs, and check them in the kernel (M6 T1 left these types with `CasesOn` only).
-- [ ] Compile structural recursion on a proof of an inductive predicate through them, so that a recursive theorem can recurse on a proof (§6.9).
-- [ ] Update §6.9, which says that this waits for M7, and §8.4.
+- [x] ~~Derive `Below` and `BRecOn` for inductive predicates~~: impossible, since `Below` would be a proposition computed by recursion, which needs elimination into `Type`. Instead:
+- [x] Compile recursion on a proof of an inductive predicate through `T.Rec` directly, with calls on the immediate subproofs as induction hypotheses (§6.9).
+- [x] Update §6.9, which says that this waits for M7, and §8.4.
 - Done when: a recursive theorem on `h Even(n)` checks, and so does one by mutual recursion on two predicates.
 
 ## T11. Calculations

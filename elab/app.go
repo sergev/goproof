@@ -59,6 +59,30 @@ type head struct {
 // app elaborates a name, a selector, or an application (§5.6). Omitted
 // implicit arguments and levels become metavariables.
 func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	// Propagating the expected type may guess wrong, first-order, as
+	// isEven(?k) =?= isEven(n + 2) when an argument then needs ?k := n:
+	// on an error, the application is elaborated again without it.
+	if expected != nil && e.retries < maxAppRetries {
+		mk, n, failed, pending := e.mark(), e.c.diags.Len(), e.failed, len(e.pending)
+		errs := e.c.diags.ErrorCount()
+		var t, ty *kernel.Expr
+		if e.protect(func() { t, ty = e.app1(x, expected, true) }) && e.c.diags.ErrorCount() == errs {
+			return t, ty
+		}
+		e.retries++
+		e.undo(mk)
+		e.c.diags.Truncate(n)
+		e.failed = failed
+		e.pending = e.pending[:pending]
+	}
+	return e.app1(x, expected, false)
+}
+
+// maxAppRetries bounds the applications elaborated again, per
+// declaration.
+const maxAppRetries = 64
+
+func (e *elab) app1(x syntax.Expr, expected *kernel.Expr, prop bool) (*kernel.Expr, *kernel.Expr) {
 	hx, groups := spine(x)
 	bracketFirst := len(groups) > 0 && !groups[0].isParen
 	if e.waitsForType(hx, bracketFirst, expected) {
@@ -128,7 +152,7 @@ func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.
 		}
 		for _, a := range g.paren {
 			f, fty = e.implicitArgs(hx, f, fty, nil)
-			if nargs > 0 {
+			if nargs > 0 && prop {
 				e.propagate(hx.Pos(), fty, nargs, expected)
 				nargs = 0
 			}

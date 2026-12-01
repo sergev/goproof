@@ -218,7 +218,11 @@ func (c *checker) candidate(r *recMember, k int, fixed []*kernel.Expr) bool {
 		return false
 	}
 	if _, ok := c.env.Lookup(ii.All[0].Append("BRecOn")); !ok {
-		return false
+		// An inductive predicate: a theorem recurses on a proof of it
+		// through its eliminator (§6.9).
+		if !r.thm {
+			return false
+		}
 	}
 	allowed := map[uint64]bool{}
 	for _, x := range fixed {
@@ -270,6 +274,7 @@ func (c *checker) structural(rs []*recMember, fixed int, ks []int) (ok bool, fai
 		}
 	}
 	s := &structural{c: c, e: e, rs: rs, group: group, tf: tf, params: params}
+	_, hasBRecOn := c.env.Lookup(group[0].Append("BRecOn"))
 	defer func() {
 		if r := recover(); r != nil {
 			t, isFail := r.(*termination)
@@ -279,6 +284,9 @@ func (c *checker) structural(rs []*recMember, fixed int, ks []int) (ok bool, fai
 			ok, fail = false, t
 		}
 	}()
+	if !hasBRecOn {
+		return s.proofRecursion(), nil
+	}
 	return s.build(), nil
 }
 

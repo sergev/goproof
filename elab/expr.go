@@ -18,6 +18,7 @@ type elab struct {
 	// end of the declaration, when nothing waits any more.
 	resuming, final bool
 	failed          bool // an error has been reported: the declaration fails
+	retries         int  // applications elaborated again (app)
 
 	vars      []*variable           // the variables in scope (§6.4)
 	fileVars  []*variable           // all variables of the file so far
