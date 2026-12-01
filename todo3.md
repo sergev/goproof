@@ -77,11 +77,11 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: AST dump tests cover precedence, associativity, and header contexts, and the term cases of `examples/errors/syntax.gp` are reported.
 
 ## T9. Parser: blocks and control
-- [ ] Parse blocks with local definitions (§5.10): `x := e`, `var x T = e`, several names at once, destructuring, and a final value expression.
-- [ ] Parse `if` with `else` required, including `if h := c` (§5.11).
-- [ ] Parse `switch` with several scrutinees, patterns, alternatives, and `default`.
-- [ ] Reject `goto`, `fallthrough`, and the other Go keywords that have no meaning (§4.5).
-- [ ] Parse `proof { … }` and `sorry` (§5.13).
+- [x] Parse blocks with local definitions (§5.10): `x := e`, `var x T = e`, several names at once, destructuring, and a final value expression.
+- [x] Parse `if` with `else` required, including `if h := c` (§5.11).
+- [x] Parse `switch` with several scrutinees, patterns, alternatives, and `default`.
+- [x] Reject `goto`, `fallthrough`, and the other Go keywords that have no meaning (§4.5).
+- [x] Parse `proof { … }` and `sorry` (§5.13).
 - Done when: the examples' function bodies parse, and the `if`, `goto`, and `fallthrough` cases of `examples/errors/syntax.gp` are reported.
 
 ## T10. Parser: declarations
