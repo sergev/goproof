@@ -9,7 +9,9 @@ The files in this directory are programs the checker must reject or warn about. 
 - **Recovery.** After a lexical or syntax error, the checker skips to the next top-level declaration (spec, Appendix B). So each such case is in a declaration of its own.
 - **What is matched.** The regexp is matched against the message text of the GCC-style diagnostic, after `error: ` or `warning: ` (spec, Appendix B). Colors are off when the tests run.
 
-The regexps are deliberately loose, because the wording of messages is not fixed yet. Tighten them once the checker exists.
+The regexps are deliberately loose, because the wording of messages is not fixed yet. Tighten them as each milestone fixes its messages.
+
+**Running.** The harness is `TestErrorCheck` in [cmd/goproof/errorcheck_test.go](../../cmd/goproof/errorcheck_test.go). It runs only the files whose milestones are done, listed there: so far `lexical.gp` and `syntax.gp`. The other files must parse without syntax errors, which `syntax` tests check. The files here are formatted with `goproof fmt`, except `lexical.gp` and `syntax.gp`, which have syntax errors.
 
 ## Coverage
 
@@ -18,7 +20,7 @@ Most rejection rules of the spec ([doc/spec.md](../../doc/spec.md)) have a case.
 | File | Rules | Milestone |
 |---|---|---|
 | [lexical.gp](lexical.gp) | letters outside the allowed scripts, letter after a prime, reserved and unknown characters, legacy octal, floating-point literals | M3 |
-| [lookalike.gp](lookalike.gp) | warnings for mixed scripts and confusable identifiers | M3, M5 |
+| [lookalike.gp](lookalike.gp) | warnings for mixed scripts (M3) and confusable identifiers (M5, comparing the skeletons of `syntax.Skeleton` across the package) | M3, M5 |
 | [syntax.gp](syntax.gp) | keyword as identifier, chained comparisons, `if` without `else`, mixed named and unnamed parameters, mixed positional and keyed bracket arguments, `goto`, `fallthrough`, brace on the next line | M3 |
 | [names.gp](names.gp) | unused import, auto-bound implicit, unqualified constructor without expected type, redeclaration, shadowed variable, variable used only in a body, unknown or misplaced attribute | M4, M5 |
 | [implicit.gp](implicit.gp) | implicit argument that cannot be inferred, unsolved hole, undetermined universe level | M5 |

@@ -138,11 +138,11 @@ The packages are `syntax/` (positions, tokens, lexer, AST, parser), `diag/` (dia
 - Done when: `goproof fmt` and `goproof check` work on `examples/`, and the harness passes for the M3 files.
 
 ## T16. Review
-- [ ] Bring the spec in line with what was built:
+- [x] Bring the spec in line with what was built:
   - settle the keyword list (§4.5 says it may still change);
   - fix the grammar productions that turned out ambiguous or incomplete;
   - keep `doc/ast.asdl` and `doc/grammar.asdl` in line with the AST, and validate them with `scripts/validate_asdl.py`;
   - record any decisions made in T3–T13.
-- [ ] Check the AST against the needs of M4: positions for every diagnostic, and enough structure for the elaborator.
-- [ ] Update `Roadmap.md`, `CLAUDE.md`, and `examples/errors/README.md`.
+- [x] Check the AST against the needs of M4: positions for every diagnostic, and enough structure for the elaborator.
+- [x] Update `Roadmap.md`, `CLAUDE.md`, and `examples/errors/README.md`.
 - Done when: the frontend, the spec, and the documentation agree.

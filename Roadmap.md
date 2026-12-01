@@ -68,7 +68,7 @@ The grammar is written in EBNF and kept in `doc/spec.md`. It uses Go-style lexin
 cmd/goproof/      CLI: check, reduce, eval, fmt, repl
 syntax/           lexer, parser (hand-written recursive descent), AST, positions
 diag/             GCC-style diagnostics
-format/           gofmt-like pretty printer
+format/           gofmt-like formatter
 kernel/           TRUSTED: terms (de Bruijn + locally nameless), levels,
                   environment, whnf, defeq, type inference, inductive
                   decls (positivity, recursor generation), Quot, axioms
@@ -87,7 +87,8 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
 
 ## 3. Milestones
 
-- **M3. Frontend.** Lexer, parser, AST, diagnostics, and the formatter (`goproof fmt`), with golden tests that round-trip through it.
+- **M3. Frontend.** Done: `syntax/`, `diag/`, `format/`, and `goproof check` (parsing only) and `goproof fmt` in `cmd/goproof/`.
+  - Lexer, parser, AST, diagnostics, and the formatter, with golden tests that round-trip through it.
 - **M4. Basic elaborator.** Explicit-only terms, definitions, and theorems are checked through the kernel. Result: `goproof check` on simple files.
 - **M5. Full elaborator.** Metavariables, unification, implicit `[...]` args, `var` declarations, and error messages with positions.
 - **M6. Pattern matching and recursion.**

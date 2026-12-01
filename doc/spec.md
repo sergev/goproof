@@ -162,8 +162,8 @@ Some allowed letters look the same as others but are different code points, so t
 
 Such names are not errors. Instead, the checker reports a **warning** in each of the following cases:
 
-1. **Mixed scripts.** An identifier contains letters from Cyrillic and also from Latin or Greek, as in `nаt` with a Cyrillic `а`. Letters from Letterlike Symbols, Mathematical Alphanumeric Symbols, and subscripts do not count toward any script. A mix of only Latin and Greek is allowed, because names such as `hα` and `fβ'` are normal in mathematics.
-2. **Confusable identifiers.** Two different identifiers declared in the current package have the same *skeleton*. This covers top-level declarations, parameters, and local names, in all files of the package. Names from imported packages are not compared: the check is about the package being written, and an imported package has already been checked on its own. The skeleton is defined by Unicode Technical Standard #39, "Unicode Security Mechanisms", which maps each character to a representative of its look-alike class. For example, `x` and `𝐱` have the same skeleton, and so do the all-Latin `cop` and the all-Cyrillic `сор`. The warning is reported at the declaration that comes later, and it names the other identifier. Files are taken in order of their file names, as in Go.
+1. **Mixed scripts.** An identifier contains letters from Cyrillic and also from Latin or Greek, as in `nаt` with a Cyrillic `а`. Letters from Letterlike Symbols, Mathematical Alphanumeric Symbols, and subscripts do not count toward any script. A mix of only Latin and Greek is allowed, because names such as `hα` and `fβ'` are normal in mathematics. The warning is reported once per file, at the first occurrence of the identifier.
+2. **Confusable identifiers.** Two different identifiers declared in the current package have the same *skeleton*. This covers top-level declarations, parameters, and local names, in all files of the package. Names from imported packages are not compared: the check is about the package being written, and an imported package has already been checked on its own. The skeleton is defined by Unicode Technical Standard #39, "Unicode Security Mechanisms", which maps each character to a representative of its look-alike class. The checker uses the data of Unicode 16.0. For example, `x` and `𝐱` have the same skeleton, and so do the all-Latin `cop` and the all-Cyrillic `сор`. The warning is reported at the declaration that comes later, and it names the other identifier. Files are taken in order of their file names, as in Go.
 
 The checker does not change or normalize identifiers. Warnings only point out names that may be confused. They cannot be suppressed. To get rid of a warning, rename the identifier.
 
@@ -194,8 +194,6 @@ Unlike Go's predeclared types such as `int`, the universes `Prop`, `Type`, and `
 Tactic names are not keywords. Examples are `intro`, `exact`, `rfl`, `induction`, `simp`, and `calc`. They are ordinary identifiers, interpreted as tactics only at the start of a tactic in a tactic block (§7.2). Elsewhere they can be used as names freely.
 
 Lean's `noncomputable` has no counterpart. Goproof generates no code, and evaluation (`#eval`, `#reduce`) is done by kernel reduction, which simply stops at axioms and other opaque constants. So there is nothing to mark.
-
-T2–T4 may add or remove keywords from this list as the grammar is settled.
 
 ### 4.6 Operators and punctuation
 
@@ -1024,7 +1022,7 @@ InterfaceType = "interface" [ Expr ] "{" { MemberDecl ";" } "}" .
 MemberDecl    = identifier Signature Expr | IdentifierList Expr | EmbeddedField .
 ```
 
-- **Members.** A member `m(params) R` is a field `m` of type `func(params) R`. A member `m T` is a field of type `T`. An identifier directly followed by `(` always starts the first form. So a member whose type starts with a parenthesis must be written with `func`, as in `f func(A) B`. Members may mention earlier members, and members of embedded interfaces.
+- **Members.** A member `m(params) R` is a field `m` of type `func(params) R`. A member `m T` is a field of type `T`. An identifier directly followed by `(`, or by a bracketed list and then `(`, always starts the first form. So a member whose type starts with a parenthesis must be written with `func`, as in `f func(A) B`. Members may mention earlier members, and members of embedded interfaces.
 - **Use.** Each member `m` of interface `I` is a package-level name of the declaring package. It is also available as `I.m`. Its arguments are the interface's parameters, which are implicit, and the instance, which is instance-implicit. `mul(a, b)` stands for `Semigroup.mul[M][inst](a, b)`, with `inst` found by instance resolution. Two interfaces in one package may not declare members with the same name. A member reached through embedding is the same member, so it does not clash.
 - **Embedding.** Embedding works as for structures, including the merging of common ancestors. An instance of an interface also provides instances of the interfaces it embeds, so a `Monoid[M]` instance yields a `Semigroup[M]` instance. A `CommMonoid[M]` instance yields a single `Semigroup[M]` instance, whichever path it is reached by. So instance resolution is coherent: both paths give the same `mul`, definitionally.
 - **Constraints.** Interfaces are used as constraints in bracket parameters: `[M Monoid]` (§5.3).
@@ -1642,7 +1640,8 @@ proof.gp:7:11: note: found    a == b
   - for a problem with a whole declaration, such as a statement that is not a proposition, its first line;
   - for a problem with a recursive group (§6.2), the first declaration of the group in source order;
   - for `sorry`, the `sorry` itself.
-- **Recovery.** After a lexical or syntax error, the checker skips to the next top-level declaration. So each declaration reports at most one lexical or syntax error, and no further diagnostics.
+- **Recovery.** After a lexical or syntax error, the checker skips to the next top-level declaration: the next line that begins, in its first column, with a declaration keyword, an attribute, or a directive, as in formatted source. So each declaration reports at most one lexical or syntax error, and no further diagnostics.
+- **Limits.** Constructs nested more than 1000 levels deep are a syntax error, so that no input can exhaust the checker's stack.
 
 **Colors.** Diagnostics are colorized when standard error is a terminal, with GCC's default colors:
 - the position is bold;

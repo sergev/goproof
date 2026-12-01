@@ -63,12 +63,13 @@ type ImportName interface {
 }
 
 type (
-	NamedImport struct{ Name *Ident } // import n "p"; _ is a name
-	DotImport   struct{ Span }        // import . "p"
+	// NamedImport is "import n "p""; _ is a name.
+	NamedImport struct {
+		Span
+		Name *Ident
+	}
+	DotImport struct{ Span } // import . "p"
 )
-
-func (n *NamedImport) Pos() Pos { return n.Name.Pos() }
-func (n *NamedImport) End() Pos { return n.Name.End() }
 
 func (*NamedImport) importName() {}
 func (*DotImport) importName()   {}
@@ -319,7 +320,6 @@ type Member interface {
 type (
 	// Method is "mulOne(a M) P".
 	Method struct {
-		Span
 		Doc    *CommentGroup
 		Name   *Ident
 		Sig    *Signature
@@ -331,6 +331,8 @@ type (
 	}
 )
 
+func (m *Method) Pos() Pos      { return m.Name.Pos() }
+func (m *Method) End() Pos      { return m.Result.End() }
 func (m *FieldMember) Pos() Pos { return m.Field.Pos() }
 func (m *FieldMember) End() Pos { return m.Field.End() }
 
@@ -768,6 +770,7 @@ type Tactic interface {
 type (
 	// Local is a local definition (§7.3).
 	Local struct {
+		Span
 		Decl LocalDecl
 	}
 	Intro struct {
@@ -829,6 +832,7 @@ type (
 	}
 	// Focus is "{ tactics }" (§7.7).
 	Focus struct {
+		Span
 		Block *TacticBlock
 	}
 	// Try is "try block" or "try block else orElse", where orElse is a
@@ -855,11 +859,6 @@ type (
 	Decide struct{ Span }
 	Omega  struct{ Span }
 )
-
-func (t *Local) Pos() Pos { return t.Decl.Pos() }
-func (t *Local) End() Pos { return t.Decl.End() }
-func (t *Focus) Pos() Pos { return t.Block.Pos() }
-func (t *Focus) End() Pos { return t.Block.End() }
 
 func (*Local) tactic()         {}
 func (*Intro) tactic()         {}

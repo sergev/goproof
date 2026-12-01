@@ -61,6 +61,7 @@ module AST {
 
     ImportName = NamedImport(Ident name)            -- import n "p"; _ is a name
                | DotImport                          -- import . "p"
+               attributes (Pos pos, Pos end)
 
     -- doc and attrs are empty for Directive and BadDecl.
     Decl = VarDecl(VarSpec* specs, bool grouped)                    -- §6.4

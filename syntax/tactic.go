@@ -41,16 +41,17 @@ func (p *parser) tactic() Tactic {
 	switch p.tok {
 	case VAR:
 		d, _ := p.localDeclOrExpr()
-		return &Local{d}
+		return &Local{p.span(pos), d}
 	case IDENT:
 		if next := p.peek(); next == DEFINE || next == COMMA {
 			if d, _ := p.localDeclOrExpr(); d != nil {
-				return &Local{d}
+				return &Local{p.span(pos), d}
 			}
 			p.unexpected(":=")
 		}
 	case LBRACE:
-		return &Focus{p.tacticBlock()}
+		b := p.tacticBlock()
+		return &Focus{b.Span, b}
 	case EXISTS:
 		p.next()
 		return &ExistsTactic{Witnesses: p.exprList(), Span: p.span(pos)}
@@ -158,7 +159,8 @@ func (p *parser) tactic() Tactic {
 			case p.word("try"):
 				t.OrElse = p.tactic()
 			case p.tok == LBRACE:
-				t.OrElse = &Focus{p.tacticBlock()}
+				b := p.tacticBlock()
+				t.OrElse = &Focus{b.Span, b}
 			default:
 				p.unexpected("{ or try after else")
 			}

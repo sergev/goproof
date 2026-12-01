@@ -130,7 +130,8 @@ func (p *parser) importSpec() *ImportSpec {
 	pos := p.pos
 	switch p.tok {
 	case IDENT:
-		s.Name = &NamedImport{p.ident()}
+		id := p.ident()
+		s.Name = &NamedImport{Span{id.Pos(), id.End()}, id}
 	case PERIOD:
 		s.Name = &DotImport{Span{p.pos, p.tokEnd}}
 		p.next()
@@ -444,11 +445,10 @@ func (p *parser) field() Field {
 // embedded interface. An identifier directly followed by '(', or by '[…]'
 // and then '(', starts a method (§6.7.4).
 func (p *parser) member() Member {
-	pos, doc := p.pos, p.leadComment
+	doc := p.leadComment
 	if p.tok == IDENT && (p.peek() == LPAREN || p.peek() == LBRACK && p.afterBrackets() == LPAREN) {
 		m := &Method{Doc: doc, Name: p.ident(), Sig: p.signature()}
 		m.Result = p.expr()
-		m.Span = p.span(pos)
 		return m
 	}
 	return &FieldMember{p.field()}
