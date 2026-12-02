@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Goproof is a proof assistant with Go-like syntax. It is based on dependent type theory, in the spirit of Lean 4. The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md) ("the spec"), with examples in `examples/`. Implementation follows [Roadmap.md](Roadmap.md). The current milestone's tasks are in `todoN.md`, with task IDs `T1`, `T2`, and so on.
 
-The spec is the source of truth for the language, and Roadmap.md for milestones (M1–M11 done; M12, list literals, in progress; M13–M17 short-term, then long-term items). Refer to milestones by ID (for example "M2 kernel"). When a design decision changes, update the spec, and Roadmap.md if it affects the plan.
+The spec is the source of truth for the language, and Roadmap.md for milestones (M1–M12 done; M13–M17 short-term, then long-term items). Refer to milestones by ID (for example "M2 kernel"). When a design decision changes, update the spec, and Roadmap.md if it affects the plan.
 
 ## Fixed design decisions
 

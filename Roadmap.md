@@ -2,13 +2,13 @@
 
 ## 1. Where things stand
 
-Goproof is a proof assistant in the spirit of Lean 4, with Go syntax. The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md), and the examples in `examples/` check as one package. Milestones M1–M11 are done:
+Goproof is a proof assistant in the spirit of Lean 4, with Go syntax. The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md), and the examples in `examples/` check as one package. Milestones M1–M12 are done:
 
 | Area | State |
 |---|---|
 | Kernel (`kernel/`, ~3.5k lines) | Universe levels, Π, `Prop`, inductive families, generated eliminators, η, proof irrelevance, `Quot`, `Nat` literals with fast arithmetic, K-like reduction. Fuzzed, with must-reject tests. |
 | Frontend (`syntax/`, `format/`, `diag/`) | Scanner with semicolon insertion and look-alike checks, parser, AST in `doc/ast.asdl`, an idempotent formatter, and GCC-style diagnostics. |
-| Elaborator (`elab/`, ~17k lines) | Metavariables, unification, implicit and instance arguments, `switch` through case trees, structural, well-founded, and mutual recursion, nested inductive types, equation lemmas, structures with embedding, classes and instances, and notation through classes. |
+| Elaborator (`elab/`, ~17k lines) | Metavariables, unification, implicit and instance arguments, `switch` through case trees, structural, well-founded, and mutual recursion, nested inductive types, equation lemmas, structures with embedding, classes and instances, notation through classes, and list literals. |
 | Tactics | `intro`, `exact`, `apply`, `rfl`, `rewrite`, `unfold`, `show`, `revert`, `cases`, `induction`, `calc`, `constructor`, `exists`, `left`, `right`, `exfalso`, `assumption`, `contradiction`, the combinators `{}`, `try`, `for`, and `all`, and the automation `simp`, `decide`, `omega`, and `auto`. |
 | Modules (`module/`, `cache/`, `cmd/goproof`) | `goproof.mod`, import cycles, a `.gpo` cache replayed through the kernel, `goproof check` and `goproof fmt`. |
 | Library (`std/`, ~3.4k lines) | The prelude (logic, `Nat`, `Int`, classes, decidability, well-founded recursion, the library of automation), plus `logic`, `classical`, `eq`, `list`, and `algebra`. |
@@ -35,11 +35,6 @@ These hold for every milestone below:
 ## 3. Short-term milestones
 
 These are ordered by importance. Each one makes the prover more usable on its own.
-
-### M12. List literals
-**Goal:** lists are written as Go writes slices: `List[Nat]{1, 2, 3}`, or `{1, 2, 3}` where the type is expected, with matching patterns `case {x, y}:`. Notation only, elaborated to `Cons` and `Nil`. The tasks are in `todo12.md`.
-
-**Done when** the spec, the tutorial, the examples, and `std/` use list literals where they read better, and `#eval` prints lists as literals.
 
 ### M13. Robustness and CI
 **Goal:** runaway proofs fail cleanly, and regressions are caught automatically.
