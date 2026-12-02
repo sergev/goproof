@@ -1632,3 +1632,425 @@ SimpTactic    = "simp" [ "only" ] [ ExprList ] [ Location ] .
 ```
 
 Tactic names other than the keywords `exists`, `for`, and `sorry` are identifiers recognized by position. The scrutinee of `cases` is a header context (§5.12).
+
+## 8. Semantics
+
+The *elaborator* translates source into a small core language, which the *kernel* checks. Only the kernel is trusted. Instance resolution, termination checking, `switch` compilation, and tactics all run in the elaborator, and are trusted only through their output passing the kernel. This chapter defines the core, its typing rules, and the translation.
+
+### 8.1 Core terms
+
+```
+Level ℓ  ::= 0 | ℓ+1 | max(ℓ, ℓ) | imax(ℓ, ℓ) | u          (u a level parameter)
+
+Term  e  ::= Sort(ℓ)                          universe
+           | c[ℓ…]                            constant, with level arguments
+           | x                                variable
+           | e e                              application
+           | λ(x : e). e                      abstraction
+           | Π(x : e). e                      dependent function type
+           | let x : e := e; e                local definition
+           | n | s                            natural number or string literal
+           | e.i                              projection of field i of a structure
+```
+
+Bound variables are de Bruijn indices. Binder names, and whether a binder is implicit or instance-implicit, are kept for the elaborator and for display; the kernel ignores them.
+
+### 8.2 Environment
+
+The kernel checks a sequence of declarations, each with a qualified name (§8.9) and a list of level parameters:
+
+| Declaration | Content | Unfolds |
+|---|---|---|
+| definition | type and value | yes (δ) |
+| theorem | statement and proof | only to compute (§8.3) |
+| axiom | type | never |
+| inductive group | types, constructors, generated eliminators | by ι-reduction (§8.4) |
+| quotient primitives | `Quot`, `Quot.Mk`, `Quot.Lift`, `Quot.Ind` | `Quot.Lift` by ι-reduction |
+
+A declaration uses only declarations already in the environment. Recursive groups arrive compiled to non-recursive terms (§8.6), so the kernel never sees recursion.
+
+**Built-in declarations.**
+
+- **Natural numbers.** The kernel declares `Bool`, `Nat`, and the functions on `Nat` it computes on literals: `Pred`, `Add`, `Sub`, `Mul`, `Pow`, `Div`, `Mod`, `Beq`, `Ble`. Each is an ordinary definition by `Nat.Rec`, checked as any other, so literal arithmetic agrees with it.
+- **Strings.** Before it accepts string literals, the kernel checks that the prelude's `List`, `Char`, `Char.OfNat`, `String`, and `String.Mk` have the expected types.
+- **Quotients.** The kernel declares the quotient primitives and `Quot.Sound`, after checking that `Eq` and `Eq.Refl` have the prelude's types.
+
+### 8.3 Typing rules
+
+The rules are those of the Calculus of Inductive Constructions with non-cumulative universes, as in Lean 4:
+
+- **Universes.** `Sort(ℓ)` has type `Sort(ℓ+1)`. There is no `Type : Type`, and universes are not cumulative: `Nat : Type` does not give `Nat : Type(1)`. `ULift` moves a type up.
+- **Function types.** If `A : Sort(u)` and `B : Sort(v)`, then `Π(x : A). B : Sort(imax(u, v))`, where `imax(u, v)` is `0` if `v` is `0`, and `max(u, v)` otherwise. So a `forall` with a propositional body is a proposition, whatever it quantifies over: `Prop` is *impredicative*.
+- **Abstraction, application, `let`.** As usual. Application substitutes the argument into the result type, and a `let` body sees the value.
+- **Conversion.** If `e : A` and `A` is definitionally equal to `B`, then `e : B`.
+
+**Definitional equality** is the least congruence closed under:
+
+| Rule | Meaning |
+|---|---|
+| β | `(λ(x : A). b) a` ≡ `b[a/x]` |
+| δ | a constant ≡ its definition, with its level arguments |
+| ζ | `let x := v; b` ≡ `b[v/x]` |
+| ι | an eliminator applied to a constructor ≡ the matching case (§8.4) |
+| η | `λ(x : A). f x` ≡ `f` |
+| structure η | `x` ≡ `Mk(x.1, …, x.n)`, for `x` of a structure type |
+| proof irrelevance | `p` ≡ `q` whenever `p, q : P` and `P : Prop` |
+| literals | `n` ≡ `Succ(…Succ(Zero))`. The kernel computes `+ - * / % ^ == <=` on literals, with arbitrary precision; `^` only for exponents up to 2²⁴. A string literal ≡ `String.Mk` of the list of its characters, one per code point. |
+
+Levels are compared up to the laws of `max` and `imax`.
+
+**Theorems in ι-reduction.** Theorems unfold in one place only: a proof being eliminated is unfolded until it is a constructor. This makes well-founded recursion compute (§6.9): it eliminates `Acc`, which reduces only on `Acc.Intro`, while well-foundedness is proved by theorems. Unfolding is sound by proof irrelevance. A proof that uses an axiom stays stuck, so a function by well-founded recursion computes only if its well-foundedness proof uses no axioms. Lean 4's kernel unfolds theorems everywhere.
+
+**Bounded memory.** The kernel's caches are cleared when full, so long reductions run in bounded memory. Reduction itself is not bounded in time.
+
+### 8.4 Inductive types
+
+An inductive group (§6.7.2) is accepted if:
+
+1. **Types.** Each type has the form `Π(params). Π(indices). Sort(ℓ)`, all with the same parameters.
+2. **Constructors.** Each constructor has the form `Π(params). Π(fields). T(params, idx…)`, with the type's parameters unchanged, and `T` a type of the group.
+3. **Strict positivity.** In each field type, the group's types do not occur, or the field type is `Π(y : B…). T'(params, idx…)` where the `B`s and `idx…` do not mention them. `Node(children Forest[A])` and `Lim(f func(Nat) Ord)` are allowed; `Bad(f func(Bad) Nat)` is not.
+4. **Universe.** For a type not in `Prop`, each field's universe is at most the type's.
+
+For each type `T`, the kernel generates the eliminator `T.Rec`. It takes a *motive* `C : Π(indices). Π(t : T(params, indices)). Sort(w)`, one *minor premise* per constructor, which receives the fields and an induction hypothesis per recursive field, and the *major premise*, the value eliminated. `T.Rec` applied to a constructor reduces to that constructor's minor premise, applied to the fields and the recursive results.
+
+**Elimination from `Prop`.** A type in `Prop` eliminates only into `Prop` (`w = 0`), unless it has at most one constructor, all of whose fields are proofs or occur in the constructor's result indices. `False`, `And`, and `Eq` eliminate into any universe; `Or` and `Exists` do not. So a proof of `exists(n Nat) P(n)` cannot be taken apart to compute a number.
+
+**K-like reduction.** For a type in `Prop` with one constructor without fields, as `Eq`, `T.Rec` reduces on *any* proof of the right type, not only on the constructor: a proof of `a == a` acts as `Eq.Refl`. It is decided by the major premise's type, without reducing the proof.
+
+**Derived constants.** The elaborator derives these from `T.Rec`, as Lean 4 does. They are definitions, checked by the kernel:
+
+- **`T.CasesOn`**: `T.Rec` without induction hypotheses. `switch`, destructuring, and `cases` compile to it.
+- **`T.Below(t)`**: the results of recursion on the values structurally smaller than `t`, nested in `PProd`s ending with `PUnit`.
+- **`T.BRecOn(t, F)`**: course-of-values recursion, where `F` computes the result from those in the `Below`. Structural recursion compiles to it.
+- **`T.NoConfusionType(P, v1, v2)`**: for one constructor, `(equal fields → P) → P`; for different ones, `P`. Dependent fields compare by `HEq`, and proofs are not compared.
+- **`T.NoConfusion(h)`**: from `h` proving `v1 == v2`, a proof of `T.NoConfusionType(P, v1, v2)`. So constructors are injective and disjoint.
+
+For a mutual group, `Below` and `BRecOn` take a motive, and `BRecOn` a function, for each type. Types that eliminate only into `Prop` get only `CasesOn`.
+
+**Structures** have the constructor `T.Mk`. A field `x.f` is the primitive projection `x.i`, with structure η.
+
+**Quotients.** As in Lean 4, `Quot[A](r)`, `Quot.Mk`, `Quot.Lift`, and `Quot.Ind` are built in, and `Quot.Lift(f, h)(Quot.Mk(r, a))` reduces to `f(a)`. The equation of related elements is the axiom `Quot.Sound` (§8.7).
+
+### 8.5 From surface to core
+
+| Surface | Core |
+|---|---|
+| `Prop`, `Type(n)`, `Sort(u)` | `Sort(0)`, `Sort(n+1)`, `Sort(u)` |
+| `func(x A) B`, `forall(x A) B`, `A -> B` | `Π(x : A). B` |
+| `[x A]` | `Π`, marked implicit or instance-implicit for the elaborator |
+| `func(x A) { e }` | `λ(x : A). e` |
+| `f(a, b)` | `f a b`, with implicit and instance arguments inserted |
+| `T(e)` | `e`, or `Coe.coe(e)` with an instance of `Coe[S, T]` |
+| `x := e` | `let x := e; …` |
+| `x.f`, field | projection `x.i` |
+| `x.f(…)`, method | `T.f x …` |
+| `T{…}`, `{…}` | `T.Mk …` |
+| `a == b` | `Eq a b` |
+| `A && B`, `A \|\| B`, `!A`, `A <-> B` | `And A B`, `Or A B`, `Not A` (`A → False`), `Iff A B` |
+| `exists(x A) P` | `Exists (λ(x : A). P)` |
+| operators | class members (§5.7); on `Nat`, the kernel's functions |
+| `42` at `T` | `42` if `T` is `Nat`, else `OfNat.ofNat T 42 inst` |
+| `if c { a } else { b }` | `Ite c inst a b`, with `inst : Decidable c` |
+| `if h := c { a } else { b }` | `Dite c inst (λ(h : c). a) (λ(h : ¬c). b)` |
+| `decide(p)` | `decide p inst` |
+| `switch`, destructuring, `cases` | `T.CasesOn` |
+| structural recursion | `T.BRecOn` |
+| `decreasing` recursion | `WellFounded.Fix` on the parameters packed in `PSigma`s |
+| mutual recursion | the group's `BRecOn`, results tupled in `PProd`s; or `WellFounded.Fix` on a `PSum` |
+| `func`, `theorem`, `axiom` | definition, theorem, axiom |
+| `type T = E` | definition, unfolded eagerly by the elaborator |
+| `inductive`, `struct` | inductive group |
+| `interface`, `instance` | structure and definition, marked for resolution |
+| `var` | extra leading `Π` parameters of each declaration that includes it |
+| `proof { … }` | the term the tactics build |
+| `sorry` | the axiom `SorryAx T` |
+
+Implicitness, instances, coercions, operators, methods, and `var` are resolved by the elaborator. The kernel sees explicit terms only.
+
+### 8.6 Termination
+
+The kernel has no termination checker. The elaborator compiles every recursive definition to a non-recursive term, through eliminators or `WellFounded.Fix`, and the proof obligations of well-founded recursion become arguments the kernel checks. A non-terminating definition cannot be expressed so; a bug in the termination checker can reject a definition, but not make the logic inconsistent.
+
+**Compilation.** A body is elaborated with the recursive calls as calls of a local. Then each call is replaced: by a projection from the `Below` of a smaller value (structural), or by the induction hypothesis applied to the arguments and a proof of the obligation (well-founded). Each `T.CasesOn` in the body generalizes the `Below` or the hypothesis, as a `switch` generalizes locals (§5.11), so at each call it is about the refined parameters.
+
+**Computation.** Both forms compute: `#eval` of a well-founded definition unfolds the prelude's proofs of well-foundedness, which use no axioms.
+
+**Equation theorems.** After a recursive group is added, the elaborator states each function's equations as theorems in its namespace, for `unfold` and `simp`:
+
+- **Leaf equations.** The case tree of the body gives one equation per leaf, `f.Eq1`, `f.Eq2`, … in leaf order. The left side is `f` applied to the leaf's patterns, with numbers as numerals and `n + k`; the right side is the leaf's value. Leaves do not overlap, so equations have no hypotheses. Pattern variables are implicit parameters. A `default` case that the tree splits gives several equations. A function with more than 64 leaves has none.
+- **Unfolding.** `f.Unfold` states `f(xs) == body` for all parameters.
+- **Proofs.** Structural equations hold by `Eq.Refl`; well-founded ones by `WellFounded.FixEq`. `f.Unfold` is proved by the body's case split.
+- **Limits.** A split that solves index equations gives equations for the constructors whose indices match. There are none when a split's indices neither match nor conflict, and none for theorems or non-recursive functions, which `unfold` unfolds by δ.
+
+```go
+func add(m, n Nat) Nat {
+	switch n {
+	case Zero:    m
+	case Succ(k): Succ(add(m, k))
+	}
+}
+
+#check add.Eq1 // add.Eq1[m Nat]() add(m, 0) == m
+#check add.Eq2 // add.Eq2[m, k Nat]() add(m, k + 1) == Nat.Succ(add(m, k))
+```
+
+### 8.7 Axioms
+
+The kernel trusts these, and nothing else.
+
+**Quotient soundness**, built into the kernel with the quotients. In Goproof notation, though its qualified name cannot be declared in source:
+
+<!-- fragment -->
+```go
+axiom Quot.Sound[u Level, A Sort(u), r func(A, A) Prop, a, b A](h r(a, b)) Quot.Mk(r, a) == Quot.Mk(r, b)
+```
+
+**The axioms of the standard library**, declared in source:
+
+<!-- fragment -->
+```go
+axiom Propext[a, b Prop](h a <-> b) a == b              // std/logic
+axiom Choice[u Level, A Sort(u)](h Nonempty[A]) A       // std/classical
+```
+
+- **`Propext`** makes equivalent propositions equal. `rewrite` with an equivalence uses it.
+- **`Choice`** turns non-emptiness into an element. Excluded middle (`Em`) follows from `Choice`, `Propext`, and `Quot.Sound` by Diaconescu's argument, so it is a theorem of `std/classical`.
+- **Function extensionality** (`Funext` in `std/logic`) follows from `Quot.Sound`.
+
+These axioms are consistent together, as in Lean 4, and any declaration may use them. `#axioms` reports which ones a declaration uses. Reduction stops at axioms, so a term built with `Choice` does not compute.
+
+**User axioms and `sorry`.** A user `axiom` is a new assumption, reported by `#axioms`, and the user's responsibility. `sorry` is the axiom `SorryAx(T)`, always reported with a warning. A theorem that depends on `SorryAx` is not proved.
+
+### 8.8 What the kernel trusts
+
+The trusted base of a proof is:
+
+1. the kernel;
+2. the axioms of §8.7, and any user axioms `#axioms` reports;
+3. the statements of the theorems relied on, as read by a person.
+
+The parser, elaborator, instance resolution, termination checking, tactics, automation, and cache are not trusted. A bug in any of them can only reject a correct proof, or build a term the kernel rejects.
+
+### 8.9 Names in the core
+
+Every declaration has a qualified kernel name: the import path of its package, its namespace path (a type for constructors, eliminators, and methods; a function for equations), and its name:
+
+```
+"std/prelude".Nat                 a type
+"std/prelude".Nat.Succ            a constructor
+"std/prelude".Nat.Rec             its eliminator
+"std/classical".Em                a theorem
+"example.com/m".Nat.Double        a method on Nat declared in another package
+"example.com/m".add.Eq2           an equation of a recursive function
+```
+
+Methods of one type declared in different packages never clash in the kernel; only selectors can be ambiguous (§6.5). Name resolution, order, and visibility are enforced by the elaborator; the kernel ignores visibility.
+
+## 9. The standard library
+
+The standard library is written in Goproof, and carried by the checker. Every package sees the prelude (§6.13). The other packages are imported:
+
+| Package | Contents | Axioms |
+|---|---|---|
+| `std/eq` | substitution (`Subst`), congruence (`CongrFun`, `Congr`, `CongrArg2`), `!=` lemmas, casts along type equations, and `HEq` | none |
+| `std/logic` | the axiom `Propext`, function extensionality `Funext`, and the laws of the connectives, `True`, `False`, and `exists` | `Propext`, `Quot.Sound` |
+| `std/classical` | the axiom `Choice`, indefinite description (`Choose`, `ChooseSpec`), `Skolem`, excluded middle `Em`, `ByContradiction`, and `NotNot` | all three |
+| `std/list` | the methods `Length`, `Append`, `Map`, `Foldr`, `Foldl`, `Reverse`, `Filter`, `Get`, the predicate `Mem`, and their laws, as `AppendAssoc` and `ReverseReverse` | none |
+| `std/algebra` | the classes `Semigroup`, `Monoid`, `CommMonoid`, `Group`, `CommGroup`, `Semiring`, `Ring`, `CommRing`, generic lemmas (`UnitUnique`, `NpowAdd`), and instances for `Nat` and `Int` | none |
+
+**The prelude** (`std/prelude`) holds:
+
+- **Data** (`data.gp`, `classes.gp`): the predeclared types, the classes of operators, and their instances.
+- **Logic** (`logic.gp`, `decidable.gp`): equality, the connectives, `Decidable` and its instances, `Ite`, `Dite`, `decide`, and `OfDecideEqTrue`.
+- **Natural numbers** (`nat_add.gp`, `nat_mul.gp`, `nat_sub.gp`, `nat_order.gp`, `nat_div.gp`): the laws of `+`, `*`, `-`, `/`, `%`, and the order, as methods: `n.AddComm(m)`, `Nat.LtTrans`, `Nat.ModLt`.
+- **Integers** (`int_rep.gp`, `int_ring.gp`, `int_order.gp`, `int_nat.gp`, `int_cast.gp`): the laws of a commutative ring and of the order on `Int`, and of the coercion from `Nat`.
+- **Recursion** (`wf.gp`): `Acc`, `WellFounded`, `InvImage`, `Lex`, and the well-foundedness of `<` on `Nat`.
+- **Automation** (`simp.gp`, `omega.gp`): the congruence lemmas of `simp`, and the reflected linear arithmetic of `omega`.
+
+Lemmas about a type are methods on it (§6.5). The prelude uses no axioms.
+
+## Appendix A. Grammar
+
+The complete syntax, collected from the chapters above. Lexical tokens are defined in §4.
+
+```
+SourceFile     = PackageClause ";" { ImportDecl ";" } { TopLevelDecl ";" } .
+PackageClause  = "package" identifier .
+ImportDecl     = "import" ( ImportSpec | "(" { ImportSpec ";" } ")" ) .
+ImportSpec     = [ identifier | "." ] ImportPath .
+ImportPath     = string_lit .
+TopLevelDecl   = { Attribute [ ";" ] } Declaration | Directive .
+Attribute      = attribute [ Arguments ] .
+Directive      = directive Expr .
+Declaration    = VarDecl | FuncDecl | TheoremDecl | AxiomDecl | TypeDecl | InstanceDecl .
+
+VarDecl        = "var" ( VarSpec | "(" { VarSpec ";" } ")" ) .
+VarSpec        = IdentifierList Expr | TypeParams .
+FuncDecl       = "func" [ Receiver ] identifier Signature Expr [ Decreasing ] Block .
+TheoremDecl    = "theorem" [ Receiver ] identifier Signature Expr [ Decreasing ] TacticBlock .
+AxiomDecl      = "axiom" identifier Signature Expr .
+Receiver       = "(" identifier Expr ")" .
+Decreasing     = "decreasing" Expr [ ProofExpr ] .
+TypeDecl       = "type" identifier [ TypeParams ] TypeSpec .
+TypeSpec       = "=" Expr | InductiveType | StructType | InterfaceType .
+InductiveType  = "inductive" [ Parameters ] [ Expr ] "{" { CtorDecl ";" } "}" .
+CtorDecl       = identifier [ TypeParams ] [ Parameters ] [ ":" Expr ] .
+StructType     = "struct" [ Expr ] "{" { FieldDecl ";" } "}" .
+FieldDecl      = IdentifierList Expr | EmbeddedField .
+EmbeddedField  = PatternName [ TypeArgs ] { TypeArgs | "." identifier } .
+InterfaceType  = "interface" [ Expr ] "{" { MemberDecl ";" } "}" .
+MemberDecl     = identifier Signature Expr | IdentifierList Expr | EmbeddedField .
+InstanceDecl   = "instance" identifier [ TypeParams ] Expr LiteralValue .
+
+Signature      = [ TypeParams ] Parameters .
+TypeParams     = "[" TypeParamDecl { "," TypeParamDecl } [ "," ] "]" .
+TypeParamDecl  = IdentifierList ( Expr | "Level" ) .
+Parameters     = "(" [ ParamList [ "," ] ] ")" .
+ParamList      = ParamDecl { "," ParamDecl } .
+ParamDecl      = [ IdentifierList ] Expr .
+IdentifierList = identifier { "," identifier } .
+
+Expr           = UnaryExpr | Expr binary_op Expr | FuncType | QuantExpr .
+UnaryExpr      = PowerExpr | unary_op UnaryExpr .
+PowerExpr      = PrimaryExpr [ "^" UnaryExpr ] .
+PrimaryExpr    = Operand
+               | PrimaryExpr Selector
+               | PrimaryExpr TypeArgs
+               | PrimaryExpr Arguments
+               | TypeName LiteralValue .
+TypeName       = identifier { "." identifier } [ TypeArgs ] .
+Operand        = Literal | identifier | "sorry" | Universe
+               | "(" Expr ")" | LiteralValue | FuncLit
+               | IfExpr | SwitchExpr | ProofExpr .
+Selector       = "." identifier .
+binary_op      = "||" | "&&" | "->" | "<->" | rel_op | add_op | mul_op .
+rel_op         = "==" | "!=" | "<" | "<=" | ">" | ">=" .
+add_op         = "+" | "-" | "|" | "~" .
+mul_op         = "*" | "/" | "%" | "<<" | ">>" | "&" .
+unary_op       = "-" | "!" | "~" .
+
+Universe       = "Prop" | "Type" [ "(" Level ")" ] | "Sort" "(" Level ")" .
+Level          = int_lit | identifier | Level "+" int_lit
+               | "max" "(" Level "," Level ")" | "imax" "(" Level "," Level ")"
+               | "(" Level ")" .
+FuncType       = "func" Signature Expr .
+QuantExpr      = "forall" Signature Expr | "exists" Parameters Expr .
+FuncLit        = "func" Signature [ Expr ] Block .
+Arguments      = "(" [ ExprList [ "," ] ] ")" .
+TypeArgs       = "[" TypeArg { "," TypeArg } [ "," ] "]" .
+TypeArg        = [ identifier ":" ] Expr .
+ExprList       = Expr { "," Expr } .
+Literal        = int_lit | char_lit | string_lit .
+LiteralValue   = "{" [ ElementList [ "," ] ] "}" .
+ElementList    = Element { "," Element } .
+Element        = [ identifier ":" ] Expr .
+Block          = "{" BlockBody "}" .
+BlockBody      = { LocalDecl ";" } Expr [ ";" ] .
+LocalDecl      = IdentifierList ":=" ExprList
+               | "var" IdentifierList Expr "=" ExprList .
+IfExpr         = "if" [ identifier ":=" ] Expr Block "else" ( IfExpr | Block ) .
+SwitchExpr     = "switch" ExprList "{" { CaseClause } "}" .
+CaseClause     = ( "case" PatternAlts | "default" ) ":" BlockBody .
+PatternAlts    = PatternList { "|" PatternList } .
+PatternList    = Pattern { "," Pattern } .
+Pattern        = SimplePattern [ "+" int_lit ] .
+SimplePattern  = "_" | Literal | PatternName [ PatternArgs ] [ "(" [ PatternList [ "," ] ] ")" ]
+               | "{" [ PatternList [ "," ] ] "}" | "(" Pattern ")" .
+PatternName    = identifier { "." identifier } .
+PatternArgs    = "[" PatternArg { "," PatternArg } [ "," ] "]" .
+PatternArg     = [ identifier ":" ] Pattern .
+ProofExpr      = "proof" TacticBlock .
+
+TacticBlock    = "{" TacticSeq "}" .
+TacticSeq      = [ Tactic { ";" Tactic } [ ";" ] ] .
+Tactic         = LocalDecl
+               | "intro" [ PatternList ]
+               | "exact" Expr
+               | "apply" Expr
+               | "rfl"
+               | "rewrite" RewriteRule { "," RewriteRule } [ Location ]
+               | "show" Expr
+               | "constructor" | "left" | "right"
+               | "exists" ExprList
+               | "assumption" | "contradiction" | "exfalso"
+               | "unfold" QualifiedName { "," QualifiedName } [ Location ]
+               | "revert" IdentifierList
+               | "sorry"
+               | CasesTactic | InductionTactic | CalcTactic
+               | FocusTactic | TryTactic | ForTactic | AllTactic
+               | SimpTactic | "decide" | "omega" | "auto" [ ExprList ] .
+RewriteRule    = [ "<-" ] Expr .
+Location       = "at" IdentifierList .
+QualifiedName  = identifier { "." identifier } .
+CasesTactic    = "cases" Expr [ CaseBlock ] .
+InductionTactic = "induction" identifier [ "generalizing" IdentifierList ] [ CaseBlock ] .
+CaseBlock      = "{" { TacticCase } "}" .
+TacticCase     = ( "case" identifier [ "(" [ IdentifierList ] ")" ] | "default" ) ":" TacticSeq .
+CalcTactic     = "calc" "{" { CalcStep ";" } "}" .
+CalcStep       = Expr ":" Expr .
+FocusTactic    = TacticBlock .
+TryTactic      = "try" TacticBlock [ "else" ( TryTactic | TacticBlock ) ] .
+ForTactic      = "for" TacticBlock .
+AllTactic      = "all" TacticBlock .
+SimpTactic     = "simp" [ "only" ] [ ExprList ] [ Location ] .
+```
+
+Some rules are not in the EBNF:
+
+- **Bracket arguments** are all positional or all keyed, and a key is not `_` (§5.6). A pattern's bracket argument has a key only after a simple name (§5.11).
+- **Brackets** are never empty.
+- **`Level`** is only the type of a bracket parameter, before the others (§5.2).
+- **Bracket parameters** are named.
+- **Comparisons** do not associate (§5.7).
+- **Header contexts** do not recognize composite literals and function literals outside parentheses (§5.12).
+- **Nesting** deeper than 1000 levels is an error.
+
+The abstract syntax is in `doc/grammar.asdl`, and the checker's AST in `doc/ast.asdl`.
+
+## Appendix B. Diagnostics
+
+The checker reports errors, warnings, and notes in the style of GCC, on standard error. The output of directives goes to standard output.
+
+```
+proof.gp:13:20: error: rfl: add(0, Nat.Succ(k)) and Nat.Succ(k) are not definitionally equal
+   13 | 	case Succ(k, ih): rfl
+      | 	                  ^
+proof.gp:13:20: note: k Nat
+proof.gp:13:20: note: ih add(0, k) == k
+proof.gp:13:20: note: |- add(0, Nat.Succ(k)) == Nat.Succ(k)
+```
+
+- **Header.** `file:line:column: severity: message`. Lines and columns start at 1; columns count code points. The severity is `error`, `warning`, or `note`.
+- **Excerpt.** The source line, with a caret under the column.
+- **Notes.** More information at the same position: expected and found types, or the goals at a failing tactic.
+- **Order.** Source order, files in name order.
+- **Position.** At the smallest construct responsible: a token, an expression, or a tactic; the closing `}` of a tactic block for unsolved goals; the first line of a declaration for problems with all of it; the first declaration of a recursive group for problems with the group; and `sorry` itself.
+- **Elaboration errors.** After an error in an expression, the checker goes on with an error term in its place, so independent errors are all reported, but not errors that follow from an earlier one. A declaration with an error is not added, and declarations that use it are skipped silently.
+- **Recovery.** After a lexical or syntax error, the checker skips to the next line that begins, in its first column, with a declaration keyword, an attribute, or a directive. So each declaration reports at most one such error.
+- **Colors.** On a terminal, diagnostics have GCC's colors: the position bold, `error:` bold red, `warning:` bold magenta, `note:` bold cyan, and the caret green. `-color=auto|always|never` overrides this; a non-empty `NO_COLOR` disables colors in `auto` mode.
+
+The examples in `examples/errors/` show the diagnostics for each kind of error.
+
+## Appendix C. Differences from Go and Lean
+
+**From Go.** Goproof keeps Go's lexical structure, package system, declaration syntax, and formatting. It differs where proofs require:
+
+- Terms and types share one syntax, and functions are curried values (§5).
+- Bracket parameters are implicit arguments, and interfaces are type classes with laws, satisfied only by declared instances (§6.7.4, §6.8).
+- Every expression has a value: `if` needs `else`, a block ends with its value, and there is no `return`, loop, or assignment.
+- `switch` matches patterns; a comma separates scrutinees, not alternatives (§5.11).
+- `==` and the logical operators build propositions (§5.7). `^` is exponentiation, and `~` is exclusive or.
+- Integer literals are unbounded natural numbers. There are no floating-point numbers.
+- Methods may be declared on types of other packages (§6.5), and embedded structures share common ancestors (§6.7.3).
+- Identifiers may use Greek, Cyrillic, and mathematical letters, with subscripts and primes (§4.4).
+
+**From Lean 4.** The logic and the kernel are Lean's, with these differences:
+
+- The syntax is Go's, with a fixed set of operators and no user notation or macros.
+- Every variable is declared; there are no auto-bound implicits (§5.3). `var` replaces `variable`.
+- Declarations may appear in any order; mutual recursion is found from references (§6.2).
+- Theorems unfold only to compute, in ι-reduction (§8.3).
+- Instances are ordered by priority, specificity, and package dependencies, never by source position (§6.8).
+- There is no `noncomputable`: evaluation is kernel reduction, which stops at axioms.
+- Tactic combinators are blocks: `{ }`, `try`, `for`, `all` (§7.7).
