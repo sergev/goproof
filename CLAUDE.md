@@ -88,6 +88,20 @@ go test ./kernel -run TestName   # single test
 go vet ./...
 ```
 
+The top-level `Makefile` wraps the common tasks, with the memory and time limits below where they are needed:
+
+```
+make              # build ./goproof
+make install      # install it in $(BINDIR), ~/.local/bin by default
+make test         # go test ./..., limited
+make lint         # gofmt, go vet, goproof fmt -l examples std
+make check        # goproof check std/... and examples, limited
+make golden       # regenerate golden files; review the diff
+make asdl         # validate doc/*.asdl (needs pyasdl)
+make fuzz         # every fuzz target for FUZZTIME (3m), limited
+make docs         # SVG figures and PDFs (make -C doc)
+```
+
 The abstract syntax of the language is in `doc/grammar.asdl`, and the AST of the package `syntax/` in `doc/ast.asdl`. Keep both in sync with the implementation as it develops, in the same commit as the code change:
 - **`doc/ast.asdl`** changes with every change to the AST types in Go.
 - **`doc/grammar.asdl`** changes with every change to the syntax, together with the EBNF in the spec.

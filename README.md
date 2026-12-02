@@ -31,12 +31,24 @@ theorem ZeroAdd(n Nat) add(Zero, n) == n {
 
 The checker works. A small trusted kernel, the elaborator, and tactics are in place, including the automation `simp`, `decide`, `omega`, and `auto`. A standard library is in [std/](std/). To start, read the [tutorial](doc/Tutorial.md). The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md), with examples in [examples/](examples/). The trusted kernel is described in [doc/Kernel.md](doc/Kernel.md), the elaborator in [doc/Elaborator.md](doc/Elaborator.md), and the tactics in [doc/Tactics.md](doc/Tactics.md). Words that may be new to Go programmers are explained in [doc/Terminology.md](doc/Terminology.md). The next steps are in [Roadmap.md](Roadmap.md).
 
-## Usage
+## Building and installing
 
-Goproof needs Go 1.24 or later, and nothing else.
+Goproof needs Go 1.24 or later, and nothing else. Get the source, then build and install:
 
 ```
-go install ./cmd/goproof
+git clone https://github.com/sergev/goproof.git
+cd goproof
+make            # builds ./goproof
+make install    # installs it in ~/.local/bin
+```
+
+`make install BINDIR=/usr/local/bin` installs elsewhere; the directory should be in your `PATH`. Without `make`, `go install ./cmd/goproof` installs the binary in `$(go env GOPATH)/bin`.
+
+To check that everything works, `make test` runs the tests, and `make check` checks the standard library and the examples.
+
+## Usage
+
+```
 goproof check examples      # check a package
 goproof check std/...       # check a tree of packages
 goproof fmt -w file.gp      # format
