@@ -18,12 +18,6 @@ Design decisions:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T1. Specification
-- [ ] Spec §5 (Checking, near line 735): the option `-maxmem` and its default, and what a memory error means. Appendix B: the form of the error.
-- [ ] `doc/core.asdl`: `SetInterrupt`. Validate it.
-- [ ] `doc/Kernel.md`: interruption, and why it does not weaken trust.
-- Done when: `TestSpecification` passes.
-
 ## T2. Interruption in the kernel
 - [ ] `checker` (`kernel/check.go`): a counter of iterations of `whnfCore` and `isDefEq` (`reduce.go`, `defeq.go`); every 4096, call the interrupt function, and on an error `panic(*Error)` with it and the declaration's name.
 - [ ] `Env.SetInterrupt`, used by the `Add*` calls, `Replay`, and every `TypeChecker`.

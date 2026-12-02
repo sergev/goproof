@@ -156,6 +156,19 @@ Results are deterministic, so a cache never changes what is accepted, only how f
 
 **Well-founded recursion** unfolds accessibility proofs (§4.4). The elaborator wraps the proof of well-foundedness in the prelude's `WfGen(64, …)`, which puts 2^64 layers of `Acc.Intro` before it, made as needed. Each call then unfolds a few of them, at a cost of about 64 steps, instead of the measure's own proof, whose cost may grow with the values: `AccLt(n)` takes `n` steps.
 
+### 4.6 Interruption
+
+Reduction is unbounded, and its caches bound memory only for their own entries: the terms of a long `#eval` can still grow without limit. So the checker can be interrupted.
+
+```go
+// env.go
+func (env *Env) SetInterrupt(f func() error)
+```
+
+The checker counts the iterations of `whnfCore` and `isDefEq`. Every 4096 of them, it calls `f`, if set; when `f` returns an error, the checker panics with an `*Error` carrying its message, and the `Add` method or query fails as for any other error. Each `Add` call, each replay, and each `TypeChecker` query uses the function in effect at the time. `goproof check` sets one that compares the heap with its memory limit (spec §6.1); the elaborator calls the same function in its own long loops.
+
+**Why it does not weaken trust.** An interruption can only make a check fail, never succeed: the kernel accepts a declaration only when its check runs to the end. The function is not part of any declaration or record, so what is accepted does not depend on it, only whether a check finishes.
+
 ## 5. Inductive types
 
 ### 5.1 Checking a group
@@ -306,7 +319,7 @@ So a change to a file changes its package's key, and the keys of all packages th
 3. Rebuild the elaborator's view (`elab.Restore`) against the packages it imports.
 4. Print the stored directive output.
 
-If any step fails, the environment is truncated back to before the entry, and the package is elaborated as if there were no cache.
+If any step fails, the environment is truncated back to before the entry, and the package is elaborated as if there were no cache. An interruption (§4.6) is the exception: elaborating again would not help, so it is reported as an error.
 
 **Why it is untrusted.** A corrupt or forged entry can at worst fail to decode, fail the kernel's checks, or describe the package wrongly to the elaborator. The first two make the checker fall back to elaboration. The third can only make later elaboration fail or produce terms that the kernel rejects. No entry can put an unchecked declaration into the environment.
 

@@ -734,6 +734,8 @@ Packages and imports work as in Go:
 
 **Checking.** The command `goproof check` checks a directory, every package of a tree (`dir/...`), or files given on the command line, which form one package. As in Go, a tree's directories named `testdata` are skipped. Imported packages are checked first, in the same environment; only the named packages print the output of their directives. A standard library package checked from disk, as in `goproof check std/...`, imports the standard library from disk too. The option `-color=auto|always|never` controls colors (Appendix B). The exit status is 1 if there are errors.
 
+**Memory limit.** Kernel reduction is unbounded: an `#eval`, a `decide`, or a recursive definition may need more memory than the machine has. The option `-maxmem=size` limits the heap of `goproof check`, in bytes or with a suffix `KiB`, `MiB`, or `GiB`. The default is 4GiB, or the value of `GOMEMLIMIT` when it is set. When the heap exceeds the limit, the declaration being checked fails with an error, `memory limit exceeded`, at the tactic or directive that was running, or else at the declaration; the rest of the package is not checked. The limit only makes checks fail: no declaration is accepted because of it. A reduction that runs forever without allocating is not stopped.
+
 **The cache.** A package that checks with no diagnostic is cached, in `$GOPROOFCACHE` or in `goproof` under the user's cache directory. The entry holds the package's kernel declarations, its names, and the output of its directives, under a hash of its files and of its imports' keys. A later check replays the declarations through the kernel, which checks them again, so the cache is not trusted. An entry that fails is ignored, and the package is elaborated again. `-cache=false` turns the cache off.
 
 **Formatting.** `goproof fmt` formats files as `gofmt` does: to standard output, or in place with `-w`. Directories are walked recursively, skipping those named `testdata` below the named ones. `-l` lists the files whose formatting differs, and `-d` shows the differences. The formatter keeps the line structure of the source, aligns cells in columns, and rewrites Unicode spellings of tokens to ASCII (§4.6).
@@ -2064,6 +2066,14 @@ proof.gp:13:20: note: |- add(0, Nat.Succ(k)) == Nat.Succ(k)
 - **Order.** Source order, files in name order.
 - **Position.** At the smallest construct responsible: a token, an expression, or a tactic; the closing `}` of a tactic block for unsolved goals; the first line of a declaration for problems with all of it; the first declaration of a recursive group for problems with the group; and `sorry` itself.
 - **Elaboration errors.** After an error in an expression, the checker goes on with an error term in its place, so independent errors are all reported, but not errors that follow from an earlier one. A declaration with an error is not added, and declarations that use it are skipped silently.
+- **Memory.** A check that exceeds the memory limit (§6.1) stops with one error, and checks no more of its package:
+
+  ```
+  big.gp:4:1: error: memory limit exceeded (4GiB)
+      4 | #eval ack(4, 2)
+        | ^
+  ```
+
 - **Recovery.** After a lexical or syntax error, the checker skips to the next line that begins, in its first column, with a declaration keyword, an attribute, or a directive. So each declaration reports at most one such error.
 - **Colors.** On a terminal, diagnostics have GCC's colors: the position bold, `error:` bold red, `warning:` bold magenta, `note:` bold cyan, and the caret green. `-color=auto|always|never` overrides this; a non-empty `NO_COLOR` disables colors in `auto` mode.
 
