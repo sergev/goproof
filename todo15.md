@@ -36,15 +36,11 @@ Design decisions, in the spec since T1:
 - **Divisibility has no operator.** `|` is bitwise or in Goproof (§5.7), as in Go. Divisibility is `nat.Dvd(a, b)`, a definition `exists(k Nat) b == a * k`, with a decidable instance. A Unicode `∣` can be added later as a long-term notation item.
 - **Fin and index notation.** `Fin[n]` is a structure of a `Nat` and a proof that it is below `n`. A `Fin` index depends on the list's length, which an `Index[C, I, E]` instance cannot express, so lists are indexed by the method `xs.At(i Fin[xs.Length()])`, not by `xs[i]` (spec §5.6).
 - **Deriving is an attribute**, not new syntax: `@derive(DecidableEq, Inhabited)` before a `type`, in the table of §6.10. The elaborator generates each instance as Goproof syntax and elaborates it like user code, so recursion on the type compiles as structural recursion and the kernel checks the result. Structures keep their automatic `DecidableEq` (§6.7.3). `Inhabited` is a new class of the prelude, which the generated instances need.
-- **Sets** are `type Set[A Type] = func(A) Prop`. Membership is `s.Has(x)`, a method that reduces to `s(x)`; `Subset`, `Union`, `Inter`, and `Compl` are functions; set-builder notation is a function literal, `func(n Nat) { n > 2 }`.
+- **Sets** are a structure `Set[A]` holding a predicate: methods cannot be declared on an alias of a function type. Membership is `s.Has(x)`; set-builder notation is a literal of a function literal, `Set[Nat]{func(n Nat) { n > 2 }}`.
 - **Naming** follows the prelude: CamelCase statements of what they prove, receiver first, as `LengthAppend` and `AddComm` (Appendix C); T2 writes the rules into `std/README.md` before the packages grow.
 - **Axioms.** Each new package is constructive unless it says otherwise: `std_test.go`'s `allowed` gets an entry per package, empty except where `Propext`, `Quot.Sound`, or `Choice` is needed and justified.
 
 Do the tasks in order. Each one ends with something tested.
-
-## T7. Sets
-- [ ] `std/set`: `Set[A]`, `Has`, `Subset`, `Union`, `Inter`, `Compl`, `Empty`, `Univ`, and their laws; set extensionality through `Funext` and `Propext`, the package's allowed axioms.
-- Done when: a test proves the distributive and De Morgan laws of sets, by `simp` where it can.
 
 ## T8. Deriving
 - [ ] The prelude: the class `Inhabited[A]` with `Default`, and instances for `Nat`, `Bool`, `List`, `Prod`, and the other prelude types.
@@ -57,10 +53,13 @@ Do the tasks in order. Each one ends with something tested.
 - [ ] Tag the lemmas of T3–T7 that rewrite towards a simpler form with `@simp`, following the guide, and check that `simp` does not loop on the library: a test runs `simp` on goals built from each package's functions.
 - [ ] Gaps found in T3–T6:
   - a package's `@simp` lemmas reach `simp` only in declarations checked after them, so they depend on file order (`std/list/equations.gp` is named to come first), against "order does not matter" (§6);
-  - `simp` leaves `True <-> p` and `p <-> True`;
+  - `simp` leaves `True <-> p`, `p <-> True`, and `p <-> False`;
+  - `decide` on `evens().Has(4)`, a definition that unfolds to a decidable proposition, finds no instance but `std/classical`'s, since resolution does not unfold `Has`;
   - `omega` takes `List.Nil.Length()` as an atom instead of reducing it to `0`;
   - `unfold` of a function with a `switch` on a non-variable, as `Filter`, leaves `BRecOn` (`FilterConsTrue` states the switch with `show`);
   - `subst` does not see through projections of constructors (`Mk(a, h).Val == Mk(b, h2).Val`).
+  - `simp` matches a constructor in a rule's left side against any value of a structure, by eta: `set.HasMk`, `Set{p}.Has(x) <-> p(x)`, would rewrite every `s.Has(x)`, so it is not `@simp`;
+  - `apply f(a, _)` left no goal for the hole and failed later (fixed in T4); the level unifier missed `imax(u+1, 1) == max(u+1, 1)` (fixed in T7, `kernel/level.go`).
 - Done when: the routine goals of the exercises in T10 close by `simp` or `simp` and one more step.
 
 ## T10. Exercises

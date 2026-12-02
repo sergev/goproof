@@ -46,6 +46,10 @@ func TestLevelEquiv(t *testing.T) {
 		{LIMax(lu, LSucc(lv)), LMax(lu, LSucc(lv)), true},
 		{LIMax(LZero(), lv), lv, true},
 		{LIMax(lu, lu), lu, true},
+		// imax that becomes max is normalized as a max.
+		{LIMax(LSucc(lu), LNum(1)), LMax(LSucc(lu), LNum(1)), true},
+		{LIMax(LSucc(lu), LNum(1)), LSucc(lu), true},
+		{LSucc(LIMax(lv, LSucc(lu))), LMax(LSucc(LSucc(lu)), LSucc(lv)), true},
 		// imax(u, v) is not max(u, v): it is 0 when v is 0.
 		{LIMax(lu, lv), LMax(lu, lv), false},
 		{LIMax(lu, lv), lv, false},

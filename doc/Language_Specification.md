@@ -2032,7 +2032,7 @@ The standard library is written in Goproof, and carried by the checker. Every pa
 | `std/strings` | `ToNat` on characters; `Length`, `Append`, and `OfList` on strings, through their `List[Char]`; their laws, and extensionality | none |
 | `std/order` | the classes `Preorder`, `PartialOrder`, and `LinearOrder` over `LE` and `LT`, `Min` and `Max`, their laws, `Trans` instances for `calc`, and instances for `Nat`, `Int`, and `Bool` | none |
 | `std/nat` | divisibility `Dvd(a, b)`, decidable; `Gcd` and `Lcm`; `Prime`, decidable, `Factorial`, and the infinitude of primes (`ExistsPrimeGe`); decidable bounded quantifiers (`DecForallLt`); the laws of `^` (`PowAdd`, `PowMul`) | none |
-| `std/set` | `Set[A]`, a predicate `func(A) Prop`, with membership `s.Has(x)`, `Subset`, `Union`, `Inter`, `Compl`, `Empty`, `Univ`, their laws, and extensionality | `Propext`, `Quot.Sound` |
+| `std/set` | `Set[A]`, a structure holding a predicate `Pred`, with membership `s.Has(x)`, `Subset`, `Union`, `Inter`, `Diff`, `Compl`, `Empty`, `Univ`, their laws, and extensionality | `Propext`, `Quot.Sound` |
 | `std/algebra` | the classes `Semigroup`, `Monoid`, `CommMonoid`, `Group`, `CommGroup`, `Semiring`, `Ring`, `CommRing`, generic lemmas (`UnitUnique`, `NpowAdd`), and instances for `Nat` and `Int` | none |
 
 **The prelude** (`std/prelude`) holds:
@@ -2044,7 +2044,7 @@ The standard library is written in Goproof, and carried by the checker. Every pa
 - **Recursion** (`wf.gp`): `Acc`, `WellFounded`, `InvImage`, `Lex`, and the well-foundedness of `<` on `Nat`.
 - **Automation** (`simp.gp`, `omega.gp`): the congruence lemmas of `simp`, and the reflected linear arithmetic of `omega`.
 
-Lemmas about a type are methods on it (§6.5). The prelude uses no axioms. Divisibility has no operator, since `|` is bitwise or (§5.7): it is written `nat.Dvd(a, b)`. A set-builder is a function literal: `func(n Nat) { n > 2 }` is a `Set[Nat]`. [std/README.md](../std/README.md) is the guide to the library: what goes where, naming, and `@simp`.
+Lemmas about a type are methods on it (§6.5). The prelude uses no axioms. Divisibility has no operator, since `|` is bitwise or (§5.7): it is written `nat.Dvd(a, b)`. A set-builder is a literal of a function literal: `set.Set[Nat]{func(n Nat) { n > 2 }}`. [std/README.md](../std/README.md) is the guide to the library: what goes where, naming, and `@simp`.
 
 ## Appendix A. Grammar
 

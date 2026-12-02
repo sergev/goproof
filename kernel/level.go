@@ -208,7 +208,12 @@ func normalize(l *Level) *Level {
 	case lZero, lParam:
 		return l
 	case lIMax:
-		return succN(mkIMax(normalize(r.a), normalize(r.b)), k)
+		m := mkIMax(normalize(r.a), normalize(r.b))
+		if m.kind != lIMax {
+			// Simplified to a max or an argument: normalize that.
+			return normalize(succN(m, k))
+		}
+		return succN(m, k)
 	}
 	var args []*Level
 	for _, a := range pushMaxArgs(r, nil) {

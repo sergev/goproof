@@ -17,6 +17,7 @@ import (
 // allowed lists the axioms that each package may depend on (spec §8.7).
 var allowed = map[string][]string{
 	"std/logic":     {"Propext", "Sound"},
+	"std/set":       {"Propext", "Sound"},
 	"std/classical": {"Choice", "Propext", "Sound"},
 }
 
