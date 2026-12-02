@@ -30,3 +30,23 @@ type vec[A Type] inductive(n Nat) {
 theorem vecInj(n, x, y Nat, s, t vec[Nat](n), h vec.Cons(x, s) == vec.Cons(y, t)) x == y {
 	simp at h // ERROR "simp made no progress at h"
 }
+
+// A rule about a constructor of a structure does not match other values
+// of it by eta: BigMk would turn b.big() into b.v > 5.
+type box struct {
+	v Nat
+}
+
+func (b box) big() Prop { b.v > 5 }
+
+@simp
+theorem BigMk(n Nat) box{n}.big() <-> n > 5 { exact IffRefl(_) }
+
+theorem usesMk(n Nat, h box{n}.big()) n > 5 {
+	simp at h
+	exact h
+}
+
+theorem noEta(b box, h b.big()) b.v > 5 {
+	simp at h // ERROR "simp made no progress at h"
+}

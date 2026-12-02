@@ -54,7 +54,7 @@ An `Object` is a named entity: a function, theorem, axiom, type, interface, inst
 
 ## 4. Declaration order
 
-Declarations may appear in any order (spec §6.2). `order` builds a graph: a declaration depends on the objects its signature and body mention. A method call `x.f` depends on the method `f` of `x`'s written type, or on every method `f` if the type is not written. Tarjan's algorithm finds the strongly connected components, the *groups*, and emits each after the groups it uses. Declarations are visited in source order, so independent groups keep it. Instances are visited first, so that resolution finds them in declarations that do not precede them by use.
+Declarations may appear in any order (spec §6.2). `order` builds a graph: a declaration depends on the objects its signature and body mention. A method call `x.f` depends on the method `f` of `x`'s written type, or on every method `f` if the type is not written. Tarjan's algorithm finds the strongly connected components, the *groups*, and emits each after the groups it uses. Declarations are visited in source order, so independent groups keep it. Instances are visited first, so that resolution finds them in declarations that do not precede them by use, then `@simp` theorems, so that `simp` finds them likewise.
 
 A group of several declarations, or one that refers to itself, is *recursive*. `classify` accepts a recursive group only if it is all functions and theorems, or all inductive types.
 

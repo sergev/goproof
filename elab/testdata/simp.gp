@@ -123,3 +123,15 @@ type pos struct {
 }
 
 theorem injDep(m, n Nat, hm m > 0, hn n > 0) pos.Mk(m, hm) == pos.Mk(n, hn) <-> m == n { simp }
+
+// A @simp theorem is checked before the declarations that do not precede
+// it by use, so simp sees it wherever it runs (§6.10).
+func twice(n Nat) Nat { n + n }
+
+theorem UsesLater(n Nat) twice(n) == 2 * n { simp; omega }
+
+@simp
+theorem TwiceDef(n Nat) twice(n) == n + n { rfl }
+
+// Equivalences with True and False.
+theorem IffTrueFalse(p Prop, hp p) (p <-> True) && ((1 == 2) <-> False) { simp hp }

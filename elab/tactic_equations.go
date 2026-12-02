@@ -54,6 +54,13 @@ func (e *elab) substTactic(st *proofState, t *syntax.Subst) {
 		}
 	}
 	A, a, b, _ := eqSides(e.instantiate(h.Type()))
+	if !e.substVar(g, b, a) && !e.substVar(g, a, b) {
+		// A side may reduce to a variable: Mk(x, p).Val is x.
+		a2, b2 := e.whnf(t.Pos(), a), e.whnf(t.Pos(), b)
+		if e.substVar(g, b2, a2) || e.substVar(g, a2, b2) {
+			a, b = a2, b2
+		}
+	}
 	// h : t == v (right), or h : v == t.
 	var v, tm *kernel.Expr
 	right := true

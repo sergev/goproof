@@ -167,12 +167,40 @@ func (e *elab) matchKeyed(pos syntax.Pos, p, t *kernel.Expr) bool {
 		ok = u.levels(f.Levels(), g.Levels()) && len(e.mctx.postponed) == len(mk.postponed)
 	}
 	for i := 0; ok && i < len(as); i++ {
-		ok = e.match(pos, as[i], bs[i])
+		ok = !e.etaOnly(as[i], bs[i]) && e.match(pos, as[i], bs[i])
 	}
 	if !ok {
 		e.undo(mk)
 	}
 	return ok
+}
+
+// etaOnly reports whether the pattern p is a constructor of a structure,
+// not an interface, and t is not built by it: they would unify only by
+// eta, which would let Set{?p}.Has(x) match s.Has(x) for every set s.
+func (e *elab) etaOnly(p, t *kernel.Expr) bool {
+	f, _ := kernel.AppArgs(e.instantiate(p))
+	if f.Kind() != kernel.KConst {
+		return false
+	}
+	d, ok := e.c.env.Lookup(f.ConstName())
+	if !ok {
+		return false
+	}
+	ci, ok := d.Ctor()
+	if !ok {
+		return false
+	}
+	td, _ := e.c.env.Lookup(ci.Induct)
+	ii, _ := td.Inductive()
+	if !ii.IsStruct {
+		return false
+	}
+	if obj := e.c.object(ci.Induct); obj == nil || obj.class {
+		return false
+	}
+	g, _ := kernel.AppArgs(e.instantiate(t))
+	return !sameHead(f, g)
 }
 
 // match unifies a and b for matching: in reducible mode, with nothing

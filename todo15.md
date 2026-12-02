@@ -46,19 +46,6 @@ Design decisions, in the spec since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T9. simp tags
-- [ ] Tag the lemmas of T3–T7 that rewrite towards a simpler form with `@simp`, following the guide, and check that `simp` does not loop on the library: a test runs `simp` on goals built from each package's functions.
-- [ ] Gaps found in T3–T6:
-  - a package's `@simp` lemmas reach `simp` only in declarations checked after them, so they depend on file order (`std/list/equations.gp` is named to come first), against "order does not matter" (§6);
-  - `simp` leaves `True <-> p`, `p <-> True`, and `p <-> False`;
-  - `decide` on `evens().Has(4)`, a definition that unfolds to a decidable proposition, finds no instance but `std/classical`'s, since resolution does not unfold `Has`;
-  - `omega` takes `List.Nil.Length()` as an atom instead of reducing it to `0`;
-  - `unfold` of a function with a `switch` on a non-variable, as `Filter`, leaves `BRecOn` (`FilterConsTrue` states the switch with `show`);
-  - `subst` does not see through projections of constructors (`Mk(a, h).Val == Mk(b, h2).Val`).
-  - `simp` matches a constructor in a rule's left side against any value of a structure, by eta: `set.HasMk`, `Set{p}.Has(x) <-> p(x)`, would rewrite every `s.Has(x)`, so it is not `@simp`;
-  - `apply f(a, _)` left no goal for the hole and failed later (fixed in T4); the level unifier missed `imax(u+1, 1) == max(u+1, 1)` (fixed in T7, `kernel/level.go`).
-- Done when: the routine goals of the exercises in T10 close by `simp` or `simp` and one more step.
-
 ## T10. Exercises
 - [ ] `examples/exercises/`: about 30 textbook exercises, as one package, each a theorem with a short proof: arithmetic (parity, sums, divisibility, gcd, primes), lists (reverse, length, membership, sorting), options, sets, and orders.
 - [ ] `make check` and `TestExamples` check the package; it is formatted.

@@ -44,7 +44,7 @@ theorem HasEmpty(x A) !Empty[A: A]().Has(x) {
 @simp
 theorem HasUniv(x A) Univ[A: A]().Has(x) { exact True.Intro }
 
-// Not @simp: simp would match Set{p} against every set, by eta.
+@simp
 theorem HasMk(p func(a A) Prop, x A) Set[A]{p}.Has(x) <-> p(x) { exact IffRefl(_) }
 
 @simp

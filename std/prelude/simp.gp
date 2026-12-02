@@ -128,6 +128,26 @@ theorem IffSelf() (a <-> a) <-> True {
 	exact Iff.Mk(func(_ a <-> a) { True.Intro }, func(_ True) { Iff.Mk(func(x a) { x }, func(x a) { x }) })
 }
 
+@simp
+theorem IffTrue() (a <-> True) <-> a {
+	exact Iff.Mk(func(h a <-> True) { h.mpr(True.Intro) }, func(x a) { Iff.Mk(func(_ a) { True.Intro }, func(_ True) { x }) })
+}
+
+@simp
+theorem TrueIff() (True <-> a) <-> a {
+	exact Iff.Mk(func(h True <-> a) { h.mp(True.Intro) }, func(x a) { Iff.Mk(func(_ True) { x }, func(_ a) { True.Intro }) })
+}
+
+@simp
+theorem IffFalse() (a <-> False) <-> !a {
+	exact Iff.Mk(func(h a <-> False) { h.mp }, func(n !a) { Iff.Mk(n, func(f False) { False.Rec[motive: func(_ False) { a }](f) }) })
+}
+
+@simp
+theorem FalseIff() (False <-> a) <-> !a {
+	exact Iff.Mk(func(h False <-> a) { h.mpr }, func(n !a) { Iff.Mk(func(f False) { False.Rec[motive: func(_ False) { a }](f) }, n) })
+}
+
 // The Boolean functions.
 @simp
 theorem (x Bool) AndTrue() and(x, true) == x {

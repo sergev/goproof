@@ -71,3 +71,14 @@ theorem InjectionLit(n Nat, h n + 1 == 5) n == 4 {
 	injection h as h4
 	exact h4
 }
+
+// A side that reduces to a variable: the projection of a constructor.
+type pos struct {
+	val Nat
+	ok  0 < val
+}
+
+theorem ProjSubst(a, b Nat, ha 0 < a, hb 0 < b, h pos.Mk(a, ha).val == pos.Mk(b, hb).val) pos.Mk(a, ha) == pos.Mk(b, hb) {
+	subst h
+	rfl
+}

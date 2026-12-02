@@ -19,7 +19,7 @@ type group struct {
 // visiting in source order keeps it otherwise: a group comes right after
 // the groups that its first declaration needs. Instances are visited
 // first, so that resolution finds them in the declarations that do not
-// precede them by use (§6.8).
+// precede them by use (§6.8), then @simp theorems, for simp.
 func (c *checker) order() []*group {
 	core := c.coreObjects()
 	for _, d := range c.decls {
@@ -36,10 +36,14 @@ func (c *checker) order() []*group {
 		index[d.obj] = len(infos)
 		infos = append(infos, d)
 	}
-	for _, d := range c.decls {
-		if d.obj != nil && d.obj.Kind != ObjInstance {
-			index[d.obj] = len(infos)
-			infos = append(infos, d)
+	// Then @simp theorems, so that simp sees them in the declarations
+	// that do not precede them by use (§6.10).
+	for _, simp := range []bool{true, false} {
+		for _, d := range c.decls {
+			if d.obj != nil && d.obj.Kind != ObjInstance && isSimpTheorem(d) == simp {
+				index[d.obj] = len(infos)
+				infos = append(infos, d)
+			}
 		}
 	}
 	n := len(infos)
@@ -69,6 +73,11 @@ func (c *checker) order() []*group {
 		g.recursive = g.recursive || self[i] || len(g.decls) > 1
 	}
 	return groups
+}
+
+func isSimpTheorem(d *declInfo) bool {
+	_, ok := d.decl.(*syntax.TheoremDecl)
+	return ok && hasAttr(d.decl, "simp")
 }
 
 // instanceOrder returns the instances of the package, the roots that

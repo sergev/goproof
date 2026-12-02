@@ -55,10 +55,9 @@ func odds() set.Set[Nat] { set.Set[Nat]{func(n Nat) { n % 2 == 1 }} }
 theorem EvensOdds() evens().Inter(odds()) == set.Empty() {
 	apply evens().Inter(odds()).Ext(set.Empty())
 	intro x
-	simp evens, odds, set.HasMk
-	constructor
-	intro {h1, h2}; omega
-	intro h; exfalso; exact h
+	simp evens, odds
+	intro {h1, h2}
+	omega
 }
 
 theorem FourEven() evens().Has(4) { exact Eq.Refl }
