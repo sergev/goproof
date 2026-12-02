@@ -570,8 +570,8 @@ func (pe *patElab) pattern(p syntax.Pattern, ty *kernel.Expr) (*pat, *kernel.Exp
 		}
 		e.fail(p.Pos(), "%s is not a constructor of %s", pathString(p.Name), e.str(ty))
 	case *syntax.AnonPat:
-		if _, f, _, ok := e.inductiveOf(p.Pos(), ty); ok && f.ConstName() == kernel.MkName(preludePath, "List") {
-			return pe.listPat(p, ty)
+		if ii, f, _, ok := e.inductiveOf(p.Pos(), ty); ok && e.isList(f) {
+			return pe.listPat(p, ty, ii.Ctors[0], ii.Ctors[1])
 		}
 		ct := pe.structCtor(p, ty)
 		return pe.ctor(p, ct, ty, nil, p.Elems)
@@ -600,18 +600,16 @@ func (pe *patElab) pattern(p syntax.Pattern, ty *kernel.Expr) (*pat, *kernel.Exp
 	panic("unknown pattern")
 }
 
-// listPat elaborates {p1, …, pn} against a list: Cons(p1, {p2, …, pn}),
-// or Nil for {}.
-func (pe *patElab) listPat(p *syntax.AnonPat, ty *kernel.Expr) (*pat, *kernel.Expr) {
+// listPat elaborates {p1, …, pn} against a list, whose constructors are
+// nilName and consName: Cons(p1, {p2, …, pn}), or Nil for {}.
+func (pe *patElab) listPat(p *syntax.AnonPat, ty *kernel.Expr, nilName, consName kernel.Name) (*pat, *kernel.Expr) {
 	if len(p.Elems) == 0 {
-		nilName := kernel.MkName(preludePath, "List", "Nil")
 		return pe.ctor(p, &nilName, ty, nil, nil)
 	}
 	rest := &syntax.AnonPat{Span: syntax.Span{From: p.End() - 1, To: p.End()}}
 	if len(p.Elems) > 1 {
 		rest = &syntax.AnonPat{Span: syntax.Span{From: p.Elems[1].Pos(), To: p.End()}, Elems: p.Elems[1:]}
 	}
-	consName := kernel.MkName(preludePath, "List", "Cons")
 	return pe.ctor(p, &consName, ty, nil, []syntax.Pattern{p.Elems[0], rest})
 }
 

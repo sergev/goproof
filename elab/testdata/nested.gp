@@ -158,3 +158,26 @@ func firstChild(t, d Tree[A]) Tree[A] {
 
 #eval firstChild(three(), leaf(0)).flatten()
 #eval firstChild(leaf(5), leaf(0)).flatten()
+
+// The output of #eval, pasted back.
+#eval Tree.Node(1, {Tree.Node(2, {})})
+theorem PasteNested() Tree.List.ToList(Cons(leaf(2), Nil)) == (List[Tree[Nat]]{Tree.Node(2, {})}) { rfl }
+
+// List patterns and literals on nested occurrences.
+func isLeaf(t Tree[A]) Bool {
+	switch t {
+	case Node(_, {}): true
+	default:          false
+	}
+}
+
+func onlyChild(t Tree[A], d A) A {
+	switch t {
+	case Node(_, {Node(x, _)}): x
+	default:                    d
+	}
+}
+
+#eval List{isLeaf(leaf(1)), isLeaf(Tree.Node(1, {leaf(2)}))}
+#eval onlyChild(Tree.Node(1, {leaf(7)}), 0)
+#eval LTree.Node({{LTree.Node({})}, {}})

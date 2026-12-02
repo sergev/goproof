@@ -368,8 +368,8 @@ func (e *elab) construct(pos syntax.Pos, T *kernel.Expr, elems []*syntax.Element
 			ii, ok = d.Inductive()
 		}
 	}
-	if ok && f.ConstName() == kernel.MkName(preludePath, "List") && len(args) == 1 {
-		return e.listLit(f.Levels(), args[0], T, elems)
+	if ok && e.isList(f) && len(args) == ii.NumParams {
+		return e.listLit(ii, f, args, T, elems)
 	}
 	if !ok || len(ii.Ctors) != 1 || len(args) != ii.NumParams+ii.NumIndices {
 		e.fail(pos, "%s is not a type with one constructor", e.str(T))
@@ -378,8 +378,37 @@ func (e *elab) construct(pos syntax.Pos, T *kernel.Expr, elems []*syntax.Element
 	return e.fields(pos, v, T, elems)
 }
 
-// listLit builds Cons(e1, … Cons(en, Nil)) of type T = List[A].
-func (e *elab) listLit(ls []*kernel.Level, A, T *kernel.Expr, elems []*syntax.Element) (*kernel.Expr, *kernel.Expr) {
+// isList reports whether the type constant f is List, or an auxiliary
+// type that stands for a List (§6.7.2). Its constructors are then Nil
+// and Cons, in that order.
+func (e *elab) isList(f *kernel.Expr) bool {
+	if f.Kind() != kernel.KConst {
+		return false
+	}
+	list := kernel.MkName(preludePath, "List")
+	if f.ConstName() == list {
+		return true
+	}
+	occ, ok := e.c.pkg.Nested[f.ConstName()]
+	if !ok {
+		return false
+	}
+	for occ.Kind() == kernel.KLam {
+		occ = occ.Body()
+	}
+	h, _ := kernel.AppArgs(occ)
+	return h.Kind() == kernel.KConst && h.ConstName() == list
+}
+
+// listLit builds Cons(e1, … Cons(en, Nil)) of type T, a list type f(args)
+// of the inductive type ii.
+func (e *elab) listLit(ii kernel.InductiveInfo, f *kernel.Expr, args []*kernel.Expr, T *kernel.Expr, elems []*syntax.Element) (*kernel.Expr, *kernel.Expr) {
+	ls := f.Levels()
+	nilC := kernel.App(kernel.Const(ii.Ctors[0], ls...), args...)
+	consC := kernel.App(kernel.Const(ii.Ctors[1], ls...), args...)
+	d, _ := e.c.env.Lookup(ii.Ctors[1])
+	ct := instantiatePis(kernel.InstantiateLevelParams(d.Type(), d.LevelParams(), ls), args)
+	A := ct.Type() // the type of the head
 	vals := make([]*kernel.Expr, len(elems))
 	for i, el := range elems {
 		if el.Key != nil {
@@ -387,10 +416,9 @@ func (e *elab) listLit(ls []*kernel.Level, A, T *kernel.Expr, elems []*syntax.El
 		}
 		vals[i] = e.check(el.Value, A)
 	}
-	v := kernel.App(kernel.Const(kernel.MkName(preludePath, "List", "Nil"), ls...), A)
-	cons := kernel.Const(kernel.MkName(preludePath, "List", "Cons"), ls...)
+	v := nilC
 	for i := len(vals) - 1; i >= 0; i-- {
-		v = kernel.App(cons, A, vals[i], v)
+		v = kernel.App(consC, vals[i], v)
 	}
 	return e.instantiate(v), e.instantiate(T)
 }

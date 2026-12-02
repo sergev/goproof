@@ -266,24 +266,45 @@ func (e *elab) value(t *kernel.Expr) string {
 				return strconv.Quote(s)
 			}
 		}
-	case "List.Nil", "List.Cons":
+	}
+	if e.listCtor(f) != "" {
 		var elems []string
 		for {
 			g, xs := kernel.AppArgs(t)
-			if shortName(g) == "List.Nil" {
+			switch e.listCtor(g) {
+			case "Nil":
 				return "{" + strings.Join(elems, ", ") + "}"
+			case "Cons":
+				if len(xs) >= 2 {
+					elems = append(elems, e.value(xs[len(xs)-2]))
+					t = xs[len(xs)-1]
+					continue
+				}
 			}
-			if shortName(g) != "List.Cons" || len(xs) != 3 {
-				break
-			}
-			elems = append(elems, e.value(xs[1]))
-			t = xs[2]
+			break
 		}
 	}
 	if v, ok := e.ctorValue(f, args); ok {
 		return v
 	}
 	return e.str(t)
+}
+
+// listCtor returns "Nil" or "Cons" if f is a constructor of a list type
+// (isList), and "" otherwise.
+func (e *elab) listCtor(f *kernel.Expr) string {
+	if f.Kind() != kernel.KConst {
+		return ""
+	}
+	d, ok := e.c.env.Lookup(f.ConstName())
+	if !ok {
+		return ""
+	}
+	ci, ok := d.Ctor()
+	if !ok || !e.isList(kernel.Const(ci.Induct)) {
+		return ""
+	}
+	return []string{"Nil", "Cons"}[ci.Index]
 }
 
 // ctorValue prints a constructor application with its explicit fields as

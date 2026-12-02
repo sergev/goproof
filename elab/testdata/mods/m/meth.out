@@ -1,4 +1,4 @@
 lib.Tree.Node(label Nat, kids List[lib.Tree]) lib.Tree
 lib.Tree.List.ToList(x List[lib.Tree]) List[lib.Tree]
-{lib.Tree.Node(1, lib.Tree.List.Nil)}
+{lib.Tree.Node(1, {})}
 lib.Nat.Fact.Unfold(n Nat) lib.Nat.Fact(n) == Nat.CasesOn(n, 1, func(k Nat) { lib.Nat.Fact(k)*(k + 1) })
