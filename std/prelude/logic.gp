@@ -55,7 +55,9 @@ type Nonempty[u Level, A Sort(u)] inductive Prop {
 	Intro(x A)
 }
 
-// A proposition decided.
+// A proposition decided: a class, resolved for the conditions of if
+// (spec §5.11).
+@class
 type Decidable[p Prop] inductive {
 	IsFalse(h Not(p))
 	IsTrue(h p)

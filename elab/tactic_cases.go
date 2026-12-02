@@ -162,7 +162,7 @@ func (e *elab) fieldNames(c kernel.Name, f *kernel.Expr, params []*kernel.Expr) 
 // for an explicit clause.
 func (e *elab) splitGoal(st *proofState, pos syntax.Pos, v, ty *kernel.Expr, clauses []*caseClause) {
 	g := st.goals[0]
-	target := e.target(g)
+	target := e.instantiate(e.target(g))
 	var sw *syntax.Switch
 	var term *kernel.Expr
 	byClause := map[syntax.SwitchClause]*caseClause{}

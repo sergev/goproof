@@ -109,31 +109,3 @@ theorem (n Nat) ZeroMod() 0 % n == 0 {
 	case Succ(k): rfl
 	}
 }
-
-// Decidable equality: Nat.Beq decides n == m.
-theorem (n Nat) BeqRefl() Nat.Beq(n, n) == true {
-	induction n {
-	case Zero:        rfl
-	case Succ(k, ih): exact ih
-	}
-}
-
-theorem (n Nat) EqOfBeq(m Nat, h Nat.Beq(n, m) == true) n == m {
-	exact switch n, m {
-	case Zero, Zero:       Eq.Refl
-	case Zero, Succ(_):    Bool.NoConfusion(h)
-	case Succ(_), Zero:    Bool.NoConfusion(h)
-	case Succ(a), Succ(b): a.CongrSucc(b, a.EqOfBeq(b, h))
-	}
-}
-
-theorem (n Nat) BeqOfEq(m Nat, h n == m) Nat.Beq(n, m) == true {
-	rewrite h
-	exact m.BeqRefl()
-}
-
-theorem (n Nat) NeOfBeqFalse(m Nat, h Nat.Beq(n, m) == false) n != m {
-	intro e
-	rewrite n.BeqOfEq(m, e) at h
-	contradiction
-}

@@ -1,0 +1,17 @@
+7
+9
+Int.NegSucc(0)
+Int.OfNat(0)
+Int.OfNat(1)
+4
+1
+0
+1
+0
+func max(m, n Nat) Nat { if m <= n { n } else { m } }
+func sign(a Int) Int { if a < 0 { -1 } else if a == 0 { 0 } else { 1 } }
+func pred(n Nat) Nat { if h := n == 0 { 0 } else { n - 1 } }
+false
+true
+false
+decide(3 < 2) : Bool

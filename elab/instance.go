@@ -52,7 +52,16 @@ func (c *checker) elabInstance(di *declInfo) bool {
 			}
 			e.fail(d.Type.Pos(), "%s is not an interface: an instance's type must be an interface applied to arguments", e.str(t))
 		}
-		v, _ := e.construct(d.Lbrace, t, d.Members)
+		var v *kernel.Expr
+		if class.Kind == ObjInductive {
+			// A class with several constructors: the value itself.
+			if len(d.Members) != 1 || d.Members[0].Key != nil {
+				e.fail(d.Lbrace, "an instance of %s gives its value as the one element of the literal", class.Name)
+			}
+			v = e.check(d.Members[0].Value, t)
+		} else {
+			v, _ = e.construct(d.Lbrace, t, d.Members)
+		}
 		e.pop(len(xs))
 		ts := e.finish(e.piOver(xs, t), e.lamOver(xs, v))
 		vs, lps := e.include(ts[0])
@@ -93,7 +102,28 @@ func (c *checker) instancesOverlap(a, b *Instance) bool {
 	if ta == nil || tb == nil {
 		return false
 	}
-	return e.unify(syntax.NoPos, ta, tb)
+	return e.keysMatch(ta, tb) && e.unify(syntax.NoPos, ta, tb)
+}
+
+// keysMatch reports whether two applications of a class may match: their
+// arguments whose heads are constants have the same heads, class members
+// read as their implementations. So Decidable[a < b] does not match
+// Decidable[a <= b], although a < b unfolds to a + 1 <= b.
+func (e *elab) keysMatch(a, b *kernel.Expr) bool {
+	_, as := kernel.AppArgs(e.instantiate(a))
+	_, bs := kernel.AppArgs(e.instantiate(b))
+	if len(as) != len(bs) {
+		return true
+	}
+	for i := range as {
+		x, _ := kernel.AppArgs(as[i])
+		y, _ := kernel.AppArgs(bs[i])
+		x, y = e.memberHead(x, as[i]), e.memberHead(y, bs[i])
+		if x.Kind() == kernel.KConst && y.Kind() == kernel.KConst && x.ConstName() != y.ConstName() {
+			return false
+		}
+	}
+	return true
 }
 
 // instanceType returns the type of an instance, its parameters and levels

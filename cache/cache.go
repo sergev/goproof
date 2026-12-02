@@ -16,7 +16,7 @@ import (
 
 // Version changes whenever the format of entries, or what the elaborator
 // stores in a view, changes: entries of another version are not used.
-const Version = "goproof-cache-3"
+const Version = "goproof-cache-4"
 
 // Entry is a checked package: its kernel declarations, the elaborator's
 // view of it, and the output of its directives.
@@ -80,15 +80,17 @@ func file(dir, path string) string {
 // The encoded form of an entry.
 
 type encObject struct {
-	Kind      uint8
-	Name      string
-	KName     encName
-	Index     int
-	Failed    bool
-	Recursive bool
-	NoUnfold  bool
-	Members   []encObject
-	Parents   []encParent
+	Kind         uint8
+	Name         string
+	KName        encName
+	Index        int
+	Failed       bool
+	Recursive    bool
+	NoUnfold     bool
+	Members      []encObject
+	Parents      []encParent
+	Class        bool
+	ClassMembers []string
 }
 
 type encParent struct {
@@ -131,6 +133,7 @@ func objectOf(o elab.ObjectView) encObject {
 	for _, p := range o.Parents {
 		e.Parents = append(e.Parents, encParent{p.Name, nameOf(p.Type), p.Stored})
 	}
+	e.Class, e.ClassMembers = o.Class, o.ClassMembers
 	return e
 }
 
@@ -246,6 +249,7 @@ func viewOf(o encObject) elab.ObjectView {
 	for _, p := range o.Parents {
 		v.Parents = append(v.Parents, elab.ParentView{Name: p.Name, Type: kernel.MkName(p.Type.Pkg, p.Type.Parts...), Stored: p.Stored})
 	}
+	v.Class, v.ClassMembers = o.Class, o.ClassMembers
 	return v
 }
 

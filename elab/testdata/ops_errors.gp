@@ -39,7 +39,13 @@ func anon() Nat {
 // A conversion without a coercion (§5.6).
 func toNat(i Int) Nat { Nat(i) } // ERROR "cannot convert i to Nat"
 
-// Features of later milestones.
-func cond(n Nat) Nat {
-	if n == 0 { 1 } else { 2 } // ERROR "if is not supported yet \(M10\)"
+// Conditions (§5.11).
+func undecidable(p Prop) Nat {
+	if p { 1 } else { 2 } // ERROR "cannot find an instance of Decidable\[p\]"
 }
+
+func notProp(n Nat) Nat {
+	if n { 1 } else { 2 } // ERROR "n is not a proposition"
+}
+
+func decideNat(n Nat) Bool { decide(n) } // ERROR "decide takes a proposition"

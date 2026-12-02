@@ -66,13 +66,13 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `Int(n)` checks for `n Nat`, and the error is reported.
 
 ## T7. Decidability and `if`
-- [ ] Declare `Ite` and `Dite` in the prelude, with the `Decidable` instances:
+- [x] Declare `Ite` and `Dite` in the prelude, with the `Decidable` instances:
   - for `==`, `<`, and `<=` on `Nat` and `Int`;
   - for `Bool` conditions;
   - for `&&`, `||`, `!`, `<->`, `True`, and `False` of decidable propositions.
-- [ ] Elaborate `if c {…} else {…}` and `if h := c {…} else {…}` (§5.11). Remove the M10 error for `if`.
-- [ ] `decide(P)` uses the instance (§5.7).
-- [ ] Report an undecidable condition (examples/errors/instances.gp).
+- [x] Elaborate `if c {…} else {…}` and `if h := c {…} else {…}` (§5.11). Remove the M10 error for `if`.
+- [x] `decide(P)` uses the instance (§5.7).
+- [x] Report an undecidable condition (examples/errors/instances.gp).
 - Done when: functions with `if` evaluate, proofs about them check by `cases` on the decision, and the error is reported.
 
 ## T8. Index notation, `calc`, and measures

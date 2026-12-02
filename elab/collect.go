@@ -177,6 +177,7 @@ func (c *checker) collectType(d *syntax.TypeDecl) *Object {
 		return c.collectInterface(d, spec)
 	case *syntax.Inductive:
 		obj := c.declare(ObjInductive, d.Name)
+		obj.class = hasAttr(d, "class")
 		for _, ct := range spec.Ctors {
 			c.member(obj, ObjCtor, ct.Name)
 		}
@@ -241,6 +242,21 @@ func (c *checker) member(parent *Object, kind ObjKind, id *syntax.Ident) *Object
 	return obj
 }
 
+func isInductiveDecl(d *syntax.TypeDecl) bool {
+	_, ok := d.Spec.(*syntax.Inductive)
+	return ok
+}
+
+// hasAttr reports whether d has the attribute name.
+func hasAttr(d syntax.Decl, name string) bool {
+	for _, a := range d.Common().Attrs {
+		if a.Name.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
 // checkAttrs checks the attributes of a declaration (§6.10).
 func (c *checker) checkAttrs(d syntax.Decl) {
 	for _, a := range d.Common().Attrs {
@@ -250,6 +266,12 @@ func (c *checker) checkAttrs(d syntax.Decl) {
 				c.errorf(a.Pos(), "@simp applies only to theorems")
 			} else if len(a.Args) > 0 {
 				c.errorf(a.Pos(), "@simp takes no arguments")
+			}
+		case "class":
+			if td, ok := d.(*syntax.TypeDecl); !ok || !isInductiveDecl(td) {
+				c.errorf(a.Pos(), "@class applies only to inductive types")
+			} else if len(a.Args) > 0 {
+				c.errorf(a.Pos(), "@class takes no arguments")
 			}
 		case "priority":
 			if _, ok := d.(*syntax.InstanceDecl); !ok {

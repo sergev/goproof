@@ -227,7 +227,7 @@ func (r *resolver) try(c candidate, goal *kernel.Expr, depth int, derived bool) 
 		alts = e.ancestors(r.pos, ty, t)
 	}
 	for _, a := range alts {
-		if !e.unify(r.pos, a.typ, goal) {
+		if !e.keysMatch(a.typ, goal) || !e.unify(r.pos, a.typ, goal) {
 			continue
 		}
 		ok := true

@@ -334,6 +334,14 @@ func (p *Printer) app(b *strings.Builder, e *kernel.Expr, prec int) {
 	case name == "OfNat.ofNat" && len(args) == 3 && args[2].Kind() == kernel.KNatLit:
 		b.WriteString(args[2].Nat().String())
 		return
+	case (name == "Ite" || name == "Dite") && len(args) == 5:
+		paren(b, prec > precFunc, func() { p.ite(b, name, args) })
+		return
+	case name == "decide" && len(args) == 2:
+		b.WriteString("decide(")
+		p.expr(b, args[0], precFunc)
+		b.WriteByte(')')
+		return
 	case name == "Coe.coe" && len(args) == 4:
 		p.expr(b, args[1], precAtom)
 		b.WriteByte('(')
@@ -568,4 +576,33 @@ func (p *Printer) let(b *strings.Builder, e *kernel.Expr) {
 	}
 	p.expr(b, e, precFunc)
 	p.unbind(names)
+}
+
+// ite prints Ite(A, c, inst, t, e) or Dite(A, c, inst, λh. t, λh. e) as
+// if, with else if for a nested one.
+func (p *Printer) ite(b *strings.Builder, name string, args []*kernel.Expr) {
+	branch := func(x *kernel.Expr) {
+		b.WriteString(" { ")
+		if name == "Dite" && x.Kind() == kernel.KLam {
+			n := p.bind(x.Name(), true)
+			p.expr(b, kernel.Instantiate(x.Body(), kernel.NewLocal(n, 0, x.Type())), precFunc)
+			p.unbind([]string{n})
+		} else {
+			p.expr(b, x, precFunc)
+		}
+		b.WriteString(" }")
+	}
+	b.WriteString("if ")
+	if name == "Dite" && args[3].Kind() == kernel.KLam {
+		b.WriteString(args[3].Name() + " := ")
+	}
+	p.expr(b, args[1], precFunc)
+	branch(args[3])
+	b.WriteString(" else")
+	if f, xs := kernel.AppArgs(args[4]); (shortName(f) == "Ite" || shortName(f) == "Dite") && len(xs) == 5 && name == "Ite" {
+		b.WriteByte(' ')
+		p.ite(b, shortName(f), xs)
+		return
+	}
+	branch(args[4])
 }

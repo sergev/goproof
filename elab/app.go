@@ -59,6 +59,9 @@ type head struct {
 // app elaborates a name, a selector, or an application (§5.6). Omitted
 // implicit arguments and levels become metavariables.
 func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	if c, ok := x.(*syntax.Call); ok && e.isDecide(c) {
+		return e.decide(c)
+	}
 	// Propagating the expected type may guess wrong, first-order, as
 	// isEven(?k) =?= isEven(n + 2) when an argument then needs ?k := n:
 	// on an error, the application is elaborated again without it.

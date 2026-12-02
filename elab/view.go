@@ -28,15 +28,17 @@ type InstanceView struct {
 
 // ObjectView is an object, with its namespace.
 type ObjectView struct {
-	Kind      ObjKind
-	Name      string
-	KName     kernel.Name
-	Index     int
-	Failed    bool
-	Recursive bool
-	NoUnfold  bool
-	Members   []ObjectView
-	Parents   []ParentView // of a structure
+	Kind         ObjKind
+	Name         string
+	KName        kernel.Name
+	Index        int
+	Failed       bool
+	Recursive    bool
+	NoUnfold     bool
+	Members      []ObjectView
+	Parents      []ParentView // of a structure
+	Class        bool
+	ClassMembers []string // the own members of a class, in order
 }
 
 // ParentView is a parent of a structure, by embedding (§6.7.3).
@@ -106,6 +108,10 @@ func objectView(o *Object) ObjectView {
 	for _, p := range o.parents {
 		v.Parents = append(v.Parents, ParentView{p.Name, p.Type, p.Stored})
 	}
+	v.Class = o.class
+	for _, m := range o.memberObjs {
+		v.ClassMembers = append(v.ClassMembers, m.Name)
+	}
 	return v
 }
 
@@ -159,6 +165,12 @@ func restoreObject(v ObjectView, parent *Object) *Object {
 			o.Members = map[string]*Object{}
 		}
 		o.Members[m.Name] = restoreObject(m, o)
+	}
+	o.class = v.Class
+	for _, n := range v.ClassMembers {
+		if m := o.Members[n]; m != nil {
+			o.memberObjs = append(o.memberObjs, m)
+		}
 	}
 	return o
 }

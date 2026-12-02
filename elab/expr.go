@@ -282,8 +282,7 @@ func (e *elab) elab(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel
 		}
 		return e.newMeta(expected, x.Pos(), "_", "the hole"), expected
 	case *syntax.If:
-		e.c.unsupported(x.Pos(), "if is", "M10")
-		panic(bailout{})
+		return e.ifExpr(x, expected)
 	case *syntax.Switch:
 		return e.switchExpr(x, expected)
 	case *syntax.ProofExpr:

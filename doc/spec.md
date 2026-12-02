@@ -1073,6 +1073,7 @@ InstanceDecl = "instance" identifier [ TypeParams ] Expr LiteralValue .
 ```
 
 - **Instance type.** The expression after the optional name and bracket parameters is the instance's type. It must be an interface applied to arguments, and it is a header context. The literal gives the members, as in a composite literal of that type.
+- **Classes with several constructors.** An inductive type marked `@class` (§6.10) is a class too, though not a structure. The literal of its instance has one element, the instance's value: `instance NatDecEq[n, m Nat] Decidable[n == m] { DecOfBool(…)(…) }`.
 - **Name.** The name is required. Without it, `instance X[A] …` could be an instance named `X` with parameter `A`, or an unnamed instance of type `X[A]`. An instance can also be used directly by its name, for example as a keyed bracket argument (§5.6).
 - **Parameters.** An instance has bracket parameters only. Instance parameters among them, as in `[A Monoid]`, are resolved recursively.
 - **Candidates.** The candidates for resolution are the instances of the current package and of all packages it imports, directly or indirectly.
@@ -1140,6 +1141,7 @@ Attributes precede a declaration, on their own lines or on the same line. These 
 |---|---|---|
 | `@simp` | theorem | adds the theorem to the default `simp` set (§7, M11) |
 | `@priority(n)` | instance | instance resolution priority (§6.8) |
+| `@class` | inductive type | makes the type a class with several constructors, as `Decidable` (§6.8) |
 
 Later milestones may add more. An unknown attribute is an error, and so is an attribute on a kind of declaration it does not apply to.
 
@@ -1195,7 +1197,7 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 | `HEq` (constructor `Refl`, method `ToEq`), `Cast`, `HEqCast` | heterogeneous equality, for constructor fields whose types depend on earlier fields (§8.4) and for `switch` (§5.11); `ToEq` holds by K-like reduction (§8.3) |
 | `And` (fields `left`, `right`), `Or` (constructors `Inl`, `Inr`), `Not`, `Iff` (fields `mp`, `mpr`) | connectives, written `&&`, `\|\|`, `!`, `<->` |
 | `Exists` (constructor `Intro`) | existential quantifier, written `exists` |
-| `Nonempty`, `Decidable` (constructors `IsFalse`, `IsTrue`) | inhabitedness and decidability |
+| `Nonempty`, `Decidable` (a class, constructors `IsFalse`, `IsTrue`) | inhabitedness and decidability, with instances for `Bool` conditions, `==`, `<`, `<=` on `Nat` and `Int`, and the connectives of decidable propositions |
 | `Bool` (constructors `false`, `true`), `and`, `or`, `not`, `decide` | Booleans (§5.7) |
 | `Nat` (constructors `Zero`, `Succ`) | natural numbers, with the arithmetic operators and decidable `==`, `<`, `<=` |
 | `List` (constructors `Nil`, `Cons`) | lists |
@@ -1591,7 +1593,7 @@ For a mutual group, `Below` and `BRecOn` take a motive for every type of the gro
 | `[x A]` bracket parameter | `Π`, marked implicit or instance-implicit for the elaborator only |
 | `func(x A) { e }` | `λ(x : A). e` |
 | `f(a, b)` | `f a b`, with implicit and instance arguments inserted |
-| `T(e)` (conversion) | `e`, with a coercion function applied if one was needed |
+| `T(e)` (conversion) | `e`, or `Coe.coe S T inst e` with `inst : Coe S T` if `e` has type `S` |
 | `x := e` in a block | `let x := e; …` |
 | `x.f` (field) | projection `x.i` |
 | `x.f(…)` (method) | `T.f x …` |
@@ -1600,9 +1602,10 @@ For a mutual group, `Below` and `BRecOn` take a motive for every type of the gro
 | `A && B`, `A \|\| B`, `!A`, `A <-> B` | `And A B`, `Or A B`, `Not A` (`A → False`), `Iff A B` |
 | `exists(x A) P` | `Exists (λ(x : A). P)` |
 | arithmetic and comparison operators | interface members (§5.7) |
-| `42` at type `T` | `42` if `T` is `Nat`, otherwise `OfNat.OfNat T 42 inst` |
+| `42` at type `T` | `42` if `T` is `Nat`, otherwise `OfNat.ofNat T inst 42` |
 | `if c { a } else { b }` | `Ite c inst a b`, with `inst : Decidable c` |
 | `if h := c { a } else { b }` | `Dite c inst (λ(h : c). a) (λ(h : ¬c). b)` |
+| `decide(p)` | `decide p inst`, with `inst : Decidable p` |
 | `switch`, destructuring, `cases` | `T.CasesOn` |
 | structural recursion | `T.BRecOn` (§8.4) |
 | `decreasing` recursion | `WellFounded.Fix`, on the parameters packed in `PSigma`s, with the measure's order |
