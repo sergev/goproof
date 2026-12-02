@@ -22,11 +22,11 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: unit tests over module trees in `module/testdata` resolve imports, order packages, and report cycles and missing packages.
 
 ## T2. Imports in the elaborator
-- [ ] Declare each import's name in its file's scope: the package name, an alias, or with `.`, the package's exported names themselves. Remove the M9 error for imports.
-- [ ] Selectors `pkg.Name` (§5.1, rule 1) name exported declarations only. An unexported name is an error that says so (§6.3).
-- [ ] Report an unused import (§6.1), and an import for instances only as M10.
-- [ ] Dependency order (§6.2) ignores names of other packages: they are checked already.
-- [ ] The printer qualifies names of other packages by their package name.
+- [x] Declare each import's name in its file's scope: the package name, an alias, or with `.`, the package's exported names themselves. Remove the M9 error for imports.
+- [x] Selectors `pkg.Name` (§5.1, rule 1) name exported declarations only. An unexported name is an error that says so (§6.3).
+- [x] Report an unused import (§6.1), and an import for instances only as M10.
+- [x] Dependency order (§6.2) ignores names of other packages: they are checked already.
+- [x] The printer qualifies names of other packages by their package name.
 - Done when: test modules use plain, aliased, and dot imports, and the errors are reported.
 
 ## T3. Methods across packages

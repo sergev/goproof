@@ -141,6 +141,7 @@ func (c *checker) classify(g *group) bool {
 // refs returns the package objects and variables that a declaration
 // refers to, in its signature and its body.
 func (c *checker) refs(di *declInfo) []*Object {
+	c.file = di.file
 	w := &refWalker{c: c, locals: map[string]int{}, seen: map[*Object]bool{}, vars: map[string]*variable{}}
 	for _, v := range di.vars {
 		w.vars[v.id.Name] = v
@@ -258,6 +259,11 @@ func (w *refWalker) pushTyped(ids []*syntax.Ident, t syntax.Expr) int {
 // the type of a value x (§6.5). The type of x is known when x is a local
 // or variable with a written type; otherwise x.f may be any method f.
 func (w *refWalker) selector(e *syntax.Select) {
+	if n, ok := e.X.(*syntax.Name); ok && w.locals[n.Name] == 0 && w.vars[n.Name] == nil && w.c.pkg.Scope[n.Name] == nil {
+		if w.c.importNamed(n.Name) != nil {
+			return // checked already, in its package
+		}
+	}
 	if n, ok := e.X.(*syntax.Name); ok && w.locals[n.Name] == 0 && w.vars[n.Name] == nil {
 		if t := w.c.typeObject(n.Name); t != nil {
 			w.name(n.Name)
@@ -298,6 +304,9 @@ func (w *refWalker) selector(e *syntax.Select) {
 func (w *refWalker) name(s string) {
 	if w.locals[s] > 0 {
 		return
+	}
+	if w.c.pkg.Scope[s] == nil && w.vars[s] == nil {
+		w.c.dotImported(s) // marks the import used
 	}
 	obj := w.c.pkg.Scope[s]
 	if v := w.vars[s]; v != nil {

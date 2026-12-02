@@ -403,7 +403,7 @@ func (d *deriver) below(k int) {
 		cn := d.canon[i]
 		r := prelude("PUnit", rl)
 		for j := len(ihs) - 1; j >= 0; j-- {
-				zs, body := open(replace(cn.ihs[j].Type(), cn.fields, fields), -1)
+			zs, body := open(replace(cn.ihs[j].Type(), cn.fields, fields), -1)
 			elem := kernel.PiOver(zs, d.pprod(body, kernel.App(ihs[j], zs...)))
 			r = d.pprod(elem, r)
 		}

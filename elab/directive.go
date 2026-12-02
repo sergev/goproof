@@ -16,6 +16,7 @@ import (
 func (c *checker) directives() {
 	for _, d := range c.decls {
 		if dir, ok := d.decl.(*syntax.Directive); ok {
+			c.file = d.file
 			e := c.newElab(nil)
 			e.protect(func() { e.directive(dir) })
 		}
@@ -102,6 +103,10 @@ func (e *elab) declName(x syntax.Expr) *Object {
 	case *syntax.Name:
 		return e.c.lookup(x.Name)
 	case *syntax.Select:
+		if n, ok := e.isImportName(x.X); ok {
+			obj, _ := e.c.qualified(n, x.Sel)
+			return obj
+		}
 		if obj := e.namespace(x.X); obj != nil {
 			return e.c.method(obj, x.Sel.Name)
 		}

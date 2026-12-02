@@ -11,6 +11,7 @@ import (
 // elabGroup elaborates a group of declarations and adds them to the
 // environment. A recursive group here is a group of inductive types.
 func (c *checker) elabGroup(g *group) {
+	c.file = g.decls[0].file
 	if isInductive(g.decls[0].obj) {
 		c.elabInductives(g)
 		return
@@ -202,6 +203,7 @@ func levelList(lps []string) string {
 // defSignature elaborates the signature of a function or theorem. Its
 // parameters stay in scope for the body.
 func (c *checker) defSignature(di *declInfo) *member {
+	c.file = di.file
 	var recv *syntax.Receiver
 	var sig *syntax.Signature
 	var result syntax.Expr
@@ -251,6 +253,7 @@ func (c *checker) defSignature(di *declInfo) *member {
 
 // defBody elaborates the body of a function or theorem.
 func (c *checker) defBody(m *member) bool {
+	c.file = m.di.file
 	e := m.e
 	return e.protect(func() {
 		var body *kernel.Expr

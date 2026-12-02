@@ -299,12 +299,11 @@ type structural struct {
 	tf     *kernel.Expr // the head of the types, with their levels
 	params []*kernel.Expr
 	single bool
-	u      *kernel.Level    // the universe of the motives
-	motive []*kernel.Expr   // one per type of the group
-	byType [][]*recMember   // the members that recurse on each type
-	slot   map[*Object]int  // a member's place in its type's tuple
+	u      *kernel.Level   // the universe of the motives
+	motive []*kernel.Expr  // one per type of the group
+	byType [][]*recMember  // the members that recurse on each type
+	slot   map[*Object]int // a member's place in its type's tuple
 	member map[*Object]*recMember
-
 }
 
 func (s *structural) levels(u *kernel.Level) []*kernel.Level {
@@ -535,4 +534,3 @@ func (s *structural) find(b, ty *kernel.Expr, j int, y *kernel.Expr) *kernel.Exp
 		b, ty = kernel.Proj(pprod, 1, b), args[1]
 	}
 }
-

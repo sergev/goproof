@@ -350,10 +350,17 @@ func (e *elab) head(x syntax.Expr, expected *kernel.Expr, bracketFirst bool) *he
 		}
 		return e.constant(x, obj)
 	case *syntax.Select:
+		if n, ok := e.isImportName(x.X); ok {
+			obj, _ := e.c.qualified(n, x.Sel)
+			return e.constant(x, obj)
+		}
 		if obj := e.namespace(x.X); obj != nil {
 			m := e.c.method(obj, x.Sel.Name)
 			if m == nil {
 				e.fail(x.Sel.Pos(), "undefined: %s.%s", obj.Name, x.Sel.Name)
+			}
+			if !e.c.visible(m) {
+				e.fail(x.Sel.Pos(), "cannot refer to unexported name %s.%s", obj.Name, x.Sel.Name)
 			}
 			return e.constant(x, m)
 		}
@@ -377,7 +384,7 @@ func (e *elab) ctorOf(expected *kernel.Expr, name string) *Object {
 		return nil
 	}
 	if t := e.c.object(f.ConstName()); t != nil {
-		if m := t.Members[name]; m != nil && m.Kind == ObjCtor {
+		if m := t.Members[name]; m != nil && m.Kind == ObjCtor && e.c.visible(m) {
 			return m
 		}
 	}
@@ -388,6 +395,13 @@ func (e *elab) ctorOf(expected *kernel.Expr, name string) *Object {
 // no local shadows. An alias names the type it stands for.
 func (e *elab) namespace(x syntax.Expr) *Object {
 	if s, ok := x.(*syntax.Select); ok {
+		if n, ok := e.isImportName(s.X); ok {
+			// pkg.T, a type of an imported package.
+			if obj, _ := e.c.qualified(n, s.Sel); obj != nil && (isInductive(obj) || obj.Members != nil) {
+				return obj
+			}
+			return nil
+		}
 		// An auxiliary type of a nested inductive type, as Tree.List.
 		if t := e.namespace(s.X); t != nil {
 			if m := t.Members[s.Sel.Name]; m != nil && isInductive(m) {

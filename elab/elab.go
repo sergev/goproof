@@ -22,6 +22,9 @@ type Config struct {
 	Universe *Package
 	// Out receives the output of directives, or nil.
 	Out io.Writer
+	// Imports holds the checked packages that the package imports, by
+	// import path.
+	Imports map[string]*Package
 
 	builtins []kernel.Name // kernel declarations in the package block
 }
@@ -66,6 +69,11 @@ type checker struct {
 	// pendingDerived are inductive groups whose derived constants wait
 	// for the prelude types they need.
 	pendingDerived [][]*Object
+
+	// The imports of each file, and the file of the declaration being
+	// collected, ordered, or elaborated.
+	fileScopes map[*syntax.SourceFile]*fileScope
+	file       *syntax.SourceFile
 }
 
 // declInfo is a top-level declaration to elaborate.
@@ -96,11 +104,13 @@ func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, co
 		}
 	}
 	c.collect()
+	c.checkImports()
 	c.lookalikes()
 	for _, g := range c.order() {
 		c.checkGroup(g)
 	}
 	c.directives()
+	c.unusedImports()
 	return c.pkg
 }
 
@@ -163,10 +173,11 @@ func (c *checker) packageClause() bool {
 // object returns the object of a kernel name of the package or the
 // prelude, or nil.
 func (c *checker) object(n kernel.Name) *Object {
-	scope := c.universe
-	if n.Pkg() == c.pkg.Path {
-		scope = c.pkg.Scope
+	pkg := c.objectPkg(n)
+	if pkg == nil {
+		return nil
 	}
+	scope := pkg.Scope
 	parts := n.Parts()
 	obj := scope[parts[0]]
 	for _, p := range parts[1:] {
@@ -178,9 +189,13 @@ func (c *checker) object(n kernel.Name) *Object {
 	return obj
 }
 
-// lookup resolves a name in the package block, then the universe block.
+// lookup resolves a name in the package block, the names that the
+// current file imports with ".", then the universe block (§5.1).
 func (c *checker) lookup(name string) *Object {
 	if obj := c.pkg.Scope[name]; obj != nil {
+		return obj
+	}
+	if obj := c.dotImported(name); obj != nil {
 		return obj
 	}
 	return c.universe[name]

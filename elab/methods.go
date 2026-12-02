@@ -3,6 +3,7 @@ package elab
 import (
 	"goproof/kernel"
 	"goproof/syntax"
+	"strings"
 )
 
 // Methods (§6.5). A method lives in the namespace of its receiver type's
@@ -21,6 +22,11 @@ func typeHeadName(x syntax.Expr) string {
 			x = y.Fun
 		case *syntax.Name:
 			return y.Name
+		case *syntax.Select:
+			if n, ok := y.X.(*syntax.Name); ok {
+				return n.Name + "." + y.Sel.Name
+			}
+			return ""
 		case *syntax.Binary:
 			// Operators that denote prelude types (§5.7).
 			switch y.Op {
@@ -45,6 +51,16 @@ func typeHeadName(x syntax.Expr) string {
 func (c *checker) typeObject(n string) *Object {
 	for range 100 {
 		obj := c.lookup(n)
+		if pkg, sel, ok := strings.Cut(n, "."); ok {
+			// pkg.T, a type of an imported package, or T.Aux, an
+			// auxiliary type (§6.7.2).
+			obj = nil
+			if p := c.importNamed(pkg); p != nil && isExported(sel) {
+				obj = p.Scope[sel]
+			} else if t := c.typeObject(pkg); t != nil {
+				obj = t.Members[sel]
+			}
+		}
 		if obj == nil {
 			return nil
 		}
@@ -79,7 +95,11 @@ func (c *checker) aliasHead(obj *Object) string {
 // types are declared.
 func (c *checker) declareMethod(kind ObjKind, recv *syntax.Receiver, id *syntax.Ident) *Object {
 	obj := &Object{Kind: kind, Name: id.Name, Pos: id.Pos()}
-	c.later = append(c.later, func() { c.bindMethod(obj, recv, id) })
+	f := c.file
+	c.later = append(c.later, func() {
+		c.file = f
+		c.bindMethod(obj, recv, id)
+	})
 	return obj
 }
 

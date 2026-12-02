@@ -11,6 +11,7 @@ import (
 
 // indType is a type of an inductive group being elaborated.
 type indType struct {
+	file    *syntax.SourceFile
 	decl    *syntax.TypeDecl
 	obj     *Object
 	indices []*kernel.Expr
@@ -23,7 +24,7 @@ type indType struct {
 func (c *checker) elabInductives(g *group) {
 	types := make([]*indType, len(g.decls))
 	for i, d := range g.decls {
-		types[i] = &indType{decl: d.decl.(*syntax.TypeDecl), obj: d.obj}
+		types[i] = &indType{file: d.file, decl: d.decl.(*syntax.TypeDecl), obj: d.obj}
 	}
 	first := types[0].decl
 	lps, _, ok := c.levelParams(first.Params)
@@ -116,6 +117,7 @@ func (e *elab) inductives(types []*indType, lps []string) []*auxType {
 	var level *kernel.Level
 	given := 0
 	for k, t := range types {
+		c.file = t.file
 		pushParams(k)
 		var indices []*syntax.ParamDecl
 		var universe syntax.Expr

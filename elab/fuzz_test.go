@@ -73,4 +73,3 @@ func FuzzCheck(f *testing.F) {
 		}
 	})
 }
-

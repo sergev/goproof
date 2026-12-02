@@ -75,9 +75,8 @@ type variable struct {
 // package block, and checks their attributes.
 func (c *checker) collect() {
 	for _, f := range c.files {
-		for _, d := range f.Imports {
-			c.unsupported(d.Pos(), "imports are", "M9")
-		}
+		c.file = f
+		c.collectImports(f)
 		var vars []*variable // in scope, in order
 		for _, d := range f.Decls {
 			if v, ok := d.(*syntax.VarDecl); ok {

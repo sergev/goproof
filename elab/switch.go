@@ -386,9 +386,9 @@ func plural(n int, s string) string {
 
 // patElab elaborates the patterns of one alternative.
 type patElab struct {
-	e     *elab
-	a     *alt
-	cols  []*kernel.Expr // the scrutinees' columns
+	e      *elab
+	a      *alt
+	cols   []*kernel.Expr // the scrutinees' columns
 	names  map[string]bool
 	metas  map[*kernel.Expr]*pat   // pattern variables, until settled
 	names2 map[*kernel.Expr]string // and their names
@@ -769,4 +769,3 @@ func (pe *patElab) ctor(p syntax.Pattern, c *kernel.Name, ty *kernel.Expr, impli
 	}
 	return q, kernel.App(kernel.Const(*c, f.Levels()...), append(slices.Clone(params), fields...)...)
 }
-
