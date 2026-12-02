@@ -2,10 +2,12 @@
 package nat
 
 // Addition (§5.7) recurses on its second argument.
+@simp
 theorem (n Nat) AddZero() n + 0 == n { rfl }
 
 theorem (n Nat) AddSucc(m Nat) n + Nat.Succ(m) == Nat.Succ(n+m) { rfl }
 
+@simp
 theorem (n Nat) ZeroAdd() 0 + n == n {
 	induction n {
 	case Zero: rfl

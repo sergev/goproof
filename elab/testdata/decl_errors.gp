@@ -48,3 +48,7 @@ func liftGiven() Nat {
 	x := Lift[v: 1](Nat)
 	Nat.Zero
 }
+
+// A @simp theorem whose left side is a parameter (§6.10).
+@simp // ERROR "@simp anything: its left side is a parameter"
+theorem anything(p Prop, h p) p { exact h }

@@ -147,37 +147,7 @@ theorem NotFalse() !False {
 
 theorem FalseElim(h False) a { exfalso; exact h }
 
-theorem AndTrue() a && True <-> a {
-	constructor
-	intro {x, _}; exact x
-	intro x; exact And.Mk(x, True.Intro)
-}
-
-theorem TrueAnd() True && a <-> a {
-	constructor
-	intro {_, x}; exact x
-	intro x; exact And.Mk(True.Intro, x)
-}
-
-theorem OrFalse() a || False <-> a {
-	constructor
-	intro h
-	cases h {
-	case Inl(x): exact x
-	case Inr(f): contradiction
-	}
-	intro x; left; exact x
-}
-
-theorem FalseOr() False || a <-> a {
-	constructor
-	intro h
-	cases h {
-	case Inl(f): contradiction
-	case Inr(x): exact x
-	}
-	intro x; right; exact x
-}
+// AndTrue, TrueAnd, OrFalse, and FalseOr are in the prelude, for simp.
 
 // Existentials.
 theorem (h Exists[A, p]) Elim[p func(x A) Prop](f forall(x A) p(x) -> b) b {

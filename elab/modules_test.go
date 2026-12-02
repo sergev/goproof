@@ -15,6 +15,13 @@ import (
 // checkModuleDir checks the package in dir and those it imports, through
 // the loader, in one environment. Only dir's package writes to out.
 func checkModuleDir(t *testing.T, dir string, out *bytes.Buffer) (*syntax.FileSet, []*diag.Diagnostic) {
+	fset, diags, _ := checkModule(t, dir, out)
+	return fset, diags
+}
+
+// checkModule is checkModuleDir, which also returns the checked packages,
+// by path.
+func checkModule(t *testing.T, dir string, out *bytes.Buffer) (*syntax.FileSet, []*diag.Diagnostic, map[string]*Package) {
 	t.Helper()
 	m, err := module.FindModule(dir)
 	if err != nil {
@@ -25,7 +32,7 @@ func checkModuleDir(t *testing.T, dir string, out *bytes.Buffer) (*syntax.FileSe
 	l := &module.Loader{Fset: fset, Diags: diags, Module: m, Std: os.DirFS("../std")}
 	target := l.LoadDir(dir)
 	if target == nil || diags.ErrorCount() > 0 {
-		return fset, diags.Diagnostics()
+		return fset, diags.Diagnostics(), nil
 	}
 	env := kernel.NewEnv()
 	prelude, err := LoadPrelude(fset, env)
@@ -44,7 +51,7 @@ func checkModuleDir(t *testing.T, dir string, out *bytes.Buffer) (*syntax.FileSe
 		}
 		checked[p.Path] = Check(fset, p.Files, env, conf, diags)
 	}
-	return fset, diags.Diagnostics()
+	return fset, diags.Diagnostics(), checked
 }
 
 // TestModules checks each package of the module testdata/mods/m, with
@@ -88,6 +95,26 @@ func TestModules(t *testing.T) {
 				continue
 			}
 			errorCheck(t, fset, name, src, mine)
+		}
+	}
+}
+
+// TestSimpSets checks that a package sees the @simp theorems of the
+// packages it imports, directly or not (§6.10).
+func TestSimpSets(t *testing.T) {
+	_, diags, checked := checkModule(t, "testdata/mods/m/simpuse", nil)
+	if len(diags) > 0 {
+		t.Fatalf("diagnostics: %v", diags[0].Msg)
+	}
+	mid := "example.com/m/simpmid"
+	c := &checker{pkg: checked["example.com/m/simpuse"], conf: &Config{Imports: map[string]*Package{mid: checked[mid]}}}
+	names := map[string]bool{}
+	for _, n := range c.simpSet() {
+		names[n.String()] = true
+	}
+	for _, want := range []string{`"example.com/m/simplib".DoubleZero`, `"example.com/m/simpmid".Twice`, `"example.com/m/simpuse".local`} {
+		if !names[want] {
+			t.Errorf("missing @simp theorem %s in %v", want, names)
 		}
 	}
 }

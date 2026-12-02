@@ -1,10 +1,12 @@
 package nat
 
 // Multiplication (§5.7) recurses on its second argument.
+@simp
 theorem (n Nat) MulZero() n * 0 == 0 { rfl }
 
 theorem (n Nat) MulSucc(m Nat) n*Nat.Succ(m) == n*m + n { rfl }
 
+@simp
 theorem (n Nat) ZeroMul() 0 * n == 0 {
 	induction n {
 	case Zero: rfl
@@ -25,11 +27,13 @@ theorem (n Nat) SuccMul(m Nat) Nat.Succ(n)*m == n*m + m {
 	}
 }
 
+@simp
 theorem (n Nat) MulOne() n * 1 == n {
 	show 0 + n == n
 	rewrite n.ZeroAdd()
 }
 
+@simp
 theorem (n Nat) OneMul() 1 * n == n {
 	rewrite Nat.SuccMul, Nat.ZeroMul, Nat.ZeroAdd
 }

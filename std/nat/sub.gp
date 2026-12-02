@@ -2,6 +2,7 @@ package nat
 
 // Subtraction (§5.7) is truncated: n - Succ(k) is the predecessor of
 // n - k.
+@simp
 theorem (n Nat) SubZero() n - 0 == n { rfl }
 
 theorem (n Nat) SuccSubSucc(m Nat) (n + 1) - (m+1) == n - m {
@@ -13,6 +14,7 @@ theorem (n Nat) SuccSubSucc(m Nat) (n + 1) - (m+1) == n - m {
 	}
 }
 
+@simp
 theorem (n Nat) SubSelf() n - n == 0 {
 	induction n {
 	case Zero: rfl
@@ -21,6 +23,7 @@ theorem (n Nat) SubSelf() n - n == 0 {
 	}
 }
 
+@simp
 theorem (n Nat) ZeroSub() 0 - n == 0 {
 	induction n {
 	case Zero: rfl

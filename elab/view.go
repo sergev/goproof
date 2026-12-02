@@ -18,6 +18,7 @@ type View struct {
 	Methods    []MethodsView
 	Nested     []NestedView
 	Instances  []InstanceView
+	Simps      []kernel.Name // the @simp theorems
 }
 
 // InstanceView is a declared instance (§6.8).
@@ -79,6 +80,7 @@ func (pkg *Package) View() View {
 	for _, in := range pkg.Instances {
 		v.Instances = append(v.Instances, InstanceView{in.Obj.KName, in.Class, in.Priority})
 	}
+	v.Simps = slices.Clone(pkg.Simps)
 	for _, n := range slices.SortedFunc(maps.Keys(pkg.Nested), func(a, b kernel.Name) int {
 		return compareStrings(a.String(), b.String())
 	}) {
@@ -126,6 +128,7 @@ func Restore(v View, universe *Package, imports []*Package) (*Package, bool) {
 	for _, nv := range v.Nested {
 		pkg.Nested[nv.Name] = nv.Occ
 	}
+	pkg.Simps = slices.Clone(v.Simps)
 	for _, iv := range v.Instances {
 		obj := findObject([]*Package{pkg}, iv.Name)
 		if obj == nil {

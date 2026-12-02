@@ -47,9 +47,9 @@ Do the tasks in order. Each one ends with something tested.
   - the errors are tested.
 
 ## T2. Simp sets
-- [ ] `@simp` on a theorem whose statement, after its parameters and hypotheses, is an equation `a == b`, an equivalence `p <-> q`, a negation `!p`, or another proposition `p`. A negation is used as `p <-> False`, and another proposition as `p <-> True`. Report other statements at the attribute.
-- [ ] Register the `@simp` theorems of a package. Use those of the imported packages, transitively, and the prelude's. Carry them through views and the cache, and bump the cache version.
-- [ ] Mark the basic laws `@simp` in the prelude and the standard library:
+- [x] `@simp` on a theorem whose statement, after its parameters and hypotheses, is an equation `a == b`, an equivalence `p <-> q`, a negation `!p`, or another proposition `p`. A negation is used as `p <-> False`, and another proposition as `p <-> True`. Report other statements at the attribute.
+- [x] Register the `@simp` theorems of a package. Use those of the imported packages, transitively, and the prelude's. Carry them through views and the cache, and bump the cache version.
+- [x] Mark the basic laws `@simp` in the prelude and the standard library:
   - `+ 0`, `* 1`, and `* 0` on `Nat` and `Int`;
   - `and`, `or`, and `not` on `Bool`;
   - `True` and `False` with the connectives;

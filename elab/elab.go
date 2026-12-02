@@ -45,6 +45,8 @@ type Package struct {
 
 	// Instances are the declared instances of the package (§6.8).
 	Instances []*Instance
+	// Simps are the @simp theorems of the package (§6.10).
+	Simps []kernel.Name
 
 	imports []*Package // the packages it imports
 }
@@ -149,6 +151,7 @@ func (c *checker) checkGroup(g *group) {
 		return
 	}
 	c.elabGroup(g)
+	c.registerSimps(g)
 }
 
 func (c *checker) errorf(pos syntax.Pos, format string, args ...any) *diag.Diagnostic {

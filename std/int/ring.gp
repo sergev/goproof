@@ -3,6 +3,7 @@ package int
 import "std/nat"
 
 // Addition.
+@simp
 theorem (x Int) AddZero() x + 0 == x {
 	cases x {
 	case OfNat(p):   rfl
@@ -14,6 +15,7 @@ theorem (x Int) AddComm(y Int) x + y == y + x {
 	rewrite x.addRep(y), y.addRep(x), x.pos().AddComm(y.pos()), x.neg().AddComm(y.neg())
 }
 
+@simp
 theorem (x Int) ZeroAdd() 0 + x == x {
 	rewrite Int.OfNat(0).AddComm(x)
 	exact x.AddZero()
@@ -41,6 +43,7 @@ theorem (x Int) negRep() x.Neg() == SubNatNat(x.neg(), x.pos()) {
 	}
 }
 
+@simp
 theorem (x Int) NegNeg() -(-x) == x {
 	cases x {
 	case OfNat(p):
@@ -59,6 +62,7 @@ theorem subSelf(n Nat) SubNatNat(n, n) == Int.OfNat(0) {
 	}
 }
 
+@simp
 theorem (x Int) AddNeg() x + -x == 0 {
 	cases x {
 	case OfNat(p):
@@ -73,6 +77,7 @@ theorem (x Int) AddNeg() x + -x == 0 {
 theorem (x Int) SubEq(y Int) x - y == x + -y { rfl }
 
 // Multiplication.
+@simp
 theorem (x Int) MulZero() x * 0 == 0 {
 	cases x {
 	case OfNat(p):   rfl
@@ -80,6 +85,7 @@ theorem (x Int) MulZero() x * 0 == 0 {
 	}
 }
 
+@simp
 theorem (x Int) MulOne() x * 1 == x {
 	cases x {
 	case OfNat(p):
@@ -114,6 +120,7 @@ theorem (x Int) MulComm(y Int) x * y == y * x {
 	}
 }
 
+@simp
 theorem (x Int) OneMul() 1 * x == x {
 	rewrite Int.OfNat(1).MulComm(x)
 	exact x.MulOne()
