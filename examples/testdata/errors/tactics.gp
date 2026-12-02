@@ -193,3 +193,26 @@ theorem boolRec[motive func(b Bool) Prop](t motive(true), f motive(false), b Boo
 theorem usingWrongType(n Nat) n == n {
 	induction n using boolRec // ERROR "major premise of boolRec has type Bool, but n has type Nat"
 }
+
+// §7.8: at * fails only if nothing changes.
+theorem rewriteNowhere(a, b, c Nat, h a == b, hc c > 0) c > 0 {
+	rewrite h at * // ERROR "applies nowhere"
+	exact hc
+}
+
+theorem simpNowhere(p Prop, h p) p {
+	simp at * // ERROR "simp made no progress"
+	exact h
+}
+
+func id(n Nat) Nat { n }
+
+theorem unfoldNowhere(a Nat, h a > 0) a > 0 {
+	unfold id at * // ERROR "id does not occur anywhere"
+	exact h
+}
+
+theorem unfoldNotTarget(a Nat, h id(a) > 0) a > 0 {
+	unfold id at |- // ERROR "id does not occur in the target"
+	exact h
+}

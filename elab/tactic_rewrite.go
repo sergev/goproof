@@ -10,17 +10,26 @@ import (
 // rewrite runs rewrite (§7.4): each rule in order, on the target or on
 // the hypotheses named after at, then rfl if it closes the goal.
 func (e *elab) rewrite(st *proofState, t *syntax.Rewrite) {
-	e.unsupportedLocation(t.At)
+	var rules []syntax.Expr
 	for _, r := range t.Rules {
-		if t.At == nil {
-			e.rewriteTarget(st, r)
-			continue
-		}
-		for _, id := range t.At.Hyps() {
-			e.rewriteHyp(st, r, id)
+		rules = append(rules, r.Rule)
+	}
+	skip := ruleNames(rules)
+	for _, r := range t.Rules {
+		ok := e.atLocations(st, t.At, skip, func(id *syntax.Ident) {
+			if id == nil {
+				e.rewriteTarget(st, r)
+			} else {
+				e.rewriteHyp(st, r, id)
+			}
+		})
+		if !ok {
+			e.tfail(st, r.Pos(), "rewrite: the rule applies nowhere")
 		}
 	}
-	e.attempt(st, func() { e.rfl(st, t.Pos()) })
+	if len(st.goals) > 0 {
+		e.attempt(st, func() { e.rfl(st, t.Pos()) })
+	}
 }
 
 // eqRule is an equation a == b to rewrite with, at type A.

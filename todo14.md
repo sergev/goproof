@@ -40,10 +40,6 @@ Design decisions, to be confirmed in T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T6. Locations
-- [ ] `at *` and `|-` for `simp`, `rewrite`, and `unfold`. `at *` skips hypotheses it cannot change, and fails only if it changes nothing.
-- Done when: tests cover a mix of hypotheses and the target, and `at *` with dependent hypotheses.
-
 ## T7. trace
 - [ ] `trace`: a note at its position with the proof state, as `noteGoals` prints it, and "no goals" when there are none.
 - [ ] `examples/testdata/errors/`: the errorcheck harness matches notes only as part of an error, so test `trace` with a golden `.out` in `elab/testdata` instead.

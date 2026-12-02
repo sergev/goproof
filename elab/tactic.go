@@ -183,12 +183,56 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 	}
 }
 
-// unsupportedLocation reports at * and |-, until M14 implements them.
-func (e *elab) unsupportedLocation(l *syntax.Location) {
-	if l != nil && (l.All || l.Target()) {
-		e.c.unsupported(l.Pos(), "at * and |-", "M14")
-		panic(bailout{})
+// atLocations runs f at each location of l (§7.8): f(id) at a
+// hypothesis, f(nil) at the target, which is the only location without
+// at. At *, it runs f at every visible hypothesis but those in skip, then
+// at the target, and keeps the runs that succeed; it reports whether one
+// did. It stops when no goal is left.
+func (e *elab) atLocations(st *proofState, l *syntax.Location, skip map[string]bool, f func(id *syntax.Ident)) bool {
+	switch {
+	case l == nil:
+		f(nil)
+		return true
+	case !l.All:
+		for _, it := range l.Items {
+			if len(st.goals) == 0 {
+				e.tfail(st, it.Pos(), "no goals")
+			}
+			f(it.Name)
+		}
+		return true
 	}
+	var names []string
+	for _, b := range st.goals[0].scope {
+		if !skip[b.name] && !slices.Contains(names, b.name) {
+			names = append(names, b.name)
+		}
+	}
+	changed := false
+	for _, n := range names {
+		if len(st.goals) == 0 {
+			return changed
+		}
+		if e.attempt(st, func() { f(&syntax.Ident{NamePos: l.Pos(), Name: n}) }) {
+			changed = true
+		}
+	}
+	if len(st.goals) > 0 && e.attempt(st, func() { f(nil) }) {
+		changed = true
+	}
+	return changed
+}
+
+// ruleNames returns the names of the hypotheses among rules, which at *
+// does not rewrite with themselves.
+func ruleNames(rules []syntax.Expr) map[string]bool {
+	skip := map[string]bool{}
+	for _, r := range rules {
+		if n, ok := r.(*syntax.Name); ok {
+			skip[n.Name] = true
+		}
+	}
+	return skip
 }
 
 // noteGoals adds the goals to d, as notes at pos.

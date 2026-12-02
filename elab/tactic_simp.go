@@ -495,15 +495,22 @@ func (s *simpRun) propCongr(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	return q, kernel.App(preludeConst("IffOfEq"), p, q, h)
 }
 
-// simpTactic runs simp on the target.
+// simpTactic runs simp at its locations.
 func (e *elab) simpTactic(st *proofState, t *syntax.Simp) {
-	e.unsupportedLocation(t.At)
-	if t.At != nil {
-		for _, id := range t.At.Hyps() {
+	ok := e.atLocations(st, t.At, ruleNames(t.Lemmas), func(id *syntax.Ident) {
+		if id == nil {
+			e.simpTarget(st, t)
+		} else {
 			e.simpHyp(st, t, id)
 		}
-		return
+	})
+	if !ok {
+		e.tfail(st, t.Pos(), "simp made no progress")
 	}
+}
+
+// simpTarget runs simp on the target.
+func (e *elab) simpTarget(st *proofState, t *syntax.Simp) {
 	g := st.goals[0]
 	s := &simpRun{e: e, st: st, pos: t.Pos(), rules: map[string][]simpRule{}, memo: map[*kernel.Expr]simpResult{}}
 	var q, h *kernel.Expr
