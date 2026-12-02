@@ -2,6 +2,7 @@ package elab
 
 import (
 	"fmt"
+	"math/big"
 	"strings"
 
 	"goproof/kernel"
@@ -11,13 +12,17 @@ import (
 // auto (§7.8) is a depth-first search with backtracking: each step is a
 // tactic, and a step that leaves goals must close them within the depth.
 
-// maxAutoDepth bounds the nesting of the steps of auto.
-const maxAutoDepth = 5
+// The depth of auto: by default, and at most, with depth: n.
+const (
+	defaultAutoDepth = 5
+	maxAutoDepth     = 20
+)
 
-// autoLemma is a lemma listed after auto: a constant, instantiated afresh
-// at each use, or a term.
+// autoLemma is a lemma listed after auto, or a hint (§6.10): a constant,
+// instantiated afresh at each use, or a term.
 type autoLemma struct {
 	obj  *Object
+	name kernel.Name // a hint
 	term *kernel.Expr
 }
 
@@ -26,17 +31,25 @@ type autoRun struct {
 	st     *proofState
 	pos    syntax.Pos
 	lemmas []autoLemma
+	depth  int
 	split  map[uint64]bool // hypotheses destructured already
+	failed map[string]int  // goals that failed, up to the names of locals, at a depth
 	log    []string        // with -v: the steps tried, at each depth
 	more   int             // the lines past maxVerboseNotes
 }
 
 // autoTactic runs auto.
 func (e *elab) autoTactic(st *proofState, t *syntax.Auto) {
-	if t.Options != nil {
-		e.tfail(st, t.Options[0].Pos(), "options of auto are not implemented yet")
+	a := &autoRun{e: e, st: st, pos: t.Pos(), depth: defaultAutoDepth, split: map[uint64]bool{}, failed: map[string]int{}}
+	for _, o := range t.Options {
+		if o.Key.Name == "depth" {
+			lit, ok := o.Value.(*syntax.IntLit)
+			if !ok || lit.Value.Cmp(big.NewInt(1)) < 0 || lit.Value.Cmp(big.NewInt(maxAutoDepth)) > 0 {
+				e.tfail(st, o.Value.Pos(), "auto: depth must be a literal from 1 to %d", maxAutoDepth)
+			}
+			a.depth = int(lit.Value.Int64())
+		}
 	}
-	a := &autoRun{e: e, st: st, pos: t.Pos(), split: map[uint64]bool{}}
 	g := st.goals[0]
 	for _, x := range t.Lemmas {
 		if obj := e.simpObject(x); obj != nil && (obj.Kind == ObjTheorem || obj.Kind == ObjAxiom || obj.Kind == ObjCtor) {
@@ -47,12 +60,15 @@ func (e *elab) autoTactic(st *proofState, t *syntax.Auto) {
 		e.inGoal(g, func() { h, _ = e.elab(x, nil) })
 		a.lemmas = append(a.lemmas, autoLemma{term: e.instantiate(h)})
 	}
-	if !a.solve(maxAutoDepth) {
+	for _, n := range e.c.autoSet() {
+		a.lemmas = append(a.lemmas, autoLemma{name: n})
+	}
+	if !a.solve(a.depth) {
 		notes := a.log
 		if a.more > 0 {
 			notes = append(notes, fmt.Sprintf("… and %d more", a.more))
 		}
-		e.tfailNotes(st, t.Pos(), notes, "auto could not prove the goal (depth %d)", maxAutoDepth)
+		e.tfailNotes(st, t.Pos(), notes, "auto could not prove the goal (depth %d)", a.depth)
 	}
 }
 
@@ -66,13 +82,53 @@ func (a *autoRun) solve(depth int) bool {
 	}
 	g := st.goals[0]
 	target := e.target(g)
+	// A goal that failed at this depth or a greater one fails again.
+	key := a.goalKey(g)
+	if d, ok := a.failed[key]; ok && d >= depth {
+		if e.c.conf.Verbose && len(a.log) < maxVerboseNotes {
+			a.log = append(a.log, fmt.Sprintf("%sdepth %d: |- %s: failed before", strings.Repeat("  ", a.depth-depth), depth, e.str(target)))
+		}
+		return false
+	}
+	ok := a.search(g, target, depth)
+	if !ok {
+		a.failed[key] = max(a.failed[key], depth)
+	}
+	return ok
+}
+
+// goalKey identifies a goal up to the names of its locals: its context
+// and target, printed with the locals renamed by their positions.
+func (a *autoRun) goalKey(g *goal) string {
+	e := a.e
+	var b strings.Builder
+	var olds, news []*kernel.Expr
+	rename := func(t *kernel.Expr) *kernel.Expr {
+		return kernel.Instantiate(kernel.Abstract(e.instantiate(t), olds...), news...)
+	}
+	for i, x := range g.scope {
+		if x.fvar == nil {
+			continue
+		}
+		ty := rename(x.fvar.Type())
+		fmt.Fprintf(&b, "%s; ", e.str(ty))
+		olds = append(olds, x.fvar)
+		news = append(news, kernel.NewLocal(fmt.Sprintf("_%d", i), kernel.BDefault, ty))
+	}
+	b.WriteString("|- " + e.str(rename(e.target(g))))
+	return b.String()
+}
+
+// search tries the steps on the goal g.
+func (a *autoRun) search(g *goal, target *kernel.Expr, depth int) bool {
+	e, st := a.e, a.st
 	// With -v, a line of the steps tried, filled in when they are known.
 	var tried []string
 	if e.c.conf.Verbose {
 		if len(a.log) < maxVerboseNotes {
 			i := len(a.log)
 			a.log = append(a.log, "")
-			indent := strings.Repeat("  ", maxAutoDepth-depth)
+			indent := strings.Repeat("  ", a.depth-depth)
 			defer func() {
 				a.log[i] = fmt.Sprintf("%sdepth %d: |- %s: tried %s", indent, depth, e.str(target), strings.Join(tried, ", "))
 			}()
@@ -162,20 +218,26 @@ func (a *autoRun) solve(depth int) bool {
 	}
 	for _, l := range a.lemmas {
 		lname := "a lemma"
-		if l.obj != nil {
+		switch {
+		case l.obj != nil:
 			lname = l.obj.Name
-		} else if l.term != nil {
+		case l.term != nil:
 			lname = e.str(l.term)
+		default:
+			lname = l.name.Last()
 		}
 		if step("apply "+lname, func() {
 			f, ty := l.term, (*kernel.Expr)(nil)
-			if l.obj != nil {
-				d, _ := e.c.env.Lookup(l.obj.KName)
+			if name := l.name; l.obj != nil || !name.IsAnon() {
+				if l.obj != nil {
+					name = l.obj.KName
+				}
+				d, _ := e.c.env.Lookup(name)
 				var ls []*kernel.Level
 				for _, p := range d.LevelParams() {
-					ls = append(ls, e.newLevelMeta(a.pos, p, "a level of "+l.obj.Name))
+					ls = append(ls, e.newLevelMeta(a.pos, p, "a level of "+name.Last()))
 				}
-				f = kernel.Const(l.obj.KName, ls...)
+				f = kernel.Const(name, ls...)
 				ty = e.typeOfConst(f)
 			} else {
 				ty = e.instantiate(e.inferType(a.pos, f))
@@ -185,5 +247,10 @@ func (a *autoRun) solve(depth int) bool {
 			return true
 		}
 	}
-	return false
+	// Last, simp, if it closes the goal.
+	n := len(st.goals)
+	return closes("simp", func() bool {
+		e.simpTactic(st, &syntax.Simp{Span: syntax.Span{From: a.pos, To: a.pos}})
+		return len(st.goals) < n
+	})
 }

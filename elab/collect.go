@@ -250,6 +250,12 @@ func isInductiveDecl(d *syntax.TypeDecl) bool {
 	return ok
 }
 
+// isInductiveTypeDecl reports whether d declares an inductive type.
+func isInductiveTypeDecl(d syntax.Decl) bool {
+	td, ok := d.(*syntax.TypeDecl)
+	return ok && isInductiveDecl(td)
+}
+
 // hasAttr reports whether d has the attribute name.
 func hasAttr(d syntax.Decl, name string) bool {
 	for _, a := range d.Common().Attrs {
@@ -269,6 +275,12 @@ func (c *checker) checkAttrs(d syntax.Decl) {
 				c.errorf(a.Pos(), "@simp applies only to theorems")
 			} else if len(a.Args) > 0 {
 				c.errorf(a.Pos(), "@simp takes no arguments")
+			}
+		case "auto":
+			if _, ok := d.(*syntax.TheoremDecl); !ok && !isInductiveTypeDecl(d) {
+				c.errorf(a.Pos(), "@auto applies only to theorems and inductive types")
+			} else if len(a.Args) > 0 {
+				c.errorf(a.Pos(), "@auto takes no arguments")
 			}
 		case "class":
 			if td, ok := d.(*syntax.TypeDecl); !ok || !isInductiveDecl(td) {

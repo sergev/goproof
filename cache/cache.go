@@ -16,7 +16,7 @@ import (
 
 // Version changes whenever the format of entries, or what the elaborator
 // stores in a view, changes: entries of another version are not used.
-const Version = "goproof-cache-6"
+const Version = "goproof-cache-7"
 
 // Entry is a checked package: its kernel declarations, the elaborator's
 // view of it, and the output of its directives.
@@ -115,6 +115,7 @@ type encEntry struct {
 	Nested    []encName
 	Instances []encInstance
 	Simps     []encName
+	Autos     []encName
 	Output    []byte
 }
 
@@ -159,6 +160,9 @@ func Store(dir, path string, e *Entry) error {
 	}
 	for _, n := range e.View.Simps {
 		ee.Simps = append(ee.Simps, nameOf(n))
+	}
+	for _, n := range e.View.Autos {
+		ee.Autos = append(ee.Autos, nameOf(n))
 	}
 	for _, m := range e.View.Methods {
 		em := encMethods{Type: nameOf(m.Type)}
@@ -233,6 +237,9 @@ func decodeEntry(data []byte) (e *Entry, err error) {
 	}
 	for _, n := range ee.Simps {
 		e.View.Simps = append(e.View.Simps, kernel.MkName(n.Pkg, n.Parts...))
+	}
+	for _, n := range ee.Autos {
+		e.View.Autos = append(e.View.Autos, kernel.MkName(n.Pkg, n.Parts...))
 	}
 	for _, m := range ee.Methods {
 		mv := elab.MethodsView{Type: kernel.MkName(m.Type.Pkg, m.Type.Parts...)}

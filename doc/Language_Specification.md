@@ -1815,7 +1815,6 @@ theorem La(x, y rat.Rat, h1 x < y, h2 2 * y <= 3) x < 3 / 2 { linarith }
 theorem Au(a, b, c Prop, f a -> b, g b -> c) a -> c { auto }
 ```
 
-<!-- fragment -->
 ```go
 @auto
 theorem Step(n Nat) n < n + 1 { omega }

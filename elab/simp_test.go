@@ -70,3 +70,33 @@ theorem E(x Nat) (if x + 0 == x { 1 } else { 2 }) == 1 { simp? }
 		t.Logf("with the suggestions:\n%s", again)
 	}
 }
+
+// TestAutoCache checks that auto does not search again a goal that failed
+// at a depth: its -v notes say so.
+func TestAutoCache(t *testing.T) {
+	src := `package p
+
+theorem T(a, b, c, d Prop, h1 a -> b, h2 a -> c, h3 b -> d, h4 c -> d) d {
+	auto
+}
+`
+	path := filepath.Join(t.TempDir(), "p.gp")
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fset, env, prelude := sharedPrelude(t)
+	diags := diag.NewList(fset)
+	f, _ := syntax.ParseFile(fset, path, []byte(src))
+	Check(fset, []*syntax.SourceFile{f}, env, &Config{Universe: prelude, Verbose: true}, diags)
+	cached := false
+	for _, d := range diags.Diagnostics() {
+		for _, n := range d.Notes {
+			cached = cached || strings.Contains(n.Msg, "failed before")
+		}
+	}
+	if !cached {
+		var b strings.Builder
+		diags.Print(&b, false)
+		t.Errorf("no goal failed before:\n%s", b.String())
+	}
+}

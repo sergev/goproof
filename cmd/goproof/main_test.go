@@ -57,7 +57,7 @@ func TestCheck(t *testing.T) {
 	// -v shows what auto, simp, and omega tried.
 	verboseNotes := []string{
 		"verbose.gp:4:2: note: depth 5: |- a -> c: tried assumption, rfl, contradiction, intro\n",
-		"verbose.gp:4:2: note:   depth 4: |- c: tried assumption, rfl, contradiction, omega, apply f\n",
+		"verbose.gp:4:2: note:   depth 4: |- c: tried assumption, rfl, contradiction, omega, apply f, simp\n",
 		"verbose.gp:8:2: note: h1: a ~> b\n",
 		"verbose.gp:8:2: note: … 4981 more rewrites …\n",
 		"verbose.gp:12:2: note: case right of x < y || y < x: y < x\n",

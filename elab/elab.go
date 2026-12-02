@@ -73,6 +73,9 @@ type Package struct {
 	Instances []*Instance
 	// Simps are the @simp theorems of the package (§6.10).
 	Simps []kernel.Name
+	// Autos are the hints of auto: the @auto theorems of the package, and
+	// the constructors of its @auto inductive types (§6.10).
+	Autos []kernel.Name
 	// Readded counts the declarations put back from Config.Prev.
 	Readded int
 	// Interrupted is set if Config.Interrupt stopped the check: the
@@ -213,6 +216,7 @@ func (c *checker) checkGroup(g *group) {
 	defer c.timed(g.decls[0].decl.Pos(), g.decls[0].obj.Name)()
 	c.elabGroup(g)
 	c.registerSimps(g)
+	c.registerAutos(g)
 }
 
 // errorf reports an error. If the check was interrupted, the error may

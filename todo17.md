@@ -51,14 +51,6 @@ Design decisions, settled in the spec by T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T9. auto
-- [ ] `auto(depth: n)`, with the depth checked to be from 1 to 20.
-- [ ] `@auto` on theorems and inductive types: the package's `auto` set, kept in views as `@simp` is, and used with those of the imports.
-- [ ] `simp` as a step, after the cheaper ones, only if it closes the goal.
-- [ ] A cache of the goals that failed at a depth, keyed by the goal's type and context up to renaming, cleared per `auto` call.
-- [ ] Tests: a chain that needs depth 8, a goal closed by a hint, one closed by `simp` inside the search, and a search that the cache makes fast, with `-v` notes in `elab/testdata`.
-- Done when: the tests pass, and `auto` on the failing goals of `examples/testdata/errors/automation.gp` fails no slower than before.
-
 ## T10. decide and unfold
 - [ ] `decide` and instance resolution unfold reducible definitions to find a `Decidable` instance, so that `decide` proves `evens().Has(4)` (the M15 gap).
 - [ ] `unfold` of a function whose body switches on a non-variable, as `List.Filter`, gives the equations' right sides, not the `BRecOn` term (the M15 gap).

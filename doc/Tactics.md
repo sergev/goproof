@@ -265,12 +265,12 @@ CheckSound(fuel, steps, facts, xs, Eq.Refl(true), holds)
 
 A step that leaves goals succeeds only if each of them is solved at a smaller depth. If no step succeeds, the proof state is restored, and `auto` fails without changing it.
 
-M17 (T9) adds:
+Then:
 
-- **Options.** `auto(depth: n)` sets the depth, from 1 to 20; the elaborator evaluates `n`, a `Nat` literal, and rejects unknown keys.
-- **Hints.** The `@auto` theorems of the package and of its imports, kept in views as `@simp` theorems are, and the constructors of `@auto` inductive types, are applied after the listed lemmas.
-- **`simp`** is a last step, with the default set and the listed lemmas, kept only if it closes the goal.
-- **A failure cache.** A goal that failed at depth `d` fails at every depth up to `d`. The key is the goal's target and context with locals numbered in order, so that goals equal up to the names of locals share it. The cache lives for one call.
+- **Options.** `auto(depth: n)` sets the depth, a literal from 1 to 20; the parser rejects unknown keys.
+- **Hints.** The `@auto` theorems of the package and of its imports, and the constructors of `@auto` inductive types (`Package.Autos`, kept in views as `@simp` theorems are, and in `proofKey`), are applied after the listed lemmas.
+- **`simp`** is the last step, with the default set, kept only if it closes the goal.
+- **A failure cache.** A goal that failed at depth `d` fails at once at every depth up to `d` (`goalKey`: its context and target printed with the locals renamed by position, so that goals equal up to the names of locals share it). The cache lives for one call; with `-v`, the notes say `failed before`.
 
 ![The search of auto on a small goal.](figures/auto.svg)
 

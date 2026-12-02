@@ -53,6 +53,35 @@ func attrPos(d syntax.Decl, name string) syntax.Pos {
 	return d.Pos()
 }
 
+// registerAutos adds the @auto theorems of a checked group, and the
+// constructors of its @auto inductive types, to the package's hints.
+func (c *checker) registerAutos(g *group) {
+	for _, d := range g.decls {
+		if !hasAttr(d.decl, "auto") || d.obj == nil || d.obj.state == stateFailed {
+			continue
+		}
+		decl, ok := c.env.Lookup(d.obj.KName)
+		if !ok {
+			continue
+		}
+		if ii, ok := decl.Inductive(); ok {
+			c.pkg.Autos = append(c.pkg.Autos, ii.Ctors...)
+		} else {
+			c.pkg.Autos = append(c.pkg.Autos, d.obj.KName)
+		}
+	}
+}
+
+// autoSet returns the hints of auto that the package sees: its own, its
+// imports' directly or not, and the prelude's.
+func (c *checker) autoSet() []kernel.Name {
+	var out []kernel.Name
+	for _, p := range c.instancePackages() {
+		out = append(out, p.pkg.Autos...)
+	}
+	return out
+}
+
 // simpSet returns the @simp theorems that the package sees: its own, its
 // imports' directly or not, and the prelude's.
 func (c *checker) simpSet() []kernel.Name {
