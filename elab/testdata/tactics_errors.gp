@@ -173,3 +173,22 @@ theorem allFails(hp P) P && Q {
 theorem rewriteIff(h P <-> Q, hq Q) P {
 	rewrite h // ERROR "needs the axiom Propext"
 }
+
+// decide.
+theorem decideFalse() 3 < 2 {
+	decide // ERROR "decide: 3 < 2 is false"
+}
+
+theorem decideOpen(k Nat) k < k + 1 {
+	decide // ERROR "decide: the decision of k < k \+ 1 does not evaluate: it depends on k"
+}
+
+axiom opaqueNat() Nat
+
+theorem decideAxiom() opaqueNat == opaqueNat {
+	decide // ERROR "does not evaluate to true or false: it stops at an axiom"
+}
+
+theorem decideProp(p Prop) p {
+	decide // ERROR "decide: p is not decidable: no instance of Decidable\[p\]"
+}

@@ -34,12 +34,12 @@ Design decisions:
 Do the tasks in order. Each one ends with something tested.
 
 ## T1. decide
-- [ ] Declare `OfDecideEqTrue` in the prelude.
-- [ ] The tactic `decide` (§7.8):
+- [x] Declare `OfDecideEqTrue` in the prelude.
+- [x] The tactic `decide` (§7.8):
   - resolve `Decidable[P]` for the target `P`;
   - reduce `decide[P](inst)` with the kernel;
   - close the goal if it is `true`.
-- [ ] Report a decision that evaluates to `false`, one that does not reduce (an axiom or a free variable in the way), and a target without an instance. Remove the M11 error for `decide`.
+- [x] Report a decision that evaluates to `false`, one that does not reduce (an axiom or a free variable in the way), and a target without an instance. Remove the M11 error for `decide`.
 - Done when:
   - `TwoPlusTwo` in examples/bool.gp checks;
   - `DecideDemo` in examples/tactics.gp checks;

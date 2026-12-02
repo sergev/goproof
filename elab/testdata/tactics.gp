@@ -512,3 +512,10 @@ theorem ContradictionDemo(a Nat, h Nat.Succ(a) == Nat.Zero) P {
 // The helpers of division and remainder are visible (§5.7).
 #eval Nat.DivAux(8, 7, 2)
 #eval Nat.ModAux(8, 7, 2)
+
+// decide evaluates the decision of the target (§7.8).
+theorem decideNat() 2 + 2 == 4 && 10%3 == 1 { decide }
+
+theorem decideInt() Int.NegSucc(2) < 0 && !(Int.OfNat(3) == Int.OfNat(4)) { decide }
+
+theorem decideBool() and(true, not(false)) == true { decide }

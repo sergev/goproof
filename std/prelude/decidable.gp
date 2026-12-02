@@ -28,6 +28,15 @@ func decide[p Prop](h Decidable[p]) Bool {
 	}
 }
 
+// The proof of the tactic decide (spec §7.8): a decision that evaluates
+// to true.
+theorem OfDecideEqTrue[p Prop](h Decidable[p]) decide[p](h) == true -> p {
+	exact switch h {
+	case IsFalse(_): func(e Bool.false == true) { False.Rec[motive: func(_ False) { p }](FalseNeTrue(e)) }
+	case IsTrue(y):  func(_ Bool.true == true) { y }
+	}
+}
+
 // A decision from a Bool b that reflects p.
 func DecOfBool[p Prop](b Bool) func(t b == true -> p, f b == false -> Not(p)) Decidable[p] {
 	switch b {
