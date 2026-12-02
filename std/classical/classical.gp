@@ -92,3 +92,16 @@ theorem ByContradiction[q Prop](h !q -> False) q {
 
 // Double negation.
 theorem NotNot[q Prop](h !!q) q { exact ByContradiction(h) }
+
+// Every proposition is decidable, classically, so if takes any condition
+// in a package that imports std/classical. Priority 0 keeps the prelude's
+// decisions first; one by Choice does not compute.
+@priority(0)
+instance PropDecidable[q Prop] Decidable[q] {
+	Choice(
+		switch Em(q) {
+		case Inl(h): Nonempty.Intro(Decidable.IsTrue(h))
+		case Inr(h): Nonempty.Intro(Decidable.IsFalse(h))
+		},
+	),
+}

@@ -34,7 +34,7 @@ theorem IfPos[A Sort(u), c Prop](h Decidable[c], t, e A, hc c) Ite(c, h, t, e) =
 @simp
 theorem IfNeg[A Sort(u), c Prop](h Decidable[c], t, e A, hn Not(c)) Ite(c, h, t, e) == e {
 	cases h {
-	case IsFalse(_):  rfl
+	case IsFalse(_): rfl
 	case IsTrue(hc): exact switch hn(hc) {}
 	}
 }
@@ -56,7 +56,7 @@ theorem DitePos[A Sort(u), c Prop](h Decidable[c], t func(h c) A, e func(h Not(c
 @simp
 theorem DiteNeg[A Sort(u), c Prop](h Decidable[c], t func(h c) A, e func(h Not(c)) A, hn Not(c)) Dite(c, h, t, e) == e(hn) {
 	cases h {
-	case IsFalse(_):  rfl
+	case IsFalse(_): rfl
 	case IsTrue(hc): exact switch hn(hc) {}
 	}
 }

@@ -1890,7 +1890,7 @@ The standard library is written in Goproof, and carried by the checker. Every pa
 |:---|:---|:---|
 | `std/eq` | substitution (`Subst`), congruence (`CongrFun`, `Congr`, `CongrArg2`), `!=` lemmas, casts along type equations, and `HEq` | none |
 | `std/logic` | the axiom `Propext`, function extensionality `Funext`, and the laws of the connectives, `True`, `False`, and `exists` | `Propext`, `Quot.Sound` |
-| `std/classical` | the axiom `Choice`, indefinite description (`Choose`, `ChooseSpec`), `Skolem`, excluded middle `Em`, `ByContradiction`, and `NotNot` | all three |
+| `std/classical` | the axiom `Choice`, indefinite description (`Choose`, `ChooseSpec`), `Skolem`, excluded middle `Em`, `ByContradiction`, `NotNot`, and `PropDecidable`, an instance of `Decidable` for every proposition, of priority 0, so that `if` takes any condition (import it with `_` for the instance alone) | all three |
 | `std/list` | the methods `Length`, `Append`, `Map`, `Foldr`, `Foldl`, `Reverse`, `Filter`, `Get`, the predicate `Mem`, and their laws, as `AppendAssoc` and `ReverseReverse` | none |
 | `std/algebra` | the classes `Semigroup`, `Monoid`, `CommMonoid`, `Group`, `CommGroup`, `Semiring`, `Ring`, `CommRing`, generic lemmas (`UnitUnique`, `NpowAdd`), and instances for `Nat` and `Int` | none |
 
