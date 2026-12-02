@@ -67,3 +67,10 @@ func single(n Nat) List[Nat] { Cons(n, Nil) }
 theorem NilLeft() Nil == List.Nil[Nat] { exact Eq.Refl[List[Nat], Nil] }
 
 theorem NilRight() List.Nil[Nat] == Nil { exact Eq.Refl[List[Nat], Nil] }
+
+// Bitwise operators through their classes (§5.7).
+func bits(a, b Bool) Bool { a&b | ~a ~ b }
+
+#eval bits(true, false)
+#eval bits(false, false)
+#print bits

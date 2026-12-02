@@ -1,0 +1,3 @@
+false
+true
+func bits(a, b Bool) Bool { a&b | ~a ~ b }

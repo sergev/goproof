@@ -5,7 +5,7 @@ package errs
 import (
 	"example.com/m/lib"
 	"std/eq"      // ERROR "imported and not used"
-	_ "std/logic" // ERROR "not supported yet \(M10\)"
+	_ "std/logic" // for instances only: never unused
 )
 
 func a(n Nat) Nat { lib.helper(n) } // ERROR "unexported name lib.helper"

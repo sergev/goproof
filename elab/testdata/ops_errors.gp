@@ -17,7 +17,7 @@ func twoArgs() Nat { Nat(1, 2) } // ERROR "one argument"
 func neg(n Nat) Nat { -n }                // ERROR "cannot find an instance of Neg\[Nat\]"
 func boolAdd(a, b Bool) Bool { a + b }    // ERROR "cannot find an instance of Add\[Bool\]"
 func boolLit() Bool { 1 }                 // ERROR "cannot find an instance of OfNat\[Bool\]"
-func shift(n Nat) Nat { n << 1 }          // ERROR "operator << is not supported yet \(M10\)"
+func shift(n Nat) Nat { n << 1 }          // ERROR "cannot find an instance of ShiftLeft\[Nat\]"
 func mixed(n Nat, b Bool) Prop { n == b } // ERROR "type mismatch"
 
 // §5.1: selectors and unqualified constructors.

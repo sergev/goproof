@@ -52,8 +52,7 @@ func (c *checker) collectImports(f *syntax.SourceFile) {
 				is.name = ""
 			case *syntax.NamedImport:
 				if n.Name.Name == "_" {
-					c.unsupported(n.Pos(), "imports for instances only are", "M10")
-					continue
+					continue // for its instances only (§6.8), which are candidates
 				}
 				is.name = n.Name.Name
 			}

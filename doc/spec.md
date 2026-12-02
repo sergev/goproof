@@ -240,7 +240,7 @@ The Unicode forms are accepted only as a way of typing. The ASCII form is canoni
 - **Display.** The checker shows goals, terms, and error messages in ASCII form.
 - **Look-alikes.** Formatted code therefore never contains `∧` next to `^`, which is exponentiation (§5.7), or `∨` next to the letter `v`.
 
-The alias table is closed. Other mathematical symbols, such as `∈`, `⊆`, `∘`, and `×`, are not aliases. They may become library notation in M10. Until then, Unicode characters outside this table are not operators. If such a character is not a letter, it is a lexical error.
+The alias table is closed. Other mathematical symbols, such as `∈`, `⊆`, `∘`, and `×`, are not aliases. They may become library notation later. Until then, Unicode characters outside this table are not operators. If such a character is not a letter, it is a lexical error.
 
 The characters `?`, `$`, and `\` are reserved for future use. They appear in no token and are a lexical error outside comments and literals.
 
@@ -539,7 +539,7 @@ Differences from Go:
 
 As in Go, unary operators bind tighter than binary ones, so `!a == b` is `(!a) == b`. Write `a != b` or `!(a == b)` for the negated equation.
 
-**Meaning.** The logical operators are built in. The arithmetic and bitwise operators go through interfaces in the standard library (M10). Until then, they are defined only for `Nat`.
+**Meaning.** The logical operators are built in. The arithmetic, comparison, and bitwise operators go through the interfaces of the prelude (§6.13): `a + b` is `Add.add(a, b)`, with the `Add[A]` instance of the operands' type `A`. On `Nat`, they elaborate directly to the kernel's functions, as `Nat.Add(a, b)` and `Nat.Ble(a, b) == true`, so that proofs and unification see them as before; the prelude's `Nat` instances are defined as those functions, so the two are definitionally equal. The bitwise operators have instances for `Bool` only. An operator on a type without an instance is an error that names the missing instance.
 
 | Syntax | Meaning |
 |---|---|
@@ -574,7 +574,7 @@ This keeps the type of an expression independent of the order of its operands, a
 Literal = int_lit | char_lit | string_lit .
 ```
 
-An integer literal elaborates to its value at the expected type, provided that type has a numeral instance (M10). Without an expected type, it is a `Nat`. Character and string literals have the standard library types `Char` and `String`.
+An integer literal elaborates to its value at the expected type: a `Nat` literal at `Nat`, and otherwise `OfNat.ofNat(n)`, through the type's `OfNat` instance. Without an expected type, it is a `Nat`. An arithmetic expression made only of literals takes the expected type for its operands, so `-2` and `2 + 3` at `Int` are integers. Character and string literals have the standard library types `Char` and `String`.
 
 ### 5.9 Composite literals
 
@@ -1079,6 +1079,8 @@ InstanceDecl = "instance" identifier [ TypeParams ] Expr LiteralValue .
 - **Candidates.** The candidates for resolution are the instances of the current package and of all packages it imports, directly or indirectly. The instances of the current package are checked before the declarations that they do not depend on, so a declaration may use an instance declared after it.
 - **Derived instances.** Instances obtained by projection through embedding (§6.7.4) are candidates too.
 
+**Search.** Resolution is a depth-first search with backtracking. The instance parameters of a candidate, such as `[m Monoid[A]]` of `ListMonoid`, are resolved recursively, to a depth of 32; a deeper search is an error. Instance parameters in scope come before declared instances.
+
 **Order of candidates.** When several candidates match, the first one in the following order is used. The order never depends on the position of declarations (§6.2):
 
 1. **Priority.** Set with the attribute `@priority(n)` (§6.10). The higher number comes first, and the default is `100`.
@@ -1115,7 +1117,7 @@ func gcd(a, b Nat) Nat decreasing b {
 Decreasing = "decreasing" Expr [ ProofExpr ] .
 ```
 
-- **Measures.** A measure is a natural number, ordered by `<`, or a tuple of measures, ordered lexicographically. Other orders need `WellFoundedRelation` instances (M10).
+- **Measures.** A measure is a natural number, ordered by `<`, a tuple of measures, ordered lexicographically, or a value of a type with a `WellFoundedRelation` instance, ordered by its relation. The first two are the instances `NatWfRel` and `ProdWfRel` of the prelude, used directly.
 - **Proof obligations.** Each recursive call produces an obligation: the measure of the arguments is smaller than the measure of the parameters. The hypotheses in scope at the call are available. These include `h` from `if h := …`, and hypotheses about a scrutinee, which a `switch` has refined (§5.11). Above, the obligation is `a % b < b`, with `h` proving `!(b == 0)`.
 - **Discharging obligations.** Obligations are discharged by a default tactic, or by the `proof { … }` after the measure, which is run on each obligation.
   - **The default tactic.** It uses the hypotheses in scope, `omega`, and the prelude's lemmas about `/` and `%`. So it proves, for example, `a % b < b` from `!(b == 0)`, which `omega` alone cannot. Until M11 it is a simpler prover. It tries, in order:
@@ -1201,11 +1203,11 @@ As in Go, a *universe block* encloses all packages. It holds the declarations of
 | `Bool` (constructors `false`, `true`), `and`, `or`, `not`, `decide` | Booleans (§5.7) |
 | `Nat` (constructors `Zero`, `Succ`) | natural numbers, with the arithmetic operators and decidable `==`, `<`, `<=` |
 | `List` (constructors `Nil`, `Cons`) | lists |
-| `Int` (constructors `OfNat`, `NegSucc`; methods `Neg`, `Add`, `Sub`, `Mul`), `NegOfNat`, `SubNatNat` | integers: `OfNat(n)` is `n`, and `NegSucc(n)` is `-(n + 1)`, as in Lean. Until operators and numerals dispatch through interfaces (M10), integer arithmetic is written with the methods, as `a.Add(b)` |
+| `Int` (constructors `OfNat`, `NegSucc`; methods `Neg`, `Add`, `Sub`, `Mul`, `Le`, `Lt`), `NegOfNat`, `SubNatNat`, `NonNeg` | integers: `OfNat(n)` is `n`, and `NegSucc(n)` is `-(n + 1)`, as in Lean. The operators and numerals at `Int` go through the methods, by instances; `a <= b` is `NonNeg(b - a)`, and `a < b` is `a + 1 <= b` |
 | `Char` (constructor `OfNat`, field `val`), `String` (field `data`, a `List[Char]`) | characters, strings |
 | `Prod` (fields `fst`, `snd`), `Sigma` (fields `fst`, `snd`), `ULift`, `Quot` | pairs, dependent pairs, universe lifting, quotients |
 | `PUnit` (constructor `Mk`), `PProd` (fields `fst`, `snd`) | the unit type and pairs in any universe, `Prop` included, used by `Below` (§8.4) |
-| `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, `OfNat`, `Index`, `Coe`, `Trans`, `WellFoundedRelation` | the interfaces behind operators, numerals, index notation, conversions, `calc`, and `decreasing` |
+| `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, `BitAnd`, `BitOr`, `BitXor`, `Complement`, `ShiftLeft`, `ShiftRight`, `OfNat`, `Index`, `Coe`, `Trans`, `WellFoundedRelation` | the interfaces behind operators, numerals, index notation, conversions, `calc`, and `decreasing`, with instances for `Nat` (arithmetic, order, numerals, measures), `Int` (arithmetic, order, numerals, and the coercion from `Nat`), `Bool` (bitwise), `Prod` (measures), and `==` (`calc`) |
 | `Ite`, `Dite`, `SorryAx` | the targets of `if` and `sorry` (§8.5) |
 | `Acc` (constructor `Intro`, methods `Inv`, `Fix`, `FixEq`), `WellFounded` (field `apply`, methods `Fix`, `FixEq`), `InvImage`, `InvImageWf`, `Lex` (constructors `Left`, `Right`), `LexWf`, `NatLtWf`, `PSum` (constructors `Inl`, `Inr`) | well-founded recursion (§6.9): accessibility, well-founded relations and the recursion they allow with its unfolding, inverse images, the lexicographic order, the order of `Nat`, and sums for mutual recursion. They need no axioms, so recursion through them computes (§8.3). |
 | `Nat.Lt`, `Nat.LeRefl`, `Nat.LeStep`, `Nat.LeTrans`, `Nat.LtSuccSelf`, `Nat.LtSucc`, `Nat.LtSuccCases`, `Nat.AccLt` | the order of `Nat` as a relation, and the lemmas behind `NatLtWf`, the default proof of `decreasing` obligations, and `calc` (§7.6) |

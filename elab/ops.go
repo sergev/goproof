@@ -97,6 +97,8 @@ var classOps = map[syntax.BinaryOp]string{
 	syntax.Add: "Add.add", syntax.Sub: "Sub.sub", syntax.Mul: "Mul.mul",
 	syntax.Div: "Div.div", syntax.Mod: "Mod.mod", syntax.Pow: "Pow.pow",
 	syntax.Lt: "LT.lt", syntax.Le: "LE.le", syntax.Gt: "LT.lt", syntax.Ge: "LE.le",
+	syntax.BitAnd: "BitAnd.bitAnd", syntax.BitOr: "BitOr.bitOr", syntax.Xor: "BitXor.bitXor",
+	syntax.Shl: "ShiftLeft.shiftLeft", syntax.Shr: "ShiftRight.shiftRight",
 }
 
 // classCall applies the class member name of the prelude to args, with
@@ -206,9 +208,15 @@ func (e *elab) binary(x *syntax.Binary, expected *kernel.Expr) (*kernel.Expr, *k
 			a = app("Nat.Add", a, kernel.NatLitU(1))
 		}
 		return e.eq(x.OpPos, boolType, app("Nat.Ble", a, b), preludeConst("Bool.true")), propType
+	case syntax.BitAnd, syntax.BitOr, syntax.Xor:
+		a, b, _ := e.operands(x, e.arithType(x, expected))
+		return e.classCall(x.OpPos, classOps[x.Op], nil, a, b)
+	case syntax.Shl, syntax.Shr:
+		// The shift count is a natural number.
+		a, _ := e.elab(x.X, e.arithType(x, expected))
+		return e.classCall(x.OpPos, classOps[x.Op], nil, e.instantiate(a), e.check(x.Y, natType))
 	}
-	e.c.unsupported(x.OpPos, "operator "+x.Op.String()+" is", "M10")
-	panic(bailout{})
+	panic("unknown operator")
 }
 
 // arithType returns the expected type of an arithmetic expression x as
@@ -243,8 +251,11 @@ func (e *elab) unary(x *syntax.Unary, expected *kernel.Expr) (*kernel.Expr, *ker
 		a = e.instantiate(a)
 		return e.classCall(x.Pos(), "Neg.neg", nil, a)
 	}
-	e.c.unsupported(x.Pos(), "operator "+x.Op.String()+" is", "M10")
-	panic(bailout{})
+	if x.Op == syntax.Compl {
+		a, _ := e.elab(x.X, e.arithType(x, expected))
+		return e.classCall(x.Pos(), "Complement.complement", nil, e.instantiate(a))
+	}
+	panic("unknown operator")
 }
 
 // intLit elaborates an integer literal: a Nat, until M10 (§5.8).

@@ -145,3 +145,37 @@ instance ProdWfRel[A Type(u), B Type(v), ha WellFoundedRelation[A], hb WellFound
 	rel: Lex[A, B, ha.rel, hb.rel],
 	wf:  LexWf(ha.wf, hb.wf),
 }
+
+// The bitwise operators (§5.7). Bool has instances; other types are left
+// to libraries.
+type BitAnd[A Type(u)] interface {
+	bitAnd(a, b A) A
+}
+
+type BitOr[A Type(u)] interface {
+	bitOr(a, b A) A
+}
+
+type BitXor[A Type(u)] interface {
+	bitXor(a, b A) A
+}
+
+type Complement[A Type(u)] interface {
+	complement(a A) A
+}
+
+type ShiftLeft[A Type(u)] interface {
+	shiftLeft(a A, n Nat) A
+}
+
+type ShiftRight[A Type(u)] interface {
+	shiftRight(a A, n Nat) A
+}
+
+instance BoolBitAnd BitAnd[Bool] {bitAnd: and}
+
+instance BoolBitOr BitOr[Bool] {bitOr: or}
+
+instance BoolBitXor BitXor[Bool] {bitXor: func(a, b Bool) { Bool.Rec[motive: func(_ Bool) { Bool }](b, not(b), a) }}
+
+instance BoolComplement Complement[Bool] {complement: not}

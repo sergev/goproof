@@ -102,12 +102,12 @@ Do the tasks in order. Each one ends with something tested.
   - a limited fuzz run (CLAUDE.md) finds nothing.
 
 ## T12. Review
-- [ ] Review `elab/` against spec §5.3, §5.6–§5.8, §5.11, §6.7.3–§6.8, §7.6, §6.9, and §8.5.
-- [ ] Record in `doc/spec.md`:
+- [x] Review `elab/` against spec §5.3, §5.6–§5.8, §5.11, §6.7.3–§6.8, §7.6, §6.9, and §8.5.
+- [x] Record in `doc/spec.md`:
   - the built-in path for `Nat`;
   - the search order and the depth limit;
   - the classes of the prelude.
-- [ ] Update `Roadmap.md` if M10 moved anything, and `CLAUDE.md` for the new files of `elab/`.
+- [x] Update `Roadmap.md` if M10 moved anything, and `CLAUDE.md` for the new files of `elab/`.
 - Done when:
   - `go vet ./...` and `go test ./...` pass;
   - the documents agree with the code.

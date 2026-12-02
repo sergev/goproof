@@ -78,6 +78,12 @@ var binops = map[string]binop{
 	"Pow.pow": {"^", precPow, right, 4},
 	"LT.lt":   {"<", precCmp, none, 4},
 	"LE.le":   {"<=", precCmp, none, 4},
+	// The bitwise operators, at Go's precedences.
+	"BitAnd.bitAnd":         {"&", precMul, left, 4},
+	"ShiftLeft.shiftLeft":   {"<<", precMul, left, 4},
+	"ShiftRight.shiftRight": {">>", precMul, left, 4},
+	"BitOr.bitOr":           {"|", precAdd, left, 4},
+	"BitXor.bitXor":         {"~", precAdd, left, 4},
 }
 
 // String returns e in Goproof syntax.
@@ -353,6 +359,12 @@ func (p *Printer) app(b *strings.Builder, e *kernel.Expr, prec int) {
 		b.WriteByte('(')
 		p.expr(b, args[3], precFunc)
 		b.WriteByte(')')
+		return
+	case name == "Complement.complement" && len(args) == 3:
+		paren(b, prec > precUnary, func() {
+			b.WriteByte('~')
+			p.expr(b, args[2], precUnary)
+		})
 		return
 	case name == "Neg.neg" && len(args) == 3:
 		paren(b, prec > precUnary, func() {

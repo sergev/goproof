@@ -51,7 +51,13 @@ func (e *elab) synthInstances(final bool) {
 				continue
 			}
 			r := &resolver{e: e, scope: p.scope, pos: p.pos}
-			t := r.resolve(goal, 0)
+			t := e.cachedInstance(goal)
+			if t == nil {
+				t = r.resolve(goal, 0)
+				if t != nil && r.ambiguous == "" && !e.hasMeta(goal) && !t.HasFVar() {
+					e.instCache = append(e.instCache, [2]*kernel.Expr{goal, t})
+				}
+			}
 			if t == nil && !final {
 				continue // reported at the end, if it stays unsolved
 			}
@@ -76,6 +82,21 @@ func (e *elab) synthInstances(final bool) {
 			}
 		}
 	}
+}
+
+// cachedInstance returns the instance found before for goal in this
+// declaration, or nil. Only closed instances are kept, as a local
+// instance may be out of scope elsewhere.
+func (e *elab) cachedInstance(goal *kernel.Expr) *kernel.Expr {
+	if e.hasMeta(goal) {
+		return nil
+	}
+	for _, c := range e.instCache {
+		if kernel.Equal(c[0], goal) {
+			return c[1]
+		}
+	}
+	return nil
 }
 
 // resolver is one search.
@@ -214,15 +235,23 @@ func (r *resolver) resolve(goal *kernel.Expr, depth int) *kernel.Expr {
 		return nil
 	}
 	cands := r.candidates()
-	// Declared before derived (§6.8): matches of the candidates
-	// themselves first, then of the structures they embed.
-	for _, derived := range []bool{false, true} {
-		for i, c := range cands {
-			if t := r.try(c, goal, depth, derived); t != nil {
-				r.checkAmbiguity(cands[i+1:], c, goal, depth, derived)
-				return t
+	// Declared before derived (§6.8, rule 4): among candidates that the
+	// other rules do not order, matches of the candidates themselves
+	// first, then of the structures they embed.
+	for i := 0; i < len(cands); {
+		j := i + 1
+		for j < len(cands) && cands[j].priority == cands[i].priority && cands[j].generic == cands[i].generic && cands[j].rank == cands[i].rank {
+			j++
+		}
+		for _, derived := range []bool{false, true} {
+			for k := i; k < j; k++ {
+				if t := r.try(cands[k], goal, depth, derived); t != nil {
+					r.checkAmbiguity(cands[k+1:], cands[k], goal, depth, derived)
+					return t
+				}
 			}
 		}
+		i = j
 	}
 	return nil
 }
