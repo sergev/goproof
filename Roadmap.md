@@ -87,9 +87,6 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
 
 ## 3. Milestones
 
-- **M8. Stdlib bootstrap.**
-  - `std/logic`: And, Or, Not, Iff, Exists, classical axioms.
-  - Data types: `std/nat`, `std/int`, `std/list`, `std/eq`.
 - **M9. Modules and tooling.**
   - Packages and imports, `.gpo` caching, and `goproof check ./...`.
   - The standard packages import each other: excluded middle in `std/classical`, and the `Nat` lemmas that `std/list` and `std/int` prove again become imports of `std/nat`.
