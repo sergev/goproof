@@ -18,3 +18,12 @@ func f(xs List[Nat]) Nat {
 }
 
 theorem LitStart(x Nat) List[Nat]{x, x} != {} { simp }
+
+func litIf(xs List[Nat]) Nat { if xs == {} { 0 } else { 1 } }
+
+func litSwitch(n Nat) Nat {
+	switch List[Nat]{n}, n {
+	case {x}, _: x
+	default:     0
+	}
+}

@@ -27,3 +27,16 @@ func sw(n Nat) Nat {
 	default: proof { rfl }
 	}
 }
+
+// Composite literals in if and switch headers.
+func litIf(p Point) Nat { if p == Point{0, 0} { 0 } else { 1 } }
+
+func litIfAnon(xs List[Nat]) Nat { if xs == {} { 0 } else { 1 } + 1 }
+
+func litSwitch(n Nat) Nat {
+	switch Point{n, 1}, List[Nat]{} {
+	case {x, _}, {}: x
+	}
+}
+
+func litEmpty(h False) Nat { switch h {} }

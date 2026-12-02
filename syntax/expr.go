@@ -122,7 +122,7 @@ func (p *parser) primaryExpr() Expr {
 			})
 			x = &Call{Span: p.span(x.Pos()), Fun: x, Lparen: lparen, Args: args}
 		case LBRACE:
-			if !isTypeName(x) || p.exprLev < 0 && !(p.stmt && p.litInStmt()) {
+			if !isTypeName(x) || p.exprLev < 0 && (p.lits == noLits || !p.isLit()) {
 				return x
 			}
 			x = p.compositeLit(x)
@@ -269,7 +269,7 @@ func (p *parser) operand() Expr {
 		})
 		return &Paren{p.span(pos), x}
 	case LBRACE:
-		if p.exprLev < 0 && !p.stmt { // a statement cannot be empty
+		if p.exprLev < 0 && p.lits == noLits { // a header is not empty
 			p.unexpected("expression")
 		}
 		return p.compositeLit(nil)

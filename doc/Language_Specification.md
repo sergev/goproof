@@ -501,7 +501,7 @@ func unit() Point { Point{x: 1, y: 0} }
 theorem Both(a, b Prop, ha a, hb b) a && b { exact And{ha, hb} }
 ```
 
-- **Type.** The type before `{` is a type name, possibly with bracket arguments. In a header context (§5.12) other than a theorem statement, the literal must be parenthesized.
+- **Type.** The type before `{` is a type name, possibly with bracket arguments. In some header contexts (§5.12) the literal must be parenthesized.
 - **Anonymous constructors.** With a known expected type, the type may be left out, generalizing Go's elision in nested literals. Extra elements nest into the last field:
 
 <!-- fragment -->
@@ -640,9 +640,14 @@ In some positions, a `{` starts the block that follows, not a literal. These are
 - the condition of `if`, and the scrutinees of `switch`;
 - the scrutinee of the `cases` tactic (§7.5).
 
-In a header context, outside parentheses, composite literals and function literals are not recognized, and `func(…) R` is a function type. This is Go's rule for `if` and `switch`. Parenthesize a literal to use it there.
+In a header context, outside parentheses, composite literals and function literals are not recognized, and `func(…) R` is a function type. Parenthesize a literal to use it there.
 
-A theorem statement is the exception for composite literals, since the end of its body is the end of a line. There, `T{…}` is a literal if its `}` is followed by more of the statement: an operator, `.`, `[`, `{`, or `decreasing`. A `{` where an operand is expected starts a literal too:
+Unlike Go, theorem statements, `if`, and `switch` recognize composite literals where the braces cannot be the block that follows:
+
+- **Theorem statements.** The body ends a line, so `T{…}` is a literal if its `}` is followed by more of the statement: an operator, `.`, `[`, `{`, or `decreasing`.
+- **`if`.** The block is followed by `else`, so `T{…}` is a literal if its `}` is not.
+- **`switch`.** The block holds `case` and `default` clauses, so `T{…}` is a literal if its braces do not start with one. Empty braces are a literal if more of the header follows, so `switch h {}` has no cases.
+- **Operands.** In these three, a `{` where an operand is expected starts a literal.
 
 ```go
 theorem T0(p Point) p.x == p.x { rfl } // "p.x {" starts the body
@@ -653,6 +658,13 @@ theorem OriginX(p Point) p == Point{0, 0} -> p.x == 0 {
 }
 
 theorem Origin() Point{0, 0}.x == 0 { rfl }
+
+func isEmpty(xs List[Nat]) Bool {
+	switch xs, List[Nat]{} {
+	case {}, _: true
+	default:    false
+	}
+}
 ```
 
 <!-- continue -->
@@ -2024,7 +2036,7 @@ Some rules are not in the EBNF:
 - **`Level`** is only the type of a bracket parameter, before the others (§5.2).
 - **Bracket parameters** are named.
 - **Comparisons** do not associate (§5.7).
-- **Header contexts** do not recognize composite literals and function literals outside parentheses, except composite literals in theorem statements (§5.12).
+- **Header contexts** do not recognize composite literals and function literals outside parentheses, except composite literals in theorem statements, `if`, and `switch` where the braces cannot be the block (§5.12).
 - **Nesting** deeper than 1000 levels is an error.
 
 The abstract syntax is in `doc/grammar.asdl`, the checker's AST in `doc/ast.asdl`, and the core language of §8 in `doc/core.asdl`.

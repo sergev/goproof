@@ -95,7 +95,7 @@ func (p *parser) rejectGoKeyword() {
 func (p *parser) ifExpr() Expr {
 	pos := p.expect(IF)
 	x := &If{}
-	p.header(func() {
+	p.litHeader(ifLits, func() {
 		cond := p.expr()
 		if p.tok == DEFINE {
 			if x.Name = asIdent(cond); x.Name == nil {
@@ -125,7 +125,7 @@ func (p *parser) ifExpr() Expr {
 func (p *parser) switchExpr() Expr {
 	pos := p.expect(SWITCH)
 	x := &Switch{}
-	p.header(func() { x.Scrutinees = p.exprList() })
+	p.litHeader(switchLits, func() { x.Scrutinees = p.exprList() })
 	x.Lbrace = p.pos
 	p.nested(func() {
 		p.expect(LBRACE)

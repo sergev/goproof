@@ -28,9 +28,9 @@ type parser struct {
 	// ends the expression.
 	exprLev int
 
-	// stmt is set in the header context of a theorem statement, where a
-	// literal is recognized if a '{' cannot start the body (§5.12).
-	stmt bool
+	// lits is the kind of header context in which a composite literal is
+	// recognized where its '{' cannot start the block (§5.12).
+	lits litHeader
 
 	depth int // nesting of recursive constructs, limited by maxDepth
 
@@ -226,18 +226,25 @@ func (p *parser) leave() { p.depth-- }
 
 // header runs f in a header context (§5.12).
 func (p *parser) header(f func()) {
-	old, stmt := p.exprLev, p.stmt
-	p.exprLev, p.stmt = -1, false
-	f()
-	p.exprLev, p.stmt = old, stmt
+	p.litHeader(noLits, f)
 }
 
-// stmtHeader runs f in the header context of a theorem statement.
-func (p *parser) stmtHeader(f func()) {
-	p.header(func() {
-		p.stmt = true
-		f()
-	})
+// Header contexts that recognize composite literals.
+type litHeader int
+
+const (
+	noLits     litHeader = iota
+	stmtLits             // a theorem statement
+	ifLits               // the condition of if
+	switchLits           // the scrutinees of switch
+)
+
+// litHeader runs f in a header context of kind k.
+func (p *parser) litHeader(k litHeader, f func()) {
+	old, lits := p.exprLev, p.lits
+	p.exprLev, p.lits = -1, k
+	f()
+	p.exprLev, p.lits = old, lits
 }
 
 // nested runs f inside brackets, where '{' continues expressions again.

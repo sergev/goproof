@@ -279,7 +279,7 @@ func (p *parser) theoremDecl() *TheoremDecl {
 	}
 	d.Name = p.ident()
 	d.Sig = p.signature()
-	p.stmtHeader(func() { d.Statement = p.expr() })
+	p.litHeader(stmtLits, func() { d.Statement = p.expr() })
 	d.Decreasing = p.decreasing()
 	if p.tok != LBRACE {
 		p.missingBody()
@@ -472,31 +472,45 @@ func (p *parser) peek() Token {
 	}
 }
 
-// litInStmt reports whether the braces at the current token close a
-// literal of a theorem statement: the body's are followed by a newline
-// or the end of the file, a literal's by more of the statement.
-func (p *parser) litInStmt() bool {
+// isLit reports whether the braces at the current token, in a header
+// context, are a composite literal rather than the block after it:
+//   - in a theorem statement, the body ends a line, and a literal is
+//     followed by more of the statement;
+//   - in if, the block is followed by else;
+//   - in switch, the block holds clauses.
+func (p *parser) isLit() bool {
 	s := p.lookahead()
-	depth := 1
-	for depth > 0 {
-		switch _, tok, _ := s.Scan(); tok {
-		case LBRACE:
+	scan := func() Token {
+		for {
+			if _, tok, _ := s.Scan(); tok != COMMENT {
+				return tok
+			}
+		}
+	}
+	first := scan()
+	if p.lits == switchLits && (first == CASE || first == DEFAULT) {
+		return false
+	}
+	for depth := 1; ; first = scan() {
+		if first == LBRACE {
 			depth++
-		case RBRACE:
-			depth--
-		case EOF:
+		} else if first == RBRACE {
+			if depth--; depth == 0 {
+				break
+			}
+		} else if first == EOF {
 			return false
 		}
 	}
-	for {
-		_, tok, _ := s.Scan()
-		switch tok {
-		case COMMENT:
-			continue
-		case PERIOD, LBRACK, LBRACE, DECREASING:
+	switch next := scan(); p.lits {
+	case ifLits:
+		return next != ELSE
+	default: // a theorem statement, or switch {}
+		switch next {
+		case PERIOD, LBRACK, LBRACE, COMMA, DECREASING:
 			return true
 		}
-		return tok.Precedence() >= 0
+		return next.Precedence() >= 0
 	}
 }
 
