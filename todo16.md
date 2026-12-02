@@ -37,13 +37,6 @@ Design decisions, in `doc/Editor.md` since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T8. VS Code extension
-- [ ] `editors/vscode/`: `package.json`, a language configuration (comments, brackets, indentation), and a TextMate grammar for keywords, tactics, attributes, directives, comments, strings, and numbers.
-- [ ] The client in `extension.js`, through `vscode-languageclient`: it starts `goproof lsp` (the path is a setting, `goproof` on `PATH` by default) and enables formatting on save.
-- [ ] The goal panel: a webview beside the editor, updated when the cursor or the document changes, with a command to show it.
-- [ ] `make vscode`, which runs `npm ci` and `vsce package`; `package-lock.json` is committed, `node_modules` is not. A Go test that the grammar is valid JSON and that its keyword and tactic lists match those of `syntax/`. CI builds the extension in a separate job.
-- Done when: in VS Code, opening `examples/` shows highlighting and diagnostics, and the goal panel follows the cursor through a proof. Write down the manual check in `editors/vscode/README.md`.
-
 ## T9. Responsiveness
 - [ ] Measure the time from a change to the diagnostics and to the goals at the cursor, on `examples/` and on a copy of `std/prelude/nat_order.gp` as a package, from a log of a scripted session.
 - [ ] Fix what the profile shows: the debounce, work done again on every change (parsing, collecting, loading imports), and publishing.

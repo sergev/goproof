@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Serge Vakulenko
 # SPDX-License-Identifier: MIT
 
-.PHONY: all build install test lint check golden asdl fuzz bench docs docs-pdf clean
+.PHONY: all build install test lint check golden asdl fuzz bench docs docs-pdf vscode clean
 
 BINDIR ?= $(HOME)/.local/bin
 
@@ -74,5 +74,11 @@ docs:
 docs-pdf:
 	$(MAKE) -C doc pdf
 
+# The VS Code extension (editors/vscode), packaged as a .vsix; needs npm.
+# Install it with: code --install-extension editors/vscode/goproof-*.vsix
+vscode:
+	cp LICENSE editors/vscode/LICENSE
+	cd editors/vscode && npm ci --no-audit --no-fund && npx vsce package
+
 clean:
-	rm -f goproof
+	rm -f goproof editors/vscode/*.vsix

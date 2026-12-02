@@ -1,0 +1,83 @@
+{
+  "name": "goproof",
+  "displayName": "Goproof",
+  "description": "Goproof proofs: diagnostics, the proof state, hover, go to definition, completion, and formatting, through goproof lsp.",
+  "version": "0.16.0",
+  "publisher": "goproof",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sergev/goproof"
+  },
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": ["Programming Languages"],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      {
+        "id": "goproof",
+        "aliases": ["Goproof", "goproof"],
+        "extensions": [".gp"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "goproof",
+        "scopeName": "source.goproof",
+        "path": "./syntaxes/goproof.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "goproof.showGoals",
+        "title": "Goproof: Show Goals"
+      },
+      {
+        "command": "goproof.restartServer",
+        "title": "Goproof: Restart Language Server"
+      }
+    ],
+    "configuration": {
+      "title": "Goproof",
+      "properties": {
+        "goproof.path": {
+          "type": "string",
+          "default": "goproof",
+          "description": "The goproof command, by name on PATH or as a path."
+        },
+        "goproof.serverArgs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Options of goproof lsp, as -maxmem=2GiB or -timeout=30s."
+        },
+        "goproof.showGoalsOnOpen": {
+          "type": "boolean",
+          "default": true,
+          "description": "Open the goal panel with the first Goproof file."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[goproof]": {
+        "editor.formatOnSave": true,
+        "editor.insertSpaces": false,
+        "editor.tabSize": 4
+      }
+    }
+  },
+  "scripts": {
+    "package": "vsce package",
+    "test": "node test/smoke.js"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^12.0.0"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^4.1.1"
+  }
+}

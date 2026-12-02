@@ -1,0 +1,127 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Goproof",
+  "scopeName": "source.goproof",
+  "fileTypes": [
+    "gp"
+  ],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#chars"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#attributes"
+    },
+    {
+      "include": "#directives"
+    },
+    {
+      "include": "#declarations"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#tactics"
+    },
+    {
+      "include": "#operators"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.goproof",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.goproof",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.goproof",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.goproof",
+          "match": "\\\\(?:[abfnrtv\\\\'\"]|x\\h{2}|u\\h{4}|U\\h{8}|[0-7]{3})"
+        }
+      ]
+    },
+    "chars": {
+      "name": "string.quoted.single.goproof",
+      "match": "'(?:[^'\\\\]|\\\\(?:[abfnrtv\\\\'\"]|x\\h{2}|u\\h{4}|U\\h{8}|[0-7]{3}))'"
+    },
+    "numbers": {
+      "name": "constant.numeric.goproof",
+      "match": "\\b(?:0[xX][\\h_]+|0[bB][01_]+|0[oO][0-7_]+|\\d[\\d_]*)\\b"
+    },
+    "attributes": {
+      "name": "storage.modifier.attribute.goproof",
+      "match": "@[\\p{L}_][\\p{L}\\p{N}_]*"
+    },
+    "directives": {
+      "name": "keyword.other.directive.goproof",
+      "match": "^#[a-z]+\\b"
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "\\b(func|theorem|axiom|instance)\\s+(?:\\([^)]*\\)\\s*)?([\\p{L}_][\\p{L}\\p{N}_']*)",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.goproof"
+            },
+            "2": {
+              "name": "entity.name.function.goproof"
+            }
+          }
+        },
+        {
+          "match": "\\b(type)\\s+([\\p{L}_][\\p{L}\\p{N}_']*)",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.goproof"
+            },
+            "2": {
+              "name": "entity.name.type.goproof"
+            }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "name": "keyword.control.goproof",
+      "match": "\\b(break|case|chan|const|continue|default|defer|else|fallthrough|for|func|go|goto|if|import|interface|map|package|range|return|select|struct|switch|type|var|axiom|decreasing|exists|forall|inductive|instance|proof|sorry|theorem)\\b"
+    },
+    "types": {
+      "name": "storage.type.universe.goproof",
+      "match": "\\b(Level|Prop|Sort|Type)\\b"
+    },
+    "tactics": {
+      "name": "support.function.tactic.goproof",
+      "match": "\\b(all|apply|assumption|auto|calc|cases|clear|constructor|contradiction|decide|exact|exfalso|funext|generalize|induction|injection|intro|left|omega|rename|revert|rewrite|rfl|right|show|simp|specialize|subst|trace|try|unfold)\\b"
+    },
+    "operators": {
+      "name": "keyword.operator.goproof",
+      "match": "<->|->|==|!=|<=|>=|&&|\\|\\||:=|[-+*/%<>!=&|^]"
+    }
+  }
+}

@@ -154,11 +154,11 @@ Each item has its kind and, for the first 200, its type.
 ## 9. The VS Code extension
 
 The extension is in `editors/vscode/`. It is plain JavaScript, with no build step, and one dependency, `vscode-languageclient`, installed with npm. npm is needed to build the extension, not to build or test the checker. It has:
-- a language configuration (comments, brackets, indentation) and a TextMate grammar for keywords, tactics, attributes, directives, comments, strings, and numbers;
-- the client, which starts `goproof lsp` (the path is a setting, `goproof` on `PATH` by default), and turns on formatting on save;
-- the goal panel, a webview beside the editor, which asks for `goproof/goals` when the cursor or the document changes.
+- a language configuration (comments, brackets, indentation) and a TextMate grammar (`syntaxes/goproof.tmLanguage.json`) for keywords, universes, tactics, attributes, directives, declarations, comments, strings, and numbers;
+- the client (`extension.js`), which starts `goproof lsp` with the options of the setting `goproof.serverArgs` (the command is the setting `goproof.path`, `goproof` on `PATH` by default), restarts it if it exits, and watches `.gp` files on disk; formatting on save is on by default for Goproof files;
+- the goal panel, a webview beside the editor, which asks for `goproof/goals` 100 ms after the cursor or the document changes, and shows the goals before and after the tactic at the cursor.
 
-`make vscode` runs `npm ci` and packages a `.vsix` with `vsce`. Other editors use the server directly.
+`make vscode` runs `npm ci` and packages a `.vsix` with `vsce`; `code --install-extension` installs it. Other editors use the server directly. `editors/vscode/README.md` describes the settings and the check by hand that the tests cannot do.
 
 ## 10. Testing
 
@@ -168,4 +168,4 @@ The extension is in `editors/vscode/`. It is plain JavaScript, with no build ste
 - **Incremental checking:** sequences of edits on `examples/`, `examples/exercises/`, and packages of `std/` give, after each edit, the same diagnostics, records, and view as a fresh check.
 - **Proof state:** golden files of the goals at each tactic of `elab/testdata/tactics.gp`, and requests at positions inside, between, and after tactics.
 - **Responsiveness:** `BenchmarkEdit` measures an edit to a theorem at the end, one in the middle, and one to a definition that others use. A test checks that the goals at the cursor come within 200 ms of an edit, on a package of the size of `std/prelude/nat_order.gp`, with a margin for CI.
-- **Extension:** a Go test that the grammar is valid JSON, and that its keywords and tactics are those of `syntax/`. The rest is checked by hand, as `editors/vscode/README.md` describes.
+- **Extension:** a Go test (`syntax/grammar_test.go`) that the grammar is valid JSON, and that its keywords and tactics are those of `syntax/`; `npm test` in `editors/vscode`, which talks to `goproof lsp` through `vscode-jsonrpc`, the protocol library of the VS Code client. CI runs both. The rest is checked by hand, as `editors/vscode/README.md` describes.
