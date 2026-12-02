@@ -12,13 +12,26 @@ import (
 // TestExamples checks examples/ as one package: no errors, and no
 // warnings but for the uses of sorry it demonstrates.
 func TestExamples(t *testing.T) {
+	checkClean(t, "../../examples", true)
+}
+
+// TestTPiL checks the ports of Theorem Proving in Lean 4, one package
+// per chapter: no errors and no warnings.
+func TestTPiL(t *testing.T) {
+	checkClean(t, "../../examples/tpil/...", false)
+}
+
+// checkClean checks path and reports its diagnostics; sorry warnings
+// are allowed if allowSorry.
+func checkClean(t *testing.T, path string, allowSorry bool) {
+	t.Helper()
 	fset := syntax.NewFileSet()
 	list := diag.NewList(fset)
-	if err := checkPaths(fset, []string{"../../examples"}, "", io.Discard, list); err != nil {
+	if err := checkPaths(fset, []string{path}, "", io.Discard, list); err != nil {
 		t.Fatal(err)
 	}
 	for _, d := range list.Diagnostics() {
-		if d.Severity == diag.Warning && strings.Contains(d.Msg, "sorry") {
+		if allowSorry && d.Severity == diag.Warning && strings.Contains(d.Msg, "sorry") {
 			continue
 		}
 		t.Errorf("%s: %s", fset.Position(d.Pos), d.Msg)

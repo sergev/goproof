@@ -26,11 +26,12 @@ lint:
 	go vet ./...
 	@out=$$(go run ./cmd/goproof fmt -l examples std); if [ -n "$$out" ]; then echo "goproof fmt needed:"; echo "$$out"; exit 1; fi
 
-# The end-to-end check: the standard library with no sorry, and the
-# examples as one package.
+# The end-to-end check: the standard library with no sorry, the
+# examples as one package, and the ports of Theorem Proving in Lean 4.
 check: build
 	($(LIMIT) ./goproof check std/...)
 	($(LIMIT) ./goproof check examples)
+	($(LIMIT) ./goproof check examples/tpil/...)
 
 # Regenerate the golden files of the parser, formatter, and elaborator;
 # review the diff.
