@@ -13,6 +13,8 @@
 //	vec.gp      length-indexed vectors (an inductive family)
 //	monoid.gp   interfaces, instances, embedding, a generic lemma
 //	parity.gp   mutual recursion and mutual inductive predicates
-//	gcd.gp      well-founded recursion
+//	gcd.gp      well-founded recursion, divisibility, and primes (std/nat)
+//	datatypes.gp options, sums, subtypes, Fin, Booleans, pairs, and strings
+//	order.gp    orders, generic lemmas, and calc on a user order (std/order)
 //	tactics.gp  every tactic and combinator of the spec (doc/Language_Specification.md, §7)
 package examples

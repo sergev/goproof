@@ -2015,7 +2015,7 @@ The standard library is written in Goproof, and carried by the checker. Every pa
 | `std/prod` | `Swap` and `Map` on pairs, the laws of `fst` and `snd`, and the extensionality of `Prod` and `Sigma` | none |
 | `std/strings` | `ToNat` on characters; `Length`, `Append`, and `OfList` on strings, through their `List[Char]`; their laws, and extensionality | none |
 | `std/order` | the classes `Preorder`, `PartialOrder`, and `LinearOrder` over `LE` and `LT`, `Min` and `Max`, their laws, `Trans` instances for `calc`, and instances for `Nat`, `Int`, and `Bool` | none |
-| `std/nat` | divisibility `Dvd(a, b)`, decidable; `Gcd` and `Lcm`; `Prime`, decidable, and the infinitude of primes (`ExistsPrimeGe`); the laws of `Pow` | none |
+| `std/nat` | divisibility `Dvd(a, b)`, decidable; `Gcd` and `Lcm`; `Prime`, decidable, `Factorial`, and the infinitude of primes (`ExistsPrimeGe`); decidable bounded quantifiers (`DecForallLt`); the laws of `^` (`PowAdd`, `PowMul`) | none |
 | `std/set` | `Set[A]`, a predicate `func(A) Prop`, with membership `s.Has(x)`, `Subset`, `Union`, `Inter`, `Compl`, `Empty`, `Univ`, their laws, and extensionality | `Propext`, `Quot.Sound` |
 | `std/algebra` | the classes `Semigroup`, `Monoid`, `CommMonoid`, `Group`, `CommGroup`, `Semiring`, `Ring`, `CommRing`, generic lemmas (`UnitUnique`, `NpowAdd`), and instances for `Nat` and `Int` | none |
 

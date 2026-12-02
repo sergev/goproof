@@ -42,13 +42,6 @@ Design decisions, in the spec since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T5. Arithmetic
-- [ ] `std/nat`: `Dvd`, its decidable instance, and its laws (reflexive, transitive, antisymmetric, `DvdAdd`, `DvdMul`, `DvdSub`).
-- [ ] `Gcd` and `Lcm`, moved from `examples/gcd.gp` and generalized: `GcdDvdLeft`, `GcdDvdRight`, `DvdGcd`, `GcdComm`, `GcdMulLcm`. The examples then import them.
-- [ ] `Prime`, its decidable instance, `ExistsPrimeDvd` (every number above 1 has a prime factor), and `ExistsPrimeGe` (infinitely many primes), through the factorial.
-- [ ] `Pow` lemmas: `PowAdd`, `PowMul`, `PowLe`, `OnePow`, `PowPos`.
-- Done when: `decide` proves `nat.Prime(97)`, and the infinitude of primes checks without axioms.
-
 ## T6. Lists
 - [ ] `std/list`: lemmas on `Length`, `Append`, `Map`, `Filter`, `Reverse`, `Foldr`, and `Foldl`, the missing ones of each pair, mostly `@simp`.
 - [ ] Membership: `Mem` lemmas for each function, and its decidable instance for a `DecidableEq` element type.

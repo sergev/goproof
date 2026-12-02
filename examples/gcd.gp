@@ -1,16 +1,23 @@
 package examples
 
-// Well-founded recursion. The measure b decreases at each call: the
-// obligation a % b < b, given h: !(b == 0), is discharged by the default
-// tactic.
-func gcd(a, b Nat) Nat decreasing b {
-	if h := b == 0 { a } else { gcd(b, a%b) }
+import "std/nat"
+
+// Well-founded recursion. The library's Gcd recurses on its second
+// argument, which decreases at each call: a % b < b, given b != 0.
+theorem GcdZero(a Nat) nat.Gcd(a, 0) == a { exact nat.GcdZeroRight(a) }
+
+theorem GcdDivides(a, b Nat) nat.Dvd(nat.Gcd(a, b), a) && nat.Dvd(nat.Gcd(a, b), b) {
+	exact And.Mk(nat.GcdDvdLeft(a, b), nat.GcdDvdRight(a, b))
 }
 
-theorem GcdZero(a Nat) gcd(a, 0) == a {
-	unfold gcd
-	rfl
-}
+theorem DvdSum(a, b, c Nat, h1 nat.Dvd(a, b), h2 nat.Dvd(a, c)) nat.Dvd(a, b+c) { exact nat.DvdAdd(h1, h2) }
+
+// Divisibility and primality are decidable.
+theorem SixDvd() nat.Dvd(6, 42) && !nat.Dvd(5, 42) { decide }
+
+theorem Prime97() nat.Prime(97) { decide }
+
+theorem Infinite(n Nat) exists(p Nat) p >= n && nat.Prime(p) { exact nat.ExistsPrimeGe(n) }
 
 // The obligation n / 2 < n, given h: !(n < 2), proved explicitly.
 func log2(n Nat) Nat decreasing n proof { omega } {
@@ -27,6 +34,8 @@ func ack(m, n Nat) Nat decreasing {m, n} {
 	}
 }
 
-#eval gcd(12, 18) // 6
-#eval log2(1000)  // 9
-#eval ack(2, 3)   // 9
+#eval nat.Gcd(12, 18) // 6
+#eval nat.Lcm(4, 6)   // 12
+#eval log2(1000)      // 9
+#eval ack(2, 3)       // 9
+#axioms Infinite      // no axioms
