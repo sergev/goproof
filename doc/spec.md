@@ -1143,7 +1143,7 @@ Attributes precede a declaration, on their own lines or on the same line. These 
 
 | Attribute | Applies to | Meaning |
 |---|---|---|
-| `@simp` | theorem | adds the theorem to the default `simp` set (§7, M11) |
+| `@simp` | theorem | adds the theorem to the default `simp` set (§7.8). Its statement, after its parameters and hypotheses, is an equation `a == b`, an equivalence `p <-> q`, a negation `!p` (used as `p <-> False`), or another proposition `p` (used as `p <-> True`). Its left side may not be a parameter. The set of a package holds its own `@simp` theorems, those of the packages it imports, directly or not, and the prelude's. |
 | `@priority(n)` | instance | instance resolution priority (§6.8) |
 | `@class` | inductive type | makes the type a class with several constructors, as `Decidable` (§6.8) |
 
@@ -1449,9 +1449,9 @@ ForTactic   = "for" TacticBlock .
 AllTactic   = "all" TacticBlock .
 ```
 
-### 7.8 Automation (M11)
+### 7.8 Automation
 
-These tactics are part of M11. Their syntax is fixed now:
+These tactics search for proofs. Like every tactic, they only build terms, which the kernel checks:
 
 | Tactic | Effect |
 |---|---|
@@ -1459,6 +1459,10 @@ These tactics are part of M11. Their syntax is fixed now:
 | `decide` | Closes a decidable proposition by evaluating its decision procedure with kernel reduction. Fails if it evaluates to false, or does not reduce. |
 | `omega` | Closes goals of linear arithmetic over `Nat` and `Int`. Fails if the goal is not provable by linear arithmetic. |
 | `auto`, `auto f, g` | Searches for a proof, depth first with backtracking, to a depth of 5. Its steps are `intro`, `assumption`, `rfl`, `contradiction`, `decide` on closed targets, `omega`, `constructor` on `&&`, `<->`, and `True`, `left` and `right`, destructuring `&&` and `exists` hypotheses, and applying hypotheses and the listed lemmas. A step that leaves goals must close them within the depth. Fails, with the proof state unchanged, if no proof is found. |
+
+- **simp.** Terms are rewritten bottom-up, with `==` proofs combined by `CongrArg`, in the arguments of applications that are not types, proofs, instances, or dependent. Propositions are rewritten with `<->` proofs, through `&&`, `||`, `!`, `->`, and `<->`, and through `==` by rewriting its sides. So `simp` needs no axiom, and it does not rewrite under binders, nor inside a proposition used as a term. A rule with hypotheses applies when they follow from hypotheses in scope or from `simp`, to a depth of 2. A rule that only permutes its parameters, as `AddComm`, applies only when it makes the term smaller in a fixed order of terms, so it cannot loop. Closed arithmetic on `Nat` literals is computed, and closed decidable propositions are decided. A rewrite of more than 5000 steps is an error.
+- **omega.** The facts are the hypotheses and the negation of the target, made of `+`, `-`, `*` and `/` and `%` by literals, `<`, `<=`, `==`, `!=` on `Nat` and `Int`, and `&&`, `||`, `!`, and `->`. Natural numbers become non-negative integers, with truncated subtraction split by cases, and `x / k` and `x % k` new atoms with their bounds. Disjunctions are split by cases. The facts are refuted by Fourier–Motzkin elimination with tightening, which, as in Lean, has no dark and grey shadows, so it can fail on goals that hold. Its certificate is checked by `CheckSound` of the prelude, by computation.
+- **The library of automation** is in the prelude, since the proofs that tactics build must work in every package: `OfDecideEqTrue`, the congruence lemmas of `simp`, and the reflected linear arithmetic of `omega`, with the laws of `Nat` and `Int` it needs.
 
 ### 7.9 Grammar summary
 

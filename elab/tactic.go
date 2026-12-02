@@ -159,7 +159,7 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 	case *syntax.Auto:
 		e.autoTactic(st, t)
 	default:
-		e.c.unsupported(t.Pos(), "this tactic is", "M11")
+		e.fail(t.Pos(), "internal error: unknown tactic")
 		panic(bailout{})
 	}
 }

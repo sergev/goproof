@@ -157,15 +157,15 @@ Do the tasks in order. Each one ends with something tested.
   - a limited fuzz run (CLAUDE.md) finds nothing.
 
 ## T12. Review
-- [ ] Review `elab/` against spec §6.9, §6.10, §7.8, and §7.9.
-- [ ] Record in `doc/spec.md`:
+- [x] Review `elab/` against spec §6.9, §6.10, §7.8, and §7.9.
+- [x] Record in `doc/spec.md`:
   - the rewriting of `simp`, and what it does not rewrite;
   - the fragment of `omega`, and its incompleteness without dark and grey shadows;
   - the steps of `auto`;
   - the library of automation in the prelude.
 
   Remove "(M11)" from §7.8 and §6.10.
-- [ ] Update `Roadmap.md` if M11 moved anything, and `CLAUDE.md` for the new files of `elab/` and the prelude.
+- [x] Update `Roadmap.md` if M11 moved anything, and `CLAUDE.md` for the new files of `elab/` and the prelude.
 - Done when:
   - `go vet ./...` and `go test ./...` pass;
   - the documents agree with the code.

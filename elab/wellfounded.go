@@ -503,10 +503,10 @@ func (w *wfMember) obligation(o recOcc, goal *kernel.Expr, sc rscope) *kernel.Ex
 	return nil
 }
 
-// prove is the default prover of decreasing obligations, a < b in the
-// order of the measure type ty. Until M11 it tries a hypothesis, a closed
-// goal that computes, n < n + 1 and a < b → a < b + 1 for Nat, and the
-// constructors of Lex for tuples.
+// prove is the first part of the default prover of decreasing
+// obligations, a < b in the order of the measure type ty: a hypothesis, a
+// closed goal that computes, n < n + 1 and a < b → a < b + 1 for Nat,
+// and the constructors of Lex for tuples. proveArith comes after.
 func (w *wfMember) prove(pos syntax.Pos, ty, goal *kernel.Expr, sc rscope) *kernel.Expr {
 	e := w.e
 	for i := len(sc.ctx) - 1; i >= 0; i-- {
