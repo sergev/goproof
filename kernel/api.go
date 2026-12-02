@@ -218,6 +218,18 @@ func (tc *TypeChecker) Reduce(e *Expr) (r *Expr, err error) {
 	return tc.c.reduceFull(e), nil
 }
 
+// ReduceBounded is Reduce within maxSteps steps of reduction. It returns
+// ok false if they do not suffice.
+func (tc *TypeChecker) ReduceBounded(e *Expr, maxSteps uint64) (r *Expr, ok bool, err error) {
+	tc.c.limit = tc.c.steps + maxSteps
+	defer func() { tc.c.limit = 0 }()
+	r, err = tc.Reduce(e)
+	if err == errLimit {
+		return nil, false, nil
+	}
+	return r, err == nil, err
+}
+
 // Height returns the height of a definition: 1 + the largest height of
 // the definitions its value uses. Other declarations have height 0.
 func (d *Decl) Height() int { return d.height }

@@ -130,3 +130,26 @@ func TestInterruptReplay(t *testing.T) {
 	must(t, env2.Replay(recs[n])) // the axiom: too short to be interrupted
 	mustInterrupt(t, env2.Replay(recs[n+1]))
 }
+
+// ReduceBounded stops a long reduction, finishes a short one, and leaves
+// the type checker usable.
+func TestReduceBounded(t *testing.T) {
+	env := interruptEnv(t)
+	tc := env.NewTypeChecker(nil)
+	long := app(tower(24, cn("s")), cn("z"))
+	if r, ok, err := tc.ReduceBounded(long, 1000); ok || err != nil || r != nil {
+		t.Fatalf("ReduceBounded = %v, %v, %v; want stopped", r, ok, err)
+	}
+	short := app(tower(2, cn("s")), cn("z"))
+	r, ok, err := tc.ReduceBounded(short, 100000)
+	if !ok || err != nil {
+		t.Fatalf("ReduceBounded = %v, %v; want done", ok, err)
+	}
+	want, err := tc.Reduce(short)
+	if err != nil || !Equal(r, want) {
+		t.Fatalf("ReduceBounded = %v, want %v (%v)", r, want, err)
+	}
+	if ok, err := tc.IsDefEq(equal(10)); err != nil || !ok {
+		t.Fatalf("after: IsDefEq = %v, %v", ok, err)
+	}
+}

@@ -130,6 +130,8 @@ module Core {
                                                 -- literal arithmetic or δ at the head
             | IsDefEq(Expr a, Expr b)           -- definitional equality
             | Reduce(Expr e)                    -- normal form, for #eval and #reduce
+            | ReduceBounded(Expr e, int maxSteps)  -- Reduce within maxSteps steps;
+                                                -- no term if they do not suffice
 
     Answer = TermAnswer(Expr? term)             -- nil from Unfold: no step applies
            | BoolAnswer(bool value)             -- IsDefEq

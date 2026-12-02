@@ -11,12 +11,9 @@ import (
 )
 
 // omega (§7.8) refutes the hypotheses and the negated target, as linear
-// facts over the integers, by Fourier–Motzkin elimination with
-// tightening. The certificate it finds is checked by the prelude's
-// CheckSound (omega.gp), whose Check the kernel evaluates.
-
-// maxOmegaFacts bounds the facts of one elimination.
-const maxOmegaFacts = 2000
+// facts over the integers, by the Omega test (omega_search.go). The
+// certificate it finds is checked by the prelude's CheckSound
+// (omega.gp), whose Check the kernel evaluates.
 
 // oterm mirrors the prelude's Term.
 type oterm struct {
@@ -238,7 +235,27 @@ func (o *omegaRun) reify(x *kernel.Expr) *oterm {
 			return &oterm{kind: "TimesR", val: v, lit: b, a: o.reify(a)}
 		}
 	}
+	if v := o.closedValue(x); v != nil {
+		return &oterm{kind: "Lit", val: v, lit: x}
+	}
 	return o.atomOf(x)
+}
+
+// maxClosedSteps bounds the reduction of a closed atom.
+const maxClosedSteps = 20000
+
+// closedValue returns the value of x, a closed term that is not a literal
+// but reduces to one, as List.Nil.Length(), within maxClosedSteps, or nil.
+// Its Term is a literal that denotes x, which the kernel reduces too.
+func (o *omegaRun) closedValue(x *kernel.Expr) *big.Int {
+	if x.HasFVar() || o.e.hasMeta(x) {
+		return nil
+	}
+	r, ok, err := o.e.tc.ReduceBounded(x, maxClosedSteps)
+	if err != nil || !ok {
+		return nil
+	}
+	return intValue(r)
 }
 
 // reifyNat reads the Nat expression x as a term for Int.OfNat(x).
@@ -282,6 +299,9 @@ func (o *omegaRun) reifyNat(x *kernel.Expr) *oterm {
 			}
 			return t
 		}
+	}
+	if v := o.closedValue(x); v != nil {
+		return &oterm{kind: "Lit", val: v, lit: kernel.App(pc("Int.OfNat"), x)}
 	}
 	return o.natAtom(x)
 }
@@ -549,185 +569,6 @@ func (o *omegaRun) decision(p *kernel.Expr) *kernel.Expr {
 		return nil
 	}
 	return o.e.instantiate(inst)
-}
-
-// A certificate step, by fact numbers: originals first, then those the
-// steps add, in order.
-type ostep struct {
-	tight bool
-	i, j  int
-	a, b  *big.Int // Comb
-	g     *big.Int // Tight
-	c     *big.Int
-	cs    []*big.Int
-}
-
-type ocons struct {
-	l  olin
-	id int
-}
-
-// search finds a certificate that refutes the facts, or nil.
-func (o *omegaRun) search(facts []ofact) []ostep {
-	var steps []ostep
-	next := len(facts)
-	add := func(s ostep, l olin) ocons {
-		steps = append(steps, s)
-		next++
-		return ocons{l, next - 1}
-	}
-	tighten := func(k ocons) ocons {
-		g := new(big.Int)
-		for _, c := range k.l.cs {
-			g.GCD(nil, nil, g, new(big.Int).Abs(c))
-		}
-		if g.Sign() == 0 || g.Cmp(bigInt(1)) == 0 {
-			return k
-		}
-		cs := make([]*big.Int, len(k.l.cs))
-		for i, c := range k.l.cs {
-			cs[i] = new(big.Int).Quo(c, g)
-		}
-		c := floorDiv(k.l.c, g)
-		return add(ostep{tight: true, i: k.id, g: g, c: c, cs: cs}, olin{c, cs})
-	}
-	var set []ocons
-	for i, f := range facts {
-		set = append(set, tighten(ocons{f.t.linear(), i}))
-	}
-	refuted := func() *ocons {
-		for i := range set {
-			if isConst(set[i].l) && set[i].l.c.Sign() < 0 {
-				return &set[i]
-			}
-		}
-		return nil
-	}
-	for {
-		if k := refuted(); k != nil {
-			// The certificate ends with the refuted fact, and is never nil.
-			if k.id != next-1 || len(steps) == 0 {
-				add(ostep{i: k.id, j: k.id, a: bigInt(1), b: bigInt(0)}, k.l)
-			}
-			return steps
-		}
-		// The variable with the fewest new facts.
-		best, bestCost := -1, 0
-		for v := 0; v < len(o.atoms); v++ {
-			np, nn := 0, 0
-			for _, k := range set {
-				if v < len(k.l.cs) {
-					switch k.l.cs[v].Sign() {
-					case 1:
-						np++
-					case -1:
-						nn++
-					}
-				}
-			}
-			if np+nn == 0 {
-				continue
-			}
-			if cost := np * nn; best < 0 || cost < bestCost {
-				best, bestCost = v, cost
-			}
-		}
-		if best < 0 {
-			return nil
-		}
-		var pos, neg, rest []ocons
-		for _, k := range set {
-			s := 0
-			if best < len(k.l.cs) {
-				s = k.l.cs[best].Sign()
-			}
-			switch s {
-			case 1:
-				pos = append(pos, k)
-			case -1:
-				neg = append(neg, k)
-			default:
-				rest = append(rest, k)
-			}
-		}
-		for _, p := range pos {
-			for _, n := range neg {
-				a := new(big.Int).Neg(n.l.cs[best])
-				b := p.l.cs[best]
-				l := p.l.scale(a).add(n.l.scale(b))
-				k := tighten(add(ostep{i: p.id, j: n.id, a: a, b: b}, l))
-				if isConst(k.l) && k.l.c.Sign() >= 0 {
-					continue
-				}
-				rest = append(rest, k)
-				if len(rest) > maxOmegaFacts {
-					return nil
-				}
-			}
-		}
-		set = rest
-	}
-}
-
-func isConst(l olin) bool {
-	for _, c := range l.cs {
-		if c.Sign() != 0 {
-			return false
-		}
-	}
-	return true
-}
-
-// floorDiv is ⌊a/b⌋ for b > 0.
-func floorDiv(a, b *big.Int) *big.Int {
-	q, m := new(big.Int).QuoRem(a, b, new(big.Int))
-	if m.Sign() < 0 {
-		q.Sub(q, bigInt(1))
-	}
-	return q
-}
-
-// proof builds CheckSound(steps, fs, xs, Eq.Refl, holds).
-func (o *omegaRun) proof(facts []ofact, steps []ostep) func(xs *kernel.Expr) *kernel.Expr {
-	return func(xs *kernel.Expr) *kernel.Expr {
-		n := len(facts)
-		var ks []*kernel.Expr
-		for m, s := range steps {
-			// The list holds the steps' facts, latest first, then the
-			// original ones.
-			at := func(id int) *kernel.Expr {
-				if id < n {
-					return natLit(bigInt(int64(m + id)))
-				}
-				return natLit(bigInt(int64(m - 1 - (id - n))))
-			}
-			if s.tight {
-				var cs []*kernel.Expr
-				for _, c := range s.cs {
-					cs = append(cs, intLit(c))
-				}
-				ks = append(ks, kernel.App(pc("Step.Tight"), at(s.i), natLit(s.g), intLit(s.c), listOf(intType(), cs)))
-			} else {
-				ks = append(ks, kernel.App(pc("Step.Comb"), at(s.i), at(s.j), natLit(s.a), natLit(s.b)))
-			}
-		}
-		linT := pc("Lin")
-		var lins []*kernel.Expr
-		for _, f := range facts {
-			lins = append(lins, kernel.App(pc("Term.Linear"), f.t.expr()))
-		}
-		fs := listOf(linT, lins)
-		holds := pc("True.Intro")
-		for i := len(facts) - 1; i >= 0; i-- {
-			f := facts[i]
-			left := kernel.App(pc("Term.LinearFact"), f.t.expr(), xs, f.proof(xs))
-			a := kernel.App(pc("NonNeg"), kernel.App(pc("Lin.Eval"), lins[i], xs))
-			rest := listOf(linT, lins[i+1:])
-			holds = kernel.App(pc("And.Mk"), a, kernel.App(pc("Holds"), rest, xs), left, holds)
-		}
-		refl := kernel.App(preludeConst("Eq.Refl", kernel.LNum(1)), boolType, pc("Bool.true"))
-		return kernel.App(pc("CheckSound"), listOf(pc("Step"), ks), fs, xs, refl, holds)
-	}
 }
 
 // omegaFailed is the panic of omega without a proof state.

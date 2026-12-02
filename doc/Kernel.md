@@ -232,11 +232,12 @@ func (tc *TypeChecker) WHNFCore(e *Expr) (*Expr, error)
 func (tc *TypeChecker) Unfold(e *Expr) (*Expr, error)    // one δ or literal step
 func (tc *TypeChecker) IsDefEq(a, b *Expr) (bool, error)
 func (tc *TypeChecker) Reduce(e *Expr) (*Expr, error)    // normal form, for #reduce and #eval
+func (tc *TypeChecker) ReduceBounded(e *Expr, maxSteps uint64) (*Expr, bool, error) // within maxSteps steps
 ```
 
 The elaborator's metavariables are free variables that it owns. The kernel sees them as ordinary free variables, so the elaborator unifies them itself, and asks the kernel only about terms without unassigned metavariables. A free variable keeps the type it was created with, so before asking, the elaborator replaces variables whose types have assignments by copies with instantiated types (`refresh` in `elab/meta.go`).
 
-**Start-up.** `LoadPrelude` creates the environment, calls `InitNat`, elaborates `std/prelude`, then calls `InitString` and `AddQuot`. Every package is then checked in the same environment, after the packages it imports.
+**Start-up.** `LoadPrelude` creates the environment, calls `InitNat`, elaborates `std/prelude`, then calls `InitString` and `AddQuot`, and elaborates the prelude's `funext.gp`, which needs `Quot.Sound`. Every package is then checked in the same environment, after the packages it imports.
 
 ### 7.1 An example
 

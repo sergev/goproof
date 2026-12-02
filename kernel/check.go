@@ -14,7 +14,11 @@ type checker struct {
 	eqCache       cache[eqKey, bool]
 	noNatOps      bool // tests only: unfold Nat operations instead of computing
 	steps         uint64
+	limit         uint64 // if not 0, the steps after which to stop (ReduceBounded)
 }
+
+// errLimit stops a reduction that ReduceBounded bounds.
+var errLimit = &Error{Msg: "reduction step limit"}
 
 // interruptPeriod is the number of steps between calls of the interrupt.
 const interruptPeriod = 4096
@@ -23,6 +27,9 @@ const interruptPeriod = 4096
 // environment's interrupt every interruptPeriod steps.
 func (c *checker) step() {
 	c.steps++
+	if c.limit != 0 && c.steps > c.limit {
+		panic(errLimit)
+	}
 	if c.steps%interruptPeriod != 0 || c.env.interrupt == nil {
 		return
 	}

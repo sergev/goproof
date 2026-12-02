@@ -224,27 +224,29 @@ If it reduces to `false`, `P` is false. If it does not reduce, the message says 
    - `&&` gives both sides; `||` a disjunction; `!` is pushed inward through the prelude's lemmas (`NotAndOr`, `NotOrAnd`, …); `->` becomes `!p || q`.
 3. **Terms** (`reify`). Expressions become the prelude's `Term`s over *atoms*: `+`, `-`, unary `-`, and multiplication by a literal are kept; any other subterm is an atom, indexed in a list `xs`. Natural numbers are cast to `Int`: `+`, `*` by a literal, and `Succ` are kept, and other subterms become atoms `Int.OfNat(x)`, with the side fact `NonNeg(Int.OfNat(x))`. Truncated subtraction `m - n` is an atom with the side fact `NatSubCases`: `n <= m` and it is `m - n` over `Int`, or `m < n` and it is `0`; the disjunction is split later. `x / k` and `x % k` by a positive literal are atoms with the side fact `NatDivMod`: `x == k·(x / k) + x % k` and `x % k < k`. Side facts are read only in the cases that use their atom.
 
-**Search** (`search`). The facts are linear: `c + Σ cᵢ·xᵢ >= 0`. Fourier–Motzkin elimination removes one atom at a time, choosing the one with the fewest new combinations: each pair of facts with positive and negative coefficients is combined to cancel it (`Comb`). Every new fact is *tightened*: divided by the gcd of its coefficients, with the constant rounded down (`Tight`). The search ends when a fact has no atoms and a negative constant: a contradiction. It fails after 2,000 facts, or when no atom is left to eliminate. There are no dark and grey shadows, so `omega` can fail on goals that hold over the integers.
+**Search** (`omega_search.go`): the Omega test. The facts are linear: `c + Σ cᵢ·xᵢ >= 0`. Every new fact is *tightened*: divided by the gcd of its coefficients, with the constant rounded down (`Tight`); of facts with the same coefficients only the strongest is kept. Each round:
 
-**The Omega test** (M17, T5) makes the search complete:
+- **Contradictions.** A fact with no atoms and a negative constant, or two opposite facts whose constants add up to a negative number (`Comb` of both), refutes the others. Tightening an equality whose gcd does not divide its constant leads here, which refutes `2*a + 2 == 2*b + 1`.
+- **Equalities**, pairs of opposite facts, are solved exactly. An atom with coefficient ±1 is substituted into the other facts, by `Comb` with the side of the equality of the right sign, and the equality is dropped. If no coefficient is ±1, Pugh's modular step adds a variable `σ`, defined as a linear form of the others, such that the equality minus `m` times `σ`'s definition has a coefficient ±1, with `m` one more than the least coefficient; the coefficients shrink, so it ends.
+- **Elimination.** Otherwise Fourier–Motzkin eliminates the atom with the fewest new facts, preferring one whose elimination is exact: in each pair of facts with opposite signs, one coefficient is ±1. Each such pair is combined to cancel it (`Comb`).
+- **Shadows.** If no elimination is exact, the real shadow is tried first. If it does not refute the facts, the search splits on the variable and side, lower or upper bounds, with the fewest grey shadows: for each bound `L = b·x + … >= 0` in turn, with `a` the largest coefficient on the other side and `k = ⌊(a·b - a - b) / a⌋`, either `L >= k + 1`, or `L == i` for an `i` from 0 to `k`, by `k + 1` splits. When every bound is strengthened, the real shadow is the dark shadow; each `L == i` is a grey shadow, an equality solved as above. A split, on `t >= 0` or its negation `-t - 1 >= 0`, is a step `Split(c, cs, n)`: the next `n` steps refute the first case, and the rest the second.
 
-- **Equalities** are kept as such, rather than as two facts. Each is divided by the gcd of its coefficients; if the gcd does not divide the constant, the facts are refuted. An atom with coefficient ±1 is solved for and substituted into the other facts, an exact step, done by `Comb` with the side of the equation of the right sign. If no coefficient is ±1, Pugh's modular step introduces a new variable `σ`, defined from the atoms by an exact division, whose equation has a coefficient ±1; it ends since the coefficients shrink. The certificate gets a step for it, and `CheckSound` quantifies over the atoms, so that the list of atoms may grow by `σ`'s value.
-- **Inexact eliminations.** Eliminating `x` is exact if, in each pair, one of its coefficients is ±1. Otherwise, after the real shadow fails to refute the facts, the search splits: for each lower bound `b·x >= β` with `a` the largest upper coefficient, either `b·x - β > k`, with `k = (a·b - a - b) / a`, in every lower bound, whose combinations are the dark shadow, or `b·x - β == i` for an `i` from 0 to `k`, in one of them: the grey shadows, each an equality solved as above. Both are case splits on linear facts, `t >= 0` or `-t - 1 >= 0`, which hold over the integers, so the certificate needs only a step `Split(t)` with a certificate per side.
-- **Closed atoms.** A closed subterm that is not a literal is reduced by the kernel's `whnf` within a bound of steps, and read again if it became a literal or arithmetic; otherwise it stays an atom.
-- **The core** of Fourier–Motzkin, the choice of atoms, combination, and the bookkeeping of which facts a fact came from, works on rational coefficients too, without tightening and splits, for `linarith`.
+The search fails when the facts have an integer solution, or after 50,000 facts. The variables that the modular step adds never reach the certificate: each fact also carries the form the kernel computes over the atoms, and substituting the added variables by their definitions maps one to the other, so the facts that define them are `0 >= 0` for the kernel (`Comb(i, i, 0, 0)`). `FuzzOmega` compares the search with brute force on problems in a box, and replays each certificate as `Check` does.
+
+**Closed atoms.** A closed subterm that is not a literal, as `List.Nil.Length()`, is reduced by the kernel (`TypeChecker.ReduceBounded`) within 20,000 steps; if it reduces to a literal, it is read as one, and the kernel reduces it again when it checks the proof.
 
 **Case splits.** If the facts alone are not contradictory, the first disjunction is split: each side is added as a fact, and refuted on its own, with its own side facts. The proof combines them with `OrElim`.
 
-**The certificate.** The steps found, as a list of `Step.Comb(i, j, a, b)` and `Step.Tight(i, g, c, cs)`, become a term. The proof of `False` is:
+**The certificate.** The steps found, as a list of `Step.Comb(i, j, a, b)`, `Step.Tight(i, g, c, cs)`, and `Step.Split(c, cs, n)`, become a term. The proof of `False` is:
 
 ```go
-CheckSound(steps, facts, xs, Eq.Refl(true), holds)
+CheckSound(fuel, steps, facts, xs, Eq.Refl(true), holds)
 ```
 
 - `facts` is the list of the facts' linear forms, `Linear()` of each `Term`;
 - `xs` is the list of the atoms, the user's expressions;
 - `holds` proves that each fact holds, from the hypotheses, through `LinearFact`, since `t.Denote(xs)` is the user's expression definitionally;
-- `Eq.Refl(true)` proves `Check(facts, steps) == true`, which the kernel computes: it replays each step on the facts and checks that the last one has no atoms and a negative constant.
+- `Eq.Refl(true)` proves `Check(fuel, facts, steps) == true`, which the kernel computes: it replays each step on the facts, and checks that each case ends with a fact with no atoms and a negative constant. `fuel`, one more than the number of steps, bounds the recursion, which follows the splits.
 
 `CheckSound` (`omega.gp`) proves, once and for all, that a certificate accepted by `Check` refutes any facts that hold. So the size of the proof does not grow with the reasoning, and the kernel checks the certificate by evaluation.
 

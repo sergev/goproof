@@ -44,3 +44,22 @@ theorem fromExists(h exists(k Nat) 4 == 2 * k) exists(k Nat) 6 == 2 * k {
 	exists k + 1
 	omega
 }
+
+// The Omega test (§7.8): equalities solved over the integers, which
+// refutes parity contradictions.
+theorem ParityEq(a, b Int, h 2*a + 2 == 2*b + 1) False { omega }
+
+theorem ParityMod(n Nat, h n % 2 == 1) (n + 1) % 2 == 0 { omega }
+
+// Pugh's modular step: 3x + 5y == 1 has no solution with 0 <= x, y <= 1.
+theorem Modular(x, y Int, h 3*x + 5*y == 1, h1 0 <= x, h2 x <= 1, h3 0 <= y, h4 y <= 1) False { omega }
+
+// Pugh's example: a real solution, no integer one; the dark shadow and
+// the grey ones refute it.
+theorem DarkGrey(x, y Int, h1 27 <= 11*x + 13*y, h2 11*x + 13*y <= 45, h3 0 <= 7*x - 9*y + 10, h4 7*x - 9*y <= 4) False { omega }
+
+// Only a grey shadow holds the solution: 2 <= 3x <= 3 has x == 1.
+theorem Grey(x Int, h1 2 <= 3*x, h2 3*x <= 3) x == 1 { omega }
+
+// A closed term is reduced, not an atom.
+theorem ClosedAtom(n Nat, h n < Nat.Pred(1) + 1) n == 0 { omega }

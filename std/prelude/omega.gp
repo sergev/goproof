@@ -243,6 +243,10 @@ type Step inductive {
 	// Fact i is d + g*(cs·xs) with g >= 1; then c + cs·xs is a fact, if
 	// d < g*c + g: tightening, as the atoms are integers.
 	Tight(i, g Nat, c Int, cs List[Int])
+	// Either c + cs·xs is a fact, refuted by the next n steps, or its
+	// negation, -(c + cs·xs) - 1: a case split, as the Omega test's dark
+	// and grey shadows need.
+	Split(c Int, cs List[Int], n Nat)
 }
 
 func IntsEq(as, bs List[Int]) Bool {
@@ -264,6 +268,7 @@ func AllZero(cs List[Int]) Bool {
 func (s Step) Ok(fs List[Lin]) Bool {
 	switch s {
 	case Comb(_, _, _, _): true
+	case Split(_, _, _):   false
 	case Tight(i, g, c, cs):
 		and(Nat.Ble(1, g), and(IntsEq(GetLin(fs, i).cs, ScaleCs(Int.OfNat(g), cs)), decide(GetLin(fs, i).c < Int.OfNat(g)*c+Int.OfNat(g))))
 	}
@@ -273,16 +278,43 @@ func (s Step) Fact(fs List[Lin]) Lin {
 	switch s {
 	case Comb(i, j, a, b):   GetLin(fs, i).Scale(Int.OfNat(a)).Add(GetLin(fs, j).Scale(Int.OfNat(b)))
 	case Tight(_, _, c, cs): Lin{c, cs}
+	case Split(c, cs, _):    Lin{c, cs}
 	}
 }
 
 // The last fact refutes the others: no atoms, and a negative constant.
 func Refutes(p Lin) Bool { and(AllZero(p.cs), decide(p.c < 0)) }
 
-func Check(fs List[Lin], steps List[Step]) Bool {
-	switch steps {
-	case Nil:        Refutes(GetLin(fs, 0))
-	case Cons(s, r): and(s.Ok(fs), Check(Cons(s.Fact(fs), fs), r))
+// Not is the negation of a fact: not p >= 0 is -p - 1 >= 0.
+func (p Lin) Not() Lin { p.Scale(-1).Add(Lin{-1, Nil}) }
+
+func TakeSteps(n Nat, ss List[Step]) List[Step] {
+	switch n, ss {
+	case Zero, _:             Nil
+	case Succ(_), Nil:        Nil
+	case Succ(k), Cons(s, r): Cons(s, TakeSteps(k, r))
+	}
+}
+
+func DropSteps(n Nat, ss List[Step]) List[Step] {
+	switch n, ss {
+	case Zero, _:             ss
+	case Succ(_), Nil:        Nil
+	case Succ(k), Cons(_, r): DropSteps(k, r)
+	}
+}
+
+// Check replays the steps on the facts, within fuel, which bounds the
+// nesting of splits: the length of the steps suffices.
+func Check(fuel Nat, fs List[Lin], steps List[Step]) Bool {
+	switch fuel, steps {
+	case Zero, _:      false
+	case Succ(_), Nil: Refutes(GetLin(fs, 0))
+	case Succ(k), Cons(s, r):
+		switch s {
+		case Split(c, cs, n): and(Check(k, Cons(Lin{c, cs}, fs), TakeSteps(n, r)), Check(k, Cons(Lin{c, cs}.Not(), fs), DropSteps(n, r)))
+		default:              and(s.Ok(fs), Check(k, Cons(s.Fact(fs), fs), r))
+		}
 	}
 }
 
@@ -399,6 +431,9 @@ theorem (s Step) StepSound(fs List[Lin], xs List[Int], ok s.Ok(fs) == true, h Ho
 		rewrite GetLin(fs, i).Scale(Int.OfNat(a)).EvalAdd(GetLin(fs, j).Scale(Int.OfNat(b)), xs)
 		rewrite GetLin(fs, i).EvalScale(Int.OfNat(a), xs), GetLin(fs, j).EvalScale(Int.OfNat(b), xs)
 		exact nonNegAdd(_, _, NonNegScale(a, _, GetHolds(fs, i, xs, h)), NonNegScale(b, _, GetHolds(fs, j, xs, h)))
+	case Split(_, _, _):
+		exfalso
+		exact FalseNeTrue(ok)
 	case Tight(i, g, c, cs):
 		cases Nat.Ble(1, g).AndEqTrue(_, ok) {
 		case Mk(hg, ok2):
@@ -412,19 +447,65 @@ theorem (s Step) StepSound(fs List[Lin], xs List[Int], ok s.Ok(fs) == true, h Ho
 	}
 }
 
-theorem CheckSound(steps List[Step], fs List[Lin], xs List[Int], hc Check(fs, steps) == true, h Holds(fs, xs)) False {
-	cases steps {
-	case Nil:
-		cases AllZero(GetLin(fs, 0).cs).AndEqTrue(_, hc) {
-		case Mk(hz, hneg):
-			var hf NonNeg(GetLin(fs, 0).c + Dot(GetLin(fs, 0).cs, xs)) = GetHolds(fs, 0, xs, h)
-			rewrite DotZero(_, xs, hz), GetLin(fs, 0).c.AddZero() at hf
-			exact GetLin(fs, 0).c.NotNonNegNeg(hf, DecideTrue(hneg))
-		}
-	case Cons(s, r):
-		cases s.Ok(fs).AndEqTrue(_, hc) {
-		case Mk(ok, rest):
-			exact CheckSound(r, List.Cons(s.Fact(fs), fs), xs, rest, And.Mk(s.StepSound(fs, xs, ok, h), h))
+// A fact or its negation holds.
+theorem (z Int) NonNegOr() NonNeg(z) || NonNeg(-z-1) {
+	cases z {
+	case OfNat(n): exact Or.Inl(NonNeg.Mk(n))
+	case NegSucc(n):
+		right
+		exact Int.NegSucc(n).NotNonNeg(
+			proof {
+				intro h
+				cases h
+			},
+		)
+	}
+}
+
+theorem (p Lin) SplitSound(xs List[Int]) NonNeg(p.Eval(xs)) || NonNeg(p.Not().Eval(xs)) {
+	cases p.Eval(xs).NonNegOr() {
+	case Inl(y): exact Or.Inl(y)
+	case Inr(y):
+		right
+		show NonNeg(p.Scale(-1).Add(Lin{-1, Nil}).Eval(xs))
+		rewrite p.Scale(-1).EvalAdd(Lin{-1, Nil}, xs), p.EvalScale(-1, xs), p.Eval(xs).NegOneMul()
+		exact y
+	}
+}
+
+theorem CheckSound(fuel Nat, steps List[Step], fs List[Lin], xs List[Int], hc Check(fuel, fs, steps) == true, h Holds(fs, xs)) False {
+	cases fuel {
+	case Zero: exact FalseNeTrue(hc)
+	case Succ(k):
+		cases steps {
+		case Nil:
+			cases AllZero(GetLin(fs, 0).cs).AndEqTrue(_, hc) {
+			case Mk(hz, hneg):
+				var hf NonNeg(GetLin(fs, 0).c + Dot(GetLin(fs, 0).cs, xs)) = GetHolds(fs, 0, xs, h)
+				rewrite DotZero(_, xs, hz), GetLin(fs, 0).c.AddZero() at hf
+				exact GetLin(fs, 0).c.NotNonNegNeg(hf, DecideTrue(hneg))
+			}
+		case Cons(s, r):
+			cases s {
+			case Split(c, cs, n):
+				cases Check(k, List.Cons(Lin{c, cs}, fs), TakeSteps(n, r)).AndEqTrue(_, hc) {
+				case Mk(h1, h2):
+					cases Lin{c, cs}.SplitSound(xs) {
+					case Inl(y): exact CheckSound(k, TakeSteps(n, r), List.Cons(Lin{c, cs}, fs), xs, h1, And.Mk(y, h))
+					case Inr(y): exact CheckSound(k, DropSteps(n, r), List.Cons(Lin{c, cs}.Not(), fs), xs, h2, And.Mk(y, h))
+					}
+				}
+			case Comb(i, j, a, b):
+				cases Step.Comb(i, j, a, b).Ok(fs).AndEqTrue(_, hc) {
+				case Mk(ok, rest):
+					exact CheckSound(k, r, List.Cons(Step.Comb(i, j, a, b).Fact(fs), fs), xs, rest, And.Mk(Step.Comb(i, j, a, b).StepSound(fs, xs, ok, h), h))
+				}
+			case Tight(i, g, c, cs):
+				cases Step.Tight(i, g, c, cs).Ok(fs).AndEqTrue(_, hc) {
+				case Mk(ok, rest):
+					exact CheckSound(k, r, List.Cons(Step.Tight(i, g, c, cs).Fact(fs), fs), xs, rest, And.Mk(Step.Tight(i, g, c, cs).StepSound(fs, xs, ok, h), h))
+				}
+			}
 		}
 	}
 }

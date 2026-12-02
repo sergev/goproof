@@ -51,15 +51,6 @@ Design decisions, settled in the spec by T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T5. omega, complete
-- [ ] Solve the equalities exactly: normalize by the GCD of the coefficients, which refutes an equation whose constant the GCD does not divide, and eliminate a variable with coefficient ±1, or reduce coefficients with the Omega test's modular step.
-- [ ] Dark and grey shadows for inexact eliminations, as in Pugh's Omega test, with their steps in the certificate.
-- [ ] The prelude: `Check` and `CheckSound` for the new steps, proved without axioms.
-- [ ] Closed non-literal subterms reduced before they become atoms, with a bound on the reduction (the M15 gap `List.Nil.Length()`).
-- [ ] Factor the Fourier–Motzkin core so that it does not depend on integers, for `linarith` (T8).
-- [ ] Tests: the parity contradiction of M15, goals that need a dark shadow and a grey shadow, and a fuzz test that compares `omega` with brute force on small linear problems over bounded variables: whenever brute force finds no solution in the bounds that `omega` derives, `omega` must succeed. Remove the gaps from Roadmap §4.
-- Done when: the tests pass, the fuzz test runs 3 minutes without a failure, and `goproof check std/...` takes no more than 10% longer.
-
 ## T6. ring
 - [ ] The prelude: `CommSemiring[R]` and `CommRing[R]` over the operator classes, with their laws; instances for `Nat` and `Int`.
 - [ ] `std/prelude/ring.gp`: polynomials with sorted monomials, `Norm`, `Check`, and `CheckSound`, proved from the class laws.
@@ -77,6 +68,7 @@ Do the tasks in order. Each one ends with something tested.
 
 ## T8. linarith
 - [ ] The prelude (`linarith.gp`): the reflected linear arithmetic over a `LinearOrderedField`, terms and linear combinations with integer coefficients, `Check` and `CheckSound`, proved from the field's laws.
+- [ ] Factor the Fourier–Motzkin core of `omega_search.go` so that it works over a field: without tightening and shadows, with strict facts.
 - [ ] `tactic_linarith.go`: read the hypotheses and the negated target as `omega` does, eliminate with the shared Fourier–Motzkin core, over the field, and apply `CheckSound`. Non-linear subterms are atoms.
 - [ ] The spec §7.8 and `doc/Tactics.md`; the grammar of `linarith`, with the AST and the VS Code grammar.
 - [ ] Tests: goals with strict and non-strict bounds, equalities, a goal that needs several hypotheses scaled, and a failure that lists the facts; `examples/exercises` uses it.
