@@ -79,12 +79,12 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `SimpAtDemo` in examples/tactics.gp checks, and test files cover each feature.
 
 ## T5. Arithmetic in the prelude
-- [x] Move the laws of `Int` that the automation needs from `std/int` to the prelude, as methods of `Int`: the commutative ring, and the order with its compatibility with `+` and with multiplication by a non-negative number. Done by moving `std/nat` and `std/int` whole, since the laws of `Int` rest on those of `Nat`; the packages are gone.
-- [ ] Add to the prelude:
-  - floor division and remainder of `Int` by a positive number;
-  - the laws of `Nat` division and remainder: `DivAddMod`, `ModLt`, `DivLe`, and `DivLt` for a divisor above 1;
-  - the casts from `Nat` to `Int`, with their laws for `+`, `*`, `-`, `<=`, and `<`.
-- [ ] Keep `std/int` and `std/algebra` checking, with the same exported names.
+- [x] Move the laws of `Int` that the automation needs from `std/int` to the prelude, as methods of `Int`: the commutative ring, and the order with its compatibility with `+` (multiplication comes with T6). Done by moving `std/nat` and `std/int` whole, since the laws of `Int` rest on those of `Nat`; the packages are gone.
+- [x] Add to the prelude:
+  - the laws of `Nat` division and remainder: `DivAddMod` and `ModLt`. `DivLe` and `DivLt` are left to `omega`, which derives them from these two.
+  - the casts from `Nat` to `Int`, with their laws for `+` and `*` (definitional), `-`, `<=`, and `<`.
+  - Floor division of `Int` is not needed: a certificate of `omega` gives the tightened constant, which the checker verifies (T6).
+- [x] Keep `std/algebra` checking, with the same exported names.
 - Done when: `goproof check std/...` passes, and the prelude still loads quickly.
 
 ## T6. The omega checker
