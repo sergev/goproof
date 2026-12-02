@@ -8,8 +8,10 @@ var (
 )
 
 // Append.
+@simp
 theorem (xs List[A]) NilAppend() List.Nil.Append(xs) == xs { rfl }
 
+@simp
 theorem (xs List[A]) AppendNil() xs.Append(List.Nil) == xs {
 	induction xs {
 	case Nil: rfl
@@ -29,6 +31,7 @@ theorem (xs List[A]) AppendAssoc(ys, zs List[A]) xs.Append(ys).Append(zs) == xs.
 }
 
 // Length.
+@simp
 theorem (xs List[A]) LengthAppend(ys List[A]) xs.Append(ys).Length() == xs.Length() + ys.Length() {
 	induction xs {
 	case Nil:
@@ -46,6 +49,7 @@ theorem (xs List[A]) LengthAppend(ys List[A]) xs.Append(ys).Length() == xs.Lengt
 	}
 }
 
+@simp
 theorem (xs List[A]) LengthMap(f func(x A) B) xs.Map(f).Length() == xs.Length() {
 	induction xs {
 	case Nil: rfl
@@ -55,6 +59,7 @@ theorem (xs List[A]) LengthMap(f func(x A) B) xs.Map(f).Length() == xs.Length() 
 	}
 }
 
+@simp
 theorem (xs List[A]) LengthReverse() xs.Reverse().Length() == xs.Length() {
 	induction xs {
 	case Nil: rfl
@@ -65,6 +70,7 @@ theorem (xs List[A]) LengthReverse() xs.Reverse().Length() == xs.Length() {
 }
 
 // Map.
+@simp
 theorem (xs List[A]) MapAppend(ys List[A], f func(x A) B) xs.Append(ys).Map(f) == xs.Map(f).Append(ys.Map(f)) {
 	induction xs {
 	case Nil: rfl
@@ -74,6 +80,7 @@ theorem (xs List[A]) MapAppend(ys List[A], f func(x A) B) xs.Append(ys).Map(f) =
 	}
 }
 
+@simp
 theorem (xs List[A]) MapMap(f func(x A) B, g func(y B) C) xs.Map(f).Map(g) == xs.Map(func(x A) { g(f(x)) }) {
 	induction xs {
 	case Nil: rfl
@@ -84,6 +91,7 @@ theorem (xs List[A]) MapMap(f func(x A) B, g func(y B) C) xs.Map(f).Map(g) == xs
 }
 
 // Reverse.
+@simp
 theorem (xs List[A]) ReverseAppend(ys List[A]) xs.Append(ys).Reverse() == ys.Reverse().Append(xs.Reverse()) {
 	induction xs {
 	case Nil:
@@ -95,6 +103,7 @@ theorem (xs List[A]) ReverseAppend(ys List[A]) xs.Append(ys).Reverse() == ys.Rev
 	}
 }
 
+@simp
 theorem (xs List[A]) ReverseReverse() xs.Reverse().Reverse() == xs {
 	induction xs {
 	case Nil: rfl
@@ -105,6 +114,7 @@ theorem (xs List[A]) ReverseReverse() xs.Reverse().Reverse() == xs {
 }
 
 // Foldr.
+@simp
 theorem (xs List[A]) FoldrAppend(ys List[A], f func(x A, acc B) B, z B) xs.Append(ys).Foldr(f, z) == xs.Foldr(f, ys.Foldr(f, z)) {
 	induction xs {
 	case Nil: rfl
@@ -114,41 +124,80 @@ theorem (xs List[A]) FoldrAppend(ys List[A], f func(x A, acc B) B, z B) xs.Appen
 	}
 }
 
-// Membership.
-var [a A]
-
-theorem (xs List[A]) MemAppendLeft(ys List[A], h Mem[A, a](xs)) Mem[A, a](xs.Append(ys)) {
-	induction h {
-	case Head(r):            exact Mem.Head(r.Append(ys))
-	case Tail(b, r, h', ih): exact Mem.Tail(b, r.Append(ys), ih)
+@simp
+theorem (xs List[A]) MapId() xs.Map(func(x A) { x }) == xs {
+	induction xs {
+	case Nil:            rfl
+	case Cons(x, r, ih): simp ih
 	}
 }
 
-theorem (xs List[A]) MemAppendRight(ys List[A], h Mem[A, a](ys)) Mem[A, a](xs.Append(ys)) {
+@simp
+theorem (xs List[A]) MapReverse(f func(x A) B) xs.Reverse().Map(f) == xs.Map(f).Reverse() {
 	induction xs {
-	case Nil:            exact h
-	case Cons(x, r, ih): exact Mem.Tail(x, r.Append(ys), ih)
-	}
-}
-
-theorem (xs List[A]) MemOfMemAppend(ys List[A], h Mem[A, a](xs.Append(ys))) Mem[A, a](xs) || Mem[A, a](ys) {
-	induction xs {
-	case Nil: right; exact h
+	case Nil: rfl
 	case Cons(x, r, ih):
-		cases h {
-		case Head(_): left; exact Mem.Head(r)
-		case Tail(_, _, h'):
-			cases ih(h') {
-			case Inl(m): left; exact Mem.Tail(x, r, m)
-			case Inr(m): right; exact m
-			}
+		unfold List.Reverse
+		simp ih
+	}
+}
+
+@simp
+theorem (xs List[A]) ReverseCons(x A) List.Cons(x, xs).Reverse() == xs.Reverse().Append({x}) { rfl }
+
+// Foldl.
+@simp
+theorem (xs List[A]) FoldlAppend(ys List[A], f func(acc B, x A) B, z B) xs.Append(ys).Foldl(f, z) == ys.Foldl(f, xs.Foldl(f, z)) {
+	induction xs generalizing z {
+	case Nil:            rfl
+	case Cons(x, r, ih): exact ih(f(z, x))
+	}
+}
+
+theorem (xs List[A]) FoldlReverse(f func(acc B, x A) B, z B) xs.Reverse().Foldl(f, z) == xs.Foldr(func(x A, acc B) { f(acc, x) }, z) {
+	induction xs {
+	case Nil:            rfl
+	case Cons(x, r, ih): simp ih
+	}
+}
+
+// Filter.
+theorem (xs List[A]) LengthFilterLe(p func(x A) Bool) xs.Filter(p).Length() <= xs.Length() {
+	induction xs {
+	case Nil: rfl
+	case Cons(x, r, ih):
+		cases boolCases(p(x)) {
+		case Inl(h):
+			rewrite r.FilterConsFalse(x, p, h)
+			simp
+			omega
+		case Inr(h):
+			rewrite r.FilterConsTrue(x, p, h)
+			simp
+			omega
 		}
 	}
 }
 
-theorem (xs List[A]) MemMap(f func(x A) B, h Mem[A, a](xs)) Mem[B, f(a)](xs.Map(f)) {
-	induction h {
-	case Head(r):            exact Mem.Head(r.Map(f))
-	case Tail(b, r, h', ih): exact Mem.Tail(f(b), r.Map(f), ih)
+@simp
+theorem (xs List[A]) FilterAppend(ys List[A], p func(x A) Bool) xs.Append(ys).Filter(p) == xs.Filter(p).Append(ys.Filter(p)) {
+	induction xs {
+	case Nil: rfl
+	case Cons(x, r, ih):
+		cases boolCases(p(x)) {
+		case Inl(h):
+			simp
+			rewrite r.Append(ys).FilterConsFalse(x, p, h), r.FilterConsFalse(x, p, h), ih
+		case Inr(h):
+			simp
+			rewrite r.Append(ys).FilterConsTrue(x, p, h), r.FilterConsTrue(x, p, h), ih
+		}
+	}
+}
+
+theorem boolCases(b Bool) b == false || b == true {
+	cases b {
+	case false: left; rfl
+	case true:  right; rfl
 	}
 }

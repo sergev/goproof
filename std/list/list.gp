@@ -1,6 +1,8 @@
 // Package list defines functions on lists, and proves facts about them.
 package list
 
+import "std/fin"
+
 var (
 	[u, v, w Level]
 	[A Type(u)]
@@ -76,8 +78,71 @@ func (xs List[A]) Get(i Nat, h i < xs.Length()) A {
 	}
 }
 
-// Membership: Mem[A, a](xs) when a is an element of xs.
-type Mem[a A] inductive(xs List[A]) Prop {
-	Head(r List[A])                      : Mem[A, a](Cons(a, r))
-	Tail(b A, r List[A], h Mem[A, a](r)) : Mem[A, a](Cons(b, r))
+// The element at a position of type Fin[xs.Length()].
+func (xs List[A]) At(i fin.Fin[xs.Length()]) A { xs.Get(i.Val, i.IsLt) }
+
+// The first n elements, and the rest.
+func (xs List[A]) Take(n Nat) List[A] {
+	switch xs, n {
+	case Nil, _:              Nil
+	case Cons(_, _), Zero:    Nil
+	case Cons(x, r), Succ(k): Cons(x, r.Take(k))
+	}
+}
+
+func (xs List[A]) Drop(n Nat) List[A] {
+	switch xs, n {
+	case Nil, _:              Nil
+	case Cons(x, r), Zero:    Cons(x, r)
+	case Cons(_, r), Succ(k): r.Drop(k)
+	}
+}
+
+// The pairs of elements at the same positions, as long as the shorter
+// list.
+func (xs List[A]) Zip(ys List[B]) List[Prod[A, B]] {
+	switch xs, ys {
+	case Nil, _:                 Nil
+	case Cons(_, _), Nil:        Nil
+	case Cons(x, r), Cons(y, s): Cons(Prod.Mk(x, y), r.Zip(s))
+	}
+}
+
+// Whether p holds for all elements, and for some.
+func (xs List[A]) All(p func(x A) Bool) Bool {
+	switch xs {
+	case Nil:        true
+	case Cons(x, r): and(p(x), r.All(p))
+	}
+}
+
+func (xs List[A]) Any(p func(x A) Bool) Bool {
+	switch xs {
+	case Nil:        false
+	case Cons(x, r): or(p(x), r.Any(p))
+	}
+}
+
+// Membership: Mem(a, xs) when a is an element of xs.
+func Mem(a A, xs List[A]) Prop {
+	switch xs {
+	case Nil:        False
+	case Cons(x, r): a == x || Mem(a, r)
+	}
+}
+
+// Sorted(r, xs) when r holds between each element and every later one.
+func Sorted(r func(a, b A) Prop, xs List[A]) Prop {
+	switch xs {
+	case Nil:        True
+	case Cons(x, t): (forall(y A) Mem(y, t) -> r(x, y)) && Sorted(r, t)
+	}
+}
+
+// Permutations: Perm(xs, ys) when ys reorders xs.
+type Perm inductive(xs, ys List[A]) Prop {
+	Nil                                                         : Perm(List.Nil[A: A], List.Nil)
+	Cons[l1, l2 List[A]](x A, h Perm(l1, l2))                   : Perm(Cons(x, l1), Cons(x, l2))
+	Swap(x, y A, l List[A])                                     : Perm(Cons(y, Cons(x, l)), Cons(x, Cons(y, l)))
+	Trans[l1, l2, l3 List[A]](h1 Perm(l1, l2), h2 Perm(l2, l3)) : Perm(l1, l3)
 }

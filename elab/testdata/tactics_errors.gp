@@ -192,3 +192,21 @@ theorem decideAxiom() opaqueNat == opaqueNat {
 theorem decideProp(p Prop) p {
 	decide // ERROR "decide: p is not decidable: no instance of Decidable\[p\]"
 }
+
+// §7.5: if needs a decidable condition.
+theorem ifUndecidable(f func(n Nat) Prop) P -> P {
+	if h := f(0) { // ERROR "if: f.0. is not a decidable proposition"
+		intro x; exact x
+	} else {
+		intro x; exact x
+	}
+}
+
+// §7.5: each branch closes its goal.
+theorem ifOpen(a Nat) a == a && a == a {
+	if h := a == 0 {
+		constructor
+	} else { // ERROR "unsolved goals in the then branch of if"
+		rfl
+	}
+}

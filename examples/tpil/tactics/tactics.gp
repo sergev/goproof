@@ -260,7 +260,7 @@ theorem SimpReverse(xs List[Nat]) xs.Append({1, 2, 3}).Reverse() == List[Nat]{3,
 }
 
 theorem SimpLengthReverse[A Type](xs, ys List[A]) xs.Append(ys).Reverse().Length() == xs.Length() + ys.Length() {
-	simp List.LengthReverse, List.LengthAppend
+	simp only List.LengthReverse, List.LengthAppend
 }
 
 func f(m, n Nat) Nat { m + n + m }

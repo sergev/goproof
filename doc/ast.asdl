@@ -224,6 +224,8 @@ module AST {
            | Trace
            | SorryTactic
            | Cases(Expr e, CaseBlock? block)        -- §7.5
+           | IfTactic(Ident? name, Expr cond, TacticBlock then, Pos elsePos,
+                      Tactic else_)                 -- else_ is IfTactic or Focus
            | Induction(Ident var, Expr? using, Ident* generalizing,
                        CaseBlock? block)
            | Calc(CalcStep* steps)                  -- §7.6

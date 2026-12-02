@@ -32,6 +32,7 @@ check: build
 	($(LIMIT) ./goproof check std/...)
 	($(LIMIT) ./goproof check examples)
 	($(LIMIT) ./goproof check examples/tpil/...)
+	($(LIMIT) ./goproof check examples/exercises)
 
 # Regenerate the golden files of the parser, formatter, and elaborator;
 # review the diff.

@@ -42,13 +42,6 @@ Design decisions, in the spec since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T6. Lists
-- [ ] `std/list`: lemmas on `Length`, `Append`, `Map`, `Filter`, `Reverse`, `Foldr`, and `Foldl`, the missing ones of each pair, mostly `@simp`.
-- [ ] Membership: `Mem` lemmas for each function, and its decidable instance for a `DecidableEq` element type.
-- [ ] `Get` and `At` with their lemmas; `Take`, `Drop`, `Zip`, `All`, and `Any`.
-- [ ] `Sorted` (with respect to a relation), `Perm` as an inductive predicate, and their basic lemmas: `Perm` is an equivalence, preserves `Length` and membership, and `Reverse` is a permutation.
-- Done when: a test proves that insertion sort returns a sorted permutation, using only the library's lemmas.
-
 ## T7. Sets
 - [ ] `std/set`: `Set[A]`, `Has`, `Subset`, `Union`, `Inter`, `Compl`, `Empty`, `Univ`, and their laws; set extensionality through `Funext` and `Propext`, the package's allowed axioms.
 - Done when: a test proves the distributive and De Morgan laws of sets, by `simp` where it can.
@@ -62,6 +55,12 @@ Do the tasks in order. Each one ends with something tested.
 
 ## T9. simp tags
 - [ ] Tag the lemmas of T3–T7 that rewrite towards a simpler form with `@simp`, following the guide, and check that `simp` does not loop on the library: a test runs `simp` on goals built from each package's functions.
+- [ ] Gaps found in T3–T6:
+  - a package's `@simp` lemmas reach `simp` only in declarations checked after them, so they depend on file order (`std/list/equations.gp` is named to come first), against "order does not matter" (§6);
+  - `simp` leaves `True <-> p` and `p <-> True`;
+  - `omega` takes `List.Nil.Length()` as an atom instead of reducing it to `0`;
+  - `unfold` of a function with a `switch` on a non-variable, as `Filter`, leaves `BRecOn` (`FilterConsTrue` states the switch with `show`);
+  - `subst` does not see through projections of constructors (`Mk(a, h).Val == Mk(b, h2).Val`).
 - Done when: the routine goals of the exercises in T10 close by `simp` or `simp` and one more step.
 
 ## T10. Exercises

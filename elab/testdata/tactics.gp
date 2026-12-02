@@ -83,6 +83,28 @@ theorem ApplyHoles(hp P, hq Q, hr R) (P && Q) && R {
 	exact hr
 }
 
+// if splits on a decidable condition (§7.5); else if chains splits.
+theorem IfSplit(a, b Nat) (if a <= b { b } else { a }) >= a {
+	if h := a <= b {
+		simp h
+	} else {
+		simp h
+		omega
+	}
+}
+
+theorem IfChain(a Nat) a < 2 || a == 2 || a > 2 {
+	if h := a < 2 {
+		left; exact h
+	} else if e := a == 2 {
+		right; left; exact e
+	} else {
+		right; right; omega
+	}
+}
+
+theorem IfAnonymous(a Nat) a == a { if a == 0 { rfl } else { rfl } }
+
 // exfalso, assumption
 theorem Exfalso(h False) P {
 	exfalso

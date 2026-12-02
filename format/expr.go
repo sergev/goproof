@@ -708,6 +708,17 @@ func (p *printer) tactic(t syntax.Tactic) {
 	case *syntax.For:
 		p.write("for ")
 		p.tacticBlock(t.Block)
+	case *syntax.IfTactic:
+		p.write("if ")
+		if t.Name != nil {
+			p.write(t.Name.Name + " := ")
+		}
+		p.expr(t.Cond)
+		p.write(" ")
+		p.tacticBlock(t.Then)
+		p.write(" else ")
+		p.at(t.Else.Pos())
+		p.tactic(t.Else)
 	case *syntax.All:
 		p.write("all ")
 		p.tacticBlock(t.Block)

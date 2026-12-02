@@ -23,6 +23,8 @@ theorem T(n Nat) P(n) {
 	}
 	try { rfl } else try { assumption } else { contradiction }
 	for { constructor }
+	if h := x <= y { exact h } else if x == y { rfl } else { omega }
+	if Point{x, y} == p { rfl } else { exfalso }
 	all { left; right; exfalso; revert x, h; show P }
 }
 

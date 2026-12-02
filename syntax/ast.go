@@ -891,6 +891,16 @@ type (
 		Span
 		Block *TacticBlock
 	}
+	// IfTactic is "if [name :=] cond then else else", a case split on a
+	// decidable condition, where else is an IfTactic or a Focus.
+	IfTactic struct {
+		Span
+		Name    *Ident // or nil
+		Cond    Expr
+		Then    *TacticBlock
+		ElsePos Pos
+		Else    Tactic
+	}
 	All struct {
 		Span
 		Block *TacticBlock
@@ -941,6 +951,7 @@ func (*Calc) tactic()          {}
 func (*Focus) tactic()         {}
 func (*Try) tactic()           {}
 func (*For) tactic()           {}
+func (*IfTactic) tactic()      {}
 func (*All) tactic()           {}
 func (*Simp) tactic()          {}
 func (*Decide) tactic()        {}

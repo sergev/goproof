@@ -18,3 +18,10 @@ theorem T(x Nat) P {
 	case step(n, ih): omega
 	}
 }
+
+// The if tactic.
+theorem I(x Nat) P {
+	if   h:=x<=3 {omega}   else   if x==4 { rfl } else {
+		simp   h
+	}
+}

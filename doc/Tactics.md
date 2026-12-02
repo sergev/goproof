@@ -21,7 +21,7 @@ The tactics are about 3,600 lines of Go, in `elab/tactic*.go`, and about 900 lin
 | `tactic_ctor.go` | snapshots, `constructor`, `left`, `right`, `exists`, `contradiction` |
 | `tactic_comb.go` | `{ }`, `try`, `for`, `all` |
 | `tactic_rewrite.go`, `tactic_unfold.go` | `rewrite`, `unfold` |
-| `tactic_cases.go`, `tactic_induction.go` | `cases`, destructuring, `induction` |
+| `tactic_cases.go`, `tactic_induction.go` | `cases`, `if`, destructuring, `induction` |
 | `tactic_calc.go` | `calc` |
 | `tactic_decide.go`, `tactic_simp.go`, `simp_ctor.go`, `simpset.go` | `decide`, `simp` and its rule sets |
 | `tactic_omega.go`, `tactic_auto.go` | `omega`, `auto` |
@@ -130,6 +130,8 @@ At a hypothesis `h2`, the transport goes the other way: a new hypothesis of the 
 ## 5. Case analysis and induction
 
 **cases** (`tactic_cases.go`). `cases e` is a `switch` on `e` whose cases are goals. It builds one switch clause per constructor, from the case block or from the constructors' field names, and compiles it with the case tree of `switch` (`splitGoal`). So it inherits all of pattern matching: impossible constructors are left out, index equations are solved, and dependent hypotheses are generalized. Each case's body is a new goal, in the context of the pattern's locals. The old goal is assigned the `CasesOn` term. A term `e` that is not a variable is generalized first. Destructuring, in `intro` patterns and local definitions, is a one-case `cases`.
+
+**if** (`ifTactic`). `if h := c { … } else { … }` resolves `Decidable[c]` and runs `cases` on the instance, with a case block of `IsTrue(h)` and `IsFalse(h)` whose bodies are the two branches; an `else if` is the body of the second. Each branch must close its goal, and one that does not is reported as a branch of `if`, not as a case.
 
 **induction** (`tactic_induction.go`). `induction x` uses the eliminator `T.Rec` directly, so that each case gets induction hypotheses:
 

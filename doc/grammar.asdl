@@ -181,6 +181,8 @@ module Grammar {
            | Trace
            | SorryTactic
            | Cases(Expr e, CaseBlock? block)        -- §7.5
+           | IfTactic(identifier? name, Expr cond, TacticBlock then,
+                      Tactic else_)                 -- else_ is IfTactic or Focus
            | Induction(identifier var, Expr? using,
                        identifier* generalizing, CaseBlock? block)
            | Calc(CalcStep* steps)                  -- §7.6

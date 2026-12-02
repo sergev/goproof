@@ -21,6 +21,9 @@ type caseClause struct {
 	goal     *goal // the goal of its case, once made
 	alt      *alt
 	end      syntax.Pos
+	// For a branch of if: what it is called, and where it ends.
+	branch    string
+	branchEnd syntax.Pos
 }
 
 // casesTactic runs cases e (§7.5).
@@ -35,6 +38,40 @@ func (e *elab) casesTactic(st *proofState, t *syntax.Cases) {
 	clauses := e.caseClauses(st, v, ty, t.Block, t.Pos(), nil)
 	e.splitGoal(st, t.Pos(), v, ty, clauses)
 	e.runClauses(st, t.Block, clauses)
+}
+
+// ifTactic runs if h := c { … } else { … } (§7.5): cases on the
+// decision of c, with h proving c in the first goal and !c in the second.
+func (e *elab) ifTactic(st *proofState, t *syntax.IfTactic) {
+	g := st.goals[0]
+	var c, inst *kernel.Expr
+	e.inGoal(g, func() {
+		c = e.prop(t.Cond)
+		e.resume(false)
+		c = e.instantiate(c)
+		_, inst, _ = e.resolveNow(t.Cond.Pos(), "Decidable", c)
+	})
+	if inst == nil {
+		e.tfail(st, t.Cond.Pos(), "if: %s is not a decidable proposition", e.str(c))
+	}
+	inst = e.instantiate(inst)
+	name := &syntax.Ident{NamePos: t.Pos(), Name: "_"}
+	if t.Name != nil {
+		name = t.Name
+	}
+	ctor := func(n string, p syntax.Pos, body []syntax.Tactic, end syntax.Pos) *syntax.CtorCase {
+		return &syntax.CtorCase{Span: syntax.Span{From: p, To: end}, Ctor: &syntax.Ident{NamePos: p, Name: n}, Names: []*syntax.Ident{name}, Colon: p, Body: body}
+	}
+	block := &syntax.CaseBlock{Span: t.Span, Cases: []syntax.TacticCase{
+		ctor("IsTrue", t.Then.Pos(), t.Then.Tactics, t.Then.End()),
+		ctor("IsFalse", t.Else.Pos(), []syntax.Tactic{t.Else}, t.Else.End()),
+	}}
+	ty := kernel.App(preludeConst("Decidable"), c)
+	clauses := e.caseClauses(st, inst, ty, block, t.Pos(), nil)
+	clauses[0].branch, clauses[0].branchEnd = "the then branch of if", t.Then.End()-1
+	clauses[1].branch, clauses[1].branchEnd = "the else branch of if", t.Else.End()-1
+	e.splitGoal(st, t.Pos(), inst, ty, clauses)
+	e.runClauses(st, block, clauses)
 }
 
 // caseClauses returns the clauses of a case block, or, without one, a
@@ -263,6 +300,11 @@ func (e *elab) runClauses(st *proofState, block *syntax.CaseBlock, clauses []*ca
 		st.goals = slices.Delete(st.goals, i, i+1)
 		sub := &proofState{goals: []*goal{cc.goal}}
 		e.tactics(sub, cc.tactics)
+		if len(sub.goals) > 0 && cc.branch != "" {
+			d := e.c.errorf(cc.branchEnd, "unsolved goals in %s", cc.branch)
+			e.noteGoals(d, cc.branchEnd, sub.goals)
+			panic(bailout{})
+		}
 		if len(sub.goals) > 0 {
 			d := e.c.errorf(cc.pos, "unsolved goals in case %s", cc.ctor.Last())
 			e.noteGoals(d, cc.pos, sub.goals)

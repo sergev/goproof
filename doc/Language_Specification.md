@@ -1557,6 +1557,7 @@ theorem Fx(f, g func(Nat) Nat, h forall(x Nat) f(x) == g(x)) f == g {
 
 ```
 CasesTactic     = "cases" Expr [ CaseBlock ] .
+IfTactic        = "if" [ identifier ":=" ] Expr TacticBlock "else" ( IfTactic | TacticBlock ) .
 InductionTactic = "induction" identifier [ "using" Expr ] [ "generalizing" IdentifierList ] [ CaseBlock ] .
 CaseBlock       = "{" { TacticCase } "}" .
 TacticCase      = ( "case" identifier [ "(" [ IdentifierList ] ")" ] | "default" ) ":" TacticSeq .
@@ -1585,6 +1586,21 @@ theorem Ind(n Nat) 0 + n == n {
 - **Terms.** A term that is not a variable is first generalized: its occurrences in the target are replaced by a new variable.
 - **Locals.** A local taken apart leaves the context, and its name is free for the new variables. What depends on it sees the constructor application instead.
 - **Fails if** the type of `e` is not inductive, or is a proposition while the target is not.
+
+**`if h := c { … } else { … }`** splits the main goal on a decidable proposition `c`, as `if` does in terms (§5.11). The first block proves the target with `h c` in the context, the second with `h !c`; each must close its goal. It is `cases` on the instance of `Decidable[c]`, with the cases `IsTrue(h)` and `IsFalse(h)`, so it needs no axiom. Without `h :=`, the hypothesis has no name. `else if` chains splits.
+
+- **Fails if** `c` is not a proposition with an instance of `Decidable`.
+
+```go
+theorem MaxGe(a, b Nat) a <= (if a <= b { b } else { a }) {
+	if h := a <= b {
+		simp h
+	} else {
+		simp h
+		omega
+	}
+}
+```
 
 **`induction x`** is `cases x` that also adds, for each recursive field, an *induction hypothesis*: the target with `x` replaced by the field.
 
@@ -1771,7 +1787,7 @@ Tactic        = LocalDecl
               | "funext" [ IdentifierList ]
               | "trace"
               | "sorry"
-              | CasesTactic | InductionTactic | CalcTactic
+              | CasesTactic | IfTactic | InductionTactic | CalcTactic
               | FocusTactic | TryTactic | ForTactic | AllTactic
               | SimpTactic | "decide" | "omega" | "auto" [ ExprList ] .
 RewriteRule   = [ "<-" ] Expr .
@@ -1781,7 +1797,7 @@ QualifiedName = identifier { "." identifier } .
 SimpTactic    = "simp" [ "only" ] [ ExprList ] [ Location ] .
 ```
 
-Tactic names other than the keywords `exists`, `for`, and `sorry` are identifiers recognized by position. The scrutinee of `cases` is a header context (§5.12).
+Tactic names other than the keywords `exists`, `for`, `if`, and `sorry` are identifiers recognized by position. The scrutinee of `cases` and the condition of `if` are header contexts (§5.12).
 
 ## 8. Semantics
 
@@ -2006,7 +2022,7 @@ The standard library is written in Goproof, and carried by the checker. Every pa
 | `std/eq` | substitution (`Subst`), congruence (`CongrFun`, `Congr`, `CongrArg2`), `!=` lemmas, casts along type equations, and `HEq` | none |
 | `std/logic` | the axiom `Propext`, function extensionality `Funext`, and the laws of the connectives, `True`, `False`, and `exists` | `Propext`, `Quot.Sound` |
 | `std/classical` | the axiom `Choice`, indefinite description (`Choose`, `ChooseSpec`), `Skolem`, excluded middle `Em`, `ByContradiction`, `NotNot`, and `PropDecidable`, an instance of `Decidable` for every proposition, of priority 0, so that `if` takes any condition (import it with `_` for the instance alone) | all three |
-| `std/list` | the methods `Length`, `Append`, `Map`, `Foldr`, `Foldl`, `Reverse`, `Filter`, `Get`, `At`, `Take`, `Drop`, `Zip`, `All`, `Any`, the predicates `Mem`, `Sorted`, and `Perm`, and their laws, as `AppendAssoc` and `ReverseReverse` | none |
+| `std/list` | the methods `Length`, `Append`, `Map`, `Foldr`, `Foldl`, `Reverse`, `Filter`, `Get`, `At` (by a `Fin`), `Take`, `Drop`, `Zip`, `All`, `Any`; membership `Mem(a, xs)`, decidable, and `Sorted(r, xs)`, by recursion; permutations `Perm(xs, ys)`, an inductive predicate; and their laws, as `AppendAssoc`, `MemAppend`, and `PermReverse` | none |
 | `std/option` | `Option[A]` (`None`, `Some`), `Map`, `Bind`, `GetD`, `IsSome`, `IsNone`, `Get`, their laws, and decidable equality | none |
 | `std/sum` | `Sum[A, B]` (`Inl`, `Inr`), `Elim`, `Swap`, `Map`, `IsLeft`, their laws, and decidable equality | none |
 | `std/subtype` | `Subtype[A, p]` (fields `Val`, `Property`), and its extensionality | none |
@@ -2145,7 +2161,7 @@ Tactic         = LocalDecl
                | "funext" [ IdentifierList ]
                | "trace"
                | "sorry"
-               | CasesTactic | InductionTactic | CalcTactic
+               | CasesTactic | IfTactic | InductionTactic | CalcTactic
                | FocusTactic | TryTactic | ForTactic | AllTactic
                | SimpTactic | "decide" | "omega" | "auto" [ ExprList ] .
 RewriteRule    = [ "<-" ] Expr .
@@ -2153,6 +2169,7 @@ Location       = "at" ( "*" | LocationItem { "," LocationItem } ) .
 LocationItem   = identifier | "|-" .
 QualifiedName  = identifier { "." identifier } .
 CasesTactic    = "cases" Expr [ CaseBlock ] .
+IfTactic       = "if" [ identifier ":=" ] Expr TacticBlock "else" ( IfTactic | TacticBlock ) .
 InductionTactic = "induction" identifier [ "using" Expr ] [ "generalizing" IdentifierList ] [ CaseBlock ] .
 CaseBlock      = "{" { TacticCase } "}" .
 TacticCase     = ( "case" identifier [ "(" [ IdentifierList ] ")" ] | "default" ) ":" TacticSeq .

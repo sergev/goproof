@@ -58,6 +58,8 @@ func (p *parser) tactic() Tactic {
 	case FOR:
 		p.next()
 		return &For{Block: p.tacticBlock(), Span: p.span(pos)}
+	case IF:
+		return p.ifTactic()
 	case SORRY:
 		p.next()
 		return &SorryTactic{p.span(pos)}
@@ -231,6 +233,37 @@ func (p *parser) tactic() Tactic {
 	}
 	p.errorf(pos, "unknown tactic %s", name)
 	return nil
+}
+
+// ifTactic parses "if [name :=] cond { tactics } else (if … | { tactics })".
+func (p *parser) ifTactic() *IfTactic {
+	pos := p.expect(IF)
+	t := &IfTactic{}
+	p.litHeader(ifLits, func() {
+		cond := p.expr()
+		if p.tok == DEFINE {
+			if t.Name = asIdent(cond); t.Name == nil {
+				p.unexpected("{")
+			}
+			p.next()
+			cond = p.expr()
+		}
+		t.Cond = cond
+	})
+	t.Then = p.tacticBlock()
+	if p.tok != ELSE {
+		p.errorf(p.pos, "missing else: the if tactic splits the goal in two")
+	}
+	t.ElsePos = p.pos
+	p.next()
+	if p.tok == IF {
+		t.Else = p.ifTactic()
+	} else {
+		b := p.tacticBlock()
+		t.Else = &Focus{b.Span, b}
+	}
+	t.Span = p.span(pos)
+	return t
 }
 
 // word reports whether the current token is the identifier w, a word

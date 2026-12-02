@@ -15,6 +15,12 @@ func TestExamples(t *testing.T) {
 	checkClean(t, "../../examples", true)
 }
 
+// TestExercises checks the textbook exercises, one package: no errors
+// and no warnings.
+func TestExercises(t *testing.T) {
+	checkClean(t, "../../examples/exercises", false)
+}
+
 // TestTPiL checks the ports of Theorem Proving in Lean 4, one package
 // per chapter: no errors and no warnings.
 func TestTPiL(t *testing.T) {

@@ -146,6 +146,8 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		e.try(st, t)
 	case *syntax.For:
 		e.repeat(st, t.Block)
+	case *syntax.IfTactic:
+		e.ifTactic(st, t)
 	case *syntax.All:
 		e.all(st, t.Block)
 	case *syntax.Calc:
