@@ -36,7 +36,12 @@ These hold for every milestone below:
 
 These are ordered by importance. Each one makes the prover more usable on its own.
 
-### M12. Robustness and CI
+### M12. List literals
+**Goal:** lists are written as Go writes slices: `List[Nat]{1, 2, 3}`, or `{1, 2, 3}` where the type is expected, with matching patterns `case {x, y}:`. Notation only, elaborated to `Cons` and `Nil`. The tasks are in `todo12.md`.
+
+**Done when** the spec, the tutorial, the examples, and `std/` use list literals where they read better, and `#eval` prints lists as literals.
+
+### M13. Robustness and CI
 **Goal:** runaway proofs fail cleanly, and regressions are caught automatically.
 - **A reduction budget.**
   - The kernel's checker counts whnf and defeq steps per declaration. When the budget runs out, it rejects with "reduction budget exhausted at …".
@@ -53,7 +58,7 @@ These are ordered by importance. Each one makes the prover more usable on its ow
 
 **Done when** a pathological `#eval` fails with a diagnostic within the default budget, without an external limit, and CI is green on `main`.
 
-### M13. Everyday tactics and diagnostics
+### M14. Everyday tactics and diagnostics
 **Goal:** the common proof steps are one tactic each, and failures say why.
 - **New tactics** (spec §7.4–7.5):
   - `subst h`;
@@ -72,12 +77,12 @@ These are ordered by importance. Each one makes the prover more usable on its ow
   - **Unsolved metavariables** name their origin, such as "the implicit argument A of f".
   - **Misspelled names** get "did you mean" suggestions.
   - **`auto`, `simp`, and `omega`** print what they tried, with `-v`.
-- **`#goals` / `trace`**, a tactic that prints the proof state, for use until M15 exists.
+- **`#goals` / `trace`**, a tactic that prints the proof state, for use until M16 exists.
 - Every new tactic error gets a test in `examples/testdata/errors/`.
 
 **Done when** the examples need no workaround that a listed tactic would replace, and every tactic failure in `elab/testdata` prints its goal.
 
-### M14. Standard library, first growth
+### M15. Standard library, first growth
 **Goal:** a newcomer can prove textbook facts about numbers, lists, and options without first writing basic lemmas.
 - **Data types:**
   - `Option`, `Sum`, `Subtype`, and `Fin` (with `Fin n` index notation);
@@ -105,7 +110,7 @@ These are ordered by importance. Each one makes the prover more usable on its ow
 
 **Done when** a set of about 30 textbook exercises (`examples/exercises/`) checks with short proofs.
 
-### M15. Language server and VS Code
+### M16. Language server and VS Code
 **Goal:** see the proof state as you write the proof.
 - **`goproof lsp`**, a language server over stdio, using only the standard library (JSON-RPC by hand), with:
   - **diagnostics** on change;
@@ -119,7 +124,7 @@ These are ordered by importance. Each one makes the prover more usable on its ow
 
 **Done when** editing `examples/` in VS Code shows goals at the cursor, with a response under 200 ms after each keystroke on files of the size of `std/prelude/nat_order.gp`.
 
-### M16. Stronger automation
+### M17. Stronger automation
 **Goal:** the routine algebra and arithmetic of the library is automatic.
 - **`simp`:**
   - rewriting under binders, through `Funext` (depends on `Quot.Sound`) for terms and through `forall`/`exists` congruence for propositions;
@@ -138,7 +143,7 @@ These are ordered by importance. Each one makes the prover more usable on its ow
   - `simp` as a step;
   - a cache of failed goals, to cut repeated search.
 
-**Done when** the `std/algebra` and M14 lemmas need no manual arithmetic steps that `ring` or `omega` would prove.
+**Done when** the `std/algebra` and M15 lemmas need no manual arithmetic steps that `ring` or `omega` would prove.
 
 ## 4. Long-term improvements (nice to have)
 
@@ -194,10 +199,10 @@ These have no fixed order, and are picked up when they serve a concrete need.
 ## 5. Risks
 
 - **Kernel correctness.** Every addition to `kernel/` is the riskiest change in the project. Keep it rare, small, fuzzed, and paired with must-reject tests. The second checker is the long-term answer.
-- **Resource exhaustion.** Kernel reduction is unbounded by nature. Until M12's budget exists, run every check under `ulimit` and `timeout`.
+- **Resource exhaustion.** Kernel reduction is unbounded by nature. Until M13's budget exists, run every check under `ulimit` and `timeout`.
 - **The prelude's growth.** Tactics need their library in the prelude, so the prelude grows with automation (`omega`, then `ring`). Keep it to what tactics need, and put everything else in `std/<name>`.
-- **Responsiveness of the editor** depends on incremental checking. If whole-file re-elaboration is too slow, M15 needs the per-declaration cache from the long-term list.
-- **The library's size versus a single maintainer.** Breadth comes only from conventions and automation that make each lemma cheap. M14 and M16 should land before a large library push.
+- **Responsiveness of the editor** depends on incremental checking. If whole-file re-elaboration is too slow, M16 needs the per-declaration cache from the long-term list.
+- **The library's size versus a single maintainer.** Breadth comes only from conventions and automation that make each lemma cheap. M15 and M17 should land before a large library push.
 
 ## 6. Testing
 

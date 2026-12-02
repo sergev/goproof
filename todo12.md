@@ -29,10 +29,10 @@ Design decisions:
 Do the tasks in order. Each one ends with something tested.
 
 ## T1. Specification
-- [ ] Spec §5.9: list literals, typed, with the element type inferred, and with the type left out; the empty literal; no keys; nesting.
-- [ ] Spec §5.11: list patterns. §6.11: `#eval` prints lists as `{a, b, c}`. Appendix A, rules outside the EBNF: a composite literal is either a single-constructor type or a `List`. Appendix C: Go's `[]int{1, 2}`, and Lean's `[1, 2]`.
-- [ ] `doc/grammar.asdl`: the comments on `CompositeLit` and `AnonPat`. Validate it.
-- [ ] Roadmap.md: add list literals as done, and renumber M12–M16 to M13–M17. CLAUDE.md: update the milestone range.
+- [x] Spec §5.9: list literals, typed, with the element type inferred, and with the type left out; the empty literal; no keys; nesting.
+- [x] Spec §5.11: list patterns. §6.11: `#eval` prints lists as `{a, b, c}`. Appendix A, rules outside the EBNF: a composite literal is either a single-constructor type or a `List`. Appendix C: Go's `[]int{1, 2}`, and Lean's `[1, 2]`.
+- [x] `doc/grammar.asdl`: the comments on `CompositeLit` and `AnonPat`. Validate it.
+- [x] Roadmap.md: add list literals as done, and renumber M12–M16 to M13–M17. CLAUDE.md: update the milestone range.
 - Done when: `TestSpecification` passes, with the new examples marked `<!-- fragment -->` until the tasks that implement them are done.
 
 ## T2. Typed list literals

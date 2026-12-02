@@ -482,7 +482,7 @@ func b() Nat { -2 } // ERROR "Neg"
 
 ### 5.9 Composite literals
 
-A composite literal builds a value of a single-constructor type, as a structure, `And`, or `Exists`. As in Go, elements are positional or keyed by field name:
+A composite literal builds a value of a single-constructor type, as a structure, `And`, or `Exists`, or a list. As in Go, elements are positional or keyed by field name:
 
 ```
 LiteralValue = "{" [ ElementList [ "," ] ] "}" .
@@ -510,6 +510,21 @@ theorem Both(a, b Prop, ha a, hb b) a && b { exact And{ha, hb} }
 {3, h}            // proves exists(n Nat) P(n), with h proving P(3)
 {x, hx, hy}       // = {x, {hx, hy}}
 ```
+
+**List literals.** A composite literal of type `List[A]` lists the elements, of type `A`, as Go's `[]int{1, 2, 3}` does. It stands for `List.Cons(e1, … List.Cons(en, List.Nil))`:
+
+<!-- fragment -->
+```go
+func primes() List[Nat] { List[Nat]{2, 3, 5, 7} }
+func small() List[Nat] { {1, 2} }       // the type is expected
+func empty() List[Nat] { {} }           // List.Nil
+func bits() List[Bool] { List{true} }   // the element type is inferred
+func grid() List[List[Nat]] { {{1, 2}, {}, {3}} }
+```
+
+- **The type** decides: a literal whose type, given or expected, is a `List` lists elements; any other is a constructor. The type may be `List` without its argument, which is then inferred from the elements.
+- **No keys.** The elements of a list literal have no keys.
+- **Empty.** `{}` is `List.Nil`. Its element type must be known: `List{}` alone is an error.
 
 ### 5.10 Blocks and local definitions
 
@@ -594,7 +609,7 @@ func zip(xs, ys List[Nat]) List[Nat] {
   - A name that resolves to a constructor is a constructor pattern: `Zero`, `Nil`, `Vec.Nil`. Any other unqualified name is a variable.
   - `_` matches anything.
   - Constructor patterns nest: `Cons(x, Cons(y, _))`.
-  - `{p, q}` matches a single-constructor value.
+  - `{p, q}` matches a single-constructor value. Against a list, `{p1, …, pn}` matches a list of exactly `n` elements, as `Cons(p1, … Cons(pn, Nil))`; `{}` matches `Nil`.
   - A literal matches by equality.
   - `p + k` matches a natural number of at least `k`, and binds `p` to the rest: `case n + 1:`.
 - **Implicit fields.** A constructor's implicit parameters, such as the index `n` of `Vec.Cons`, are not written, but may be bound in brackets: `Cons[k](x, t)`. A key binds one by name: `Cons[n: k](x, t)`; a key is allowed only after a simple name.
@@ -1190,7 +1205,7 @@ Directives are commands to the checker. They add nothing, and variables (§6.4) 
 |:---|:---|
 | `#check e` | prints the type of `e`. For the bare name of a declaration, its signature, with its implicit and level parameters. Undetermined implicit arguments are printed as `?A`, after their parameters. |
 | `#reduce e` | prints the normal form of `e`, by kernel reduction |
-| `#eval e` | like `#reduce`, for closed terms of data types such as `Nat`, `Int`, `Bool`, `List`, `Char`, or `String`, printed as values. Lists are printed as `[a, b, c]`. |
+| `#eval e` | like `#reduce`, for closed terms of data types such as `Nat`, `Int`, `Bool`, `List`, `Char`, or `String`, printed as values. Lists are printed as list literals, `{a, b, c}`. |
 | `#print name` | prints the declaration `name` |
 | `#axioms name` | lists the axioms `name` depends on, `sorry` included |
 
@@ -1206,7 +1221,7 @@ func half(n Nat) Nat {
 #check half                          // half(n Nat) Nat
 #check half.Eq3                      // half.Eq3[k Nat]() half(k + 2) == half(k) + 1
 #reduce List.Cons(half(4), List.Nil) // List.Cons(2, List.Nil)
-#eval List.Cons(half(4), List.Nil)   // [2]
+#eval List.Cons(half(4), List.Nil)   // {2}
 #axioms half.Eq3                     // half.Eq3 depends on no axioms
 ```
 
@@ -2001,6 +2016,7 @@ Some rules are not in the EBNF:
 
 - **Bracket arguments** are all positional or all keyed, and a key is not `_` (§5.6). A pattern's bracket argument has a key only after a simple name (§5.11).
 - **Brackets** are never empty.
+- **Composite literals** build a single-constructor type or a list; the elements of a list literal have no keys (§5.9).
 - **`Level`** is only the type of a bracket parameter, before the others (§5.2).
 - **Bracket parameters** are named.
 - **Comparisons** do not associate (§5.7).
@@ -2041,6 +2057,7 @@ The examples in `examples/testdata/errors/` show the diagnostics for each kind o
 - Bracket parameters are implicit arguments, and interfaces are type classes with laws, satisfied only by declared instances (§6.7.4, §6.8).
 - Every expression has a value: `if` needs `else`, a block ends with its value, and there is no `return`, loop, or assignment.
 - `switch` matches patterns; a comma separates scrutinees, not alternatives (§5.11).
+- Lists are `List[A]`, with literals `List[A]{a, b}` in place of slices `[]A{a, b}` (§5.9).
 - `==` and the logical operators build propositions (§5.7). `^` is exponentiation, and `~` is exclusive or.
 - Integer literals are unbounded natural numbers. There are no floating-point numbers.
 - Methods may be declared on types of other packages (§6.5), and embedded structures share common ancestors (§6.7.3).
@@ -2048,7 +2065,7 @@ The examples in `examples/testdata/errors/` show the diagnostics for each kind o
 
 **From Lean 4.** The logic and the kernel are Lean's, with these differences:
 
-- The syntax is Go's, with a fixed set of operators and no user notation or macros.
+- The syntax is Go's, with a fixed set of operators and no user notation or macros. List literals are `{a, b}`, not `[a, b]` (§5.9).
 - Every variable is declared; there are no auto-bound implicits (§5.3). `var` replaces `variable`.
 - Declarations may appear in any order; mutual recursion is found from references (§6.2).
 - Theorems unfold only to compute, in ι-reduction (§8.3).
