@@ -137,6 +137,10 @@ func (e *elab) contradiction(st *proofState, pos syntax.Pos) bool {
 				}
 			}
 		case isPrelude(f, "Eq") && len(args) == 3:
+			if p := e.distinctLits(args, h, pos); p != nil {
+				absurd(p)
+				return true
+			}
 			if p := e.noConfusion(args, h, target, u, pos); p != nil {
 				e.close(st, p)
 				return true
@@ -144,6 +148,21 @@ func (e *elab) contradiction(st *proofState, pos syntax.Pos) bool {
 		}
 	}
 	return false
+}
+
+// distinctLits proves False from h: a == b, where a and b are different
+// Nat literals, by Nat.NeOfBeqFalse, which the kernel checks by
+// computing Nat.Beq. Otherwise nil.
+func (e *elab) distinctLits(eq []*kernel.Expr, h *kernel.Expr, pos syntax.Pos) *kernel.Expr {
+	if !isPrelude(e.whnf(pos, eq[0]), "Nat") {
+		return nil
+	}
+	a, b := e.whnf(pos, eq[1]), e.whnf(pos, eq[2])
+	if a.Kind() != kernel.KNatLit || b.Kind() != kernel.KNatLit || a.Nat().Cmp(b.Nat()) == 0 {
+		return nil
+	}
+	refl := kernel.App(preludeConst("Eq.Refl", kernel.LNum(1)), preludeConst("Bool"), preludeConst("Bool.false"))
+	return kernel.App(preludeConst("Nat.NeOfBeqFalse"), a, b, refl, h)
 }
 
 // noConfusion proves target from h: a == b, where a and b are different

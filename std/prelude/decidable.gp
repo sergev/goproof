@@ -20,6 +20,47 @@ func Dite[A Sort(u)](c Prop, h Decidable[c], t func(h c) A, e func(h Not(c)) A) 
 	}
 }
 
+// The branches of if, when the condition is known (spec §7.8): simp
+// proves the condition from the hypotheses in scope.
+
+@simp
+theorem IfPos[A Sort(u), c Prop](h Decidable[c], t, e A, hc c) Ite(c, h, t, e) == t {
+	cases h {
+	case IsFalse(hn): exact switch hn(hc) {}
+	case IsTrue(_):   rfl
+	}
+}
+
+@simp
+theorem IfNeg[A Sort(u), c Prop](h Decidable[c], t, e A, hn Not(c)) Ite(c, h, t, e) == e {
+	cases h {
+	case IsFalse(_):  rfl
+	case IsTrue(hc): exact switch hn(hc) {}
+	}
+}
+
+@simp
+theorem IteSame[A Sort(u), c Prop](h Decidable[c], t A) Ite(c, h, t, t) == t {
+	cases h
+	all { rfl }
+}
+
+@simp
+theorem DitePos[A Sort(u), c Prop](h Decidable[c], t func(h c) A, e func(h Not(c)) A, hc c) Dite(c, h, t, e) == t(hc) {
+	cases h {
+	case IsFalse(hn): exact switch hn(hc) {}
+	case IsTrue(_):   rfl
+	}
+}
+
+@simp
+theorem DiteNeg[A Sort(u), c Prop](h Decidable[c], t func(h c) A, e func(h Not(c)) A, hn Not(c)) Dite(c, h, t, e) == e(hn) {
+	cases h {
+	case IsFalse(_):  rfl
+	case IsTrue(hc): exact switch hn(hc) {}
+	}
+}
+
 // decide(p) is the decision of p as a Bool (spec §5.7).
 func decide[p Prop](h Decidable[p]) Bool {
 	switch h {

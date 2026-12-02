@@ -1447,7 +1447,7 @@ theorem Ex() exists(n Nat) n + n == 4 {
 
 **`contradiction`**
 
-- **Effect.** Closes the goal if the context is contradictory, after unfolding definitions: it has a proof of `False`; proofs of `P` and `!P`; a proof of `a != a`; or an equation between different constructors, such as `Zero == Succ(n)`.
+- **Effect.** Closes the goal if the context is contradictory, after unfolding definitions: it has a proof of `False`; proofs of `P` and `!P`; a proof of `a != a`; an equation between different constructors, such as `Zero == Succ(n)`; or one between different `Nat` literals, such as `7 == 4`.
 - **Fails if** it finds none.
 
 **`exfalso`**
@@ -1584,7 +1584,7 @@ Location   = "at" IdentifierList .
 - **Effect.** Rewrites the target with the default `simp` set (§6.10) and the listed definitions and lemmas, until nothing changes, then closes it if it became trivial. `only` uses just the listed ones. `at h` rewrites hypothesis `h`. A listed definition is used through its equations (§8.6).
 - **Terms** are rewritten bottom-up with `==` rules, combined by `CongrArg`, in the arguments of applications that are not types, proofs, instances, or dependent.
 - **Propositions** are rewritten with `<->` rules, through `&&`, `||`, `!`, `->`, `<->`, and through `==` by rewriting its sides. So `simp` needs no axiom. It does not rewrite under binders, nor in a proposition used as a term.
-- **Conditional rules.** A rule with hypotheses applies when they follow from hypotheses in scope or from `simp`, to a depth of 2.
+- **Conditional rules.** A rule with hypotheses applies when they follow from hypotheses in scope or from `simp`, to a depth of 2. So the prelude's `IfPos`, `IfNeg`, `DitePos`, and `DiteNeg` take the branch of an `if` whose condition, or its negation, is a hypothesis: `simp h`.
 - **Permutations.** A rule that only permutes its parameters, as `AddComm`, applies only when it makes the term smaller in a fixed order, so it cannot loop.
 - **Computation.** Closed arithmetic on `Nat` literals is computed, and closed decidable propositions are decided.
 - **Constructors.** An equation between different constructors, as `Cons(x, s) == Nil` or `n + 1 == 0`, becomes `False`. One between the same constructor, as `Cons(x, s) == Cons(y, t)`, becomes the equations of its fields that are not proofs, `x == y && s == t`, unless the type of such a field depends on an earlier field. Proofs may depend on earlier fields. Both are proved by `T.NoConfusion` (§8.4).
