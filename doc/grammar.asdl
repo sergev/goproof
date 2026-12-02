@@ -190,12 +190,17 @@ module Grammar {
            | Try(TacticBlock block, Tactic? orElse) -- orElse is Try or Focus
            | For(TacticBlock block)
            | All(TacticBlock block)
-           | Simp(bool only, Expr* lemmas, Location? at)  -- §7.8
+           | Simp(bool suggest, bool only, bool hyps, Expr* lemmas,
+                  Location? at)                     -- simp? only *, f at h (§7.8)
            | Decide
            | Omega
-           | Auto(Expr* lemmas)                     -- auto, auto f, g
+           | Ring
+           | Linarith(Expr* facts)                  -- linarith h1, h2
+           | Auto(AutoOption* options, Expr* lemmas)  -- auto(depth: 8) f, g
 
     RewriteRule = (bool reverse, Expr rule)         -- h, or <-h
+
+    AutoOption = (identifier key, Expr value)       -- depth: 8
 
     -- at h1, |-, or at * (§7.8)
     Location = Everywhere                           -- at *

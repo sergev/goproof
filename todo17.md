@@ -15,10 +15,10 @@ theorem MapId(xs List[Nat]) xs.Map(func(n Nat) { n + 0 }) == xs { simp }
 
 theorem Chain(p, q, r Prop, hpq p -> q, hqr q -> r, hp p) r { auto(depth: 8) }
 
-theorem Half(x, y rat.Rat, h1 x < y, h2 2*y <= 3) x < rat.Rat(3, 2) { linarith }
+theorem Half(x, y rat.Rat, h1 x < y, h2 2*y <= 3) x < 3/2 { linarith }
 ```
 
-Design decisions, to be confirmed in T1:
+Design decisions, settled in the spec by T1:
 - **`simp` under binders.**
   - Propositions are rewritten under `forall` and `exists` by congruence lemmas of the prelude with `<->`, which need no axiom.
   - Terms are rewritten under `func` literals through `Funext`, which depends on `Quot.Sound`: such a proof uses the axiom, and `#axioms` shows it. Moving `Funext` into the prelude needs `Quot.Sound` there; `std_test.go`'s `allowed` decides which packages may use it.
@@ -38,27 +38,21 @@ Design decisions, to be confirmed in T1:
   - inexact eliminations use dark and grey shadows, as the Omega test does. The certificate gains steps for them, and `Check` and `CheckSound` check them.
   - Closed subterms that are not literals, as `List.Nil.Length()`, are reduced, with a bound on the reduction, before they become atoms (Roadmap §4, gaps found in M15).
 - **Rationals.** `std/rat` defines `Rat` as a normalized fraction: a structure of a numerator `Int`, a denominator `Nat`, and proofs that the denominator is positive and coprime with the numerator. So equality is structural and decidable, and needs no quotient or axiom, as in Lean's `Rat`.
-  - `rat.Rat(n, d)` builds the fraction `n/d` from integers, dividing by their `Gcd`; `Nat` and `Int` coerce to `Rat`, and numerals are `Rat`s where one is expected.
+  - `rat.Frac(n, d)` builds the fraction `n/d` from integers (not `rat.Rat(n, d)`, which would be a conversion, §5.6), dividing by their `Gcd`; `Nat` and `Int` coerce to `Rat`, and numerals are `Rat`s where one is expected.
   - `+`, `-`, `*`, `/` (with `x / 0 == 0`, as in Lean), `Inv`, `<`, `<=`, `Abs`, `Floor`, and `Ceil`, through the prelude's operator classes, with decidable order.
-  - The classes `Field[K]` and `LinearOrderedField[K]` go in `std/algebra` or the prelude, as T7 settles: `ring` needs `CommRing`, which is in the prelude, and `linarith` needs the ordered field.
+  - The classes `Field[K]` and `LinearOrderedField[K]` go in the prelude (`algebra.gp`, with `CommSemiring` and `CommRing`), since `linarith`'s library must be checkable in every package (spec §7.8).
   - The `Gcd` of `std/nat` is extended to `Int`, as `nat.Gcd` of the absolute values.
-- **`linarith`** proves goals of linear arithmetic over a `LinearOrderedField`, as `Rat`: hypotheses and the negated target, with `<`, `<=`, `==`, `!=` and sums of products by numerals. It reuses the Fourier–Motzkin core of `omega`, over the field, without tightening, and its certificate is checked by reflection, as `omega`'s, with `Check` computed on `Rat` coefficients. It is incomplete only where Fourier–Motzkin is: not at all over a field.
+- **`linarith`** proves goals of linear arithmetic over a `LinearOrderedField`, as `Rat`: hypotheses and the negated target, with `<`, `<=`, `==`, `!=` and sums of products by numerals. It reuses the Fourier–Motzkin core of `omega`, over the field, without tightening, and its certificate is checked by reflection, as `omega`'s, with integer coefficients, so that it needs no `Rat` in the prelude: a quotient `e / k` by a numeral is an atom `y` with the fact `k * y == e`. It is incomplete only where Fourier–Motzkin is: not at all over a field.
 - **`auto`:**
   - takes keyed options as a call, `auto(depth: 8)`, with the default depth 5;
-  - uses hint sets: the attribute `@auto` adds a lemma to the package's `auto` set, as `@simp` does, and `auto` applies it as it applies the listed ones;
+  - uses hint sets: the attribute `@auto` adds a theorem, or the constructors of an inductive type, to the package's hints, as `@simp` does, and `auto` applies them as it applies the listed ones;
   - tries `simp` as a step, after the cheaper steps;
   - caches the goals that failed at a depth, so that the search does not repeat them.
 
 Do the tasks in order. Each one ends with something tested.
 
-## T1. Specification
-- [ ] Spec §7.8: `simp` under binders and its axiom, `simp *`, `simp?`, the linear normal form, `ring`, the complete `omega`, `linarith`, and the options and hints of `auto`. §9: `std/rat`. §6.10: the attribute `@auto`. §6.13: the new prelude classes and theorems. Appendix A, `doc/grammar.asdl`, and `doc/ast.asdl`: the grammar of `simp *`, `simp?`, `ring`, `linarith`, and `auto(…)`.
-- [ ] `doc/Tactics.md`: the design of each, as far as it is settled.
-- [ ] Roadmap.md: the decisions above, where they change the plan.
-- Done when: `TestSpecification` passes, with the new examples marked `<!-- fragment -->` until the tasks that implement them are done, and `make asdl` passes.
-
 ## T2. Syntax
-- [ ] The parser and the AST: `simp *` among the items of `simp`, `simp?`, `ring`, `linarith`, and `auto(depth: n)` with its keyed options. The formatter prints them.
+- [ ] The parser and the AST, with `doc/ast.asdl`: `simp *` among the items of `simp`, `simp?`, `ring`, `linarith`, and `auto(depth: n)` with its keyed options. The formatter prints them.
 - [ ] Golden tests in `syntax/testdata` and `format/testdata`; errors for an unknown option of `auto` and a misplaced `*`.
 - [ ] `syntax.TacticNames` and the VS Code grammar, which `TestVSCodeGrammar` compares.
 - Done when: the new forms parse, format, and round-trip, and the elaborator reports them as not implemented yet.
@@ -96,13 +90,13 @@ Do the tasks in order. Each one ends with something tested.
 
 ## T7. Rationals
 - [ ] `std/nat` and `std/prelude`: `Gcd` on `Int`, and the lemmas `Rat` needs: `GcdDvd` of quotients, coprimality of `a / g` and `b / g`.
-- [ ] `std/rat`: `Rat`, the constructor `rat.Rat(n, d)`, numerals and coercions from `Nat` and `Int`, decidable equality, `+`, `-`, `*`, `/`, `Inv`, `Abs`, `Floor`, `Ceil`, `<` and `<=` with decidable instances, and printing in `#eval` as `3/2`.
-- [ ] The laws: `Rat` is a `CommRing` (so `ring` works on it), a `Field`, and a `LinearOrderedField`; `Floor` and `Ceil` bound their argument. Settle where `Field` and `LinearOrderedField` live, and update the spec (§9, and §6.13 if the prelude).
+- [ ] `std/rat`: `Rat`, the constructor `rat.Frac(n, d)`, numerals and coercions from `Nat` and `Int`, decidable equality, `+`, `-`, `*`, `/`, `Inv`, `Abs`, `Floor`, `Ceil`, `<` and `<=` with decidable instances, and printing in `#eval` as `3/2`.
+- [ ] The laws: `Rat` is a `CommRing` (so `ring` works on it), a `Field`, and a `LinearOrderedField`; `Floor` and `Ceil` bound their argument. `Field` and `LinearOrderedField` are in the prelude (T1).
 - [ ] `std/README.md`: the package and its axioms (none). Exercises: the mean of two rationals lies between them, a geometric sum, and `1/2 + 1/3 == 5/6` by `decide`.
-- Done when: `goproof check std/rat` passes with no axioms, `#eval` prints `5/6` for `rat.Rat(1, 2) + rat.Rat(1, 3)`, and `ring` and `decide` prove the exercises.
+- Done when: `goproof check std/rat` passes with no axioms, `#eval` prints `5/6` for `rat.Frac(1, 2) + rat.Frac(1, 3)`, and `ring` and `decide` prove the exercises.
 
 ## T8. linarith
-- [ ] The prelude or `std/rat`: the reflected linear arithmetic over a `LinearOrderedField`, terms and linear combinations with `Rat` coefficients, `Check` and `CheckSound`, proved from the field's laws.
+- [ ] The prelude (`linarith.gp`): the reflected linear arithmetic over a `LinearOrderedField`, terms and linear combinations with integer coefficients, `Check` and `CheckSound`, proved from the field's laws.
 - [ ] `tactic_linarith.go`: read the hypotheses and the negated target as `omega` does, eliminate with the shared Fourier–Motzkin core, over the field, and apply `CheckSound`. Non-linear subterms are atoms.
 - [ ] The spec §7.8 and `doc/Tactics.md`; the grammar of `linarith`, with the AST and the VS Code grammar.
 - [ ] Tests: goals with strict and non-strict bounds, equalities, a goal that needs several hypotheses scaled, and a failure that lists the facts; `examples/exercises` uses it.
@@ -110,7 +104,7 @@ Do the tasks in order. Each one ends with something tested.
 
 ## T9. auto
 - [ ] `auto(depth: n)`, with the depth checked to be from 1 to 20.
-- [ ] `@auto` on theorems and constructors: the package's `auto` set, kept in views as `@simp` is, and used with those of the imports.
+- [ ] `@auto` on theorems and inductive types: the package's `auto` set, kept in views as `@simp` is, and used with those of the imports.
 - [ ] `simp` as a step, after the cheaper ones, only if it closes the goal.
 - [ ] A cache of the goals that failed at a depth, keyed by the goal's type and context up to renaming, cleared per `auto` call.
 - [ ] Tests: a chain that needs depth 8, a goal closed by a hint, one closed by `simp` inside the search, and a search that the cache makes fast, with `-v` notes in `elab/testdata`.

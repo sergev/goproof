@@ -1,6 +1,6 @@
 # Goproof Tactics
 
-This document describes how the tactics of Goproof work: the proof state, how each tactic builds its part of the proof term, and the algorithms of the automation, `simp`, `decide`, `omega`, and `auto`. The user's view of the tactics is in [Language_Specification.md](Language_Specification.md) §7 ("spec"). The tactics are part of the elaborator, described in [Elaborator.md](Elaborator.md), and the kernel, which checks their proofs, in [Kernel.md](Kernel.md).
+This document describes how the tactics of Goproof work: the proof state, how each tactic builds its part of the proof term, and the algorithms of the automation, `simp`, `decide`, `omega`, `ring`, `linarith`, and `auto`. The user's view of the tactics is in [Language_Specification.md](Language_Specification.md) §7 ("spec"). The tactics are part of the elaborator, described in [Elaborator.md](Elaborator.md), and the kernel, which checks their proofs, in [Kernel.md](Kernel.md).
 
 ## 1. Principles
 
@@ -9,7 +9,7 @@ A tactic proof is a program that builds a proof term. The tactics run in the ela
 Three rules follow:
 
 - **Every step is a term.** A tactic assigns its goal a term, which may contain new goals. No tactic adds declarations or axioms of its own.
-- **No axioms for automation.** `simp`, `decide`, and `omega` build proofs from the prelude's lemmas and from computation, so a theorem proved by them depends on no axiom (§7).
+- **No axioms for automation.** `simp`, `decide`, `omega`, `ring`, and `linarith` build proofs from the prelude's lemmas and from computation, so a theorem proved by them depends on no axiom (§7). The one exception is `simp` in the body of a function literal, which needs `Funext`, and so `Quot.Sound`.
 - **The library is in the prelude.** The lemmas that tactics put into proofs, as `OfDecideEqTrue`, the congruence lemmas of `simp`, and the reflected arithmetic of `omega`, are in `std/prelude`, which every package sees.
 
 The tactics are about 3,600 lines of Go, in `elab/tactic*.go`, and about 900 lines of Goproof in the prelude (`simp.gp`, `omega.gp`, `decidable.gp`).
@@ -25,6 +25,7 @@ The tactics are about 3,600 lines of Go, in `elab/tactic*.go`, and about 900 lin
 | `tactic_calc.go` | `calc` |
 | `tactic_decide.go`, `tactic_simp.go`, `simp_ctor.go`, `simpset.go` | `decide`, `simp` and its rule sets |
 | `tactic_omega.go`, `tactic_auto.go` | `omega`, `auto` |
+| `tactic_ring.go`, `tactic_linarith.go` | `ring` and `linarith` (M17) |
 
 ## 2. The proof state
 
@@ -200,7 +201,13 @@ If it reduces to `false`, `P` is false. If it does not reduce, the message says 
 
 **At a hypothesis.** `simp at h` simplifies the type of `h` to `q`, and replaces `h` by `h'.mp(h) : q`. If `q` is `False`, the goal is closed.
 
-**Limits.** `simp` does not rewrite under binders, since that would need function extensionality and propositional extensionality, which are axioms.
+**Binders** (M17, T3). Propositions under `forall` and `exists` are rewritten without an axiom: `prop` makes the bound variable a fresh local `x`, simplifies the body to `q(x)` with a proof `h(x) : p(x) <-> q(x)`, and abstracts `x` again, giving `ForallCongr(func(x) { h(x) })` or `ExistsCongr(…)`. In an implication `p -> q`, the simplified antecedent `p'` is a local while `q` is simplified, so that conditional rules in `q` can discharge their hypotheses with it (`ImpCongrCtx`). Rules for quantifiers whose body became trivial, as `ExistsFalse` and `ForallTrue`, are `@simp` lemmas of the prelude. Terms under a function literal are rewritten the same way, with an `==` proof combined by `Funext`, so such a proof depends on `Quot.Sound`; a `simp` that rewrites no function literal does not. The memo of results is keyed per binder context, since a result may mention the bound local. Types of binders are not rewritten, and nor are dependent bodies whose type would change.
+
+**`simp *`** adds the hypotheses in scope as rules, as a listed hypothesis is: an equation, an `<->`, a negation, or another proposition. At a location `h`, the rule from `h` itself is left out.
+
+**`simp?`** records the rules that rewrote something, including those used inside discharges, by the name of their declaration or hypothesis. A definition unfolded by its equations is recorded once, by its name. The built-in steps, as the congruences, ground arithmetic, decisions, `ctorEq`, binders, and the linear normal form, need no name. The note prints `simp only` with the names, the declarations first, in the order of first use, then the hypotheses, and the location of the call; names are printed as the user can write them at that point (qualified by an import name if needed).
+
+**Linear arithmetic** (M17, T4). A term of type `Nat` or `Int` headed by `+`, `-`, or `*` by a literal is reified as `omega` reifies its facts (§7.3), and its linear form is rebuilt as a term in a normal form: the atoms in the order of `termLess`, each with its coefficient, then the constant. On `Int`, the proof is the prelude's lemma that a term denotes what its `Linear()` denotes; on `Nat`, it goes through `Int.OfNat`, which is injective, and a subtraction is an atom. A comparison `a == b`, `a <= b`, or `a < b` whose sides share terms is rewritten to one without them, by the cancellation lemmas of `Nat` and `Int`: both sides are first written as `a' + c` and `b' + c` in the normal form.
 
 ### 7.3 omega
 
@@ -218,6 +225,13 @@ If it reduces to `false`, `P` is false. If it does not reduce, the message says 
 3. **Terms** (`reify`). Expressions become the prelude's `Term`s over *atoms*: `+`, `-`, unary `-`, and multiplication by a literal are kept; any other subterm is an atom, indexed in a list `xs`. Natural numbers are cast to `Int`: `+`, `*` by a literal, and `Succ` are kept, and other subterms become atoms `Int.OfNat(x)`, with the side fact `NonNeg(Int.OfNat(x))`. Truncated subtraction `m - n` is an atom with the side fact `NatSubCases`: `n <= m` and it is `m - n` over `Int`, or `m < n` and it is `0`; the disjunction is split later. `x / k` and `x % k` by a positive literal are atoms with the side fact `NatDivMod`: `x == k·(x / k) + x % k` and `x % k < k`. Side facts are read only in the cases that use their atom.
 
 **Search** (`search`). The facts are linear: `c + Σ cᵢ·xᵢ >= 0`. Fourier–Motzkin elimination removes one atom at a time, choosing the one with the fewest new combinations: each pair of facts with positive and negative coefficients is combined to cancel it (`Comb`). Every new fact is *tightened*: divided by the gcd of its coefficients, with the constant rounded down (`Tight`). The search ends when a fact has no atoms and a negative constant: a contradiction. It fails after 2,000 facts, or when no atom is left to eliminate. There are no dark and grey shadows, so `omega` can fail on goals that hold over the integers.
+
+**The Omega test** (M17, T5) makes the search complete:
+
+- **Equalities** are kept as such, rather than as two facts. Each is divided by the gcd of its coefficients; if the gcd does not divide the constant, the facts are refuted. An atom with coefficient ±1 is solved for and substituted into the other facts, an exact step, done by `Comb` with the side of the equation of the right sign. If no coefficient is ±1, Pugh's modular step introduces a new variable `σ`, defined from the atoms by an exact division, whose equation has a coefficient ±1; it ends since the coefficients shrink. The certificate gets a step for it, and `CheckSound` quantifies over the atoms, so that the list of atoms may grow by `σ`'s value.
+- **Inexact eliminations.** Eliminating `x` is exact if, in each pair, one of its coefficients is ±1. Otherwise, after the real shadow fails to refute the facts, the search splits: for each lower bound `b·x >= β` with `a` the largest upper coefficient, either `b·x - β > k`, with `k = (a·b - a - b) / a`, in every lower bound, whose combinations are the dark shadow, or `b·x - β == i` for an `i` from 0 to `k`, in one of them: the grey shadows, each an equality solved as above. Both are case splits on linear facts, `t >= 0` or `-t - 1 >= 0`, which hold over the integers, so the certificate needs only a step `Split(t)` with a certificate per side.
+- **Closed atoms.** A closed subterm that is not a literal is reduced by the kernel's `whnf` within a bound of steps, and read again if it became a literal or arithmetic; otherwise it stays an atom.
+- **The core** of Fourier–Motzkin, the choice of atoms, combination, and the bookkeeping of which facts a fact came from, works on rational coefficients too, without tightening and splits, for `linarith`.
 
 **Case splits.** If the facts alone are not contradictory, the first disjunction is split: each side is added as a fact, and refuted on its own, with its own side facts. The proof combines them with `OrElim`.
 
@@ -249,7 +263,31 @@ CheckSound(steps, facts, xs, Eq.Refl(true), holds)
 
 A step that leaves goals succeeds only if each of them is solved at a smaller depth. If no step succeeds, the proof state is restored, and `auto` fails without changing it.
 
+M17 (T9) adds:
+
+- **Options.** `auto(depth: n)` sets the depth, from 1 to 20; the elaborator evaluates `n`, a `Nat` literal, and rejects unknown keys.
+- **Hints.** The `@auto` theorems of the package and of its imports, kept in views as `@simp` theorems are, and the constructors of `@auto` inductive types, are applied after the listed lemmas.
+- **`simp`** is a last step, with the default set and the listed lemmas, kept only if it closes the goal.
+- **A failure cache.** A goal that failed at depth `d` fails at every depth up to `d`. The key is the goal's target and context with locals numbered in order, so that goals equal up to the names of locals share it. The cache lives for one call.
+
 ![The search of auto on a small goal.](figures/auto.svg)
+
+### 7.5 ring
+
+`ring` (M17, T6) proves `a == b` in a commutative semiring or ring by reflection, as `omega` does:
+
+- **Classes.** The prelude's `CommSemiring[R]` extends `Add`, `Mul`, and `OfNat` with the laws of a commutative semiring, and `CommRing[R]` adds `Neg` and `Sub`; numerals `OfNat.ofNat(n)` are the sums of ones, a law of the class. `Nat` and `Int` have instances in the prelude, `Rat` in `std/rat`; `std/algebra`'s classes are connected with them (T6 decides how).
+- **Reification.** Both sides become `RingExpr`s over atoms: `+`, `*`, numerals, `^` by a `Nat` literal, and in a ring `-` and negation. Other subterms are atoms, indexed in a list `xs`; on `Nat`, a subtraction is an atom.
+- **Normal form.** `Norm` gives a polynomial: a list of monomials sorted by their atoms and exponents, with non-zero coefficients, integers in a ring and natural numbers in a semiring. `Check(e1, e2)` compares the normal forms of both sides, by computation, and `CheckSound` proves `e1.Denote(xs) == e2.Denote(xs)` from `Check(e1, e2) == true`, from the class laws.
+- **Failure** shows the two normal forms, printed as sums of monomials over the user's atoms.
+
+### 7.6 linarith
+
+`linarith` (M17, T8) refutes linear facts over an ordered field: a type with an instance of the prelude's `LinearOrderedField`.
+
+- **Facts** are read as `omega` reads them, with strictness kept: `t > 0`, `t >= 0`, or `t == 0`, over `Lin`s with integer coefficients. A quotient `e / k` by a positive numeral is an atom `y` with the side fact `k * y == e`, and a rational numeral `p / q` is the atom of the quotient. A `!=` splits into `<` and `>`.
+- **Search.** The Fourier–Motzkin core of `omega`, without tightening, keeps for each fact the non-negative combination of the original facts it came from. A contradiction is a fact `c > 0` with `c <= 0`, or `c >= 0` with `c < 0`.
+- **Certificate.** Only that combination: a list of coefficients, one per fact, non-negative except on equalities. `Check` computes the combination and tests that its atoms cancel and its constant contradicts its strictness; `CheckSound`, proved from the field's laws, refutes facts that hold. The integers are mapped into the field by `IntCast`, through numerals and negation.
 
 ## 8. Errors and messages
 

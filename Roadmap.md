@@ -36,20 +36,20 @@ These are ordered by importance. Each one makes the prover more usable on its ow
 ### M17. Stronger automation
 **Goal:** the routine algebra and arithmetic of the library is automatic, over the integers and the rationals.
 - **`simp`:**
-  - rewriting under binders, through `Funext` (depends on `Quot.Sound`) for terms and through `forall`/`exists` congruence for propositions;
-  - `simp [*]`, which uses all hypotheses;
+  - rewriting under binders, through `Funext` for terms and through `forall`/`exists` congruence for propositions; `Funext` moves into the prelude, its one theorem that depends on `Quot.Sound`;
+  - `simp *`, which uses all hypotheses;
   - `simp?`, which prints the `simp only` call that would suffice;
   - arithmetic normalization of linear terms, reusing the normal form of `omega`.
 - **`ring`**, which normalizes commutative (semi)ring expressions by reflection, as `omega` does:
   - a polynomial normal form in the prelude, with `Check` and `CheckSound`;
   - it works for `Nat`, `Int`, and the `std/algebra` instances;
-  - the class it needs moves into the prelude.
+  - its classes `CommSemiring` and `CommRing`, over the operator classes, are in the prelude, and `std/algebra`'s are connected with them.
 - **`omega`:** dark and grey shadows, or the Omega test proper, so that it is complete for linear integer arithmetic. Hypotheses under `exists` and `forall` are out of scope.
-- **Rationals.** `std/rat`: `Rat` as a normalized fraction, a structure of a numerator, a positive denominator, and a proof that they are coprime, so that equality is structural and decidable, with no quotient. Arithmetic, order, and their laws; the classes of fields and ordered fields, with `Rat` as their instance; `ring` on `Rat`.
-- **`linarith`**, which proves linear goals over ordered fields, as `Rat`, by the Fourier–Motzkin core it shares with `omega`, without tightening, and a certificate checked by reflection.
+- **Rationals.** `std/rat`: `Rat` as a normalized fraction, a structure of a numerator, a positive denominator, and a proof that they are coprime, so that equality is structural and decidable, with no quotient. `rat.Frac(n, d)` builds a fraction. Arithmetic, order, and their laws; the classes of fields and ordered fields, in the prelude, with `Rat` as their instance; `ring` on `Rat`.
+- **`linarith`**, which proves linear goals over ordered fields, as `Rat`, by the Fourier–Motzkin core it shares with `omega`, without tightening, and a certificate with integer coefficients checked by reflection in the prelude.
 - **`auto`:**
   - configurable depth (`auto(depth: 8)`);
-  - hint sets through an attribute `@auto`;
+  - hint sets through an attribute `@auto` on theorems and inductive types;
   - `simp` as a step;
   - a cache of failed goals, to cut repeated search.
 
