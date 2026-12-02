@@ -34,7 +34,7 @@ These hold for every milestone below:
 These are ordered by importance. Each one makes the prover more usable on its own.
 
 ### M17. Stronger automation
-**Goal:** the routine algebra and arithmetic of the library is automatic.
+**Goal:** the routine algebra and arithmetic of the library is automatic, over the integers and the rationals.
 - **`simp`:**
   - rewriting under binders, through `Funext` (depends on `Quot.Sound`) for terms and through `forall`/`exists` congruence for propositions;
   - `simp [*]`, which uses all hypotheses;
@@ -45,14 +45,15 @@ These are ordered by importance. Each one makes the prover more usable on its ow
   - it works for `Nat`, `Int`, and the `std/algebra` instances;
   - the class it needs moves into the prelude.
 - **`omega`:** dark and grey shadows, or the Omega test proper, so that it is complete for linear integer arithmetic. Hypotheses under `exists` and `forall` are out of scope.
-- **`linarith`**, which proves linear goals over ordered fields once `Rat` exists (long term). Until then, the infrastructure is shared with `omega`.
+- **Rationals.** `std/rat`: `Rat` as a normalized fraction, a structure of a numerator, a positive denominator, and a proof that they are coprime, so that equality is structural and decidable, with no quotient. Arithmetic, order, and their laws; the classes of fields and ordered fields, with `Rat` as their instance; `ring` on `Rat`.
+- **`linarith`**, which proves linear goals over ordered fields, as `Rat`, by the Fourier–Motzkin core it shares with `omega`, without tightening, and a certificate checked by reflection.
 - **`auto`:**
   - configurable depth (`auto(depth: 8)`);
   - hint sets through an attribute `@auto`;
   - `simp` as a step;
   - a cache of failed goals, to cut repeated search.
 
-**Done when** the `std/algebra` and M15 lemmas need no manual arithmetic steps that `ring` or `omega` would prove.
+**Done when** the `std/algebra`, `std/rat`, and M15 lemmas need no manual arithmetic steps that `ring`, `omega`, or `linarith` would prove.
 
 ### M18. Proof export and a standalone verifier
 **Goal:** a proof can be checked again by a small program that trusts only the kernel. The elaborator's queries to the kernel (`Infer`, `WHNF`, `IsDefEq`) need no trust. Only the `Add` calls do, and they already flow one way as records, so the records of a package are a complete certificate of it.
@@ -98,7 +99,7 @@ These have no fixed order, and are picked up when they serve a concrete need.
 - **Other tactics:**
   - congruence closure (`cc`);
   - `norm_num` for numeric literals beyond `Nat`;
-  - `field` once `Rat` and `Real` exist;
+  - `field`, now that `Rat` exists;
   - `positivity`;
   - `conv` blocks, to rewrite at a chosen position.
 - **A rule-based search in the style of Aesop**, with user rule sets.
@@ -116,10 +117,10 @@ These have no fixed order, and are picked up when they serve a concrete need.
 - **Fewer limits on nested inductive types:** nested occurrences under binders and in indices.
 - **Coinductive types**, or a documented encoding of them.
 - **Structure updates** (`p{x: 1, ..q}` in Go style), and pattern matching on structures in `intro` and `have`.
-- **`Quot`-based types** in the library: `Multiset`, `Rat`, `Finset`.
+- **`Quot`-based types** in the library: `Multiset`, `Finset`.
 
 **Library**
-- `Rat`, `Real` (Cauchy sequences over a quotient), and `Complex`.
+- `Real` (Cauchy sequences over a quotient), and `Complex`.
 - Finite sets and big operators (`Sum`, `Prod` over `Finset`).
 - Algebra: groups, rings, fields, modules, ideals, and order structures.
 - Number theory and combinatorics, as worked examples.
