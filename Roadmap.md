@@ -87,13 +87,6 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
 
 ## 3. Milestones
 
-- **M10. Classes, structures, and notation.**
-  - Interface instance resolution and struct projections and inheritance.
-  - Operators (`+`, `*`, `==`, `<=`) dispatched through classes.
-  - Coercions.
-  - `if`, whose condition needs a `Decidable` instance.
-  - The algebraic hierarchy via interfaces, with operators and numerals for `Int`.
-  - Methods on the auxiliary types of nested inductive types (§6.7.2).
 - **M11. Automation.**
   - `simp` with `@simp` lemma sets and `decide`.
   - Linear arithmetic over Nat/Int (`omega`), which completes the default proof of `decreasing` obligations.
