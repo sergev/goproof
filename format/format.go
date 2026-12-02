@@ -217,12 +217,16 @@ func (p *printer) multiLine(from, to syntax.Pos, items ...syntax.Node) bool {
 }
 
 // alwaysMultiLine reports whether n contains a switch, a case block, or a
-// calc, which have one clause or step per line.
+// calc, which have one clause or step per line, unless they have none.
 func alwaysMultiLine(n syntax.Node) bool {
 	found := false
 	syntax.Inspect(n, func(n syntax.Node) bool {
-		switch n.(type) {
-		case *syntax.Switch, *syntax.CaseBlock, *syntax.Calc:
+		switch n := n.(type) {
+		case *syntax.Switch:
+			found = len(n.Clauses) > 0
+		case *syntax.CaseBlock:
+			found = len(n.Cases) > 0
+		case *syntax.Calc:
 			found = true
 		}
 		return !found

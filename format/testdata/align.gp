@@ -40,3 +40,11 @@ var (
 	x Nat // first
 	longname Nat // second
 )
+
+// An empty switch stays on one line.
+theorem NoCases(h False) 1 == 2 { exact switch h  {} }
+
+theorem NoCases2(h False) 1 == 2 {
+	cases h {
+	}
+}

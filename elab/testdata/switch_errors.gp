@@ -130,3 +130,6 @@ func strMissing(s String) Nat {
 	case "a": 1
 	}
 }
+
+// No cases on a type with constructors.
+func noCasesNat(n Nat) Nat { switch n {} } // ERROR "missing case _"

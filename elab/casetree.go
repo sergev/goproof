@@ -204,14 +204,14 @@ func isAt(is, vars []*kernel.Expr) []*kernel.Expr {
 	return out
 }
 
-// impossibleCandidate reports whether x is a local of an inductive family
-// whose indices are not variables.
+// impossibleCandidate reports whether x is a local of an inductive type
+// without constructors, or of a family whose indices are not variables.
 func (m *matcher) impossibleCandidate(x *kernel.Expr) bool {
 	if x.Kind() != kernel.KFVar || x.Value() != nil {
 		return false
 	}
 	ii, _, _, ok := m.e.inductiveOf(m.sw.Pos(), m.e.instantiate(x.Type()))
-	return ok && ii.NumIndices > 0 && slices.Contains(m.indexVarsAll(x, ii.NumIndices), nil)
+	return ok && (len(ii.Ctors) == 0 || ii.NumIndices > 0 && slices.Contains(m.indexVarsAll(x, ii.NumIndices), nil))
 }
 
 // indexVarsAll is indexVars, with an entry for each index.

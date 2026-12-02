@@ -446,6 +446,10 @@ func (p *printer) localDecl(d syntax.LocalDecl) {
 func (p *printer) switchExpr(x *syntax.Switch) {
 	p.write("switch ")
 	p.exprs(x.Scrutinees, 1)
+	if len(x.Clauses) == 0 && !p.commentsIn(x.Lbrace, x.End()) {
+		p.write(" {}") // no cases, on an empty type
+		return
+	}
 	p.write(" {")
 	p.mark(x.Lbrace)
 	for i, c := range x.Clauses {
@@ -686,6 +690,10 @@ func (p *printer) location(at []*syntax.Ident) {
 
 func (p *printer) caseBlock(b *syntax.CaseBlock) {
 	if b == nil {
+		return
+	}
+	if len(b.Cases) == 0 && !p.commentsIn(b.Pos(), b.End()) {
+		p.write(" {}")
 		return
 	}
 	p.write(" {")

@@ -168,3 +168,13 @@ func greet(s String) Nat {
 #reduce classify('z')
 #reduce greet("hello")
 #reduce greet("hi!")
+
+// A switch with no cases on a type without constructors.
+type void inductive {
+}
+
+theorem noCasesFalse(h False) 1 == 2 { exact switch h {} }
+
+func absurd[A Type](v void) A { switch v {} }
+
+func noCasesSecond(n Nat, h False) Nat { switch n, h {} }

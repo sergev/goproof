@@ -623,7 +623,7 @@ func zip(xs, ys List[Nat]) List[Nat] {
 
   Any other equation is an error that shows it. If the result type depends on the scrutinee, the scrutinee gets an equation too, solved last, when the indices agree.
 - **Determined variables.** A pattern variable that the types determine, such as an index of a constructor, names the value they determine. Implicit fields that are not written are determined the same way, or are wildcards.
-- **No cases.** A `switch` with no cases, on a value whose type rules out every constructor, such as a proof of `Even(1)`, has any type.
+- **No cases.** A `switch` with no cases, on a value of a type without constructors, as `False`, or whose type rules out every constructor, as a proof of `Even(1)`, has any type: `switch h {}`.
 - **Compilation.** Patterns compile to a tree of `T.CasesOn` (§8.4). Numeric literals and `p + k` compile to successors, characters to `Char.OfNat`, and strings to `String.Mk` of a list.
 
 ![How a switch on two lists compiles to a tree of CasesOn.](figures/casetree.svg)
