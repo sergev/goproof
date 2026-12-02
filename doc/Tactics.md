@@ -1,0 +1,244 @@
+# Goproof Tactics
+
+This document describes how the tactics of Goproof work: the proof state, how each tactic builds its part of the proof term, and the algorithms of the automation, `simp`, `decide`, `omega`, and `auto`. The user's view of the tactics is in [Language_Specification.md](Language_Specification.md) §7 ("spec"). The tactics are part of the elaborator, described in [Elaborator.md](Elaborator.md), and the kernel, which checks their proofs, in [Kernel.md](Kernel.md).
+
+## 1. Principles
+
+A tactic proof is a program that builds a proof term. The tactics run in the elaborator, which is not trusted: the term they build is checked by the kernel like any other. So a tactic may use any heuristic, search, or outside computation, as long as it ends with a term. A bug in a tactic can make a proof fail, never make a false statement provable.
+
+Three rules follow:
+
+- **Every step is a term.** A tactic assigns its goal a term, which may contain new goals. No tactic adds declarations or axioms of its own.
+- **No axioms for automation.** `simp`, `decide`, and `omega` build proofs from the prelude's lemmas and from computation, so a theorem proved by them depends on no axiom (§7).
+- **The library is in the prelude.** The lemmas that tactics put into proofs, as `OfDecideEqTrue`, the congruence lemmas of `simp`, and the reflected arithmetic of `omega`, are in `std/prelude`, which every package sees.
+
+The tactics are about 3,600 lines of Go, in `elab/tactic*.go`, and about 900 lines of Goproof in the prelude (`simp.gp`, `omega.gp`, `decidable.gp`).
+
+| File | Contents |
+|:---|:---|
+| `tactic.go` | the proof state, the tactic dispatcher, goal display |
+| `tactic_basic.go` | `intro`, `apply`, `assumption`, `exfalso`, `show`, `rfl`, `revert`, local definitions |
+| `tactic_ctor.go` | snapshots, `constructor`, `left`, `right`, `exists`, `contradiction` |
+| `tactic_comb.go` | `{ }`, `try`, `for`, `all` |
+| `tactic_rewrite.go`, `tactic_unfold.go` | `rewrite`, `unfold` |
+| `tactic_cases.go`, `tactic_induction.go` | `cases`, destructuring, `induction` |
+| `tactic_calc.go` | `calc` |
+| `tactic_decide.go`, `tactic_simp.go`, `simpset.go` | `decide`, `simp` and its rule sets |
+| `tactic_omega.go`, `tactic_auto.go` | `omega`, `auto` |
+
+## 2. The proof state
+
+The proof state is a list of *goals*. A goal is a metavariable of the elaborator (Elaborator.md §7), marked so that only tactics assign it, together with its local context: a list of named locals.
+
+```go
+// tactic.go
+type goal struct {
+	mv    *kernel.Expr // its metavariable
+	scope []binding    // its local context, with names
+}
+
+type proofState struct {
+	goals []*goal
+}
+```
+
+- **Start.** `proof` makes one goal: the statement of the theorem, or the expected type of `proof { … }`, in the current scope.
+- **Steps.** `tactics` runs the tactics in order. Each works on the main goal, `goals[0]`. A tactic run with no goals left is an error.
+- **End.** Goals left at the end of a block are an error, listing them. Otherwise the first goal's metavariable, instantiated, is the proof term.
+
+**Assigning a goal.** A tactic changes the state in one of three ways:
+
+- **Close** the goal with a complete term: `exact e`, `rfl`, `assumption`.
+- **Replace** it by new goals, assigning it a term that contains them: `apply f` assigns `f(?a, ?b)`, and `?a`, `?b` become goals.
+- **Add locals**, as `intro`, `cases`, and local definitions do. The new goal lives in a larger context, so the old goal is assigned `λ(x). ?new` by a *delayed assignment*: it is made only when `?new` is complete, since only then can the body be abstracted over `x` (`delay` in `elab/meta.go`).
+
+![A small proof: the goals after each tactic, and the term they build.](figures/tactic_proof.svg)
+
+**Failure.** A tactic that fails reports an error with the goals as notes (`tfail`), and abandons the declaration with `panic(bailout{})`.
+
+**Snapshots.** A `snapshot` saves the goals, a mark of the metavariable assignments, the count of diagnostics, the pending elaboration, and the instance problems. `attempt(st, f)` runs `f`, and restores the snapshot if `f` fails or reports an error. The combinators and the automation are built on it.
+
+## 3. Basic tactics
+
+Each tactic is listed with the term it assigns. `?g` is the main goal, and `?n` the new one.
+
+| Tactic | Assigns `?g` | New goals |
+|:---|:---|:---|
+| `exact e` | `e`, elaborated at the target | none |
+| `intro x` | `λ(x). ?n`, delayed | the body, with `x` in context |
+| `apply f` | `f(?a1, …, ?ak)`, after unifying the result | the explicit `?ai` left open |
+| `rfl` | `Eq.Refl(a)`, or `IffRefl(a)` | none |
+| `assumption` | a hypothesis `h` | none |
+| `exfalso` | `False.Rec(?n)` | `False` |
+| `show P` | `?n`, of type `P` | `P` |
+| `constructor` | `C(?a1, …)`, as `apply` | the fields |
+| `left`, `right` | the first or second constructor, as `apply` | its fields |
+| `exists w` | `Exists.Intro(w, ?n)` | the body at `w` |
+| `contradiction` | `False.Rec(p)`, or `T.NoConfusion(h)` | none |
+| `revert x` | `?n(x)` | `Π(x). target` |
+| `x := e` | `(λ(x). ?n)(e)`, or a `let` | the goal, with `x` in context |
+| `sorry` | `SorryAx(target)` | none |
+
+Notes:
+
+- **`intro`** unfolds the target to a `Π` if it is not one, so `!P` introduces a proof of `P`. A pattern `{x, y}` introduces a local, then destructures it. A name already in scope gets primes (`freshName`).
+- **`apply`** adds arguments one by one, as metavariables, until the type of `f(?a1, …)` unifies with the target. Implicit arguments it cannot determine are an error; explicit ones become goals, in order.
+- **`constructor`** tries each constructor of the target's type, with `attempt`, and takes the first that applies.
+- **`contradiction`** looks through the hypotheses, last first, for `False`; a `!P` with a proof of `P` in context; `a != a`; or an equation of two different constructors, which `T.NoConfusion` refutes. A numeral counts as `Zero` or `Succ`.
+- **Local definitions** of proofs add a hypothesis whose value is forgotten; other terms add a `let`. Several names with one value destructure it, as `cases` does.
+
+## 4. Rewriting and unfolding
+
+### 4.1 rewrite
+
+`rewrite h` replaces the left side of an equation `a == b` by its right side, in the target or in hypotheses (`tactic_rewrite.go`).
+
+1. **The rule.** The term `h` is elaborated, and its parameters become metavariables, so that a lemma like `AddComm(m, n)` can be used without arguments. An equivalence `p <-> q` becomes the equation `p == q` through the axiom `Propext`, which must be in the environment. With `<-`, the equation is reversed.
+2. **The match** (`abstractRule`). The subterms of the target are searched, outermost first, for one with the head of `a` whose arguments unify with `a`'s (`matchKeyed`). The head is not unfolded, so `rewrite` does not find matches hidden behind definitions. The first match fills in the rule's parameters.
+3. **The motive.** Every occurrence of the matched `a` is replaced by a new variable `x`, giving the motive `λ(x). target[a := x]`.
+4. **The proof.** The new goal is `motive(b)`. The old goal is assigned the *transport* `Eq.Rec(motive', ?n, Eq.Symm(h))`, which turns a proof of `motive(b)` into a proof of `motive(a)`.
+5. **rfl.** At the end, `rewrite` tries `rfl` on the new goal.
+
+At a hypothesis `h2`, the transport goes the other way: a new hypothesis of the same name, `motive(b)`, is proved from `h2` and replaces it.
+
+### 4.2 unfold
+
+`unfold f` (`tactic_unfold.go`) depends on how `f` is defined:
+
+- **Not recursive.** The constant is replaced by its definition, β-reduced where it is applied (`deltaBeta`). The new goal is definitionally equal to the old one, so the goal is simply replaced.
+- **Recursive.** The kernel definition is a term over `BRecOn` or `WellFounded.Fix`, which would be unreadable. So `unfold` rewrites with the equation theorems instead (Elaborator.md §10.4): each leaf equation `f.EqN` as often as it matches, or else the unfolding equation `f.Unfold`, which is applied once, since the calls it exposes match it too.
+
+## 5. Case analysis and induction
+
+**cases** (`tactic_cases.go`). `cases e` is a `switch` on `e` whose cases are goals. It builds one switch clause per constructor, from the case block or from the constructors' field names, and compiles it with the case tree of `switch` (`splitGoal`). So it inherits all of pattern matching: impossible constructors are left out, index equations are solved, and dependent hypotheses are generalized. Each case's body is a new goal, in the context of the pattern's locals. The old goal is assigned the `CasesOn` term. A term `e` that is not a variable is generalized first. Destructuring, in `intro` patterns and local definitions, is a one-case `cases`.
+
+**induction** (`tactic_induction.go`). `induction x` uses the eliminator `T.Rec` directly, so that each case gets induction hypotheses:
+
+1. **Generalize.** The indices of `x`'s type must be distinct variables. They, `x`, the hypotheses that depend on them, and the names after `generalizing` are reverted into the target: `Π(reverted). target`.
+2. **Motive.** The motive is `λ(indices, x). Π(reverted). target`.
+3. **Cases.** For each constructor, a goal whose context has the fields, then the induction hypotheses, one per recursive field, then the reverted hypotheses introduced again under their names.
+4. **Term.** The old goal is assigned `T.Rec(motive, minor₁, …, indices, x)` applied to the reverted locals, where each minor premise is the λ of its case's goal.
+
+For a mutual group, the motives of the other types are trivial: `PUnit`, or `True` in `Prop`.
+
+**Case blocks.** With a case block, each clause names its constructor and its new locals, and its tactics must close its goal. Without one, the goals are left in constructor order.
+
+## 6. calc and the combinators
+
+**calc** (`tactic_calc.go`). Each step `a R b : p` is elaborated as a relation with a proof. `_` on the left is the previous right side. Two steps `r(a, b)` and `s(b, c)` chain through an instance of `Trans[A, r, s, ?t]`, resolved at once with `?t` as an output (`resolveNow`), which gives `Trans.trans(inst, p1, p2) : t(a, c)`. On `Nat`, `a <= b` is `Nat.Ble(a, b) == true`, so `calc` recognizes that shape as `<=` or `<`. The final relation must unify with the target.
+
+**Combinators** (`tactic_comb.go`):
+
+- **`{ … }`** runs the block on a state with the main goal alone, which it must close.
+- **`try { t1 } else { t2 }`** runs `t1` with `attempt`; if it fails, the state is restored and `t2` runs.
+- **`for { … }`** runs the block with `attempt` until it fails, or leaves the goals and the assignments unchanged, at most 1,000 times.
+- **`all { … }`** runs the block on each goal alone, and collects the goals they leave.
+
+## 7. Automation
+
+### 7.1 decide
+
+`decide` (`tactic_decide.go`) proves a closed decidable proposition `P`:
+
+1. Resolve an instance `inst` of `Decidable[P]`.
+2. Reduce `decide(P, inst)` with the kernel's `whnf`.
+3. If it is `true`, close the goal with `OfDecideEqTrue(P, inst, Eq.Refl(true))`. The kernel checks that term by evaluating `decide(P, inst)` again, so the elaborator's evaluation is not trusted.
+
+If it reduces to `false`, `P` is false. If it does not reduce, the message says why: `P` mentions locals, or the evaluation stops at an axiom or an opaque term.
+
+### 7.2 simp
+
+`simp` (`tactic_simp.go`) rewrites the target to a simpler form, to a fixed point, and proves the result equivalent. It needs no axiom: terms are rewritten with `==` proofs, combined by `CongrArg`, and propositions with `<->` proofs, combined by the prelude's congruence lemmas, as `AndCongr` and `ImpCongr` (`simp.gp`).
+
+![How simp rewrites a proposition.](figures/simp.svg)
+
+**Rules.** The rules come from the default `simp` set, unless `only` is given: the `@simp` theorems of the package, its imports, and the prelude (`simpset.go`). The listed names add more: theorems, hypotheses, and definitions, which are unfolded as rules of their own. Rules are indexed by the head of their left side (`ruleKey`). The statement of a rule, under its parameters, is:
+
+| Statement | Used as |
+|:---|:---|
+| `a == b` | rewrite term `a` to `b` |
+| `p <-> q` | rewrite proposition `p` to `q` |
+| `!p` | `p <-> False`, by `IffFalseIntro` |
+| `p`, another proposition | `p <-> True`, by `IffTrueIntro` |
+
+**Propositions** (`prop`). A proposition is simplified inside first (`propCongr`): the operands of `&&`, `||`, `!`, `->`, `<->`, each with its congruence lemma, and the two sides of `==`, as terms. Then its head is rewritten by an `<->` or `==` rule, as long as one applies, simplifying inside again after each step. Last, a closed decidable proposition is decided to `True` or `False` (`decided`).
+
+**Terms** (`term`). A term is simplified bottom-up (`congr`): the arguments of an application that are not types, proofs, instance arguments, or arguments that later types depend on. Then closed arithmetic on `Nat` literals is computed (`ground`), and the head is rewritten by `==` rules to a fixed point. Results are memoized per term.
+
+**Applying a rule** (`rewriteTop`):
+
+1. Instantiate the rule with fresh metavariables for its parameters.
+2. Match its left side against the term, head first, without unfolding the head (`matchKeyed`).
+3. **Discharge** the hypotheses that the match left open: by a hypothesis in scope, or by `simp` itself, to a depth of 2.
+4. **Permutations.** If the rule only permutes its parameters, as `AddComm`, apply it only when the result is smaller in a fixed order of terms (`termLess`: by size, then by printing). This keeps `simp` from looping on commutativity.
+5. Skip the rule if a metavariable remains or nothing changes; otherwise count a step. After 5,000 steps, `simp` fails.
+
+**The result.** `prop(target)` gives `q` and a proof `h : target <-> q`. If `q` is `True`, the goal is closed by `h.mpr(True.Intro)`; if `q` is `a == a`, by `h.mpr(Eq.Refl(a))`. Otherwise the goal becomes `q`, assigned `h.mpr(?n)`. If nothing changed, `simp` fails.
+
+**At a hypothesis.** `simp at h` simplifies the type of `h` to `q`, and replaces `h` by `h'.mp(h) : q`. If `q` is `False`, the goal is closed.
+
+**Limits.** `simp` does not rewrite under binders, since that would need function extensionality and propositional extensionality, which are axioms.
+
+### 7.3 omega
+
+`omega` (`tactic_omega.go`) proves goals of linear arithmetic over `Nat` and `Int` by *reflection*: the search runs in Go, and the kernel checks only a certificate, by computation.
+
+![How omega proves a goal by reflection.](figures/omega.svg)
+
+**Facts.** The goal is refuted from its hypotheses and its negation:
+
+1. If the target is not `False`, it must be decidable. A local `np : !target` is added to the facts, and the proof will be `ByContra(target, inst, λ(np). …)`.
+2. **Reading** (`read`). Each proposition is read as facts of the form `NonNeg(t)`, `t >= 0`, over terms `t`:
+   - `a <= b` and `a < b` on `Int` become `b - a >= 0` and `b - a - 1 >= 0`; on `Nat`, the same after casting to `Int`;
+   - `a == b` becomes two facts; `a != b` a disjunction, split later;
+   - `&&` gives both sides; `||` a disjunction; `!` is pushed inward through the prelude's lemmas (`NotAndOr`, `NotOrAnd`, …); `->` becomes `!p || q`.
+3. **Terms** (`reify`). Expressions become the prelude's `Term`s over *atoms*: `+`, `-`, unary `-`, and multiplication by a literal are kept; any other subterm is an atom, indexed in a list `xs`. Natural numbers are cast to `Int`: `+`, `*` by a literal, and `Succ` are kept, and other subterms become atoms `Int.OfNat(x)`, with the side fact `NonNeg(Int.OfNat(x))`. Truncated subtraction `m - n` is an atom with the side fact `NatSubCases`: `n <= m` and it is `m - n` over `Int`, or `m < n` and it is `0`; the disjunction is split later. `x / k` and `x % k` by a positive literal are atoms with the side fact `NatDivMod`: `x == k·(x / k) + x % k` and `x % k < k`. Side facts are read only in the cases that use their atom.
+
+**Search** (`search`). The facts are linear: `c + Σ cᵢ·xᵢ >= 0`. Fourier–Motzkin elimination removes one atom at a time, choosing the one with the fewest new combinations: each pair of facts with positive and negative coefficients is combined to cancel it (`Comb`). Every new fact is *tightened*: divided by the gcd of its coefficients, with the constant rounded down (`Tight`). The search ends when a fact has no atoms and a negative constant: a contradiction. It fails after 2,000 facts, or when no atom is left to eliminate. There are no dark and grey shadows, so `omega` can fail on goals that hold over the integers.
+
+**Case splits.** If the facts alone are not contradictory, the first disjunction is split: each side is added as a fact, and refuted on its own, with its own side facts. The proof combines them with `OrElim`.
+
+**The certificate.** The steps found, as a list of `Step.Comb(i, j, a, b)` and `Step.Tight(i, g, c, cs)`, become a term. The proof of `False` is:
+
+```go
+CheckSound(steps, facts, xs, Eq.Refl(true), holds)
+```
+
+- `facts` is the list of the facts' linear forms, `Linear()` of each `Term`;
+- `xs` is the list of the atoms, the user's expressions;
+- `holds` proves that each fact holds, from the hypotheses, through `LinearFact`, since `t.Denote(xs)` is the user's expression definitionally;
+- `Eq.Refl(true)` proves `Check(facts, steps) == true`, which the kernel computes: it replays each step on the facts and checks that the last one has no atoms and a negative constant.
+
+`CheckSound` (`omega.gp`) proves, once and for all, that a certificate accepted by `Check` refutes any facts that hold. So the size of the proof does not grow with the reasoning, and the kernel checks the certificate by evaluation.
+
+**Other uses.** `omegaProve` runs the same core without a proof state. The default proof of `decreasing` obligations uses it, with `x % y < y` added for remainders by a variable that `omega` proves positive.
+
+### 7.4 auto
+
+`auto` (`tactic_auto.go`) is a depth-first search with backtracking, to a depth of 5. At each goal it tries, in order:
+
+1. **Closing steps**, each with `attempt`: `assumption`, `rfl`, `contradiction`.
+2. **`intro`**, if the target is a function type, then search on.
+3. **`decide`**, if the target has no locals; then **`omega`**.
+4. **By the target's shape**: `constructor` on `&&`, `<->`, and `True`; `left`, then `right`, on `||`.
+5. **Destructuring** a hypothesis of type `&&` or `exists`, once per hypothesis on a path.
+6. **Applying** a hypothesis of function type, last first, then each lemma listed after `auto`, with fresh levels.
+
+A step that leaves goals succeeds only if each of them is solved at a smaller depth. If no step succeeds, the proof state is restored, and `auto` fails without changing it.
+
+![The search of auto on a small goal.](figures/auto.svg)
+
+## 8. Errors and messages
+
+- **Failing tactics** report the goals at the failure as notes, one hypothesis per line, then the target after `|-` (spec §7.1). Several goals are numbered.
+- **Unsolved goals** are reported at the closing `}` of the block.
+- **Automation** says what it tried: `simp made no progress`; `decide: … is false`, or why it does not evaluate; `omega could not prove the goal from the facts: …`, with the linear facts over the atoms; `auto could not prove the goal (depth 5)`.
+- **Backtracking** discards the errors of failed attempts: `attempt` truncates the diagnostics to the snapshot.
+
+## 9. Testing
+
+- **Golden tests** in `elab/testdata`: a file per tactic or group of tactics, such as `simp.gp`, `omega.gp`, `auto.gp`, and files of expected errors, as `simp_errors.gp` and `omega_errors.gp`, with `// ERROR` comments.
+- **`omegacheck.gp`** tests the prelude's reflection library directly, with hand-written certificates passed to `CheckSound`.
+- **Examples.** `examples/tactics.gp` uses every tactic and combinator, and `examples/testdata/errors/tactics.gp` and `automation.gp` their errors.
+- **Specification.** The tactic examples in the specification are checked by `TestSpecification`.
+- **The library.** `std/...` and the prelude's own proofs exercise the tactics on real proofs, and the kernel checks every term they build.

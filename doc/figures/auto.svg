@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="380" viewBox="0 0 940 380">
+<rect width="940" height="380" fill="white"/>
+<text x="20" y="26" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17.85" fill="#333333" text-anchor="start">f a -&gt; b,  g b -&gt; c  |-  a -&gt; c</text>
+<rect x="30" y="50" width="160" height="44" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="110" y="77.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">|- a -&gt; c</text>
+<rect x="260" y="50" width="160" height="44" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="340" y="77.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">x a  |- c</text>
+<line x1="190" y1="72" x2="252.5" y2="72" stroke="#333333" stroke-width="1.2"/>
+<polygon points="258,72 251.55,74.73 251.55,69.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="224" y="64" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="15.3" fill="#333333" text-anchor="middle">intro</text>
+<rect x="260" y="140" width="160" height="40" fill="#fbe3e3" stroke="#d62728" stroke-width="1.2" rx="3"/>
+<text x="340" y="165.35" font-family="Helvetica, Arial, sans-serif" font-size="15.3" fill="#333333" text-anchor="middle">assumption, rfl, …</text>
+<rect x="470" y="140" width="150" height="40" fill="#fbe3e3" stroke="#d62728" stroke-width="1.2" rx="3"/>
+<text x="545" y="165.35" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="15.3" fill="#333333" text-anchor="middle">omega</text>
+<rect x="670" y="140" width="150" height="44" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="745" y="167.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">|- b</text>
+<line x1="340" y1="94" x2="340" y2="132.5" stroke="#333333" stroke-width="1.2"/>
+<polygon points="340,138 337.27,131.55 342.73,131.55" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="380" y1="94" x2="539.69" y2="136.58" stroke="#333333" stroke-width="1.2"/>
+<polygon points="545,138 538.07,138.97 539.47,133.7" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="410" y1="94" x2="739.55" y2="137.28" stroke="#333333" stroke-width="1.2"/>
+<polygon points="745,138 738.25,139.86 738.96,134.46" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="600" y="112" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="15.3" fill="#333333" text-anchor="middle">apply g</text>
+<rect x="560" y="240" width="150" height="40" fill="#fbe3e3" stroke="#d62728" stroke-width="1.2" rx="3"/>
+<text x="635" y="265.36" font-family="Helvetica, Arial, sans-serif" font-size="15.3" fill="#333333" text-anchor="middle">apply g: c ≠ b</text>
+<rect x="760" y="240" width="150" height="44" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="835" y="267.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">|- a</text>
+<line x1="720" y1="184" x2="644.56" y2="234.92" stroke="#333333" stroke-width="1.2"/>
+<polygon points="640,238 643.82,232.13 646.87,236.65" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="770" y1="184" x2="830.77" y2="234.49" stroke="#333333" stroke-width="1.2"/>
+<polygon points="835,238 828.3,235.98 831.78,231.78" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="812" y="204" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="15.3" fill="#333333" text-anchor="start">apply f</text>
+<rect x="760" y="320" width="150" height="40" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="835" y="345.65" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="middle">assumption: x</text>
+<line x1="835" y1="284" x2="835" y2="312.5" stroke="#333333" stroke-width="1.2"/>
+<polygon points="835,318 832.27,311.55 837.73,311.55" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="20" y="230" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">depth first, to depth 5;</text>
+<text x="20" y="250" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">failed steps are undone</text>
+<text x="20" y="270" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">by attempt</text>
+<text x="20" y="330" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">proof: λ(x). g(f(x))</text>
+</svg>

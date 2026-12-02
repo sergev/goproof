@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="430" viewBox="0 0 940 430">
+<rect width="940" height="430" fill="white"/>
+<text x="20" y="26" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17.85" fill="#333333" text-anchor="start">theorem Swap(a, b Prop) a &amp;&amp; b -&gt; b &amp;&amp; a { … }</text>
+<text x="20" y="76" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">start</text>
+<rect x="170" y="50" width="330" height="40" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="335" y="75.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">?g : a &amp;&amp; b -&gt; b &amp;&amp; a</text>
+<text x="20" y="136" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">intro h</text>
+<rect x="170" y="110" width="330" height="40" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="335" y="135.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">?g1 : b &amp;&amp; a   (h in context)</text>
+<rect x="560" y="110" width="360" height="40" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="740" y="135.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">?g := λ(h). ?g1</text>
+<line x1="502" y1="130" x2="552.5" y2="130" stroke="#333333" stroke-width="1.2"/>
+<polygon points="558,130 551.55,132.73 551.55,127.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="20" y="196" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">constructor</text>
+<rect x="170" y="170" width="330" height="40" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="335" y="195.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">?p : b    ?q : a</text>
+<rect x="560" y="170" width="360" height="40" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="740" y="195.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">?g1 := And.Mk(?p, ?q)</text>
+<line x1="502" y1="190" x2="552.5" y2="190" stroke="#333333" stroke-width="1.2"/>
+<polygon points="558,190 551.55,192.73 551.55,187.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="20" y="256" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">exact h.right</text>
+<rect x="170" y="230" width="330" height="40" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="335" y="255.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">?q : a</text>
+<rect x="560" y="230" width="360" height="40" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="740" y="255.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">?p := h.right</text>
+<line x1="502" y1="250" x2="552.5" y2="250" stroke="#333333" stroke-width="1.2"/>
+<polygon points="558,250 551.55,252.73 551.55,247.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="20" y="316" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">exact h.left</text>
+<rect x="170" y="290" width="330" height="40" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="335" y="315.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">no goals</text>
+<rect x="560" y="290" width="360" height="40" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="740" y="315.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">?q := h.left</text>
+<line x1="502" y1="310" x2="552.5" y2="310" stroke="#333333" stroke-width="1.2"/>
+<polygon points="558,310 551.55,312.73 551.55,307.27" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="170" y="360" width="750" height="50" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="545" y="391.25" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17.85" fill="#333333" text-anchor="middle">proof: λ(h). And.Mk(h.right, h.left)   — then checked by the kernel</text>
+<text x="530" y="40" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="middle">assignments</text>
+</svg>
