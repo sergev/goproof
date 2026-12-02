@@ -57,16 +57,16 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files register lemmas, including from an imported package (a module of `elab/testdata/mods`), and invalid `@simp` statements are reported.
 
 ## T3. The simp engine
-- [ ] Rewrite the target bottom-up, to a fixed point:
+- [x] Rewrite the target bottom-up, to a fixed point:
   - **Terms.** Each rule rewrites an instance of its left side. Proofs are combined by congruence over applications, and dependent arguments are left alone.
   - **Propositions.** Rewrite them through `&&`, `||`, `!`, `->`, and `<->`, with `<->` proofs from congruence lemmas in the prelude, and through `==`, by rewriting its sides.
   - **Binders.** Do not rewrite under them. Record this in the spec.
-- [ ] Close the goal when the target becomes `True`, or `a == a`. Otherwise replace the target, through `Iff.mpr`.
-- [ ] `simp`, `simp f, h`, and `simp only f, h` (§7.8):
+- [x] Close the goal when the target becomes `True`, or `a == a`. Otherwise replace the target, through `Iff.mpr`.
+- [x] `simp`, `simp f, h`, and `simp only f, h` (§7.8):
   - a listed definition rewrites by its equation theorems (`f.Eq1`, …), or is unfolded if it has none;
   - listed hypotheses and lemmas are rules;
   - `only` drops the default set.
-- [ ] Fail if nothing changed. Bound the number of steps, and report a rewrite that does not terminate. Remove the M11 error for `simp`.
+- [x] Fail if nothing changed. Bound the number of steps, and report a rewrite that does not terminate. Remove the M11 error for `simp`.
 - Done when: `SimpAddZero` in examples/nat.gp checks, and test files cover rules of each form, the congruences, and the failures.
 
 ## T4. More of simp

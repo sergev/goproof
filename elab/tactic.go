@@ -152,6 +152,8 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		e.localTactic(st, t.Decl)
 	case *syntax.Decide:
 		e.decideTactic(st, t.Pos())
+	case *syntax.Simp:
+		e.simpTactic(st, t)
 	default:
 		e.c.unsupported(t.Pos(), "this tactic is", "M11")
 		panic(bailout{})

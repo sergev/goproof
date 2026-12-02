@@ -5,8 +5,57 @@ package prelude
 var (
 	[u Level]
 	[A Sort(u)]
-	[a Prop]
+	[a, b, c, a2, b2 Prop]
 )
+
+// Equivalence is an equivalence relation.
+theorem IffRefl(p Prop) p <-> p { exact Iff.Mk(func(x p) { x }, func(x p) { x }) }
+
+theorem (h a <-> b) Symm() b <-> a { exact Iff.Mk(h.mpr, h.mp) }
+
+theorem (h1 a <-> b) Trans(h2 b <-> c) a <-> c {
+	exact Iff.Mk(func(x a) { h2.mp(h1.mp(x)) }, func(z c) { h1.mpr(h2.mpr(z)) })
+}
+
+// The proofs of simp: equal propositions are equivalent, and the
+// connectives respect equivalence.
+theorem IffOfEq(h a == b) a <-> b {
+	exact Iff.Mk(func(x a) { Cast(h, x) }, func(y b) { Cast(h.Symm(), y) })
+}
+
+theorem IffTrueIntro(h a) a <-> True {
+	exact Iff.Mk(func(_ a) { True.Intro }, func(_ True) { h })
+}
+
+theorem IffFalseIntro(h !a) a <-> False {
+	exact Iff.Mk(h, func(f False) { False.Rec[motive: func(_ False) { a }](f) })
+}
+
+theorem AndCongr(ha a <-> a2, hb b <-> b2) a && b <-> a2 && b2 {
+	exact Iff.Mk(func(h a && b) { And.Mk(ha.mp(h.left), hb.mp(h.right)) }, func(h a2 && b2) { And.Mk(ha.mpr(h.left), hb.mpr(h.right)) })
+}
+
+theorem OrCongr(ha a <-> a2, hb b <-> b2) a || b <-> a2 || b2 {
+	exact Iff.Mk(
+		func(h a || b) { Or.Rec[motive: func(_ a || b) { a2 || b2 }](func(x a) { Or.Inl(ha.mp(x)) }, func(y b) { Or.Inr(hb.mp(y)) }, h) },
+		func(h a2 || b2) { Or.Rec[motive: func(_ a2 || b2) { a || b }](func(x a2) { Or.Inl(ha.mpr(x)) }, func(y b2) { Or.Inr(hb.mpr(y)) }, h) },
+	)
+}
+
+theorem NotCongr(ha a <-> a2) !a <-> !a2 {
+	exact Iff.Mk(func(n !a, x a2) { n(ha.mpr(x)) }, func(n !a2, x a) { n(ha.mp(x)) })
+}
+
+theorem ImpCongr(ha a <-> a2, hb b <-> b2) (a -> b) <-> (a2 -> b2) {
+	exact Iff.Mk(func(f a -> b, x a2) { hb.mp(f(ha.mpr(x))) }, func(f a2 -> b2, x a) { hb.mpr(f(ha.mp(x))) })
+}
+
+theorem IffCongr(ha a <-> a2, hb b <-> b2) (a <-> b) <-> (a2 <-> b2) {
+	exact Iff.Mk(
+		func(h a <-> b) { Iff.Mk(func(x a2) { hb.mp(h.mp(ha.mpr(x))) }, func(y b2) { ha.mp(h.mpr(hb.mpr(y))) }) },
+		func(h a2 <-> b2) { Iff.Mk(func(x a) { hb.mpr(h.mp(ha.mp(x))) }, func(y b) { ha.mpr(h.mpr(hb.mp(y))) }) },
+	)
+}
 
 // The connectives with True and False.
 @simp
@@ -81,52 +130,52 @@ theorem IffSelf() (a <-> a) <-> True {
 
 // The Boolean functions.
 @simp
-theorem (b Bool) AndTrue() and(b, true) == b {
-	exact switch b {
+theorem (x Bool) AndTrue() and(x, true) == x {
+	exact switch x {
 	case false: Eq.Refl
 	case true:  Eq.Refl
 	}
 }
 
 @simp
-theorem (b Bool) TrueAnd() and(true, b) == b { exact Eq.Refl }
+theorem (x Bool) TrueAnd() and(true, x) == x { exact Eq.Refl }
 
 @simp
-theorem (b Bool) AndFalse() and(b, false) == false {
-	exact switch b {
+theorem (x Bool) AndFalse() and(x, false) == false {
+	exact switch x {
 	case false: Eq.Refl
 	case true:  Eq.Refl
 	}
 }
 
 @simp
-theorem (b Bool) FalseAnd() and(false, b) == false { exact Eq.Refl }
+theorem (x Bool) FalseAnd() and(false, x) == false { exact Eq.Refl }
 
 @simp
-theorem (b Bool) OrTrue() or(b, true) == true {
-	exact switch b {
+theorem (x Bool) OrTrue() or(x, true) == true {
+	exact switch x {
 	case false: Eq.Refl
 	case true:  Eq.Refl
 	}
 }
 
 @simp
-theorem (b Bool) TrueOr() or(true, b) == true { exact Eq.Refl }
+theorem (x Bool) TrueOr() or(true, x) == true { exact Eq.Refl }
 
 @simp
-theorem (b Bool) OrFalse() or(b, false) == b {
-	exact switch b {
+theorem (x Bool) OrFalse() or(x, false) == x {
+	exact switch x {
 	case false: Eq.Refl
 	case true:  Eq.Refl
 	}
 }
 
 @simp
-theorem (b Bool) FalseOr() or(false, b) == b { exact Eq.Refl }
+theorem (x Bool) FalseOr() or(false, x) == x { exact Eq.Refl }
 
 @simp
-theorem (b Bool) NotNot() not(not(b)) == b {
-	exact switch b {
+theorem (x Bool) NotNot() not(not(x)) == x {
+	exact switch x {
 	case false: Eq.Refl
 	case true:  Eq.Refl
 	}

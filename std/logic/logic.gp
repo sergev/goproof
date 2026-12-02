@@ -11,14 +11,7 @@ var (
 	[a, b, c Prop]
 )
 
-// Equivalence is an equivalence relation.
-theorem IffRefl(p Prop) p <-> p { rfl }
-
-theorem (h a <-> b) Symm() b <-> a { exact Iff.Mk(h.mpr, h.mp) }
-
-theorem (h1 a <-> b) Trans(h2 b <-> c) a <-> c {
-	exact Iff.Mk(func(x a) { h2.mp(h1.mp(x)) }, func(z c) { h1.mpr(h2.mpr(z)) })
-}
+// IffRefl, Iff.Symm, and Iff.Trans are in the prelude, for simp.
 
 // Conjunction and disjunction are commutative and associative.
 theorem AndComm() a && b <-> b && a {
