@@ -61,8 +61,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `std/int` states `a + b == b + a` for integers and checks, and `#eval` of integer expressions with operators computes.
 
 ## T6. Coercions
-- [ ] The class `Coe` in the prelude, and the coercion `Nat` to `Int`.
-- [ ] A conversion `T(e)` whose `e` does not have type `T` inserts a coercion found by instance resolution (§5.6). Report a conversion without a coercion (examples/errors/types.gp).
+- [x] The class `Coe` in the prelude, and the coercion `Nat` to `Int`.
+- [x] A conversion `T(e)` whose `e` does not have type `T` inserts a coercion found by instance resolution (§5.6). Report a conversion without a coercion (examples/errors/types.gp).
 - Done when: `Int(n)` checks for `n Nat`, and the error is reported.
 
 ## T7. Decidability and `if`

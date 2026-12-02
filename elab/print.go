@@ -334,6 +334,12 @@ func (p *Printer) app(b *strings.Builder, e *kernel.Expr, prec int) {
 	case name == "OfNat.ofNat" && len(args) == 3 && args[2].Kind() == kernel.KNatLit:
 		b.WriteString(args[2].Nat().String())
 		return
+	case name == "Coe.coe" && len(args) == 4:
+		p.expr(b, args[1], precAtom)
+		b.WriteByte('(')
+		p.expr(b, args[3], precFunc)
+		b.WriteByte(')')
+		return
 	case name == "Neg.neg" && len(args) == 3:
 		paren(b, prec > precUnary, func() {
 			b.WriteByte('-')

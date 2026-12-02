@@ -9,3 +9,5 @@ func f(a, b Int) Int { a*b - 3 + -a }
 NonNeg(Int.OfNat(2))
 numeral() two + 3 == 5
 flip(a, b Int, h a < b) a < b
+Int.NegSucc(1)
+func toInt(n Nat) Int { Int(n) }

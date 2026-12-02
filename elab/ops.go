@@ -71,8 +71,8 @@ func (e *elab) operands(x *syntax.Binary, expected *kernel.Expr) (a, b, A *kerne
 	return e.instantiate(a), e.instantiate(b), e.instantiate(A)
 }
 
-// isNumeral reports whether x is an integer literal, perhaps negated or
-// parenthesized.
+// isNumeral reports whether x is built from integer literals by
+// arithmetic alone.
 func isNumeral(x syntax.Expr) bool {
 	switch x := x.(type) {
 	case *syntax.IntLit:
@@ -81,6 +81,13 @@ func isNumeral(x syntax.Expr) bool {
 		return isNumeral(x.X)
 	case *syntax.Unary:
 		return x.Op == syntax.Neg && isNumeral(x.X)
+	case *syntax.Binary:
+		switch x.Op {
+		case syntax.Add, syntax.Sub, syntax.Mul, syntax.Div, syntax.Mod:
+			return isNumeral(x.X) && isNumeral(x.Y)
+		case syntax.Pow:
+			return isNumeral(x.X)
+		}
 	}
 	return false
 }
@@ -173,7 +180,7 @@ func (e *elab) binary(x *syntax.Binary, expected *kernel.Expr) (*kernel.Expr, *k
 		return t, propType
 	case syntax.Pow:
 		// The exponent is a natural number.
-		a, _ := e.elab(x.X, e.arithType(expected))
+		a, _ := e.elab(x.X, e.arithType(x, expected))
 		a = e.instantiate(a)
 		A := e.instantiate(e.inferType(x.Pos(), a))
 		n := e.check(x.Y, natType)
@@ -182,7 +189,7 @@ func (e *elab) binary(x *syntax.Binary, expected *kernel.Expr) (*kernel.Expr, *k
 		}
 		return e.classCall(x.OpPos, "Pow.pow", nil, a, n)
 	case syntax.Add, syntax.Sub, syntax.Mul, syntax.Div, syntax.Mod:
-		a, b, A := e.operands(x, e.arithType(expected))
+		a, b, A := e.operands(x, e.arithType(x, expected))
 		if e.isNat(A) {
 			return app(natOps[x.Op], a, b), natType
 		}
@@ -204,10 +211,10 @@ func (e *elab) binary(x *syntax.Binary, expected *kernel.Expr) (*kernel.Expr, *k
 	panic(bailout{})
 }
 
-// arithType returns the expected type of an arithmetic operation as the
-// type of its operands, unless it is unknown.
-func (e *elab) arithType(expected *kernel.Expr) *kernel.Expr {
-	if expected == nil || e.isMetaHead(syntax.NoPos, expected) {
+// arithType returns the expected type of an arithmetic expression x as
+// the type of its operands, if x is a numeral (§5.8) and the type known.
+func (e *elab) arithType(x syntax.Expr, expected *kernel.Expr) *kernel.Expr {
+	if expected == nil || !isNumeral(x) || e.isMetaHead(syntax.NoPos, expected) {
 		return nil
 	}
 	if w := e.whnf(syntax.NoPos, expected); w.Kind() == kernel.KSort || w.Kind() == kernel.KPi {
@@ -232,7 +239,7 @@ func (e *elab) unary(x *syntax.Unary, expected *kernel.Expr) (*kernel.Expr, *ker
 		return kernel.App(preludeConst("Not"), e.prop(x.X)), propType
 	}
 	if x.Op == syntax.Neg {
-		a, _ := e.elab(x.X, e.arithType(expected))
+		a, _ := e.elab(x.X, e.arithType(x, expected))
 		a = e.instantiate(a)
 		return e.classCall(x.Pos(), "Neg.neg", nil, a)
 	}

@@ -24,3 +24,11 @@ theorem flip(a, b Int, h a < b) b > a { exact h }
 
 #check numeral
 #check flip
+
+// Coercions at conversions (§5.6).
+func toInt(n Nat) Int { Int(n) }
+
+#eval toInt(5) - 7
+#print toInt
+
+theorem coeAdd(m, n Nat) Int(m + n) == Int(m) + Int(n) { rfl }

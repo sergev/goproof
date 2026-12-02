@@ -4,7 +4,7 @@ package prelude
 // the operators are the built-in functions directly; these instances
 // are defined as them, so the two agree.
 
-var [u Level]
+var [u, v Level]
 
 type Add[A Type(u)] interface {
 	add(a, b A) A
@@ -87,3 +87,10 @@ instance IntLT LT[Int] {lt: Int.Lt}
 instance IntLE LE[Int] {le: Int.Le}
 
 instance IntOfNat OfNat[Int] {ofNat: Int.OfNat}
+
+// Coercions, inserted by conversions T(e) (§5.6).
+type Coe[A Type(u), B Type(v)] interface {
+	coe(a A) B
+}
+
+instance NatToInt Coe[Nat, Int] {coe: Int.OfNat}

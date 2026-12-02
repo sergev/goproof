@@ -36,6 +36,9 @@ func anon() Nat {
 	0
 }
 
+// A conversion without a coercion (§5.6).
+func toNat(i Int) Nat { Nat(i) } // ERROR "cannot convert i to Nat"
+
 // Features of later milestones.
 func cond(n Nat) Nat {
 	if n == 0 { 1 } else { 2 } // ERROR "if is not supported yet \(M10\)"

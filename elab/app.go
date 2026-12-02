@@ -326,13 +326,54 @@ func (e *elab) conversion(hx syntax.Expr, f, fty *kernel.Expr, g argGroup) (*ker
 	}
 	a := g.paren[0]
 	t, ty := e.elab(a, f)
+	mk := e.mark()
 	if !e.unify(a.Pos(), ty, f) {
+		e.undo(mk)
+		if c := e.coerce(a.Pos(), t, ty, f); c != nil {
+			return c, e.instantiate(f), true
+		}
 		f = e.instantiate(f)
 		d := e.c.errorf(a.Pos(), "cannot convert %s to %s", e.str(t), e.str(f))
 		d.Notef(a.Pos(), "found %s", e.str(ty))
 		e.failDiag(d)
 	}
 	return e.instantiate(t), e.instantiate(f), true
+}
+
+// coerce returns t, of type ty, coerced to T through an instance of Coe,
+// or nil.
+func (e *elab) coerce(pos syntax.Pos, t, ty, T *kernel.Expr) *kernel.Expr {
+	ty, T = e.instantiate(ty), e.instantiate(T)
+	d, ok := e.c.env.Lookup(kernel.MkName(preludePath, "Coe", "coe"))
+	if !ok || e.hasMeta(ty) || e.hasMeta(T) {
+		return nil
+	}
+	mk := e.mark()
+	var ls []*kernel.Level
+	for _, p := range d.LevelParams() {
+		ls = append(ls, e.newLevelMeta(pos, p, "a level of Coe"))
+	}
+	f := kernel.Const(d.Name(), ls...)
+	fty := kernel.InstantiateLevelParams(d.Type(), d.LevelParams(), ls)
+	for _, x := range []*kernel.Expr{ty, T} {
+		pi := e.whnf(pos, fty)
+		if !e.unify(pos, pi.Type(), e.inferType(pos, x)) {
+			e.undo(mk)
+			return nil
+		}
+		f, fty = kernel.App(f, x), kernel.Instantiate(pi.Body(), x)
+	}
+	pi := e.whnf(pos, fty)
+	r := &resolver{e: e, scope: e.scope, pos: pos}
+	inst := r.resolve(e.instantiate(pi.Type()), 0)
+	if r.ambiguous != "" {
+		e.fail(pos, "%s", r.ambiguous)
+	}
+	if inst == nil {
+		e.undo(mk)
+		return nil
+	}
+	return e.instantiate(kernel.App(f, inst, t))
 }
 
 // head elaborates the head of an application: a local, a constant, a
