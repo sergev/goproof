@@ -62,7 +62,7 @@ fuzz:
 # package (cmd/goproof/testdata/stress), into bench.txt; compare two runs
 # with benchstat (golang.org/x/perf).
 bench:
-	@($(LIMIT) go test ./cmd/goproof -run '^$$' -bench . -benchtime=1x -count=5 > bench.txt) || { cat bench.txt; exit 1; }
+	@($(LIMIT) go test ./cmd/goproof -run '^$$' -bench . -benchtime=1x -count=6 > bench.txt) || { cat bench.txt; exit 1; }
 	@cat bench.txt
 
 # docs: the SVG figures and the PDFs; docs-pdf: only the PDFs (pandoc

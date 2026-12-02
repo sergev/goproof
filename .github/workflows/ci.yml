@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (Go ${{ matrix.go }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.24', 'stable']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+          cache-dependency-path: go.mod
+      - name: Lint
+        run: make lint
+      - name: Test
+        run: make test
+      - name: Check std and examples
+        run: make check
+
+  # Compares the benchmarks of the base and the head. Runners are noisy,
+  # so a regression is a warning, not a failure.
+  bench:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: go.mod
+      - name: Install benchstat
+        run: go install golang.org/x/perf/cmd/benchstat@latest
+      - name: Benchmark the base
+        run: |
+          git worktree add ../base ${{ github.event.pull_request.base.sha }}
+          if grep -q '^bench:' ../base/Makefile; then make -C ../base bench; fi
+      - name: Benchmark the head
+        run: make bench
+      - name: Compare
+        run: |
+          if [ ! -f ../base/bench.txt ]; then
+            echo "The base has no benchmarks." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          benchstat ../base/bench.txt bench.txt > bench-diff.txt
+          {
+            echo '### Benchmarks: base vs head'
+            echo '```'
+            cat bench-diff.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          scripts/bench_regressions.sh 20 bench-diff.txt

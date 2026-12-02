@@ -1,5 +1,7 @@
 # Goproof
 
+[![CI](https://github.com/sergev/goproof/actions/workflows/ci.yml/badge.svg)](https://github.com/sergev/goproof/actions/workflows/ci.yml)
+
 Goproof is a proof assistant with the look and feel of Go. You use it to write mathematical definitions and theorems, and to prove those theorems in a way a computer can check.
 
 It is inspired by [Lean](https://lean-lang.org) and is based on dependent type theory, specifically a variant of the Calculus of Inductive Constructions. Propositions are types, and a proof is a term of that type. A small trusted kernel checks every proof, so a bug elsewhere in the tool cannot make a false theorem pass.

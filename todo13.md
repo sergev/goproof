@@ -19,13 +19,13 @@ Design decisions:
 Do the tasks in order. Each one ends with something tested.
 
 ## T5. CI
-- [ ] `.github/workflows/ci.yml`, on pushes to `main` and on pull requests, with Go 1.24 and stable:
+- [x] `.github/workflows/ci.yml`, on pushes to `main` and on pull requests, with Go 1.24 and stable:
   - `make lint` (gofmt, `go vet`, `goproof fmt -l examples std`);
   - `make test`, which includes the errorcheck tests, `TestExamples`, and `TestSpecification`;
   - `make check`.
-- [ ] Benchmarks on pull requests: run `make bench` on the base and the head, compare them with `benchstat` (installed in CI only, not a module dependency), and report a regression of more than 20% in time or memory as a warning in the job summary. Runners are noisy, so it does not fail the job.
-- [ ] Cache Go's module and build caches. Each job has a `timeout-minutes`.
-- [ ] README.md: a CI badge.
+- [x] Benchmarks on pull requests: run `make bench` on the base and the head, compare them with `benchstat` (installed in CI only, not a module dependency), and report a regression of more than 20% in time or memory as a warning in the job summary. Runners are noisy, so it does not fail the job.
+- [x] Cache Go's module and build caches. Each job has a `timeout-minutes`.
+- [x] README.md: a CI badge.
 - Done when: CI is green on `main`, and a pull request that breaks formatting, a test, or `make check` turns it red.
 
 ## T6. Review
