@@ -331,7 +331,7 @@ IdentifierList = identifier { "," identifier } .
 - **Currying.** `func(x A, y B) C` is `func(x A) func(y B) C`. `A -> B` is `func(A) B`, and `->` associates to the right.
 - **Extent.** The result type extends as far right as possible: `func(n Nat) n + 0 == n` is `func(n Nat) (n + 0 == n)`.
 - **Implicit parameters.** Parameters in brackets are *implicit*: their arguments are inferred from the other arguments and the expected type, as Go infers type arguments. They must be named, and the brackets must not be empty.
-- **Instance parameters.** A bracket parameter whose type is a class (§6.7.4) is *instance-implicit*: its argument is found by instance resolution (§6.8). As with Go's constraints, `[M Monoid]` is short for `[M T, _ Monoid[M]]`, where `T` is the type of `Monoid`'s parameter.
+- **Instance parameters.** A bracket parameter whose type is a class (§6.7.4) is *instance-implicit*: its argument is found by instance resolution (§6.8). As with Go's constraints, `[M Monoid]` is short for `[M T, _ Monoid[M]]`, where `T` is the type of `Monoid`'s parameter. With several names, each gets its instance: `[M, N Monoid]` is `[M T, _ Monoid[M], N T, _ Monoid[N]]`.
 - **No auto-bound implicits.** Every variable is declared, as a parameter or with `var` (§6.4). `List[A]` with an undeclared `A` is an error.
 
 ### 5.4 Quantifiers

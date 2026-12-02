@@ -371,8 +371,13 @@ func (e *elab) params(ps []*syntax.ParamDecl, bi kernel.BinderInfo, typeOf func(
 		if len(names) == 0 {
 			names = []*syntax.Ident{{NamePos: p.Type.Pos(), Name: "_"}}
 		}
-		for _, id := range names {
+		for k, id := range names {
 			t := ty
+			if k > 0 && bi == kernel.BImplicit && p.Type != nil {
+				// [A, B Monoid]: each name gets its own Monoid[?M] to
+				// settle (§5.3).
+				t, _ = e.typ(p.Type)
+			}
 			if t == nil && typeOf != nil {
 				t = typeOf(len(out))
 			}
