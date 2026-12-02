@@ -140,15 +140,37 @@ These are ordered by importance. Each one makes the prover more usable on its ow
 
 **Done when** the `std/algebra` and M15 lemmas need no manual arithmetic steps that `ring` or `omega` would prove.
 
+### M18. Proof export and a standalone verifier
+**Goal:** a proof can be checked again by a small program that trusts only the kernel. The elaborator's queries to the kernel (`Infer`, `WHNF`, `IsDefEq`) need no trust. Only the `Add` calls do, and they already flow one way as records, so the records of a package are a complete certificate of it.
+- **Records for the built-ins.** `InitNat`, `InitString`, and `AddQuot` become record kinds, so that a stream of records rebuilds the whole environment, prelude included. `Replay` checks them as their methods do, including what `AddQuot` requires of `Eq`.
+- **An export format**, described in `doc/Export.md`, with its records in `doc/core.asdl`:
+  - a text file with a version header, then numbered names, levels, and terms, shared as in `.gpo` files, then the records in order;
+  - all the packages a target needs, in import order, with the prelude first;
+  - nothing from the elaborator: no views, namespaces, instances, or output of directives.
+- **`goproof export`**, which writes the file for packages or `dir/...`, from the cache when it is up to date.
+- **A reader package `export/`**, which imports only `kernel/`. It is trusted, so it stays small and has its own fuzz target, `FuzzExport`.
+- **`gpverify`** (`cmd/gpverify`), which imports only `kernel/` and `export/`:
+  - It replays every record and reports the first rejection by declaration name.
+  - It lists the axioms that the named declarations depend on, including `sorry`.
+  - `-show name` prints a declaration's type in a minimal core syntax of the verifier's own, not with `elab/print.go`, so that what was proved can be read without trusting the elaborator.
+  - `-expect file` compares the types of the named declarations with those in a reference export.
+- **`goproof check` is unchanged.** It still checks each declaration as it is elaborated, with source positions. The verifier gives extra assurance, for CI and for proofs shipped without their sources.
+- **CI** exports `std/...` and the examples and runs `gpverify` on them.
+- **Tests:**
+  - Round trip: a package that `goproof check` accepts is accepted by `gpverify` after export.
+  - Tampered exports, which the verifier must reject: a changed proof term, records out of order, a name declared twice, a built-in record in the wrong place, and an entry for a generated constant such as `T.Rec`, which a record cannot supply.
+  - A test of `go list -deps ./cmd/gpverify`, which must not include `syntax/`, `elab/`, `cache/`, or `module/`.
+
+**Done when** `gpverify` accepts the exports of `std/...` and the examples, rejects every tampered export in its tests, depends only on `kernel/` and `export/`, and lists for each package of `std/` the same axioms that `std/std_test.go` finds.
+
 ## 4. Long-term improvements (nice to have)
 
 These have no fixed order, and are picked up when they serve a concrete need.
 
 **Trust and independent checking**
-- **An export format.** A textual dump of the kernel's records, as in Lean 4's export format, written by `goproof export`.
-- **An independent checker** for that format, kept separate from `kernel/`, possibly in another language, and checked in CI against `std/...`.
-- **Differential fuzzing** of the kernel against the second checker.
-- **A report of a proof's trusted base:** its axioms, its `@maxsteps` overrides, and the size of its terms.
+- **A second kernel** for M18's export format, written independently of `kernel/`, possibly in another language, and checked in CI against `std/...`.
+- **Differential fuzzing** of the kernel against the second kernel.
+- **A report of a proof's trusted base:** besides M18's axioms, its `@maxsteps` overrides and the size of its terms.
 
 **Performance and scale**
 - **Parallel checking**, of independent packages and of independent declarations within a package. The order of `order.go` already gives the dependency graph.
