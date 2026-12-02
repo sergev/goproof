@@ -40,12 +40,6 @@ Design decisions, to be confirmed in T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T4. Equations
-- [ ] `subst h` and `subst x`, by `Eq.Rec` in the direction that eliminates the variable; the hypotheses that mention it are reverted and introduced again.
-- [ ] `injection h [as names]`, reusing simp's `ctorEq` and `noConfusion` from `contradiction`.
-- [ ] Errors: `subst` when neither side is a variable or the variable occurs on the other side; `injection` on a hypothesis that is not an equation of constructor applications.
-- Done when: `elab/testdata/subst.gp` covers both directions, dependent hypotheses, and nested constructors, and the errors are tested.
-
 ## T5. Extensionality, destructuring, and custom induction
 - [ ] `funext x, y`: through `Funext`; an error naming `std/logic` when it is not in the environment.
 - [ ] Destructuring and `cases` on a hypothesis remove it, as decided in T1. Regenerate the `.out` files and review the changes in the printed goals.

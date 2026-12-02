@@ -143,3 +143,29 @@ theorem generalizeTaken(n Nat) n + 1 == n + 1 {
 	generalize n + 1 == n // ERROR "n is already in the context"
 	rfl
 }
+
+// §7.4: subst needs an equation with a variable on one side, not on the
+// other.
+theorem substNoVar(a Nat, h a + 1 == 2) a == 1 {
+	subst h // ERROR "neither side"
+	omega
+}
+
+theorem substOccurs(a Nat, h a == a + 0) a == a {
+	subst h // ERROR "neither side"
+	rfl
+}
+
+theorem substNoEq(a Nat, ha a > 0) a > 0 {
+	subst a // ERROR "no hypothesis is an equation about a"
+	exact ha
+}
+
+// §7.4: injection needs an equation between constructors.
+theorem injectionNotCtor(f func(Nat) Nat, a, b Nat, h f(a) == f(b)) a == b {
+	injection h // ERROR "not an equation between constructor applications"
+}
+
+theorem injectionNames(m, n Nat, h Nat.Succ(m) == Nat.Succ(n)) m == n {
+	injection h as h1, h2 // ERROR "2 names, but 1 equation$"
+}

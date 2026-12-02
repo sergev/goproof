@@ -1482,7 +1482,6 @@ theorem Ex() exists(n Nat) n + n == 4 {
 - **Effect.** Replaces the hypothesis `h`, a function or a `forall`, with its application `h(a, b)`, under the same name. Implicit arguments are inferred as in any call.
 - **Fails if** `h` is not a hypothesis of the context, or the application is ill-typed.
 
-<!-- fragment -->
 ```go
 theorem Sp(p func(Nat) Prop, h forall(n Nat) p(n)) p(3) {
 	specialize h(3)
@@ -1500,7 +1499,6 @@ theorem Sp(p func(Nat) Prop, h forall(n Nat) p(n)) p(3) {
 - **Effect.** `h` is a hypothesis `x == e` or `e == x`, where `x` is a local variable that does not occur in `e`. Replaces `x` with `e` in the target and the context, and removes `x` and `h`. With a variable `x`, the first such hypothesis about `x` is used.
 - **Fails if** neither side of `h` is such a variable, or with `subst x`, no hypothesis is an equation about `x`.
 
-<!-- fragment -->
 ```go
 theorem Sb(a, b Nat, h a == b + 1) a > b {
 	subst h
@@ -1510,10 +1508,9 @@ theorem Sb(a, b Nat, h a == b + 1) a > b {
 
 **`injection`**: `injection h` and `injection h as h1, h2`
 
-- **Effect.** `h` is an equation between two applications of a constructor, `C(a1, …, an) == C(b1, …, bn)`. Adds the equations `a1 == b1`, …, of the fields that are not proofs and whose types depend on no earlier field, as `simp` does (§7.8), named by `as`, else `h`, with primes as needed. Trivial equations are dropped. An equation between different constructors closes the goal, as `contradiction` does.
+- **Effect.** `h` is an equation between two applications of a constructor, `C(a1, …, an) == C(b1, …, bn)`. Adds the equations of the fields, `a1 == b1`, …, as `C`'s `NoConfusion` gives them (§8.4): heterogeneous (`HEq`) for a field whose type depends on an earlier one. They are named by `as`, in order, else after `h`, with primes. Trivial equations are dropped. An equation between different constructors closes the goal, as `contradiction` does.
 - **Fails if** `h` is not an equation between constructor applications.
 
-<!-- fragment -->
 ```go
 theorem Inj(m, n Nat, h Nat.Succ(m) == Nat.Succ(n)) m == n {
 	injection h as hmn
