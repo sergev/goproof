@@ -169,7 +169,7 @@ Compared with Go:
 Some Unicode characters are other spellings of ASCII tokens, and produce the same token:
 
 | Unicode | ASCII | | Unicode | ASCII |
-|---|---|---|---|---|
+|:---|:---|:---|:---|:---|
 | `→` U+2192 | `->` | | `≠` U+2260 | `!=` |
 | `←` U+2190 | `<-` | | `≤` U+2264 | `<=` |
 | `↔` U+2194 | `<->` | | `≥` U+2265 | `>=` |
@@ -282,7 +282,7 @@ Level    = int_lit | identifier | Level "+" int_lit
 ```
 
 | Syntax | Core | Meaning |
-|---|---|---|
+|:---|:---|:---|
 | `Prop` | `Sort(0)` | propositions: impredicative and proof-irrelevant |
 | `Type` | `Sort(1)` | ordinary types, such as `Nat` |
 | `Type(n)` | `Sort(n+1)` | higher universes |
@@ -414,7 +414,7 @@ The elaborator tells conversion from application by the type of `T`: a universe 
 ### 5.7 Operators
 
 | Precedence | Operators | Associativity |
-|---|---|---|
+|:---|:---|:---|
 | 8 | `^` | right |
 | 7 | unary `!` `-` `~` | prefix |
 | 6 | `*` `/` `%` `<<` `>>` `&` | left |
@@ -449,7 +449,7 @@ Differences from Go:
 **Meaning.**
 
 | Syntax | Meaning |
-|---|---|
+|:---|:---|
 | `a == b` | `Eq(a, b)`, a proposition |
 | `a != b` | `!(a == b)` |
 | `A && B`, `A \|\| B`, `!A` | `And[A, B]`, `Or[A, B]`, `Not(A)` |
@@ -1161,7 +1161,7 @@ Attribute = attribute [ Arguments ] .
 Attributes precede a declaration, on their own lines or on its line:
 
 | Attribute | Applies to | Meaning |
-|---|---|---|
+|:---|:---|:---|
 | `@simp` | theorem | adds the theorem to the default `simp` set (§7.8) |
 | `@priority(n)` | instance | the instance's priority in resolution (§6.8) |
 | `@class` | inductive type | makes the type a class with several constructors, as `Decidable` |
@@ -1187,7 +1187,7 @@ Directive = directive Expr .
 Directives are commands to the checker. They add nothing, and variables (§6.4) are not in scope in them. They run after the package has been checked, in file order, and print to standard output. A directive that fails is an error.
 
 | Directive | Effect |
-|---|---|
+|:---|:---|
 | `#check e` | prints the type of `e`. For the bare name of a declaration, its signature, with its implicit and level parameters. Undetermined implicit arguments are printed as `?A`, after their parameters. |
 | `#reduce e` | prints the normal form of `e`, by kernel reduction |
 | `#eval e` | like `#reduce`, for closed terms of data types such as `Nat`, `Int`, `Bool`, `List`, `Char`, or `String`, printed as values. Lists are printed as `[a, b, c]`. |
@@ -1235,7 +1235,7 @@ InterfaceType = "interface" [ Expr ] "{" { MemberDecl ";" } "}" .
 A *universe block* encloses all packages. It holds the declarations of the prelude, `std/prelude`, which every package sees without importing it. A package-level declaration may shadow a predeclared name. The capitalization rule (§6.3) does not apply to them, so the Boolean constructors are `true` and `false`, as in Go.
 
 | Names | Meaning |
-|---|---|
+|:---|:---|
 | `True` (constructor `Intro`), `False` | the true and the false proposition |
 | `Eq` (constructor `Refl`; methods `Symm`, `Trans`), `CongrArg` | equality, `==` |
 | `HEq` (constructor `Refl`; method `ToEq`), `Cast`, `HEqCast` | heterogeneous equality, for dependent fields and `switch` |
@@ -1509,7 +1509,7 @@ theorem Cl(a, b Nat, h1 a <= b, h2 b < 10) a < 11 {
 The combinators reuse Go's block structure:
 
 | Form | Effect | Fails if |
-|---|---|---|
+|:---|:---|:---|
 | `{ tactics }` | focuses on the main goal: the others are hidden, and the block must close it | the block fails, or leaves goals |
 | `try { tactics }` | runs the block; if it fails, restores the state | never |
 | `try { t1 } else { t2 }` | runs `t1`; if it fails, restores the state and runs `t2`. `else try` chains more | the last alternative fails |
@@ -1660,7 +1660,7 @@ Bound variables are de Bruijn indices. Binder names, and whether a binder is imp
 The kernel checks a sequence of declarations, each with a qualified name (§8.9) and a list of level parameters:
 
 | Declaration | Content | Unfolds |
-|---|---|---|
+|:---|:---|:---|
 | definition | type and value | yes (δ) |
 | theorem | statement and proof | only to compute (§8.3) |
 | axiom | type | never |
@@ -1687,7 +1687,7 @@ The rules are those of the Calculus of Inductive Constructions with non-cumulati
 **Definitional equality** is the least congruence closed under:
 
 | Rule | Meaning |
-|---|---|
+|:---|:---|
 | β | `(λ(x : A). b) a` ≡ `b[a/x]` |
 | δ | a constant ≡ its definition, with its level arguments |
 | ζ | `let x := v; b` ≡ `b[v/x]` |
@@ -1735,7 +1735,7 @@ For a mutual group, `Below` and `BRecOn` take a motive, and `BRecOn` a function,
 ### 8.5 From surface to core
 
 | Surface | Core |
-|---|---|
+|:---|:---|
 | `Prop`, `Type(n)`, `Sort(u)` | `Sort(0)`, `Sort(n+1)`, `Sort(u)` |
 | `func(x A) B`, `forall(x A) B`, `A -> B` | `Π(x : A). B` |
 | `[x A]` | `Π`, marked implicit or instance-implicit for the elaborator |
@@ -1852,7 +1852,7 @@ Methods of one type declared in different packages never clash in the kernel; on
 The standard library is written in Goproof, and carried by the checker. Every package sees the prelude (§6.13). The other packages are imported:
 
 | Package | Contents | Axioms |
-|---|---|---|
+|:---|:---|:---|
 | `std/eq` | substitution (`Subst`), congruence (`CongrFun`, `Congr`, `CongrArg2`), `!=` lemmas, casts along type equations, and `HEq` | none |
 | `std/logic` | the axiom `Propext`, function extensionality `Funext`, and the laws of the connectives, `True`, `False`, and `exists` | `Propext`, `Quot.Sound` |
 | `std/classical` | the axiom `Choice`, indefinite description (`Choose`, `ChooseSpec`), `Skolem`, excluded middle `Em`, `ByContradiction`, and `NotNot` | all three |

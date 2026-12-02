@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="330" viewBox="0 0 940 330">
+<rect width="940" height="330" fill="white"/>
+<rect x="20" y="60" width="110" height="60" fill="#f5f5f5" stroke="#999999" stroke-width="1.2" rx="3"/>
+<text x="75" y="85.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">source</text>
+<text x="75" y="106.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">.gp files</text>
+<rect x="170" y="60" width="140" height="60" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="240" y="85.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">syntax</text>
+<text x="240" y="106.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">scanner, parser</text>
+<rect x="350" y="40" width="200" height="100" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="450" y="74.83" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">elab</text>
+<text x="450" y="96.25" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">elaborator, instances,</text>
+<text x="450" y="117.67" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">recursion, tactics</text>
+<rect x="620" y="60" width="120" height="60" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="680" y="97.14" font-family="Helvetica, Arial, sans-serif" font-size="20.4" fill="#333333" text-anchor="middle" font-weight="bold">kernel</text>
+<rect x="790" y="60" width="130" height="60" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="855" y="96.25" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">environment</text>
+<line x1="130" y1="90" x2="162.5" y2="90" stroke="#333333" stroke-width="1.2"/>
+<polygon points="168,90 161.55,92.73 161.55,87.27" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="310" y1="90" x2="342.5" y2="90" stroke="#333333" stroke-width="1.2"/>
+<polygon points="348,90 341.55,92.73 341.55,87.27" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="550" y1="90" x2="612.5" y2="90" stroke="#333333" stroke-width="1.2"/>
+<polygon points="618,90 611.55,92.73 611.55,87.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="577" y="80" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="middle">core</text>
+<line x1="740" y1="90" x2="782.5" y2="90" stroke="#333333" stroke-width="1.2"/>
+<polygon points="788,90 781.55,92.73 781.55,87.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="329" y="80" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="middle">AST</text>
+<rect x="605" y="10" width="325" height="140" fill="none" stroke="#d62728" stroke-width="1.5" stroke-dasharray="6,4" rx="6"/>
+<text x="767" y="40" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#d62728" text-anchor="middle">trusted: checks every declaration</text>
+<rect x="350" y="220" width="200" height="60" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="450" y="245.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">cache</text>
+<text x="450" y="266.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">.gpo entries</text>
+<path d="M855,120 C855,250 700,250 552,250" fill="none" stroke="#333333" stroke-width="1.2" stroke-dasharray="5,4"/>
+<polygon points="552,250 558.45,247.27 558.45,252.73" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="700" y="240" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="middle">store</text>
+<path d="M550,230 C600,200 650,170 670,122" fill="none" stroke="#333333" stroke-width="1.2"/>
+<polygon points="670,122 670.04,129 665,126.9" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="640" y="205" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">replay</text>
+<text x="450" y="305" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="middle">untrusted: a bad entry is rejected and elaborated again</text>
+</svg>

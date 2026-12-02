@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="300" viewBox="0 0 940 300">
+<rect width="940" height="300" fill="white"/>
+<rect x="20" y="40" width="170" height="70" fill="#f5f5f5" stroke="#999999" stroke-width="1.2" rx="3"/>
+<text x="105" y="70.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">hypotheses</text>
+<text x="105" y="91.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">and !target</text>
+<rect x="230" y="40" width="170" height="70" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="315" y="70.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">reify</text>
+<text x="315" y="91.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">into Term</text>
+<rect x="440" y="40" width="200" height="70" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="540" y="70.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">Fourier–Motzkin</text>
+<text x="540" y="91.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">in Go</text>
+<rect x="680" y="40" width="240" height="70" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="800" y="70.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">certificate</text>
+<text x="800" y="91.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">steps: Comb, Tight</text>
+<line x1="190" y1="75" x2="222.5" y2="75" stroke="#333333" stroke-width="1.2"/>
+<polygon points="228,75 221.55,77.73 221.55,72.27" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="400" y1="75" x2="432.5" y2="75" stroke="#333333" stroke-width="1.2"/>
+<polygon points="438,75 431.55,77.73 431.55,72.27" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="640" y1="75" x2="672.5" y2="75" stroke="#333333" stroke-width="1.2"/>
+<polygon points="678,75 671.55,77.73 671.55,72.27" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="230" y="180" width="260" height="70" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="360" y="210.54" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17.85" fill="#333333" text-anchor="middle">CheckSound(facts, cert)</text>
+<text x="360" y="231.96" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17.85" fill="#333333" text-anchor="middle">proves False</text>
+<rect x="560" y="180" width="200" height="70" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="660" y="210.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">kernel computes</text>
+<text x="660" y="231.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">Check(…) == true</text>
+<path d="M800,110 C800,150 560,150 430,178" fill="none" stroke="#333333" stroke-width="1.2"/>
+<polygon points="430,178 435.73,173.98 436.88,179.31" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="558" y1="215" x2="497.5" y2="215" stroke="#333333" stroke-width="1.2"/>
+<polygon points="492,215 498.45,212.27 498.45,217.73" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="20" y="180" width="170" height="70" fill="#f5f5f5" stroke="#999999" stroke-width="1.2" rx="3"/>
+<text x="105" y="210.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">the goal,</text>
+<text x="105" y="231.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">by contradiction</text>
+<line x1="228" y1="215" x2="197.5" y2="215" stroke="#333333" stroke-width="1.2"/>
+<polygon points="192,215 198.45,212.27 198.45,217.73" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="220" y="165" width="555" height="100" fill="none" stroke="#d62728" stroke-width="1.2" stroke-dasharray="6,4" rx="6"/>
+<text x="497" y="285" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#d62728" text-anchor="middle">only this part is checked by the kernel; the search is untrusted</text>
+</svg>

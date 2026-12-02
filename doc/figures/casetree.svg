@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="300" viewBox="0 0 940 300">
+<rect width="940" height="300" fill="white"/>
+<text x="20" y="40" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">switch xs, ys {</text>
+<text x="20" y="60.19" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">case Nil, _:                ys</text>
+<text x="20" y="80.38" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">case _, Nil:                xs</text>
+<text x="20" y="100.56" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">case Cons(x, a), Cons(y, b): …</text>
+<text x="20" y="120.75" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">}</text>
+<rect x="470" y="20" width="180" height="44" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="560" y="47.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">List.CasesOn(xs)</text>
+<rect x="380" y="120" width="110" height="40" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="435" y="145.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">ys</text>
+<rect x="600" y="120" width="180" height="44" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="690" y="147.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">List.CasesOn(ys)</text>
+<rect x="520" y="230" width="110" height="40" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="575" y="255.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">xs</text>
+<rect x="700" y="230" width="230" height="40" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="815" y="255.95" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="middle">Cons(x + y, zip(a, b))</text>
+<line x1="530" y1="64" x2="454.56" y2="114.92" stroke="#333333" stroke-width="1.2"/>
+<polygon points="450,118 453.82,112.13 456.87,116.65" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="470" y="92" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#808080" text-anchor="end">Nil</text>
+<line x1="590" y1="64" x2="675.28" y2="115.17" stroke="#333333" stroke-width="1.2"/>
+<polygon points="680,118 673.07,117.02 675.87,112.35" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="650" y="92" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#808080" text-anchor="start">Cons(x, a)</text>
+<line x1="660" y1="164" x2="594.06" y2="224.29" stroke="#333333" stroke-width="1.2"/>
+<polygon points="590,228 592.92,221.64 596.6,225.66" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="610" y="200" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#808080" text-anchor="end">Nil</text>
+<line x1="720" y1="164" x2="795.71" y2="224.56" stroke="#333333" stroke-width="1.2"/>
+<polygon points="800,228 793.26,226.1 796.67,221.84" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="775" y="200" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#808080" text-anchor="start">Cons(y, b)</text>
+<text x="20" y="200" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">The first column with a constructor</text>
+<text x="20" y="220" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">in the first row is split first.</text>
+<text x="20" y="250" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">Rows that a split leaves out are</text>
+<text x="20" y="270" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">dropped; a missing row is an error.</text>
+</svg>

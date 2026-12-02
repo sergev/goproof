@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="260" viewBox="0 0 940 260">
+<rect width="940" height="260" fill="white"/>
+<rect x="20" y="90" width="150" height="60" fill="#f5f5f5" stroke="#999999" stroke-width="1.2" rx="3"/>
+<text x="95" y="115.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">goal</text>
+<text x="95" y="136.15" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">Monoid[List[Nat]]</text>
+<rect x="200" y="90" width="165" height="60" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="282.5" y="126.55" font-family="Helvetica, Arial, sans-serif" font-size="18.7" fill="#333333" text-anchor="middle" font-weight="bold">1. priority</text>
+<text x="282" y="175" font-family="Helvetica, Arial, sans-serif" font-size="15.3" fill="#808080" text-anchor="middle">@priority(n),</text>
+<text x="282" y="192" font-family="Helvetica, Arial, sans-serif" font-size="15.3" fill="#808080" text-anchor="middle">higher first</text>
+<line x1="172" y1="120" x2="192.5" y2="120" stroke="#333333" stroke-width="1.2"/>
+<polygon points="198,120 191.55,122.73 191.55,117.27" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="385" y="90" width="165" height="60" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="467.5" y="126.55" font-family="Helvetica, Arial, sans-serif" font-size="18.7" fill="#333333" text-anchor="middle" font-weight="bold">2. specificity</text>
+<text x="467" y="175" font-family="Helvetica, Arial, sans-serif" font-size="15.3" fill="#808080" text-anchor="middle">Monoid[List[Nat]] before</text>
+<text x="467" y="192" font-family="Helvetica, Arial, sans-serif" font-size="15.3" fill="#808080" text-anchor="middle">[A] Monoid[List[A]]</text>
+<line x1="357" y1="120" x2="377.5" y2="120" stroke="#333333" stroke-width="1.2"/>
+<polygon points="383,120 376.55,122.73 376.55,117.27" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="570" y="90" width="165" height="60" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="652.5" y="126.55" font-family="Helvetica, Arial, sans-serif" font-size="18.7" fill="#333333" text-anchor="middle" font-weight="bold">3. downstream</text>
+<text x="652" y="175" font-family="Helvetica, Arial, sans-serif" font-size="15.3" fill="#808080" text-anchor="middle">this package before</text>
+<text x="652" y="192" font-family="Helvetica, Arial, sans-serif" font-size="15.3" fill="#808080" text-anchor="middle">the packages it imports</text>
+<line x1="542" y1="120" x2="562.5" y2="120" stroke="#333333" stroke-width="1.2"/>
+<polygon points="568,120 561.55,122.73 561.55,117.27" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="755" y="90" width="165" height="60" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.2" rx="3"/>
+<text x="837.5" y="126.55" font-family="Helvetica, Arial, sans-serif" font-size="18.7" fill="#333333" text-anchor="middle" font-weight="bold">4. declared</text>
+<text x="837" y="175" font-family="Helvetica, Arial, sans-serif" font-size="15.3" fill="#808080" text-anchor="middle">declared before derived</text>
+<text x="837" y="192" font-family="Helvetica, Arial, sans-serif" font-size="15.3" fill="#808080" text-anchor="middle">by embedding</text>
+<line x1="727" y1="120" x2="747.5" y2="120" stroke="#333333" stroke-width="1.2"/>
+<polygon points="753,120 746.55,122.73 746.55,117.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="470" y="40" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="middle">candidates: locals in scope, then instances of this package and its imports,</text>
+<text x="470" y="60" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="middle">and the instances they provide through embedded interfaces</text>
+<text x="470" y="240" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="middle">the first matching candidate is tried; its instance parameters are resolved recursively</text>
+</svg>
