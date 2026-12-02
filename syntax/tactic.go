@@ -32,6 +32,16 @@ func (p *parser) tacticSeq(stop ...Token) []Tactic {
 	return list
 }
 
+// TacticNames are the names of the tactics that are identifiers, not
+// keywords (§7), sorted: tactic parses them.
+var TacticNames = []string{
+	"all", "apply", "assumption", "auto", "calc", "cases", "clear", "constructor",
+	"contradiction", "decide", "exact", "exfalso", "funext", "generalize",
+	"induction", "injection", "intro", "left", "omega", "rename", "revert",
+	"rewrite", "rfl", "right", "show", "simp", "specialize", "subst", "trace",
+	"try", "unfold",
+}
+
 // tactic parses one tactic. Tactic names are identifiers, recognized only
 // here; "names := e" is always a local definition (§7.2).
 func (p *parser) tactic() Tactic {

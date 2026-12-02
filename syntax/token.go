@@ -1,6 +1,10 @@
 package syntax
 
-import "strconv"
+import (
+	"maps"
+	"slices"
+	"strconv"
+)
 
 // Token is a lexical token kind (spec §4.2).
 type Token int
@@ -216,6 +220,11 @@ var keywords = func() map[string]Token {
 	}
 	return m
 }()
+
+// Keywords returns the keywords, sorted.
+func Keywords() []string {
+	return slices.Sorted(maps.Keys(keywords))
+}
 
 // Lookup returns the keyword token for a word, or IDENT.
 func Lookup(word string) Token {

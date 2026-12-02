@@ -37,12 +37,6 @@ Design decisions, in `doc/Editor.md` since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T7. Formatting and completion
-- [ ] `textDocument/formatting` through `format/`: one edit that replaces the document, none if it is formatted already, and none if it has a syntax error.
-- [ ] Completion of names in scope at the position: locals and hypotheses inside a proof, the package's names, imported names after `pkg.`, and those of the prelude; fields and methods after `x.`, by the type of `x` from the info records; keywords, and tactic names inside a proof block. Each item has its kind and type.
-- [ ] Tests: formatting of a misformatted file, and completion after `xs.`, after `nat.`, and at the start of a tactic.
-- Done when: the tests pass, and completion inside a proof of `examples/exercises/lists.gp` offers the hypotheses and the list methods.
-
 ## T8. VS Code extension
 - [ ] `editors/vscode/`: `package.json`, a language configuration (comments, brackets, indentation), and a TextMate grammar for keywords, tactics, attributes, directives, comments, strings, and numbers.
 - [ ] The client in `extension.js`, through `vscode-languageclient`: it starts `goproof lsp` (the path is a setting, `goproof` on `PATH` by default) and enables formatting on save.

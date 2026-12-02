@@ -80,9 +80,10 @@ type Package struct {
 
 	proofs map[kernel.Name]string // proofKey of the theorems proved without diagnostics
 
-	imports []*Package // the packages it imports
-	fset    *syntax.FileSet
-	printer *Printer
+	imports  []*Package // the packages it imports
+	universe *Package
+	fset     *syntax.FileSet
+	printer  *Printer
 }
 
 // checker checks one package.
@@ -150,6 +151,7 @@ func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, co
 		_, c.reusing = env.Next()
 	}
 	if conf.Universe != nil {
+		c.pkg.universe = conf.Universe
 		c.universe = conf.Universe.Scope
 		maps.Copy(c.pkg.Nested, conf.Universe.Nested)
 	}

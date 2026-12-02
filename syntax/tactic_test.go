@@ -2,6 +2,9 @@ package syntax
 
 import (
 	"fmt"
+	"os"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -277,6 +280,40 @@ func TestTacticErrors(t *testing.T) {
 		_, errs := parseTactics(tt.src)
 		if errs != tt.want {
 			t.Errorf("%q:\ngot  %s\nwant %s", tt.src, errs, tt.want)
+		}
+	}
+}
+
+// TestTacticNames checks that TacticNames are the tactics that tactic
+// parses: each is known, and no other name is.
+func TestTacticNames(t *testing.T) {
+	if !slices.IsSorted(TacticNames) {
+		t.Errorf("TacticNames is not sorted")
+	}
+	parse := func(name string) []*Error {
+		_, errs := ParseFile(NewFileSet(), "t.gp", []byte("package p\n\ntheorem T() True {\n\t"+name+"\n}\n"))
+		return errs
+	}
+	unknown := func(errs []*Error) bool {
+		return slices.ContainsFunc(errs, func(e *Error) bool { return strings.Contains(e.Msg, "unknown tactic") })
+	}
+	for _, name := range TacticNames {
+		if unknown(parse(name)) {
+			t.Errorf("%s is not a tactic", name)
+		}
+	}
+	if !unknown(parse("nosuchtactic")) {
+		t.Errorf("nosuchtactic is a tactic")
+	}
+	// Every name in the parser's switch is listed.
+	src, err := os.ReadFile("tactic.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(src[strings.Index(string(src), "\tname := p.lit\n"):])
+	for _, m := range regexp.MustCompile(`\n\tcase "([a-z]+)":`).FindAllStringSubmatch(body, -1) {
+		if !slices.Contains(TacticNames, m[1]) {
+			t.Errorf("tactic %s is not in TacticNames", m[1])
 		}
 	}
 }

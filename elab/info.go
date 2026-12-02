@@ -221,3 +221,66 @@ func (e *elab) fieldObject(p *kernel.Expr, name string) *Object {
 	}
 	return nil
 }
+
+// Members returns what may follow the term and a dot: for a name of a
+// type, its members and methods; for a value, the fields and methods of
+// its type. Like Type, it reads the environment.
+func (t *TermInfo) Members() []*Object {
+	if t.e == nil {
+		return nil
+	}
+	if t.Obj != nil && (isInductive(t.Obj) || t.Obj.Kind == ObjInterface) {
+		return t.e.c.pkg.Members(t.Obj, false)
+	}
+	if t.ty == nil {
+		return nil
+	}
+	r, err := t.e.tc.WHNF(t.e.instantiate(t.ty))
+	if err != nil {
+		return nil
+	}
+	f, _ := kernel.AppArgs(r)
+	if f.Kind() != kernel.KConst {
+		return nil
+	}
+	if typ := t.e.c.object(f.ConstName()); typ != nil {
+		return t.e.c.pkg.Members(typ, true)
+	}
+	return nil
+}
+
+// Members returns the members of the type typ that the package sees: its
+// fields if value is set, else its constructors and other members, and
+// the methods that the package, the prelude, and its imports declare on
+// it.
+func (p *Package) Members(typ *Object, value bool) []*Object {
+	var out []*Object
+	for _, m := range typ.Members {
+		if value == (m.Kind == ObjField) {
+			out = append(out, m)
+		}
+	}
+	for _, q := range append([]*Package{p, p.universe}, p.imports...) {
+		if q == nil {
+			continue
+		}
+		for _, m := range q.Methods[typ] {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// TypeOf prints the type of an object of the package, the prelude, or an
+// import, or returns "" for a field. Like TermInfo.Type, it reads the
+// environment.
+func (p *Package) TypeOf(o *Object) string {
+	if p.printer == nil || o.Kind == ObjField || o.Kind == ObjVar {
+		return ""
+	}
+	d, ok := p.printer.Env.Lookup(o.KName)
+	if !ok {
+		return ""
+	}
+	return p.printer.String(d.Type())
+}

@@ -52,7 +52,7 @@ var handlers map[string]handler
 
 // async are the requests answered in a goroutine of their own: they may
 // wait for a check, which must not stop the reading of changes.
-var async = map[string]bool{"goproof/goals": true, "textDocument/hover": true, "textDocument/definition": true}
+var async = map[string]bool{"goproof/goals": true, "textDocument/hover": true, "textDocument/definition": true, "textDocument/completion": true}
 
 func init() {
 	handlers = map[string]handler{
@@ -69,6 +69,8 @@ func init() {
 		"goproof/goals":                   (*Server).goals,
 		"textDocument/hover":              (*Server).hover,
 		"textDocument/definition":         (*Server).definition,
+		"textDocument/completion":         (*Server).completion,
+		"textDocument/formatting":         (*Server).formatting,
 	}
 }
 
@@ -283,9 +285,11 @@ func (s *Server) initialize(params json.RawMessage) (any, error) {
 	s.ws = newWorkspace(s)
 	return map[string]any{
 		"capabilities": map[string]any{
-			"positionEncoding":   s.encoding,
-			"hoverProvider":      true,
-			"definitionProvider": true,
+			"positionEncoding":           s.encoding,
+			"hoverProvider":              true,
+			"definitionProvider":         true,
+			"documentFormattingProvider": true,
+			"completionProvider":         map[string]any{"triggerCharacters": []string{"."}},
 			"textDocumentSync": map[string]any{
 				"openClose": true,
 				"change":    1, // full

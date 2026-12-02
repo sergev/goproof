@@ -143,13 +143,11 @@ With `Config.Info`, the elaborator also records, in `Info.Terms`, each name it r
 
 **Definition** of a name gives the position of its declaration: in the package, in an imported package, or in `std/` and the prelude (§4.3). Fields, methods, constructors, and `var` parameters have positions too; a constructor that a structure declares implicitly is at the structure's name. Objects of a package loaded from the `.gpo` cache carry their file and offset in its view (`ObjectView.File`, `Offset`). The kernel's built-ins, `Nat` and `Bool` with their constructors and operations, have no source and no definition.
 
-**Completion** offers, at the position:
-- the locals and hypotheses of the goal, inside a proof;
-- the package's names, those of the prelude, and imported names after `pkg.`;
-- fields and methods after `x.`, by the type of `x`, from the info records;
-- keywords, and tactic names at the start of a tactic.
+**Completion** offers, at the position, the names that start with the identifier before it:
+- after a dot, what may follow the expression before it: the exported names of an imported package, the constructors, members, and methods of a type, or the fields and methods of the type of a value (`TermInfo.Members`, `Package.Members`). If the last check did not see that expression, as when the dot was just typed and the file does not parse, the name before the dot is taken from the text: an import, a hypothesis of the goal there, whose type names a type, or a type;
+- otherwise, inside a proof, the hypotheses of the goal at the position, and at the start of a tactic, the tactics (`syntax.TacticNames` and the keywords that start tactics); and everywhere, the package's names, the imported packages, the prelude's exported names, and the keywords (`syntax.Keywords`).
 
-Each item has its kind and its type.
+Each item has its kind and, for the first 200, its type.
 
 **Formatting** replaces the document with the output of `format/`. A document that is formatted gets no edit, and one with a syntax error gets none either.
 
