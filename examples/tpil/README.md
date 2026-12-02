@@ -16,6 +16,7 @@ goproof check examples/tpil/...
 | [quant](quant) | Quantifiers and Equality, with all exercises |
 | [indtypes](indtypes) | Inductive Types, with all exercises (`inductive` is a keyword) |
 | [recursion](recursion) | Induction and Recursion, with all exercises |
+| [tactics](tactics) | Tactics, with exercise 2; the goals of The Conversion Tactic Mode; sections, implicit arguments, and attributes from Interacting with Lean |
 
 ## Gaps
 
@@ -47,3 +48,11 @@ These are the examples that are left out or written differently, because Goproof
 | `fun_induction ack`, `fun_cases f` | functional induction | nested `induction`, or `cases` on each argument | — |
 | `where`, `let rec` | local recursive functions | top-level functions | — |
 | `termination_by`, `decreasing_by` | — | `decreasing {x, y}`; the default proof handles the book's obligations | — |
+| `simp [h₂]` on `if x > 0 then … else …` with `h₂ : x > 0` | `simp` does not rewrite the condition of an `if` | a local lemma `IfPos` | M17 |
+| `simp [reverse_mk_symm]` on `(xs ++ mk_symm ys).reverse` | like `rewrite`, `simp` matches by unfolding: it unfolds `MkSymm(ys)` to apply `ReverseAppend` inside it | `rewrite` | — |
+| `intros`, `rename_i`, `unhygienic` | names for hypotheses that `intro` introduces without names | name them in `intro` | M14 |
+| `generalize`, `split`, `funext`, `simp at *`, `simp [-h]`, `simp +arith`, `+contextual` | tactics and options | `cases` on the term, local lemmas, `omega` | M14, M17 |
+| `first \| t1 \| t2`, `any_goals`, `repeat` | — | `try { t1 } else { t2 }`, `all`, `for` | — |
+| `conv => lhs; arg 2; rw [h]` | `conv` | `rewrite` with the rule's arguments given | long term |
+| `def double := x + x` with `variable (x : Nat)` | a `var` used only in a body is an error | `Double(x Nat)` | — |
+| `Tuple`, `swap_sum` (`Subtype`, `Sum`) | library | left out | M15 |
