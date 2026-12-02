@@ -131,8 +131,8 @@ func TestSemicolons(t *testing.T) {
 		{"sorry\nProp\nType\nSort\n", "sorry \\n Prop \\n Type \\n Sort \\n"},
 		{"break\ncontinue\nfallthrough\nreturn\n", "break \\n continue \\n fallthrough \\n return \\n"},
 		{"func\nif\nLevel\n", "func if Level"},
-		// After an attribute, but not after a directive alone.
-		{"@simp\n#check\n", "@simp \\n #check"},
+		// After an attribute or a directive.
+		{"@simp\n#check\n", "@simp \\n #check \\n"},
 		// Not after operators or opening brackets.
 		{"a +\nb", "a + b \\n"},
 		{"f(\nx,\ny,\n)", "f ( x , y , ) \\n"},

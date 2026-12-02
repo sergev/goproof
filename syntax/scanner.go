@@ -231,6 +231,7 @@ scanAgain:
 			tok = s.switch2(OR, '|', LOR)
 		case '#':
 			tok, lit = s.scanMarked(off, DIRECTIVE)
+			insertSemi = tok == DIRECTIVE
 		case '@':
 			tok, lit = s.scanMarked(off, ATTRIBUTE)
 			insertSemi = tok == ATTRIBUTE

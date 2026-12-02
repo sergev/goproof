@@ -87,7 +87,7 @@ The grammar uses `;` as a terminator. As in Go, most semicolons are inserted aut
    - an integer, character, or string literal;
    - one of the keywords `break`, `continue`, `fallthrough`, `return`, `sorry`, `Prop`, `Type`, `Sort`;
    - one of `)`, `]`, `}`;
-   - an attribute.
+   - an attribute or a directive.
 2. A semicolon may be omitted before a closing `)` or `}`, and before the `case` or `default` of the next clause.
 
 The consequences are Go's:
