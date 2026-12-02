@@ -85,3 +85,32 @@ instance IntCommRing CommRing[Int] {
 	AddNeg: Int.AddNeg,
 	SubEq:  Int.SubEq,
 }
+
+// A field: a commutative ring with an inverse of every element but 0, and
+// Inv(0) == 0, so that division is total, as in Lean.
+type Field[K Type] interface {
+	CommRing[K]
+	Div[K]
+	Inv(a K) K
+	MulInv(a K, h a != 0) a * Inv(a) == 1
+	InvZero() Inv(K(0)) == 0
+	DivEq(a, b K) a / b == a * Inv(b)
+	ZeroNeOne() K(0) != 1
+}
+
+// A linearly ordered field, as linarith needs it: a total order that
+// addition preserves, in which products of positive elements are
+// positive.
+type LinearOrderedField[K Type] interface {
+	Field[K]
+	LE[K]
+	LT[K]
+	LeRefl(a K) a <= a
+	LeTrans(a, b, c K, h1 a <= b, h2 b <= c) a <= c
+	LeAntisymm(a, b K, h1 a <= b, h2 b <= a) a == b
+	LeTotal(a, b K) a <= b || b <= a
+	LtIffLe(a, b K) a < b <-> a <= b && a != b
+	AddLeAdd(a, b, c K, h a <= b) a + c <= b + c
+	MulPos(a, b K, ha 0 < a, hb 0 < b) 0 < a * b
+	ZeroLtOne() K(0) < 1
+}

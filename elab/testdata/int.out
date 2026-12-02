@@ -1,13 +1,13 @@
-Int.NegSucc(1)
-Int.OfNat(12)
-Int.NegSucc(7)
-Int.NegSucc(3)
-Int.NegSucc(14)
-Int.NegSucc(2)
+-2
+12
+-8
+-4
+-15
+-3
 f(a, b Int) Int
 func f(a, b Int) Int { a*b - 3 + -a }
 NonNeg(Int.OfNat(2))
 numeral() two + 3 == 5
 flip(a, b Int, h a < b) a < b
-Int.NegSucc(1)
+-2
 func toInt(n Nat) Int { Int(n) }

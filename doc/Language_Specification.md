@@ -1242,7 +1242,7 @@ Directives are commands to the checker. They add nothing, and variables (§6.4) 
 |:---|:---|
 | `#check e` | prints the type of `e`. For the bare name of a declaration, its signature, with its implicit and level parameters. Undetermined implicit arguments are printed as `?A`, after their parameters. |
 | `#reduce e` | prints the normal form of `e`, by kernel reduction |
-| `#eval e` | like `#reduce`, for closed terms of data types such as `Nat`, `Int`, `Bool`, `List`, `Char`, or `String`, printed as values. Lists are printed as list literals, `{a, b, c}`. |
+| `#eval e` | like `#reduce`, for closed terms of data types such as `Nat`, `Int`, `Bool`, `List`, `Char`, or `String`, printed as values. Lists are printed as list literals, `{a, b, c}`, and the rationals of `std/rat` as fractions, `5/6`. |
 | `#print name` | prints the declaration `name` |
 | `#axioms name` | lists the axioms `name` depends on, `sorry` included |
 
@@ -2102,10 +2102,10 @@ The standard library is written in Goproof, and carried by the checker. Every pa
 | `std/prod` | `Swap` and `Map` on pairs, the laws of `fst` and `snd`, and the extensionality of `Prod` and `Sigma` | none |
 | `std/strings` | `ToNat` on characters; `Length`, `Append`, and `OfList` on strings, through their `List[Char]`; their laws, and extensionality | none |
 | `std/order` | the classes `Preorder`, `PartialOrder`, and `LinearOrder` over `LE` and `LT`, `Min` and `Max`, their laws, `Trans` instances for `calc`, and instances for `Nat`, `Int`, and `Bool` | none |
-| `std/nat` | divisibility `Dvd(a, b)`, decidable; `Gcd` and `Lcm`, and `IntGcd(a, b)`, the `Gcd` of the absolute values of integers; `Prime`, decidable, `Factorial`, and the infinitude of primes (`ExistsPrimeGe`); decidable bounded quantifiers (`DecForallLt`); the laws of `^` (`PowAdd`, `PowMul`) | none |
+| `std/nat` | divisibility `Dvd(a, b)`, decidable; `Gcd` and `Lcm`, `GcdMulLeft`, Euclid's lemma (`CoprimeDvd`), and `GcdDivGcd`; `NatAbs` on integers, and `IntGcd(a, b)`, the `Gcd` of their absolute values; `Prime`, decidable, `Factorial`, and the infinitude of primes (`ExistsPrimeGe`); decidable bounded quantifiers (`DecForallLt`); the laws of `^` (`PowAdd`, `PowMul`) | none |
 | `std/set` | `Set[A]`, a structure holding a predicate `Pred`, with membership `s.Has(x)`, `Subset`, `Union`, `Inter`, `Diff`, `Compl`, `Empty`, `Univ`, their laws, and extensionality | `Propext`, `Quot.Sound` |
 | `std/algebra` | the classes `Semigroup`, `Monoid`, `CommMonoid`, `Group`, `CommGroup`, `Semiring`, and `Ring`, generic lemmas (`UnitUnique`, `NpowAdd`, `PlusZero`), instances for `Nat` and `Int`, and of `Semiring` and `Ring` for every `CommSemiring` and `CommRing` of the prelude, so that its lemmas apply to them | none |
-| `std/rat` | `Rat`, the rationals, as reduced fractions (fields `Num`, an `Int`, and `Den`, a `Nat`, with proofs that `Den` is positive and coprime with `Num`), so that equality is structural; `Frac(n, d)`, the fraction `n/d`; numerals, and coercions from `Nat` and `Int`; `+`, `-`, `*`, `/` (with `x / 0 == 0`), `Inv`, `Abs`, `Floor`, `Ceil`, decidable equality and order; their laws, and instances of `Field` and `LinearOrderedField` | none |
+| `std/rat` | `Rat`, the rationals, as reduced fractions (fields `Num`, an `Int`, and `Den`, a `Nat`, with proofs that `Den` is positive and coprime with `Num`), so that equality is structural and decidable; `Frac(n, d)`, the fraction `n/d` of integers, and `MkRat(n, d, h)`, of a positive denominator; numerals, and coercions from `Nat` and `Int` (`OfInt`); `+`, `-`, `*`, `/` (with `x / 0 == 0`), `Inv`, `Abs`, `Floor`, `Ceil`, and the order by cross products, decidable; their laws (`Ext`, `MkRatEq`, `FloorLe`), and instances of `CommRing`, `Field`, and `LinearOrderedField` | none |
 
 **The prelude** (`std/prelude`) holds:
 

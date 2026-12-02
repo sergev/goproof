@@ -2,6 +2,7 @@ package elab
 
 import (
 	"fmt"
+	"math/big"
 	"slices"
 	"strconv"
 	"strings"
@@ -258,6 +259,16 @@ func (e *elab) value(t *kernel.Expr) string {
 		return strconv.Quote(t.Str())
 	}
 	f, args := kernel.AppArgs(t)
+	// std/rat's rationals, as n/d.
+	if f.Kind() == kernel.KConst && f.ConstName().String() == `"std/rat".Rat.Mk` && len(args) == 4 {
+		num, den := intValue(args[0]), args[1]
+		if num != nil && den.Kind() == kernel.KNatLit {
+			if den.Nat().Cmp(big.NewInt(1)) == 0 {
+				return num.String()
+			}
+			return num.String() + "/" + den.Nat().String()
+		}
+	}
 	switch shortName(f) {
 	case "Bool.true":
 		return "true"
@@ -265,6 +276,10 @@ func (e *elab) value(t *kernel.Expr) string {
 		return "false"
 	case "Nat.Zero":
 		return "0"
+	case "Int.OfNat", "Int.NegSucc":
+		if v := intValue(t); v != nil {
+			return v.String()
+		}
 	case "Char.OfNat":
 		if len(args) == 1 && args[0].Kind() == kernel.KNatLit {
 			if n := args[0].Nat(); n.IsInt64() && utf8.ValidRune(rune(n.Int64())) {

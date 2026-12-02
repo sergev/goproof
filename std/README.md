@@ -6,7 +6,7 @@ The standard library is written in Goproof and embedded in the checker (`std.go`
 
 The prelude (`std/prelude`) is every package's universe block, and tactics build terms from it. It holds only:
 - the types and classes that notation and tactics refer to: `Eq`, the connectives, `Nat`, `Int`, `Bool`, `List`, `Char`, `String`, `Prod`, `Decidable`, `Inhabited`, the operator classes;
-- the laws that automation needs in every package: those of `Nat` and `Int`, `simp`'s congruence lemmas, `omega`'s reflection;
+- the laws that automation needs in every package: those of `Nat` and `Int`, `simp`'s congruence lemmas, the reflection of `omega` and `ring`, and the classes `CommSemiring`, `CommRing`, `Field`, and `LinearOrderedField` that `ring` and `linarith` work over;
 - the instances of its own types.
 
 Everything else goes in a package `std/<name>`, imported where it is used. A package covers one topic, named as Go would name it: the type it defines (`option`, `fin`), or the subject (`order`, `nat`, `set`). Lemmas about a type of the prelude go in the package for that type (`std/bool`, `std/prod`, `std/strings`, `std/list`), not in the prelude.

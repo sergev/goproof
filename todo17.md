@@ -51,19 +51,12 @@ Design decisions, settled in the spec by T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T7. Rationals
-- [ ] `std/nat` and `std/prelude`: `Gcd` on `Int`, and the lemmas `Rat` needs: `GcdDvd` of quotients, coprimality of `a / g` and `b / g`.
-- [ ] `std/rat`: `Rat`, the constructor `rat.Frac(n, d)`, numerals and coercions from `Nat` and `Int`, decidable equality, `+`, `-`, `*`, `/`, `Inv`, `Abs`, `Floor`, `Ceil`, `<` and `<=` with decidable instances, and printing in `#eval` as `3/2`.
-- [ ] The laws: `Rat` is a `CommRing` (so `ring` works on it), a `Field`, and a `LinearOrderedField`; `Floor` and `Ceil` bound their argument. `Field` and `LinearOrderedField` are in the prelude (T1).
-- [ ] `std/README.md`: the package and its axioms (none). Exercises: the mean of two rationals lies between them, a geometric sum, and `1/2 + 1/3 == 5/6` by `decide`.
-- Done when: `goproof check std/rat` passes with no axioms, `#eval` prints `5/6` for `rat.Frac(1, 2) + rat.Frac(1, 3)`, and `ring` and `decide` prove the exercises.
-
 ## T8. linarith
 - [ ] The prelude (`linarith.gp`): the reflected linear arithmetic over a `LinearOrderedField`, terms and linear combinations with integer coefficients, `Check` and `CheckSound`, proved from the field's laws.
 - [ ] Factor the Fourier–Motzkin core of `omega_search.go` so that it works over a field: without tightening and shadows, with strict facts.
 - [ ] `tactic_linarith.go`: read the hypotheses and the negated target as `omega` does, eliminate with the shared Fourier–Motzkin core, over the field, and apply `CheckSound`. Non-linear subterms are atoms.
 - [ ] The spec §7.8 and `doc/Tactics.md`; the grammar of `linarith`, with the AST and the VS Code grammar.
-- [ ] Tests: goals with strict and non-strict bounds, equalities, a goal that needs several hypotheses scaled, and a failure that lists the facts; `examples/exercises` uses it.
+- [ ] Tests: goals with strict and non-strict bounds, equalities, a goal that needs several hypotheses scaled, and a failure that lists the facts; `examples/exercises` uses it, with the exercise of T7 that is not done yet: the mean of two rationals lies between them.
 - Done when: the tests pass, and `linarith` proves the exercises of T7 that are linear.
 
 ## T9. auto

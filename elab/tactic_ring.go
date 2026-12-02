@@ -98,10 +98,20 @@ func (e *elab) ringProof(st *proofState, pos syntax.Pos, target *kernel.Expr) *k
 	return kernel.App(preludeConst(lemma), A, inst, a.expr(), b.expr(), xs, refl)
 }
 
-// atom returns the atom x.
+// atom returns the atom x: one of those already met if equal to it, by
+// definition, as when their instances are reached by different paths.
 func (r *ringRun) atom(x *kernel.Expr) *rexpr {
 	for i, a := range r.atoms {
 		if kernel.Equal(a, x) {
+			return &rexpr{kind: "Atom", i: i}
+		}
+	}
+	fx, xs := kernel.AppArgs(x)
+	for i, a := range r.atoms {
+		// Only terms with the same head: others could make the kernel
+		// compute.
+		fa, as := kernel.AppArgs(a)
+		if fx.Kind() == kernel.KConst && fa.Kind() == kernel.KConst && fx.ConstName() == fa.ConstName() && len(as) == len(xs) && r.e.isDefEq(r.pos, a, x) {
 			return &rexpr{kind: "Atom", i: i}
 		}
 	}
@@ -123,7 +133,10 @@ func (r *ringRun) reify(x *kernel.Expr) *rexpr {
 		return &rexpr{kind: kind, a: r.reify(a), b: r.reify(b)}
 	}
 	pow := func(a, n *kernel.Expr) *rexpr {
-		if n = r.e.instantiate(n); n.Kind() == kernel.KNatLit {
+		if n = r.e.instantiate(n); isPrelude(n, "Nat.Zero") {
+			n = kernel.NatLitU(0)
+		}
+		if n.Kind() == kernel.KNatLit {
 			return &rexpr{kind: "Pow", a: r.reify(a), n: new(big.Int).Set(n.Nat())}
 		}
 		return nil
@@ -155,6 +168,11 @@ func (r *ringRun) reify(x *kernel.Expr) *rexpr {
 		}
 	case r.nat && isPrelude(f, "Nat.Succ") && n == 1:
 		return &rexpr{kind: "Add", a: r.reify(args[0]), b: &rexpr{kind: "Num", n: bigInt(1)}}
+	case isPrelude(f, "Int.OfNat") && n == 1 && r.e.isDefEq(r.pos, r.A, intType()):
+		// A numeral of Int, as the kernel writes it.
+		if v := r.e.instantiate(args[0]); v.Kind() == kernel.KNatLit {
+			return &rexpr{kind: "Num", n: new(big.Int).Set(v.Nat())}
+		}
 	case r.nat && isPrelude(f, "Nat.Zero") && n == 0:
 		return &rexpr{kind: "Num", n: bigInt(0)}
 	}
