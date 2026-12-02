@@ -25,7 +25,7 @@ type Color inductive { Red; Green; Blue }
 theorem Distinct() Color.Red != Color.Blue { decide }
 ```
 
-Design decisions, to be confirmed in T1:
+Design decisions, in the spec since T1:
 - **Packages.** The prelude keeps only what tactics need (Roadmap §5). The new types and lemmas go into packages named as Go names them, one topic each:
   - `std/option`, `std/sum`, `std/subtype`, `std/fin`: the types, their functions, and lemmas;
   - `std/bool`, `std/prod` (`Prod` and `Sigma`), `std/strings` (`Char` and `String`): lemmas on the prelude's types;
@@ -34,19 +34,13 @@ Design decisions, to be confirmed in T1:
   - `std/set`: sets as predicates;
   - `std/list`: grows in place.
 - **Divisibility has no operator.** `|` is bitwise or in Goproof (§5.7), as in Go. Divisibility is `nat.Dvd(a, b)`, a definition `exists(k Nat) b == a * k`, with a decidable instance. A Unicode `∣` can be added later as a long-term notation item.
-- **Fin and index notation.** `Fin(n)` is a structure of a `Nat` and a proof that it is below `n`. Index notation on lists with a `Fin` index depends on the list's length, which an `Index[C, I, E]` instance cannot express. T1 settles it: `xs.At(i Fin(xs.Length()))` as a method, and `xs[i]` only if the elaborator can resolve such an instance.
+- **Fin and index notation.** `Fin[n]` is a structure of a `Nat` and a proof that it is below `n`. A `Fin` index depends on the list's length, which an `Index[C, I, E]` instance cannot express, so lists are indexed by the method `xs.At(i Fin[xs.Length()])`, not by `xs[i]` (spec §5.6).
 - **Deriving is an attribute**, not new syntax: `@derive(DecidableEq, Inhabited)` before a `type`, in the table of §6.10. The elaborator generates each instance as Goproof syntax and elaborates it like user code, so recursion on the type compiles as structural recursion and the kernel checks the result. Structures keep their automatic `DecidableEq` (§6.7.3). `Inhabited` is a new class of the prelude, which the generated instances need.
 - **Sets** are `type Set[A Type] = func(A) Prop`. Membership is `s.Has(x)`, a method that reduces to `s(x)`; `Subset`, `Union`, `Inter`, and `Compl` are functions; set-builder notation is a function literal, `func(n Nat) { n > 2 }`.
 - **Naming** follows the prelude: CamelCase statements of what they prove, receiver first, as `LengthAppend` and `AddComm` (Appendix C); T2 writes the rules into `std/README.md` before the packages grow.
 - **Axioms.** Each new package is constructive unless it says otherwise: `std_test.go`'s `allowed` gets an entry per package, empty except where `Propext`, `Quot.Sound`, or `Choice` is needed and justified.
 
 Do the tasks in order. Each one ends with something tested.
-
-## T1. Specification
-- [ ] Spec §9: the new packages, with one line each, and the axioms each may use. §6.10: `@derive(…)` and the classes it accepts. §6.13: `Inhabited` among the predeclared names.
-- [ ] Spec §5.6: settle index notation with `Fin`, as above.
-- [ ] Roadmap.md: the decisions on `Dvd` and deriving, if they change the plan.
-- Done when: `TestSpecification` passes, with the new examples marked `<!-- fragment -->` until the tasks that implement them are done.
 
 ## T2. Library guide
 - [ ] `std/README.md`: what goes in the prelude and what in packages; one package per topic; naming of functions, theorems, and their receivers; `@simp` on statements that rewrite towards a simpler form; the axioms each package may use; and how to test a package.
@@ -56,7 +50,7 @@ Do the tasks in order. Each one ends with something tested.
 ## T3. Data types
 - [ ] `std/option`: `Option[A]` with `None` and `Some`, `Map`, `Bind`, `GetD`, `IsSome`, and their lemmas.
 - [ ] `std/sum`: `Sum[A, B]` with `Inl` and `Inr`, `Elim`, `Swap`, and lemmas. `std/subtype`: `Subtype[A, p]`, with `Val` and `Property`, and extensionality.
-- [ ] `std/fin`: `Fin(n)`, with numerals through `OfNat` where `n` is a successor, `Val`, `Last`, `Succ`, `CastSucc`, extensionality, and a decidable equality.
+- [ ] `std/fin`: `Fin[n]`, with numerals through `OfNat` where `n` is a successor, `Val`, `Last`, `Succ`, `CastSucc`, extensionality, and a decidable equality.
 - [ ] `std/bool`: the laws of `not`, `and`, `or`, and `decide`, mostly `@simp`. `std/prod`: `Fst`, `Snd`, `Swap`, and extensionality, for `Prod` and `Sigma`. `std/strings`: `Length`, `Append`, `Data`, and the lemmas relating them to `List[Char]`.
 - Done when: each package checks with no `sorry` and its allowed axioms, and has a test file in its directory's examples, or in `elab/testdata`, that uses its main lemmas.
 
