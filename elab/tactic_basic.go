@@ -283,26 +283,39 @@ func (e *elab) revert(st *proofState, t *syntax.Revert) {
 			}
 		}
 	}
-	var kept []binding
-	var reverted []*kernel.Expr
+	e.revertLocals(st, ids, t.Pos())
+}
+
+// revertLocals moves the locals of the main goal in ids, and those that
+// depend on them, back into the target, and returns their bindings in
+// order. ids gains the dependents.
+func (e *elab) revertLocals(st *proofState, ids map[uint64]bool, pos syntax.Pos) []binding {
+	g := st.goals[0]
+	var kept, reverted []binding
 	for _, b := range g.scope {
-		if ids[b.fvar.ID()] || mentionsAny(e.instantiate(b.fvar.Type()), ids) {
+		if ids[b.fvar.ID()] || mentionsAny(e.instantiate(b.fvar.Type()), ids) ||
+			b.fvar.Value() != nil && mentionsAny(e.instantiate(b.fvar.Value()), ids) {
 			ids[b.fvar.ID()] = true
-			reverted = append(reverted, b.fvar)
+			reverted = append(reverted, b)
 		} else {
 			kept = append(kept, b)
 		}
 	}
-	nt := e.piOver(reverted, e.target(g))
-	ng := e.newGoal(nt, kept, t.Pos())
+	xs := make([]*kernel.Expr, len(reverted))
+	for i, b := range reverted {
+		xs[i] = b.fvar
+	}
+	nt := e.piOver(xs, e.target(g))
+	ng := e.newGoal(nt, kept, pos)
 	var args []*kernel.Expr
-	for _, x := range reverted {
+	for _, x := range xs {
 		if x.Value() == nil {
 			args = append(args, x)
 		}
 	}
 	e.assign(e.goalMeta(g), kernel.App(ng.mv, args...))
 	st.goals[0] = ng
+	return reverted
 }
 
 // localTactic runs a local definition as a tactic (§7.3). A proof adds a

@@ -40,12 +40,6 @@ Design decisions, to be confirmed in T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T3. Context tactics
-- [ ] `clear`, `rename`, and `specialize`, as operations on the main goal's context (`elab/tactic_*.go`), with the delayed abstraction of `intro` and `revert`.
-- [ ] `generalize e == x [as h]`, through the generalization that `cases` uses on terms.
-- [ ] Errors: an unknown name, a hypothesis that others depend on, a name already in use, a `specialize` of something that is not a function, a `generalize` whose term does not occur.
-- Done when: `elab/testdata/context.gp` checks each tactic, and the errors are in `examples/testdata/errors/tactics.gp`.
-
 ## T4. Equations
 - [ ] `subst h` and `subst x`, by `Eq.Rec` in the direction that eliminates the variable; the hypotheses that mention it are reverted and introduced again.
 - [ ] `injection h [as names]`, reusing simp's `ctorEq` and `noConfusion` from `contradiction`.

@@ -99,3 +99,47 @@ theorem calcMismatch(a, b, c Nat, h1 a == b, h2 b == c) a == c {
 		_ == c : h1 // ERROR "type mismatch"
 	}
 }
+
+// §7.4: clear only names in the context, and nothing may depend on them.
+theorem clearUnknown(hp P) P {
+	clear hq // ERROR "hq is not in the context"
+	exact hp
+}
+
+theorem clearDep(n Nat, h n > 0) n > 0 {
+	clear n // ERROR "h depends on n"
+	exact h
+}
+
+theorem clearTarget(n Nat) n == n {
+	clear n // ERROR "the target depends on n"
+	rfl
+}
+
+// §7.4: rename to a name not in the context.
+theorem renameTaken(hp P, hq Q) P {
+	rename hp as hq // ERROR "hq is already in the context"
+	exact hp
+}
+
+// §7.4: specialize applies a hypothesis.
+theorem specializeNotHyp(hp P) P {
+	specialize Nat.Succ(1) // ERROR "an application h\(a, …\) of a hypothesis"
+	exact hp
+}
+
+theorem specializeIllTyped(f forall(n Nat) n == n) 1 == 1 {
+	specialize f(true) // ERROR "type mismatch"
+	exact f
+}
+
+// §7.4: generalize a term of the target, under a new name.
+theorem generalizeMissing(n Nat) n == n {
+	generalize n + 1 == m // ERROR "does not occur in the target"
+	rfl
+}
+
+theorem generalizeTaken(n Nat) n + 1 == n + 1 {
+	generalize n + 1 == n // ERROR "n is already in the context"
+	rfl
+}

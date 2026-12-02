@@ -31,7 +31,7 @@ Most rejection rules of the spec ([doc/Language_Specification.md](../../../doc/L
 | [elim.gp](elim.gp) | eliminating a proof of `exists` or `\|\|` into data | M6 |
 | [switch.gp](switch.gp) | incomplete `switch`, alternatives binding different names, pattern count, destructuring a type with several constructors | M6 |
 | [termination.gp](termination.gp) | non-decreasing recursion, recursion on a larger value, false `decreasing` obligation, self-proving theorem, recursion through an axiom, mutual measures of different types | M6 |
-| [tactics.gp](tactics.gp) | unsolved goals, no goals, failing `rfl`, `rewrite`, `apply`, `intro`, `show`, `exists`, `left`, `unfold`, `revert`, `contradiction`, missing and impossible `case` clauses, `induction` on a non-inductive type, wrong `calc` step | M7 |
+| [tactics.gp](tactics.gp) | unsolved goals, no goals, failing `rfl`, `rewrite`, `apply`, `intro`, `show`, `exists`, `left`, `unfold`, `revert`, `contradiction`, missing and impossible `case` clauses, `induction` on a non-inductive type, wrong `calc` step; `clear`, `rename`, `specialize`, and `generalize` errors | M7, M14 |
 | [modules.gp](modules.gp) | unused import | M9 |
 | [multi/](multi) | a module of several packages: an unexported name of another package, an ambiguous method selector, an import cycle | M9 |
 | [instances.gp](instances.gp) | overlapping instances, instance of a non-interface, clashing interface members, clashing embedded fields, undecidable `if` condition, structures without decidable equality, recursion through an instance | M10 |

@@ -159,8 +159,15 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		e.omegaTactic(st, t.Pos())
 	case *syntax.Auto:
 		e.autoTactic(st, t)
-	case *syntax.Clear, *syntax.Rename, *syntax.Specialize, *syntax.Generalize,
-		*syntax.Subst, *syntax.Injection, *syntax.Funext, *syntax.Trace:
+	case *syntax.Clear:
+		e.clearTactic(st, t)
+	case *syntax.Rename:
+		e.rename(st, t)
+	case *syntax.Specialize:
+		e.specialize(st, t)
+	case *syntax.Generalize:
+		e.generalize(st, t)
+	case *syntax.Subst, *syntax.Injection, *syntax.Funext, *syntax.Trace:
 		name := strings.ToLower(strings.TrimPrefix(fmt.Sprintf("%T", t), "*syntax."))
 		e.c.unsupported(t.Pos(), name, "M14")
 		panic(bailout{})
