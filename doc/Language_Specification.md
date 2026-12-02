@@ -613,7 +613,7 @@ func zip(xs, ys List[Nat]) List[Nat] {
   - `p + k` matches a natural number of at least `k`, and binds `p` to the rest: `case n + 1:`.
 - **Implicit fields.** A constructor's implicit parameters, such as the index `n` of `Vec.Cons`, are not written, but may be bound in brackets: `Cons[k](x, t)`. A key binds one by name: `Cons[n: k](x, t)`; a key is allowed only after a simple name.
 - **Case bodies.** A case body is a block body without braces, up to the next `case`, `default`, or `}`. `default:` matches everything.
-- **Order and coverage.** Cases are tried in order. A switch covers every value: a missing case is an error that shows a value it misses, as `missing case Succ(_), 0`. A case that can never match is an error. There is no `fallthrough`.
+- **Order and coverage.** Cases are tried in order. A switch covers every value: a missing case is an error that shows a value it misses, as `missing case Succ(_), 0` or `missing case {_}`. A case that can never match is an error. There is no `fallthrough`.
 - **Refinement.** A scrutinee that is a local variable is replaced by each case's pattern in the expected type, and so are the locals whose types depend on it. The variable itself keeps its name in the case body; to use the pattern, name its parts. A scrutinee that is not a variable is matched as a value.
 - **Inductive families.** Indices of the scrutinee's type that are distinct local variables are generalized with it. For other indices, each case solves the equations between its constructor's indices and the scrutinee's:
   - an equation between equal terms is dropped;

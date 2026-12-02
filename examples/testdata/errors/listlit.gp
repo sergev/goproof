@@ -37,6 +37,14 @@ func redundant(xs List[Nat]) Nat {
 
 // §5.11: destructuring a list is not exhaustive.
 func destr(xs List[Nat]) Nat {
-	a, b := xs // ERROR "missing case Nil"
+	a, b := xs // ERROR "missing case \{\}"
 	a + b
+}
+
+// §5.11: a missing list of known length is shown as a literal.
+func missOne(xs List[Nat]) Nat {
+	switch xs { // ERROR "missing case \{_\}"
+	case Nil:                 0
+	case Cons(x, Cons(y, _)): 1
+	}
 }

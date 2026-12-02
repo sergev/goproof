@@ -19,7 +19,9 @@ type example struct {
 	fields []*kernel.Expr // the explicit ones
 }
 
-func renderExample(x *kernel.Expr, ex map[*kernel.Expr]example) string {
+// renderExample prints the value that x stands for. listCtor tells the
+// constructors of list types, whose values print as literals.
+func renderExample(x *kernel.Expr, ex map[*kernel.Expr]example, listCtor func(kernel.Name) string) string {
 	c, ok := ex[x]
 	if !ok {
 		return "_"
@@ -47,6 +49,16 @@ func renderExample(x *kernel.Expr, ex map[*kernel.Expr]example) string {
 		}
 		return strconv.Quote(b.String())
 	}
+	// Lists of known length as {a, b}.
+	if listCtor(c.ctor) != "" {
+		var elems []string
+		for l, found := c, true; found; l, found = ex[l.fields[1]] {
+			if listCtor(l.ctor) == "Nil" {
+				return "{" + strings.Join(elems, ", ") + "}"
+			}
+			elems = append(elems, renderExample(l.fields[0], ex, listCtor))
+		}
+	}
 	// Natural numbers as n or _ + n.
 	succ := kernel.MkName(preludePath, "Nat", "Succ")
 	if c.ctor == succ || c.ctor == kernel.MkName(preludePath, "Nat", "Zero") {
@@ -69,7 +81,7 @@ func renderExample(x *kernel.Expr, ex map[*kernel.Expr]example) string {
 	}
 	var args []string
 	for _, f := range c.fields {
-		args = append(args, renderExample(f, ex))
+		args = append(args, renderExample(f, ex, listCtor))
 	}
 	return c.ctor.Last() + "(" + strings.Join(args, ", ") + ")"
 }
@@ -152,7 +164,7 @@ func (m *matcher) compile(st state) *kernel.Expr {
 		if !m.failed {
 			var parts []string
 			for _, x := range m.roots {
-				parts = append(parts, renderExample(x, st.ex))
+				parts = append(parts, renderExample(x, st.ex, func(n kernel.Name) string { return e.listCtor(kernel.Const(n)) }))
 			}
 			e.c.errorf(m.sw.Pos(), "missing case %s", strings.Join(parts, ", "))
 			e.failed, m.failed = true, true
