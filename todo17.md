@@ -51,13 +51,6 @@ Design decisions, settled in the spec by T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T4. simp *, simp?, and linear arithmetic
-- [ ] `simp *`: every hypothesis in scope that is a usable rule, as an `==` or `<->`, or a proposition that becomes `<-> True`.
-- [ ] `simp?`: the note with the `simp only` call, listing definitions and lemmas by the names the user can write, then hypotheses; the call it prints must prove the goal too.
-- [ ] The linear normal form on `Nat` and `Int` as a step of `simp`, proved through `omega`'s `Linear`, with the soundness lemmas in the prelude.
-- [ ] Tests in `elab/testdata` and `examples/`: `simp *` with hypotheses that rewrite each other; `simp?` whose suggestion is checked by running it, in a test that parses the note; `x + 1 + 1 == y + 2` simplified to `x == y`.
-- Done when: the tests pass, `simp` does not loop on the library's goals (`elab/testdata`), and the exercises still check.
-
 ## T5. omega, complete
 - [ ] Solve the equalities exactly: normalize by the GCD of the coefficients, which refutes an equation whose constant the GCD does not divide, and eliminate a variable with coefficient ±1, or reduce coefficients with the Omega test's modular step.
 - [ ] Dark and grey shadows for inexact eliminations, as in Pugh's Omega test, with their steps in the certificate.

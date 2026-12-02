@@ -187,6 +187,15 @@ theorem SimpAtDemo(n Nat, h add(Zero, n) == 5) n == 5 {
 	exact h
 }
 
+// simp *: the hypotheses are rules too
+theorem SimpStarDemo(a, b, c Nat, h1 a == b, h2 b == c) a + 0 == c { simp * }
+
+// simp collects like terms, and cancels them in comparisons
+theorem SimpLinearDemo(x, y Nat, h x < y) x + 1 + 1 < 2 + y {
+	simp
+	exact h
+}
+
 // decide
 theorem DecideDemo() 10 % 3 == 1 {
 	decide

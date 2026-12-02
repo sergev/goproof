@@ -166,7 +166,4 @@ theorem F40(x Nat) f40(x) == f39(x) { rfl }
 @simp
 theorem F0(x Nat) f0(x) == x { rfl }
 
-theorem SimpChain(a, b Nat) f40(a) + f40(b) == f40(b) + f40(a) {
-	simp
-	exact Nat.AddComm(a, b)
-}
+theorem SimpChain(a, b Nat) f40(a) + f40(b) == f40(b) + f40(a) { simp }

@@ -28,6 +28,8 @@ type elab struct {
 	fileVars  []*variable           // all variables of the file so far
 	varLocals []*kernel.Expr        // the term variables, as locals
 	varUse    map[uint64]syntax.Pos // the first use of each variable
+
+	simpUsed *simpUsage // the rules of a simp? running
 }
 
 // binding is a local name in scope.

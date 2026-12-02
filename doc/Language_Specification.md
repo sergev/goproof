@@ -1605,7 +1605,6 @@ theorem MaxGe(a, b Nat) a <= (if a <= b { b } else { a }) {
 		simp h
 	} else {
 		simp h
-		omega
 	}
 }
 ```
@@ -1720,7 +1719,7 @@ AutoOption   = identifier ":" Expr .
 - **Terms** are rewritten bottom-up with `==` rules, combined by `CongrArg`, in the arguments of applications that are not types, proofs, instances, or dependent.
 - **Propositions** are rewritten with `<->` rules, through `&&`, `||`, `!`, `->`, `<->`, and through `==` by rewriting its sides. So `simp` needs no axiom. It does not rewrite in a proposition used as a term.
 - **Binders.** The bodies of `forall` and `exists` are rewritten with the bound variable as a local, by the prelude's `ForallCongr` and `ExistsCongr`, with no axiom; the antecedent of an implication in the body, as `n > 0` in `forall(n Nat) n > 0 -> p(n)`, serves conditional rules in its consequent. A quantifier whose body became `True` or `False` is simplified, as `exists(x A) False` to `False`. The body of a function literal is rewritten by `Funext`, which depends on `Quot.Sound` (§8.7): `#axioms` reports it for these proofs, and only for these. Types of binders are not rewritten.
-- **Arithmetic.** On `Nat` and `Int`, sums of products of literals and atoms are put in a normal form: like terms collected, literals added, atoms in a fixed order. So `x + 1 + 1` becomes `x + 2`, and on `Int`, `2*a + b - a` becomes `a + b`. A comparison of two such sums cancels their common terms: `x + 2 == y + 2` becomes `x == y`. On `Nat`, a subtraction is an atom. The proofs use `omega`'s reflected `Linear` forms.
+- **Arithmetic.** On `Nat` and `Int`, sums of products of literals and atoms are put in a normal form: like terms collected, literals added, atoms in a fixed order. So `x + 1 + 1` becomes `x + 2`, and on `Int`, `2*a + b - a` becomes `a + b`. A comparison of two such sums cancels their common terms: `x + 2 == y + 2` becomes `x == y`. On `Nat`, a subtraction is an atom. The proofs use `omega`'s reflected `Linear` forms, and `omega` itself for comparisons. Permutation rules, as `AddComm`, do not apply to such sums, which the normal form orders.
 - **Conditional rules.** A rule with hypotheses applies when they follow from hypotheses in scope or from `simp`, to a depth of 2. So the prelude's `IfPos`, `IfNeg`, `DitePos`, and `DiteNeg` take the branch of an `if` whose condition, or its negation, is a hypothesis: `simp h`.
 - **Matching** is up to reducible definitions and instances, but a constructor of a structure in a rule matches only terms built by it: `Set{p}.Has(x)` does not match `s.Has(x)` by eta.
 - **Permutations.** A rule that only permutes its parameters, as `AddComm`, applies only when it makes the term smaller in a fixed order, so it cannot loop.
@@ -1737,6 +1736,13 @@ theorem SpOnly(n Nat) double(n) == n + n { simp only double }
 
 theorem SpAt(n Nat, h n + 0 == 5) n == 5 {
 	simp at h
+	exact h
+}
+
+theorem SpStar(a, b Nat, h1 a == b, h2 b == 3) a + 1 == 4 { simp * }
+
+theorem SpLinear(x, y Nat, h x == y) x + 1 + 1 == 2 + y {
+	simp // x == y
 	exact h
 }
 ```

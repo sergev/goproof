@@ -128,7 +128,7 @@ theorem injDep(m, n Nat, hm m > 0, hn n > 0) pos.Mk(m, hm) == pos.Mk(n, hn) <-> 
 // it by use, so simp sees it wherever it runs (§6.10).
 func twice(n Nat) Nat { n + n }
 
-theorem UsesLater(n Nat) twice(n) == 2 * n { simp; omega }
+theorem UsesLater(n Nat) twice(n) == 2 * n { simp }
 
 @simp
 theorem TwiceDef(n Nat) twice(n) == n + n { rfl }

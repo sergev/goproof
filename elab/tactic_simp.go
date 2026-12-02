@@ -3,6 +3,7 @@ package elab
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"goproof/kernel"
 	"goproof/syntax"
@@ -25,6 +26,14 @@ type simpRule struct {
 	name  kernel.Name  // a constant, or
 	term  *kernel.Expr // a term
 	isDef *Object      // or a definition to unfold
+	label string       // for simp?: how the call names it, if not by name
+	hyp   bool         // for simp?: a hypothesis
+}
+
+// simpUsage collects the rules that rewrote something, for simp?.
+type simpUsage struct {
+	decls, hyps []string
+	seen        map[string]bool
 }
 
 // simpRun is the state of one simp.
@@ -37,6 +46,28 @@ type simpRun struct {
 	depth int // of discharging the hypotheses of conditional rules
 	memo  map[*kernel.Expr]simpResult
 	log   []simpStep // with -v: the rewrites made
+	used  *simpUsage // for simp?, or nil
+}
+
+// use records that the rule r rewrote something, for simp?.
+func (s *simpRun) use(r simpRule) {
+	u := s.used
+	if u == nil {
+		return
+	}
+	label := r.label
+	if label == "" {
+		label = s.e.str(kernel.Const(r.name))
+	}
+	if u.seen[label] {
+		return
+	}
+	u.seen[label] = true
+	if r.hyp {
+		u.hyps = append(u.hyps, label)
+	} else {
+		u.decls = append(u.decls, label)
+	}
 }
 
 // simpStep is a rewrite of simp, for -v.
@@ -227,6 +258,9 @@ func (s *simpRun) term(t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 		s.e.c.poll()
 		u, p := s.rewriteTop(cur, false)
 		if p == nil {
+			u, p = s.linear(cur, A)
+		}
+		if p == nil {
 			// Last, function literals among the arguments, which need
 			// Funext: a rule at the head, as DitePos, may make it moot.
 			if u, p = s.congr(cur, true); p == nil {
@@ -310,6 +344,7 @@ func (s *simpRun) rewriteTop(t *kernel.Expr, prop bool) (*kernel.Expr, *kernel.E
 				continue
 			}
 			s.step(s.ruleName(r), t, u)
+			s.use(r)
 			A := e.inferType(s.pos, t)
 			proof := kernel.App(preludeConst("Eq.Refl", e.sortOfType(s.pos, A)), A, t)
 			if prop {
@@ -342,11 +377,12 @@ func (s *simpRun) rewriteTop(t *kernel.Expr, prop bool) (*kernel.Expr, *kernel.E
 		}
 		perm := kind == "Eq" && s.permutation(lhs, rhs)
 		proof, rhs = e.instantiate(proof), e.instantiate(rhs)
-		if e.hasMeta(proof) || kernel.Equal(rhs, t) || perm && !termLess(e, rhs, t) {
+		if e.hasMeta(proof) || kernel.Equal(rhs, t) || perm && (!termLess(e, rhs, t) || s.ordersLinear(t)) {
 			e.undo(mk)
 			continue
 		}
 		s.step(s.ruleName(r), t, rhs)
+		s.use(r)
 		switch kind {
 		case "Eq":
 			if prop {
@@ -371,10 +407,11 @@ func (s *simpRun) prop(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 		s.e.c.poll()
 		u, h := s.rewriteTop(cur, true)
 		if h == nil {
-			if u, h = s.ctorEq(cur); h == nil {
+			if u, h = s.ctorEq(cur); h != nil {
+				s.step("constructors", cur, u)
+			} else if u, h = s.cancel(cur); h == nil {
 				break
 			}
-			s.step("constructors", cur, u)
 		}
 		proof = iffTrans(p, cur, u, proof, h)
 		v, q := s.propCongr(u)
@@ -419,6 +456,16 @@ func (s *simpRun) discharge(params []*kernel.Expr) bool {
 		}
 	}
 	return true
+}
+
+// ordersLinear reports whether the linear normal form orders the terms
+// of t, so that permutation rules leave it alone.
+func (s *simpRun) ordersLinear(t *kernel.Expr) bool {
+	if _, ok := s.e.c.env.Lookup(kernel.MkName(preludePath, "Term", "NormEq")); !ok {
+		return false
+	}
+	kind := s.linArith(s.e.inferType(s.pos, t))
+	return kind != "" && isLinearHead(t, kind)
 }
 
 // permutation reports whether an equation only permutes its parameters,
@@ -656,11 +703,9 @@ func (s *simpRun) lambda(t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 
 // simpTactic runs simp at its locations.
 func (e *elab) simpTactic(st *proofState, t *syntax.Simp) {
-	switch {
-	case t.Suggest:
-		e.tfail(st, t.Pos(), "simp? is not implemented yet")
-	case t.Star.IsValid():
-		e.tfail(st, t.Star, "simp * is not implemented yet")
+	if t.Suggest {
+		e.simpUsed = &simpUsage{seen: map[string]bool{}}
+		defer func() { e.simpUsed = nil }()
 	}
 	ok := e.atLocations(st, t.At, ruleNames(t.Lemmas), func(id *syntax.Ident) {
 		if id == nil {
@@ -672,12 +717,37 @@ func (e *elab) simpTactic(st *proofState, t *syntax.Simp) {
 	if !ok {
 		e.tfail(st, t.Pos(), "simp made no progress")
 	}
+	if u := e.simpUsed; u != nil {
+		e.c.diags.Notef(t.Pos(), "%s", simpOnlyCall(u, t.At))
+	}
+}
+
+// simpOnlyCall is the call that simp? suggests: simp only with the
+// rules used, declarations first, and the location of the call.
+func simpOnlyCall(u *simpUsage, at *syntax.Location) string {
+	call := "simp only " + strings.Join(append(slices.Clone(u.decls), u.hyps...), ", ")
+	switch {
+	case at == nil:
+	case at.All:
+		call += " at *"
+	default:
+		var items []string
+		for _, it := range at.Items {
+			if it.Name == nil {
+				items = append(items, "|-")
+			} else {
+				items = append(items, it.Name.Name)
+			}
+		}
+		call += " at " + strings.Join(items, ", ")
+	}
+	return "try this: " + strings.TrimSpace(call)
 }
 
 // simpTarget runs simp on the target.
 func (e *elab) simpTarget(st *proofState, t *syntax.Simp) {
 	g := st.goals[0]
-	s := &simpRun{e: e, st: st, pos: t.Pos(), rules: map[string][]simpRule{}, memo: map[*kernel.Expr]simpResult{}}
+	s := &simpRun{e: e, st: st, pos: t.Pos(), rules: map[string][]simpRule{}, memo: map[*kernel.Expr]simpResult{}, used: e.simpUsed}
 	var q, h *kernel.Expr
 	e.inGoal(g, func() {
 		s.collect(t)
@@ -713,26 +783,53 @@ func (s *simpRun) collect(t *syntax.Simp) {
 		}
 	}
 	for _, x := range t.Lemmas {
+		label := pathLabel(x)
 		if obj := e.simpObject(x); obj != nil {
 			e.recordObject(x, obj)
 			switch obj.Kind {
 			case ObjFunc:
 				eqs := e.unfoldEquations(obj)
 				for _, eq := range eqs {
-					s.add(simpRule{name: eq.KName})
+					s.add(simpRule{name: eq.KName, label: label})
 				}
 				if len(eqs) == 0 {
-					s.add(simpRule{isDef: obj})
+					s.add(simpRule{isDef: obj, label: label})
 				}
 				continue
 			case ObjTheorem, ObjAxiom:
-				s.add(simpRule{name: obj.KName})
+				s.add(simpRule{name: obj.KName, label: label})
 				continue
 			}
 		}
 		h, _ := e.elab(x, nil)
-		s.add(simpRule{term: e.instantiate(h)})
+		h = e.instantiate(h)
+		_, local := x.(*syntax.Name)
+		if label == "" {
+			label = e.str(h)
+		}
+		s.add(simpRule{term: h, label: label, hyp: local})
 	}
+	if t.Star.IsValid() {
+		for _, b := range e.scope {
+			if b.fvar != nil && b.v == nil && e.isProp(&syntax.Name{}, b.fvar.Type()) {
+				s.add(simpRule{term: b.fvar, label: b.name, hyp: true})
+			}
+		}
+	}
+}
+
+// pathLabel returns x as written, if it is a name or a selector of one,
+// or "".
+func pathLabel(x syntax.Expr) string {
+	switch x := x.(type) {
+	case *syntax.Name:
+		return x.Name
+	case *syntax.Select:
+		if p := pathLabel(x.X); p != "" {
+			return p + "." + x.Sel.Name
+		}
+	}
+	return ""
 }
 
 // simpObject returns the declaration that a listed name denotes, unless
@@ -780,7 +877,7 @@ func (e *elab) simpHyp(st *proofState, t *syntax.Simp, id *syntax.Ident) {
 	if hyp == nil {
 		e.tfail(st, id.Pos(), "%s is not in the context", id.Name)
 	}
-	s := &simpRun{e: e, st: st, pos: t.Pos(), rules: map[string][]simpRule{}, memo: map[*kernel.Expr]simpResult{}}
+	s := &simpRun{e: e, st: st, pos: t.Pos(), rules: map[string][]simpRule{}, memo: map[*kernel.Expr]simpResult{}, used: e.simpUsed}
 	var q, h *kernel.Expr
 	e.inGoal(g, func() {
 		e.scope = slices.Delete(e.scope, k, k+1) // not a rule for itself

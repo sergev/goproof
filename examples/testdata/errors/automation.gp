@@ -7,7 +7,7 @@ package p
 theorem anything(p Prop, h p) p { exact h }
 
 // §7.8: simp that changes nothing.
-theorem noProgress(n Nat) n == n + 1 {
+theorem noProgress(n, m Nat) n == m + 1 {
 	simp // ERROR "simp made no progress"
 }
 

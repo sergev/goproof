@@ -549,3 +549,45 @@ theorem (m Nat) NatSubCases(n Nat) n <= m && Int.OfNat(m-n) == Int.OfNat(m) - In
 theorem (x Nat) NatDivMod(k Nat, hk 0 < k) Int.OfNat(x) == Int.OfNat(k)*Int.OfNat(x/k) + Int.OfNat(x%k) && Int.OfNat(x%k) < Int.OfNat(k) {
 	exact And.Mk(CongrArg(Int.OfNat, x.DivAddMod(k).Symm()), (x % k).OfNatLt(k, x.ModLt(k, hk)))
 }
+
+// The linear normal form of simp (spec §7.8): two terms whose linear
+// combinations are the same, up to trailing zero coefficients, denote
+// the same.
+func CsEq(as, bs List[Int]) Bool {
+	switch as, bs {
+	case Nil, _:                   AllZero(bs)
+	case Cons(_, _), Nil:          AllZero(as)
+	case Cons(a, ar), Cons(b, br): and(decide(a == b), CsEq(ar, br))
+	}
+}
+
+func (a Lin) Same(b Lin) Bool { and(decide(a.c == b.c), CsEq(a.cs, b.cs)) }
+
+theorem CsEqSound(as, bs, xs List[Int], h CsEq(as, bs) == true) Dot(as, xs) == Dot(bs, xs) {
+	cases as {
+	case Nil: exact DotZero(bs, xs, h).Symm()
+	case Cons(a, ar):
+		cases bs {
+		case Nil: exact DotZero(List.Cons(a, ar), xs, h)
+		case Cons(b, br):
+			cases decide(a == b).AndEqTrue(CsEq(ar, br), h) {
+			case Mk(h1, h2):
+				cases xs {
+				case Nil: rfl
+				case Cons(x, xr):
+					show a*x + Dot(ar, xr) == b*x + Dot(br, xr)
+					rewrite DecideTrue(h1), CsEqSound(ar, br, xr, h2)
+				}
+			}
+		}
+	}
+}
+
+theorem (t Term) NormEq(u Term, xs List[Int], h t.Linear().Same(u.Linear()) == true) t.Denote(xs) == u.Denote(xs) {
+	cases decide(t.Linear().c == u.Linear().c).AndEqTrue(CsEq(t.Linear().cs, u.Linear().cs), h) {
+	case Mk(h1, h2):
+		rewrite t.DenoteLinear(xs), u.DenoteLinear(xs)
+		show t.Linear().c + Dot(t.Linear().cs, xs) == u.Linear().c + Dot(u.Linear().cs, xs)
+		rewrite DecideTrue(h1), CsEqSound(t.Linear().cs, u.Linear().cs, xs, h2)
+	}
+}

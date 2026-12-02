@@ -89,7 +89,6 @@ theorem IfSplit(a, b Nat) (if a <= b { b } else { a }) >= a {
 		simp h
 	} else {
 		simp h
-		omega
 	}
 }
 
