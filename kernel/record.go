@@ -43,3 +43,22 @@ func (env *Env) Replay(r Record) error {
 	}
 	return &Error{Decl: r.Name, Msg: "unknown kind of record"}
 }
+
+// Truncate removes the declarations of the records from n on, so that the
+// environment is as it was before them: for a replay that failed part of
+// the way. Nothing left refers to them, since they came last.
+func (env *Env) Truncate(n int) {
+	for _, r := range env.records[n:] {
+		names := []Name{r.Name}
+		for _, it := range r.Types {
+			names = append(names, it.Name, it.Name.Append("Rec"))
+			for _, c := range it.Ctors {
+				names = append(names, c.Name)
+			}
+		}
+		for _, x := range names {
+			delete(env.decls, x)
+		}
+	}
+	env.records = env.records[:n]
+}

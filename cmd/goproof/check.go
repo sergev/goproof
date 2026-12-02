@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"flag"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"goproof/cache"
 	"goproof/diag"
 	"goproof/elab"
 	"goproof/kernel"
@@ -23,6 +25,7 @@ func check(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	var color diag.ColorMode
 	fs.Var(&color, "color", "colorize diagnostics: auto, always, or never")
+	useCache := fs.Bool("cache", true, "reuse the packages checked before, from $GOPROOFCACHE or the user cache directory")
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "usage: goproof check [-color=auto|always|never] [files, directories, or dir/...]")
 		fs.PrintDefaults()
@@ -37,7 +40,13 @@ func check(args []string, stdout, stderr io.Writer) int {
 	fset := syntax.NewFileSet()
 	diags := diag.NewList(fset)
 	code := 0
-	if err := checkPaths(fset, paths, stdout, diags); err != nil {
+	cacheDir := ""
+	if *useCache {
+		if d, err := cache.Dir(); err == nil {
+			cacheDir = d
+		}
+	}
+	if err := checkPaths(fset, paths, cacheDir, stdout, diags); err != nil {
 		fmt.Fprintf(stderr, "goproof: %v\n", err)
 		code = 1
 	}
@@ -58,7 +67,7 @@ func check(args []string, stdout, stderr io.Writer) int {
 // dir/..., or files, which form one package. The packages they import are
 // checked first, in the same environment (spec §6.1). Only the packages
 // named print the output of their directives.
-func checkPaths(fset *syntax.FileSet, paths []string, stdout io.Writer, diags *diag.List) error {
+func checkPaths(fset *syntax.FileSet, paths []string, cacheDir string, stdout io.Writer, diags *diag.List) error {
 	var dirs, files []string
 	for _, p := range paths {
 		if tree, ok := strings.CutSuffix(p, "..."); ok {
@@ -114,21 +123,82 @@ func checkPaths(fset *syntax.FileSet, paths []string, stdout io.Writer, diags *d
 		return err
 	}
 	checked := map[string]*elab.Package{}
+	keys := map[string]string{}
 	for _, p := range l.Order() {
 		imports := map[string]*elab.Package{}
+		var importList []*elab.Package
+		importKeys := map[string]string{}
 		for _, imp := range p.Imports {
 			imports[imp.Path] = checked[imp.Path]
+			importList = append(importList, checked[imp.Path])
+			importKeys[imp.Path] = keys[imp.Path]
 		}
-		conf := &elab.Config{Path: p.Path, Universe: prelude, Imports: imports}
+		out := io.Discard
 		if named[p] {
-			conf.Out = stdout
+			out = stdout
 		}
-		pkg := elab.Check(fset, p.Files, env, conf, diags)
+		key := ""
+		if cacheDir != "" && p.Path != "" {
+			key = cache.Key(p.Path, sources(fset, p), importKeys)
+			keys[p.Path] = key
+			if pkg := loadCached(env, prelude, importList, cacheDir, p.Path, key, out); pkg != nil {
+				checked[p.Path] = pkg
+				continue
+			}
+		}
+		var buf bytes.Buffer
+		start, errs := len(env.Records()), diags.Len()
+		pkg := elab.Check(fset, p.Files, env, &elab.Config{Path: p.Path, Universe: prelude, Imports: imports, Out: &buf}, diags)
+		out.Write(buf.Bytes())
 		if p.Path != "" {
 			checked[p.Path] = pkg
 		}
+		if key != "" && diags.Len() == errs {
+			// A package with no diagnostics at all is cached.
+			e := &cache.Entry{Key: key, Records: env.Records()[start:], View: pkg.View(), Output: buf.Bytes()}
+			cache.Store(cacheDir, p.Path, e) // a failure only loses the cache
+		}
 	}
 	return nil
+}
+
+// loadCached adds the package path from the cache to env, through the
+// kernel, which checks its declarations again. It returns nil if there is
+// no usable entry, and env is then as it was.
+func loadCached(env *kernel.Env, prelude *elab.Package, imports []*elab.Package, dir, path, key string, out io.Writer) *elab.Package {
+	e := cache.Load(dir, path, key)
+	if e == nil {
+		return nil
+	}
+	start := len(env.Records())
+	for _, r := range e.Records {
+		if env.Replay(r) != nil {
+			env.Truncate(start)
+			return nil
+		}
+	}
+	pkg, ok := elab.Restore(e.View, prelude, imports)
+	if !ok {
+		env.Truncate(start)
+		return nil
+	}
+	out.Write(e.Output)
+	cacheHits++
+	return pkg
+}
+
+// cacheHits counts the packages loaded from the cache, for tests.
+var cacheHits int
+
+// sources returns the contents of the files of p.
+func sources(fset *syntax.FileSet, p *module.Package) map[string][]byte {
+	out := map[string][]byte{}
+	for _, f := range p.Files {
+		if file := fset.File(f.Pos()); file != nil {
+			out[f.Filename] = file.Src()
+		}
+	}
+	return out
 }
 
 // packageDirs returns the directories in the tree at root that hold .gp

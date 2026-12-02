@@ -1,0 +1,154 @@
+package elab
+
+import (
+	"maps"
+	"slices"
+
+	"goproof/kernel"
+	"goproof/syntax"
+)
+
+// A View is the elaborator's knowledge of a checked package, beyond its
+// kernel declarations: its names, namespaces, and methods. The cache
+// stores it, so that importers can use the package without elaborating
+// it again (spec §6.1).
+type View struct {
+	Name, Path string
+	Scope      []ObjectView
+	Methods    []MethodsView
+	Nested     []NestedView
+}
+
+// ObjectView is an object, with its namespace.
+type ObjectView struct {
+	Kind      ObjKind
+	Name      string
+	KName     kernel.Name
+	Index     int
+	Failed    bool
+	Recursive bool
+	NoUnfold  bool
+	Members   []ObjectView
+}
+
+// MethodsView holds the methods of the package on one type.
+type MethodsView struct {
+	Type    kernel.Name
+	Methods []ObjectView
+}
+
+// NestedView is an auxiliary type of a nested inductive type (§6.7.2).
+type NestedView struct {
+	Name kernel.Name
+	Occ  *kernel.Expr
+}
+
+// View returns the view of pkg.
+func (pkg *Package) View() View {
+	v := View{Name: pkg.Name, Path: pkg.Path}
+	for _, n := range slices.Sorted(maps.Keys(pkg.Scope)) {
+		v.Scope = append(v.Scope, objectView(pkg.Scope[n]))
+	}
+	types := slices.SortedFunc(maps.Keys(pkg.Methods), func(a, b *Object) int {
+		return compareStrings(a.KName.String(), b.KName.String())
+	})
+	for _, t := range types {
+		mv := MethodsView{Type: t.KName}
+		for _, n := range slices.Sorted(maps.Keys(pkg.Methods[t])) {
+			mv.Methods = append(mv.Methods, objectView(pkg.Methods[t][n]))
+		}
+		v.Methods = append(v.Methods, mv)
+	}
+	for _, n := range slices.SortedFunc(maps.Keys(pkg.Nested), func(a, b kernel.Name) int {
+		return compareStrings(a.String(), b.String())
+	}) {
+		if n.Pkg() == pkg.Path {
+			v.Nested = append(v.Nested, NestedView{n, pkg.Nested[n]})
+		}
+	}
+	return v
+}
+
+func compareStrings(a, b string) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	}
+	return 0
+}
+
+func objectView(o *Object) ObjectView {
+	v := ObjectView{Kind: o.Kind, Name: o.Name, KName: o.KName, Index: o.Index,
+		Failed: o.state == stateFailed, Recursive: o.recursive, NoUnfold: o.noUnfold}
+	for _, n := range slices.Sorted(maps.Keys(o.Members)) {
+		v.Members = append(v.Members, objectView(o.Members[n]))
+	}
+	return v
+}
+
+// Restore rebuilds a package from its view. The types on which it declares
+// methods are found among its own objects, the universe's, and those of
+// imports. Its kernel declarations must be in the environment already.
+func Restore(v View, universe *Package, imports []*Package) (*Package, bool) {
+	pkg := &Package{Name: v.Name, Path: v.Path, Scope: map[string]*Object{}, Nested: map[kernel.Name]*kernel.Expr{}}
+	for _, ov := range v.Scope {
+		pkg.Scope[ov.Name] = restoreObject(ov, nil)
+	}
+	for _, nv := range v.Nested {
+		pkg.Nested[nv.Name] = nv.Occ
+	}
+	pkgs := append([]*Package{pkg, universe}, imports...)
+	for _, mv := range v.Methods {
+		t := findObject(pkgs, mv.Type)
+		if t == nil {
+			return nil, false
+		}
+		if pkg.Methods == nil {
+			pkg.Methods = map[*Object]map[string]*Object{}
+		}
+		ms := map[string]*Object{}
+		for _, ov := range mv.Methods {
+			ms[ov.Name] = restoreObject(ov, t)
+		}
+		pkg.Methods[t] = ms
+	}
+	return pkg, true
+}
+
+func restoreObject(v ObjectView, parent *Object) *Object {
+	o := &Object{Kind: v.Kind, Name: v.Name, KName: v.KName, Pos: syntax.NoPos, Parent: parent, Index: v.Index,
+		state: stateDone, recursive: v.Recursive, noUnfold: v.NoUnfold}
+	if v.Failed {
+		o.state = stateFailed
+	}
+	for _, m := range v.Members {
+		if o.Members == nil {
+			o.Members = map[string]*Object{}
+		}
+		o.Members[m.Name] = restoreObject(m, o)
+	}
+	return o
+}
+
+// findObject returns the object of a kernel name among the packages.
+func findObject(pkgs []*Package, n kernel.Name) *Object {
+	for _, p := range pkgs {
+		if p == nil || p.Path != n.Pkg() {
+			continue
+		}
+		parts := n.Parts()
+		obj := p.Scope[parts[0]]
+		for _, q := range parts[1:] {
+			if obj == nil {
+				break
+			}
+			obj = obj.Members[q]
+		}
+		if obj != nil {
+			return obj
+		}
+	}
+	return nil
+}

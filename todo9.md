@@ -58,10 +58,10 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: the tests pass, and the kernel change is small.
 
 ## T7. The package cache
-- [ ] Encode the elaborator's view of a checked package: objects, their kinds and kernel names, namespaces and members, methods, auxiliary types, and the flags of functions (`recursive`, `noUnfold`).
-- [ ] Write a `.gpo` file per package after checking it, with the record of T6, the hash of its sources and of its imports' `.gpo` files, and a version of the checker.
-- [ ] Load a package from its `.gpo` when the hashes match: replay its record through the kernel, and rebuild its view. On any failure, elaborate it again.
-- [ ] A flag `-cache=false` turns the cache off.
+- [x] Encode the elaborator's view of a checked package: objects, their kinds and kernel names, namespaces and members, methods, auxiliary types, and the flags of functions (`recursive`, `noUnfold`).
+- [x] Write a `.gpo` file per package after checking it, with the record of T6, the hash of its sources and of its imports' `.gpo` files, and a version of the checker.
+- [x] Load a package from its `.gpo` when the hashes match: replay its record through the kernel, and rebuild its view. On any failure, elaborate it again.
+- [x] A flag `-cache=false` turns the cache off.
 - Done when:
   - a second `goproof check ./std/...` uses the cache and gives the same results;
   - changing a source checks its package and those that import it again;

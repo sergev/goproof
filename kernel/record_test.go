@@ -35,4 +35,12 @@ func TestReplay(t *testing.T) {
 	mustFail(t, other.Replay(bad), "")
 	// And so is one added twice.
 	mustFail(t, fresh.Replay(recs[1]), "already declared")
+	// Truncating removes them, and they can be added again.
+	fresh.Truncate(n)
+	if _, ok := fresh.Lookup(nm("List", "Cons")); ok {
+		t.Error("List.Cons remains")
+	}
+	for _, r := range recs {
+		must(t, fresh.Replay(r))
+	}
 }

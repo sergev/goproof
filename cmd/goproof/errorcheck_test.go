@@ -80,7 +80,7 @@ type fileLine struct {
 func errorCheck(t *testing.T, path string, files []string) {
 	fset := syntax.NewFileSet()
 	list := diag.NewList(fset)
-	if err := checkPaths(fset, []string{path}, io.Discard, list); err != nil {
+	if err := checkPaths(fset, []string{path}, "", io.Discard, list); err != nil {
 		t.Fatalf("%s: %v", path, err)
 	}
 	abs := func(p string) string {

@@ -63,6 +63,7 @@ type encRecords struct {
 	Levels  []encLevel
 	Exprs   []encExpr
 	Records []encRecord
+	Extra   []int // more terms, by index
 }
 
 // encoder builds the tables.
@@ -74,7 +75,10 @@ type encoder struct {
 }
 
 // EncodeRecords encodes records of an environment.
-func EncodeRecords(recs []kernel.Record) ([]byte, error) {
+func EncodeRecords(recs []kernel.Record) ([]byte, error) { return encode(recs, nil) }
+
+// encode encodes records, and more terms.
+func encode(recs []kernel.Record, extra []*kernel.Expr) ([]byte, error) {
 	e := &encoder{names: map[kernel.Name]int{}, levels: map[*kernel.Level]int{}, exprs: map[*kernel.Expr]int{}}
 	for _, r := range recs {
 		er := encRecord{Kind: uint8(r.Kind), Name: e.name(r.Name), LevelParams: r.LevelParams, Type: -1, Value: -1, NumParams: r.NumParams}
@@ -105,6 +109,13 @@ func EncodeRecords(recs []kernel.Record) ([]byte, error) {
 			er.Types = append(er.Types, eit)
 		}
 		e.out.Records = append(e.out.Records, er)
+	}
+	for _, x := range extra {
+		i, err := e.expr(x)
+		if err != nil {
+			return nil, err
+		}
+		e.out.Extra = append(e.out.Extra, i)
 	}
 	var b bytes.Buffer
 	if err := gob.NewEncoder(&b).Encode(&e.out); err != nil {
@@ -201,14 +212,20 @@ var errCorrupt = errors.New("cache: corrupt records")
 // error for any input that is not such an encoding; it does not check the
 // records, which Replay does.
 func DecodeRecords(data []byte) (recs []kernel.Record, err error) {
+	recs, _, err = decode(data)
+	return recs, err
+}
+
+// decode decodes records, and more terms.
+func decode(data []byte) (recs []kernel.Record, extra []*kernel.Expr, err error) {
 	var in encRecords
 	if err := gob.NewDecoder(bytes.NewReader(data)).Decode(&in); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// The kernel's constructors panic on malformed names.
 	defer func() {
 		if r := recover(); r != nil {
-			recs, err = nil, fmt.Errorf("%w: %v", errCorrupt, r)
+			recs, extra, err = nil, nil, fmt.Errorf("%w: %v", errCorrupt, r)
 		}
 	}()
 	names := make([]kernel.Name, len(in.Names))
@@ -235,17 +252,17 @@ func DecodeRecords(data []byte) (recs []kernel.Record, err error) {
 		case kernel.LevelSucc:
 			a, err := part(l.A)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			levels[i] = kernel.LSucc(a)
 		case kernel.LevelMax, kernel.LevelIMax:
 			a, err := part(l.A)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			b, err := part(l.B)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			if kernel.LevelKind(l.Kind) == kernel.LevelMax {
 				levels[i] = kernel.LMax(a, b)
@@ -254,11 +271,11 @@ func DecodeRecords(data []byte) (recs []kernel.Record, err error) {
 			}
 		case kernel.LevelParam:
 			if l.Name == "" {
-				return nil, errCorrupt
+				return nil, nil, errCorrupt
 			}
 			levels[i] = kernel.LParam(l.Name)
 		default:
-			return nil, errCorrupt
+			return nil, nil, errCorrupt
 		}
 	}
 	level := func(j int) (*kernel.Level, error) {
@@ -279,7 +296,7 @@ func DecodeRecords(data []byte) (recs []kernel.Record, err error) {
 		for _, j := range x.Levels {
 			l, err := level(j)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			ls = append(ls, l)
 		}
@@ -297,23 +314,23 @@ func DecodeRecords(data []byte) (recs []kernel.Record, err error) {
 			a, err = part(x.A)
 		}
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		switch kernel.ExprKind(x.Kind) {
 		case kernel.KBVar:
 			if x.Index < 0 {
-				return nil, errCorrupt
+				return nil, nil, errCorrupt
 			}
 			exprs[i] = kernel.BVar(x.Index)
 		case kernel.KSort:
 			if len(ls) != 1 {
-				return nil, errCorrupt
+				return nil, nil, errCorrupt
 			}
 			exprs[i] = kernel.Sort(ls[0])
 		case kernel.KConst:
 			n, err := name(x.Name)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			exprs[i] = kernel.Const(n, ls...)
 		case kernel.KApp:
@@ -331,14 +348,14 @@ func DecodeRecords(data []byte) (recs []kernel.Record, err error) {
 		case kernel.KProj:
 			n, err := name(x.Name)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			if x.Index < 0 {
-				return nil, errCorrupt
+				return nil, nil, errCorrupt
 			}
 			exprs[i] = kernel.Proj(n, x.Index, a)
 		default:
-			return nil, errCorrupt
+			return nil, nil, errCorrupt
 		}
 	}
 	expr := func(j int) (*kernel.Expr, error) {
@@ -350,37 +367,37 @@ func DecodeRecords(data []byte) (recs []kernel.Record, err error) {
 	for _, r := range in.Records {
 		n, err := name(r.Name)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		rec := kernel.Record{Kind: kernel.RecordKind(r.Kind), Name: n, LevelParams: r.LevelParams, NumParams: r.NumParams}
 		if r.Type >= 0 {
 			if rec.Type, err = expr(r.Type); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 		if r.Value >= 0 {
 			if rec.Value, err = expr(r.Value); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 		for _, it := range r.Types {
 			n, err := name(it.Name)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			t, err := expr(it.Type)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			kit := kernel.IndType{Name: n, Type: t}
 			for _, c := range it.Ctors {
 				cn, err := name(c.Name)
 				if err != nil {
-					return nil, err
+					return nil, nil, err
 				}
 				ct, err := expr(c.Type)
 				if err != nil {
-					return nil, err
+					return nil, nil, err
 				}
 				kit.Ctors = append(kit.Ctors, kernel.Ctor{Name: cn, Type: ct})
 			}
@@ -389,16 +406,23 @@ func DecodeRecords(data []byte) (recs []kernel.Record, err error) {
 		switch rec.Kind {
 		case kernel.RecAxiom, kernel.RecDefinition, kernel.RecTheorem:
 			if rec.Type == nil || (rec.Kind != kernel.RecAxiom) != (rec.Value != nil) {
-				return nil, errCorrupt
+				return nil, nil, errCorrupt
 			}
 		case kernel.RecInductive:
 			if len(rec.Types) == 0 {
-				return nil, errCorrupt
+				return nil, nil, errCorrupt
 			}
 		default:
-			return nil, errCorrupt
+			return nil, nil, errCorrupt
 		}
 		recs = append(recs, rec)
 	}
-	return recs, nil
+	for _, j := range in.Extra {
+		x, err := expr(j)
+		if err != nil {
+			return nil, nil, err
+		}
+		extra = append(extra, x)
+	}
+	return recs, extra, nil
 }
