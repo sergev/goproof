@@ -37,6 +37,13 @@ Do not tag:
 
 A package's `@simp` set holds its own lemmas and those of its imports. Test each package's set on goals built from its functions, so that `simp` neither loops nor stalls.
 
+## Arithmetic in proofs
+
+Leave arithmetic to the tactics: `omega` for linear facts over `Nat` and `Int`, `ring` for equations of commutative (semi)rings, `linarith` for linear facts over ordered fields, and `simp`, which normalizes sums. Do steps by hand only where they cannot:
+- in the prelude's laws of `Nat` and `Int`, on which `omega` and `ring` are built;
+- in `std/algebra`'s monoids and groups, which need not be commutative;
+- where an equation follows from hypotheses by more than linear combination, as `std/rat`'s cross products: rewrite by the hypotheses between `ring` steps, in a `calc`.
+
 ## Axioms
 
 Packages are constructive and use no axioms, except:

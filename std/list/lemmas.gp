@@ -45,7 +45,8 @@ theorem (xs List[A]) LengthAppend(ys List[A]) xs.Append(ys).Length() == xs.Lengt
 		}
 	case Cons(x, r, ih):
 		unfold List.Append, List.Length
-		rewrite ih, r.Length().SuccAdd(ys.Length())
+		rewrite ih
+		omega
 	}
 }
 

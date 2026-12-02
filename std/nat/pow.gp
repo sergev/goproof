@@ -27,10 +27,11 @@ theorem ZeroPow(n Nat, h 0 < n) 0^n == 0 {
 
 theorem (a Nat) PowAdd(m, n Nat) a^(m+n) == a^m * a^n {
 	induction n {
-	case Zero: rewrite (a^m).MulOne()
+	case Zero: ring
 	case Succ(k, ih):
 		show a^(m+k) * a == a^m * (a^k*a)
-		rewrite ih, (a^m).MulAssoc(a^k, a)
+		rewrite ih
+		ring
 	}
 }
 
@@ -48,8 +49,8 @@ theorem (a Nat) MulPow(b, n Nat) (a * b)^n == a^n * b^n {
 	case Zero: rfl
 	case Succ(k, ih):
 		show (a*b)^k * (a*b) == a^k * a * (b^k*b)
-		rewrite ih, (a^k).MulAssoc(b^k, a*b), (a^k).MulAssoc(a, b^k*b)
-		rewrite (b^k).MulLeftComm(a, b), a.MulLeftComm(b^k, b)
+		rewrite ih
+		ring
 	}
 }
 

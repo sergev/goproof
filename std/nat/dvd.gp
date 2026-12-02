@@ -81,7 +81,8 @@ theorem DvdTrans[a, b, c Nat](h1 Dvd(a, b), h2 Dvd(b, c)) Dvd(a, c) {
 		cases h2 {
 		case Intro(j, e2):
 			exists k * j
-			rewrite e2, e1, a.MulAssoc(k, j)
+			rewrite e2, e1
+			ring
 		}
 	}
 }
@@ -101,7 +102,8 @@ theorem DvdAdd[a, b, c Nat](h1 Dvd(a, b), h2 Dvd(a, c)) Dvd(a, b+c) {
 		cases h2 {
 		case Intro(j, e2):
 			exists k + j
-			rewrite e1, e2, a.LeftDistrib(k, j)
+			rewrite e1, e2
+			ring
 		}
 	}
 }

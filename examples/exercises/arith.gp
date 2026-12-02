@@ -15,8 +15,8 @@ theorem Gauss(n Nat) 2 * sumTo(n) == n * (n+1) {
 	case Zero: rfl
 	case Succ(k, ih):
 		show 2 * (sumTo(k)+(k+1)) == (k+1) * (k+1+1)
-		rewrite (k + 1).MulSucc(k + 1), k.SuccMul(k + 1)
-		omega
+		rewrite Nat.LeftDistrib(2, sumTo(k), k+1), ih
+		ring
 	}
 }
 
@@ -33,8 +33,8 @@ theorem SumOdd(n Nat) sumOdd(n) == n * n {
 	case Zero: rfl
 	case Succ(k, ih):
 		show sumOdd(k) + (2*k+1) == (k+1)*(k+1)
-		rewrite ih, (k + 1).MulSucc(k), k.SuccMul(k)
-		omega
+		rewrite ih
+		ring
 	}
 }
 

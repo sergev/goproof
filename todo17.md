@@ -51,12 +51,6 @@ Design decisions, settled in the spec by T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T11. The library, without manual arithmetic
-- [ ] Rewrite the proofs of `std/algebra`, `std/nat`, `std/list`, `std/order`, `std/rat`, and the prelude's `Nat` and `Int` laws where `ring`, `omega`, or `simp` now proves a step that is done by hand: `calc` chains of `AddComm` and `AddAssoc`, rewrites by distributivity, and case splits on parity.
-- [ ] Shorten the exercises the same way.
-- [ ] Count the lines saved, and note what is still manual and why.
-- Done when: the M15, `std/algebra`, and `std/rat` lemmas need no manual arithmetic step that `ring`, `omega`, or `linarith` would prove, `goproof check std/...` passes with the same axioms per package, and the check is no slower than 10%.
-
 ## T12. Review
 - [ ] `doc/Tutorial.md`: `ring`, `linarith`, `simp *`, `simp?`, and `auto(depth: n)`, in its section on automation, and `std/rat` in its library section. `doc/Tactics.md` and `doc/Elaborator.md`: the final design.
 - [ ] Fuzz `FuzzCheck` (`./elab/`) and the `omega` fuzz test for 3 minutes each, under the usual limits (CLAUDE.md).
