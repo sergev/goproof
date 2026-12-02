@@ -1,6 +1,6 @@
 // Package kernel is the trusted core of Goproof. It type-checks terms of
 // the core language and adds declarations to the environment only after
-// checking them (doc/spec.md, §8).
+// checking them (doc/Language_Specification.md, §8).
 //
 // The kernel is the whole trust base of a proof, together with the axioms
 // a declaration depends on (§8.7) and the statements of the theorems being

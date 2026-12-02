@@ -2,7 +2,7 @@
 
 ## 1. Where things stand
 
-Goproof is a proof assistant in the spirit of Lean 4, with Go syntax. The language is specified in [doc/spec.md](doc/spec.md), and the examples in `examples/` check as one package. Milestones M1–M11 are done:
+Goproof is a proof assistant in the spirit of Lean 4, with Go syntax. The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md), and the examples in `examples/` check as one package. Milestones M1–M11 are done:
 
 | Area | State |
 |---|---|
@@ -28,7 +28,7 @@ The main gaps are these:
 These hold for every milestone below:
 - **The trust boundary is fixed.** Only `kernel/` is trusted. New features produce core terms that the kernel checks. Tactics never add declarations themselves. Automation proves by reflection or by explicit proof terms, never with new axioms.
 - **The kernel stays small**, under about 5k lines. Every addition comes with must-reject tests and fuzzing.
-- **The spec comes first.** Language changes go into `doc/spec.md`, `doc/grammar.asdl`, and `doc/ast.asdl` in the same commit as the code.
+- **The spec comes first.** Language changes go into `doc/Language_Specification.md`, `doc/grammar.asdl`, and `doc/ast.asdl` in the same commit as the code.
 - **Go feel.** New syntax reuses Go forms where they fit. Notation stays constrained, not Lean-style extensible syntax.
 - **Bounded resources.** Every check, test, and fuzz run must finish in bounded time and memory.
 

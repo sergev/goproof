@@ -14,5 +14,5 @@
 //	monoid.gp   interfaces, instances, embedding, a generic lemma
 //	parity.gp   mutual recursion and mutual inductive predicates
 //	gcd.gp      well-founded recursion
-//	tactics.gp  every tactic and combinator of the spec (doc/spec.md, §7)
+//	tactics.gp  every tactic and combinator of the spec (doc/Language_Specification.md, §7)
 package examples

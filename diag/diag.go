@@ -1,5 +1,5 @@
 // Package diag reports errors, warnings, and notes in the style of GCC, as
-// specified in doc/spec.md, Appendix B.
+// specified in doc/Language_Specification.md, Appendix B.
 package diag
 
 import (

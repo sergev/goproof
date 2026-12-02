@@ -1,5 +1,5 @@
 // Package format prints Goproof source in its canonical style, as gofmt
-// does for Go (doc/spec.md, §4.6). The style has no options.
+// does for Go (doc/Language_Specification.md, §4.6). The style has no options.
 package format
 
 import (

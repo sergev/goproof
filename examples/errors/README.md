@@ -15,7 +15,7 @@ The regexps are deliberately loose, because the wording of messages is not fixed
 
 ## Coverage
 
-Most rejection rules of the spec ([doc/spec.md](../../doc/spec.md)) have a case. Each case is marked with its section in the file.
+Most rejection rules of the spec ([doc/Language_Specification.md](../../doc/Language_Specification.md)) have a case. Each case is marked with its section in the file.
 
 | File | Rules | Milestone |
 |---|---|---|

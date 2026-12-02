@@ -1,7 +1,7 @@
 -- Abstract syntax of Goproof source files (*.gp), in Zephyr ASDL.
 --
 -- It describes the constructs a source file can contain, following the
--- concrete grammar of doc/spec.md (EBNF in §5–§7), whose section numbers are
+-- concrete grammar of doc/Language_Specification.md (EBNF in §5–§7), whose section numbers are
 -- cited below. It abstracts away the concrete syntax:
 --  * tokens, layout, semicolons, and comments (§4);
 --  * parentheses, since grouping is given by the tree;

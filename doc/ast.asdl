@@ -1,7 +1,7 @@
 -- The AST: how the compiler represents a Goproof program internally, in the
 -- Go package syntax/. The parser builds it, the formatter prints it, and the
 -- elaborator translates it into kernel terms. The syntax it represents is
--- defined in doc/grammar.asdl; section numbers refer to doc/spec.md.
+-- defined in doc/grammar.asdl; section numbers refer to doc/Language_Specification.md.
 --
 -- It differs from doc/grammar.asdl as follows:
 --  * The program is a package of parsed files, in order of their names.
