@@ -73,3 +73,54 @@ func id[A Type](x A) A { x }
 theorem Ex() exists(xs List[Nat]) sum(xs) == 2 {
 	exists {1, 1}
 }
+
+// List patterns (§5.11).
+
+type E inductive {
+	Num(n Nat)
+	Neg(e E)
+}
+
+func f(xs List[Nat]) Nat {
+	switch xs {
+	case {}:     0
+	case {x}:    x
+	case {x, y}: x + y
+	default:     100
+	}
+}
+
+#eval List[Nat]{f({}), f({5}), f({2, 3}), f({1, 1, 1})}
+
+func g(xs List[E]) Nat {
+	switch xs {
+	case {Num(x), _}:     x
+	case {x} | {x, _, _}: 7
+	default:              0
+	}
+}
+
+#eval List[Nat]{g({E.Num(4), E.Num(5)}), g({E.Num(1)}), g({})}
+
+func h(xs, ys List[Nat]) Nat {
+	switch xs, ys {
+	case {a}, {b}: a + b
+	case _, _:     0
+	}
+}
+
+#eval h({1}, {2})
+
+// A recursive function with list patterns, and its equations.
+func last2(xs List[Nat]) Nat {
+	switch xs {
+	case Nil:        0
+	case {x, y}:     x + y
+	case Cons(_, t): last2(t)
+	}
+}
+
+#eval last2({1, 2, 3, 4})
+#check last2.Eq2
+
+theorem FTwo(x, y Nat) f({x, y}) == x + y { rfl }

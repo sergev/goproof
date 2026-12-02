@@ -18,3 +18,25 @@ func untyped() Nat { use({1}) } // ERROR "cannot infer"
 
 // §5.9: a literal of another type is a constructor.
 func notList() Nat { {1} } // ERROR "Nat is not a type with one constructor"
+
+// §5.11: a list pattern matches an exact length; the others are missing.
+func miss(xs List[Nat]) Nat {
+	switch xs { // ERROR "missing case Cons\(_, Cons\(_, _\)\)"
+	case {}:  0
+	case {x}: x
+	}
+}
+
+func redundant(xs List[Nat]) Nat {
+	switch xs {
+	case {}:     0
+	case _:      1
+	case {x, y}: 2 // ERROR "case can never match"
+	}
+}
+
+// §5.11: destructuring a list is not exhaustive.
+func destr(xs List[Nat]) Nat {
+	a, b := xs // ERROR "missing case Nil"
+	a + b
+}

@@ -51,10 +51,10 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files cover each position, and a literal with no expected type is an error, as today.
 
 ## T4. List patterns
-- [ ] `AnonPat` (`elab/switch.go`) against a scrutinee of type `List[A]`: expand `{p1, …, pn}` to `Cons(p1, … Cons(pn, Nil))` before the case tree is built, so exhaustiveness, redundancy, and equations (`f.Eq1`, …) work unchanged.
-- [ ] Nested patterns inside elements (`{Num(x), _}`), alternatives (`case {x} | {x, _}:`), and several scrutinees.
-- [ ] Recursion on a variable bound inside a list pattern, as `f(y)` in `case {x, y}:`, is structural: `y` is a subterm of the scrutinee. Test it.
-- [ ] Destructuring `x, y := xs` on a list is not exhaustive: report it as for other types. Intro patterns do not match lists.
+- [x] `AnonPat` (`elab/switch.go`) against a scrutinee of type `List[A]`: expand `{p1, …, pn}` to `Cons(p1, … Cons(pn, Nil))` before the case tree is built, so exhaustiveness, redundancy, and equations (`f.Eq1`, …) work unchanged.
+- [x] Nested patterns inside elements (`{Num(x), _}`), alternatives (`case {x} | {x, _}:`), and several scrutinees.
+- [x] A recursive function mixing list patterns with `Cons(_, t)`: its recursion is structural, and its equations are generated. (Elements bound by a list pattern are not lists, so no recursion goes through them.)
+- [x] Destructuring `x, y := xs` on a list is not exhaustive: report it as for other types. Intro patterns do not match lists.
 - Done when: test files cover patterns of length 0 to 3, nesting, the missing-case and redundant-case errors, and the equations of a function defined by list patterns.
 
 ## T5. Output

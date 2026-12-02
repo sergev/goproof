@@ -14,3 +14,8 @@ List.Cons(1, List.Cons(2, List.Nil)) : List[Nat]
 Poly.Mk("tri", List.Cons(Point.Mk(0, 0), List.Cons(Point.Mk(1, 0), List.Cons(Point.Mk(0, 1), List.Nil))))
 [Point.Mk(1, 2), Point.Mk(3, 4)]
 [5]
+[0, 5, 5, 100]
+[4, 7, 0]
+3
+7
+last2.Eq2[x Nat]() last2(List.Cons(x, List.Nil)) == last2(List.Nil)
