@@ -53,11 +53,11 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: examples/monoid.gp's definitions and lemmas check without explicit instances, and the errors are tested.
 
 ## T5. Operators and numerals
-- [ ] Declare in the prelude the classes `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, and `OfNat` (§6.13). Declare the instances for `Nat`, defined as the built-in functions.
-- [ ] Elaborate the arithmetic and comparison operators through the classes for types other than `Nat`, and `>` and `>=` as flipped `<` and `<=` (§5.7).
-- [ ] Elaborate numerals at a type other than `Nat` through `OfNat` (§5.8, §8.5).
-- [ ] Declare the `Int` instances in the prelude: arithmetic, comparisons, and numerals. Update `std/int` to state its laws with operators.
-- [ ] The printer shows class members applied to instances as the operators.
+- [x] Declare in the prelude the classes `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, and `OfNat` (§6.13). Declare the instances for `Nat`, defined as the built-in functions.
+- [x] Elaborate the arithmetic and comparison operators through the classes for types other than `Nat`, and `>` and `>=` as flipped `<` and `<=` (§5.7).
+- [x] Elaborate numerals at a type other than `Nat` through `OfNat` (§5.8, §8.5).
+- [x] Declare the `Int` instances in the prelude: arithmetic, comparisons, and numerals. Update `std/int` to state its laws with operators.
+- [x] The printer shows class members applied to instances as the operators.
 - Done when: `std/int` states `a + b == b + a` for integers and checks, and `#eval` of integer expressions with operators computes.
 
 ## T6. Coercions

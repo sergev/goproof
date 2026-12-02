@@ -257,9 +257,9 @@ func (e *elab) elab(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel
 	case *syntax.Forall:
 		return e.pi(x.Sig, x.Body, true)
 	case *syntax.Binary:
-		return e.binary(x)
+		return e.binary(x, expected)
 	case *syntax.Unary:
-		return e.unary(x)
+		return e.unary(x, expected)
 	case *syntax.IntLit:
 		return e.intLit(x, expected)
 	case *syntax.CharLit:

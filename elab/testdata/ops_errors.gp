@@ -13,10 +13,10 @@ func andNat(n Nat) Prop { n && True } // ERROR "n is not a proposition"
 func badConv() Nat { Nat(True) } // ERROR "cannot convert"
 func twoArgs() Nat { Nat(1, 2) } // ERROR "one argument"
 
-// Until M10, arithmetic is on Nat only, and numerals are Nats.
-func neg(n Nat) Nat { -n }                // ERROR "operator - is not supported yet \(M10\)"
-func boolAdd(a, b Bool) Bool { a + b }    // ERROR "operator \+ on Bool is not supported yet \(M10\)"
-func boolLit() Bool { 1 }                 // ERROR "numerals of type Bool are not supported yet \(M10\)"
+// Operators and numerals need instances (§5.7, §5.8).
+func neg(n Nat) Nat { -n }                // ERROR "cannot find an instance of Neg\[Nat\]"
+func boolAdd(a, b Bool) Bool { a + b }    // ERROR "cannot find an instance of Add\[Bool\]"
+func boolLit() Bool { 1 }                 // ERROR "cannot find an instance of OfNat\[Bool\]"
 func shift(n Nat) Nat { n << 1 }          // ERROR "operator << is not supported yet \(M10\)"
 func mixed(n Nat, b Bool) Prop { n == b } // ERROR "type mismatch"
 

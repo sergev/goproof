@@ -95,7 +95,7 @@ func (e *elab) abstractRule(st *proofState, q *eqRule, t *kernel.Expr, pos synta
 		}
 		if e.metaOf(head) == nil {
 			sh, _ := kernel.AppArgs(s)
-			if !sameHead(sh, head) {
+			if !sameHead(sh, head) && !sameHead(e.memberHead(sh, s), e.memberHead(head, lhs)) {
 				return true
 			}
 		}
@@ -128,7 +128,18 @@ func (e *elab) abstractRule(st *proofState, q *eqRule, t *kernel.Expr, pos synta
 func (e *elab) matchKeyed(pos syntax.Pos, p, t *kernel.Expr) bool {
 	f, as := kernel.AppArgs(p)
 	g, bs := kernel.AppArgs(t)
-	if e.metaOf(f) != nil || len(as) != len(bs) || !sameHead(f, g) {
+	if e.metaOf(f) == nil && !sameHead(f, g) {
+		// A class member at a known instance matches its implementation,
+		// as a + b on Int matches Int.Add(a, b).
+		if u := e.unfoldMember(p); u != nil {
+			return e.matchKeyed(pos, u, t)
+		}
+		if u := e.unfoldMember(t); u != nil {
+			return e.matchKeyed(pos, p, u)
+		}
+		return e.unify(pos, p, t)
+	}
+	if e.metaOf(f) != nil || len(as) != len(bs) {
 		return e.unify(pos, p, t)
 	}
 	mk := e.mark()
@@ -219,4 +230,13 @@ func (e *elab) rewriteHypWith(st *proofState, rule func() eqRule, id *syntax.Ide
 	// The old hypothesis is no longer visible.
 	ng := st.goals[0]
 	ng.scope = slices.Delete(slices.Clone(ng.scope), k, k+1)
+}
+
+// memberHead returns the head of t, a class member at a known instance
+// unfolded to its implementation; h is the head of t.
+func (e *elab) memberHead(h, t *kernel.Expr) *kernel.Expr {
+	if u := e.unfoldMember(t); u != nil {
+		h, _ = kernel.AppArgs(u)
+	}
+	return h
 }

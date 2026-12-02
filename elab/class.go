@@ -1,6 +1,8 @@
 package elab
 
 import (
+	"slices"
+
 	"goproof/kernel"
 	"goproof/syntax"
 )
@@ -152,4 +154,66 @@ func mentionsOutside(t *kernel.Expr, need map[uint64]bool, vars []*kernel.Expr) 
 		}
 	}
 	return mentionsAny(t, ids)
+}
+
+// unfoldMember returns the implementation that a class member applied to
+// an instance stands for, as Int.Add(a, b) for a + b on Int, or nil. It
+// unfolds the member and the instance, and no further.
+func (e *elab) unfoldMember(t *kernel.Expr) *kernel.Expr {
+	f, args := kernel.AppArgs(t)
+	if f.Kind() != kernel.KConst {
+		return nil
+	}
+	m := e.c.object(f.ConstName())
+	if m == nil || m.Parent == nil || !m.Parent.class || !slices.Contains(m.Parent.memberObjs, m) {
+		return nil
+	}
+	// The member's parameters: the class's, then the instance.
+	d, ok := e.c.env.Lookup(f.ConstName())
+	if !ok {
+		return nil
+	}
+	n := 0
+	for ty := d.Type(); ty.Kind() == kernel.KPi && ty.Info() != kernel.BDefault; ty = ty.Body() {
+		n++
+	}
+	if len(args) < n {
+		return nil
+	}
+	inst := args[n-1]
+	for range 4 {
+		h, _ := kernel.AppArgs(inst)
+		if h.Kind() != kernel.KConst {
+			break
+		}
+		if hd, ok := e.c.env.Lookup(h.ConstName()); ok {
+			if _, isCtor := hd.Ctor(); isCtor {
+				break
+			}
+		}
+		u, err := e.tc.Unfold(inst)
+		if err != nil || u == inst {
+			return nil
+		}
+		inst = betaAll(u)
+	}
+	h, iargs := kernel.AppArgs(inst)
+	if h.Kind() != kernel.KConst {
+		return nil
+	}
+	hd, ok := e.c.env.Lookup(h.ConstName())
+	if !ok {
+		return nil
+	}
+	ci, isCtor := hd.Ctor()
+	if !isCtor {
+		return nil
+	}
+	cd, _ := e.c.env.Lookup(m.Parent.KName)
+	ii, _ := cd.Inductive()
+	i := e.fieldIndex(ii, m.Name)
+	if i < 0 || ci.NumParams+i >= len(iargs) {
+		return nil
+	}
+	return betaAll(kernel.App(iargs[ci.NumParams+i], args[n:]...))
 }

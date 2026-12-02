@@ -55,11 +55,75 @@ func (e *elab) sortOfType(pos syntax.Pos, A *kernel.Expr) *kernel.Level {
 
 // operands elaborates the two operands of a binary operator, which have
 // the same type, unknown at first.
-func (e *elab) operands(x *syntax.Binary) (a, b, A *kernel.Expr) {
-	A = e.freshType(x.OpPos, "the operands of "+x.Op.String())
-	a = e.check(x.X, A)
-	b = e.check(x.Y, A)
+func (e *elab) operands(x *syntax.Binary, expected *kernel.Expr) (a, b, A *kernel.Expr) {
+	A = expected
+	if A == nil {
+		A = e.freshType(x.OpPos, "the operands of "+x.Op.String())
+	}
+	if isNumeral(x.X) && !isNumeral(x.Y) {
+		// A numeral takes its type from the other operand (§5.7).
+		b = e.check(x.Y, A)
+		a = e.check(x.X, e.instantiate(A))
+	} else {
+		a = e.check(x.X, A)
+		b = e.check(x.Y, e.instantiate(A))
+	}
 	return e.instantiate(a), e.instantiate(b), e.instantiate(A)
+}
+
+// isNumeral reports whether x is an integer literal, perhaps negated or
+// parenthesized.
+func isNumeral(x syntax.Expr) bool {
+	switch x := x.(type) {
+	case *syntax.IntLit:
+		return true
+	case *syntax.Paren:
+		return isNumeral(x.X)
+	case *syntax.Unary:
+		return x.Op == syntax.Neg && isNumeral(x.X)
+	}
+	return false
+}
+
+// classOps are the members behind the operators on types other than Nat.
+var classOps = map[syntax.BinaryOp]string{
+	syntax.Add: "Add.add", syntax.Sub: "Sub.sub", syntax.Mul: "Mul.mul",
+	syntax.Div: "Div.div", syntax.Mod: "Mod.mod", syntax.Pow: "Pow.pow",
+	syntax.Lt: "LT.lt", syntax.Le: "LE.le", syntax.Gt: "LT.lt", syntax.Ge: "LE.le",
+}
+
+// classCall applies the class member name of the prelude to args, with
+// its type and instance arguments inferred, and the result unified with
+// result if given.
+func (e *elab) classCall(pos syntax.Pos, name string, result *kernel.Expr, args ...*kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	e.requirePrelude(pos, name)
+	d, _ := e.c.env.Lookup(kernel.MkName(preludePath, splitName(name)...))
+	var ls []*kernel.Level
+	for _, p := range d.LevelParams() {
+		ls = append(ls, e.newLevelMeta(pos, p, "universe level "+p+" of "+name))
+	}
+	f := kernel.Const(d.Name(), ls...)
+	ty := kernel.InstantiateLevelParams(d.Type(), d.LevelParams(), ls)
+	for {
+		pi := e.whnf(pos, ty)
+		if pi.Kind() != kernel.KPi || pi.Info() == kernel.BDefault {
+			break
+		}
+		m := e.implicitMeta(pi, pos)
+		f, ty = kernel.App(f, m), kernel.Instantiate(pi.Body(), m)
+	}
+	for _, a := range args {
+		pi := e.whnf(pos, ty)
+		if !e.unify(pos, pi.Type(), e.inferType(pos, a)) {
+			e.fail(pos, "%s does not take %s", name, e.str(a))
+		}
+		f, ty = kernel.App(f, a), kernel.Instantiate(pi.Body(), a)
+	}
+	if result != nil && !e.unify(pos, ty, result) {
+		e.fail(pos, "%s does not give %s", name, e.str(result))
+	}
+	e.synthInstances(false)
+	return e.instantiate(f), e.instantiate(ty)
 }
 
 // prop elaborates x as a proposition. A Bool b becomes b == true (§5.7).
@@ -83,7 +147,7 @@ var natOps = map[syntax.BinaryOp]string{
 }
 
 // binary elaborates a binary operator (§5.7, §8.5).
-func (e *elab) binary(x *syntax.Binary) (*kernel.Expr, *kernel.Expr) {
+func (e *elab) binary(x *syntax.Binary, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	app := func(name string, args ...*kernel.Expr) *kernel.Expr {
 		e.requirePrelude(x.OpPos, name)
 		return kernel.App(preludeConst(name), args...)
@@ -101,19 +165,35 @@ func (e *elab) binary(x *syntax.Binary) (*kernel.Expr, *kernel.Expr) {
 	case syntax.Iff:
 		return app("Iff", e.prop(x.X), e.prop(x.Y)), propType
 	case syntax.Eq, syntax.Ne:
-		a, b, A := e.operands(x)
+		a, b, A := e.operands(x, nil)
 		t := e.eq(x.OpPos, A, a, b)
 		if x.Op == syntax.Ne {
 			t = app("Not", t)
 		}
 		return t, propType
-	case syntax.Add, syntax.Sub, syntax.Mul, syntax.Div, syntax.Mod, syntax.Pow:
-		a, b := e.natOperands(x)
-		return app(natOps[x.Op], a, b), natType
+	case syntax.Pow:
+		// The exponent is a natural number.
+		a, _ := e.elab(x.X, e.arithType(expected))
+		a = e.instantiate(a)
+		A := e.instantiate(e.inferType(x.Pos(), a))
+		n := e.check(x.Y, natType)
+		if e.isNat(A) {
+			return app("Nat.Pow", a, n), natType
+		}
+		return e.classCall(x.OpPos, "Pow.pow", nil, a, n)
+	case syntax.Add, syntax.Sub, syntax.Mul, syntax.Div, syntax.Mod:
+		a, b, A := e.operands(x, e.arithType(expected))
+		if e.isNat(A) {
+			return app(natOps[x.Op], a, b), natType
+		}
+		return e.classCall(x.OpPos, classOps[x.Op], nil, a, b)
 	case syntax.Lt, syntax.Le, syntax.Gt, syntax.Ge:
-		a, b := e.natOperands(x)
+		a, b, A := e.operands(x, nil)
 		if x.Op == syntax.Gt || x.Op == syntax.Ge {
 			a, b = b, a
+		}
+		if !e.isNat(A) {
+			return e.classCall(x.OpPos, classOps[x.Op], propType, a, b)
 		}
 		if x.Op == syntax.Lt || x.Op == syntax.Gt {
 			a = app("Nat.Add", a, kernel.NatLitU(1))
@@ -124,22 +204,37 @@ func (e *elab) binary(x *syntax.Binary) (*kernel.Expr, *kernel.Expr) {
 	panic(bailout{})
 }
 
-// natOperands elaborates the operands of an arithmetic or comparison
-// operator. Until M10, they must be natural numbers.
-func (e *elab) natOperands(x *syntax.Binary) (*kernel.Expr, *kernel.Expr) {
-	a, b, A := e.operands(x)
-	if !e.unify(x.OpPos, A, natType) {
-		e.c.unsupported(x.OpPos, "operator "+x.Op.String()+" on "+e.str(A)+" is", "M10")
-		panic(bailout{})
+// arithType returns the expected type of an arithmetic operation as the
+// type of its operands, unless it is unknown.
+func (e *elab) arithType(expected *kernel.Expr) *kernel.Expr {
+	if expected == nil || e.isMetaHead(syntax.NoPos, expected) {
+		return nil
 	}
-	return a, b
+	if w := e.whnf(syntax.NoPos, expected); w.Kind() == kernel.KSort || w.Kind() == kernel.KPi {
+		return nil
+	}
+	return expected
+}
+
+// isNat reports whether A is Nat, or a metavariable, which becomes Nat:
+// operands of unknown type are natural numbers, as numerals are.
+func (e *elab) isNat(A *kernel.Expr) bool {
+	if e.isMetaHead(syntax.NoPos, A) {
+		return e.unify(syntax.NoPos, A, natType)
+	}
+	return e.isDefEq(syntax.NoPos, e.whnf(syntax.NoPos, A), natType)
 }
 
 // unary elaborates a unary operator.
-func (e *elab) unary(x *syntax.Unary) (*kernel.Expr, *kernel.Expr) {
+func (e *elab) unary(x *syntax.Unary, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	if x.Op == syntax.Not {
 		e.requirePrelude(x.Pos(), "Not")
 		return kernel.App(preludeConst("Not"), e.prop(x.X)), propType
+	}
+	if x.Op == syntax.Neg {
+		a, _ := e.elab(x.X, e.arithType(expected))
+		a = e.instantiate(a)
+		return e.classCall(x.Pos(), "Neg.neg", nil, a)
 	}
 	e.c.unsupported(x.Pos(), "operator "+x.Op.String()+" is", "M10")
 	panic(bailout{})
@@ -147,9 +242,10 @@ func (e *elab) unary(x *syntax.Unary) (*kernel.Expr, *kernel.Expr) {
 
 // intLit elaborates an integer literal: a Nat, until M10 (§5.8).
 func (e *elab) intLit(x *syntax.IntLit, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
-	if expected != nil && !e.isMetaHead(x.Pos(), expected) && !e.unify(x.Pos(), expected, natType) {
-		e.c.unsupported(x.Pos(), "numerals of type "+e.str(expected)+" are", "M10")
-		panic(bailout{})
+	if expected != nil && !e.isMetaHead(x.Pos(), expected) && !e.isDefEq(x.Pos(), e.whnf(x.Pos(), expected), natType) {
+		// A numeral of another type, through OfNat (§5.8).
+		e.requirePrelude(x.Pos(), "Nat")
+		return e.classCall(x.Pos(), "OfNat.ofNat", e.instantiate(expected), kernel.NatLit(new(big.Int).Set(x.Value)))
 	}
 	e.requirePrelude(x.Pos(), "Nat")
 	return kernel.NatLit(new(big.Int).Set(x.Value)), natType

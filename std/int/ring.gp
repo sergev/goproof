@@ -3,18 +3,18 @@ package int
 import "std/nat"
 
 // Addition.
-theorem (x Int) AddZero() x.Add(Int.OfNat(0)) == x {
+theorem (x Int) AddZero() x + 0 == x {
 	cases x {
 	case OfNat(p):   rfl
 	case NegSucc(q): rfl
 	}
 }
 
-theorem (x Int) AddComm(y Int) x.Add(y) == y.Add(x) {
+theorem (x Int) AddComm(y Int) x + y == y + x {
 	rewrite x.addRep(y), y.addRep(x), x.pos().AddComm(y.pos()), x.neg().AddComm(y.neg())
 }
 
-theorem (x Int) ZeroAdd() Int.OfNat(0).Add(x) == x {
+theorem (x Int) ZeroAdd() 0 + x == x {
 	rewrite Int.OfNat(0).AddComm(x)
 	exact x.AddZero()
 }
@@ -24,7 +24,7 @@ theorem assocSS(a, b, c, d, e, f Nat) SubNatNat(a, b).Add(SubNatNat(c, d)).Add(S
 	rewrite a.AddAssoc(c, e), b.AddAssoc(d, f)
 }
 
-theorem (x Int) AddAssoc(y, z Int) x.Add(y).Add(z) == x.Add(y.Add(z)) {
+theorem (x Int) AddAssoc(y, z Int) x + y + z == x + (y+z) {
 	rewrite x.rep(), y.rep(), z.rep()
 	exact assocSS(x.pos(), x.neg(), y.pos(), y.neg(), z.pos(), z.neg())
 }
@@ -41,7 +41,7 @@ theorem (x Int) negRep() x.Neg() == SubNatNat(x.neg(), x.pos()) {
 	}
 }
 
-theorem (x Int) NegNeg() x.Neg().Neg() == x {
+theorem (x Int) NegNeg() -(-x) == x {
 	cases x {
 	case OfNat(p):
 		cases p {
@@ -59,7 +59,7 @@ theorem subSelf(n Nat) SubNatNat(n, n) == Int.OfNat(0) {
 	}
 }
 
-theorem (x Int) AddNeg() x.Add(x.Neg()) == Int.OfNat(0) {
+theorem (x Int) AddNeg() x + -x == 0 {
 	cases x {
 	case OfNat(p):
 		cases p {
@@ -70,17 +70,17 @@ theorem (x Int) AddNeg() x.Add(x.Neg()) == Int.OfNat(0) {
 	}
 }
 
-theorem (x Int) SubEq(y Int) x.Sub(y) == x.Add(y.Neg()) { rfl }
+theorem (x Int) SubEq(y Int) x - y == x + -y { rfl }
 
 // Multiplication.
-theorem (x Int) MulZero() x.Mul(Int.OfNat(0)) == Int.OfNat(0) {
+theorem (x Int) MulZero() x * 0 == 0 {
 	cases x {
 	case OfNat(p):   rfl
 	case NegSucc(q): rfl
 	}
 }
 
-theorem (x Int) MulOne() x.Mul(Int.OfNat(1)) == x {
+theorem (x Int) MulOne() x * 1 == x {
 	cases x {
 	case OfNat(p):
 		show Int.OfNat(0 + p) == Int.OfNat(p)
@@ -91,7 +91,7 @@ theorem (x Int) MulOne() x.Mul(Int.OfNat(1)) == x {
 	}
 }
 
-theorem (x Int) MulComm(y Int) x.Mul(y) == y.Mul(x) {
+theorem (x Int) MulComm(y Int) x * y == y * x {
 	cases x {
 	case OfNat(p):
 		cases y {
@@ -114,7 +114,7 @@ theorem (x Int) MulComm(y Int) x.Mul(y) == y.Mul(x) {
 	}
 }
 
-theorem (x Int) OneMul() Int.OfNat(1).Mul(x) == x {
+theorem (x Int) OneMul() 1 * x == x {
 	rewrite Int.OfNat(1).MulComm(x)
 	exact x.MulOne()
 }
@@ -152,7 +152,7 @@ theorem negSuccMulNegOfNat(n, k Nat) Int.NegSucc(n).Mul(NegOfNat(k)) == Int.OfNa
 	}
 }
 
-theorem (x Int) MulAssoc(y, z Int) x.Mul(y).Mul(z) == x.Mul(y.Mul(z)) {
+theorem (x Int) MulAssoc(y, z Int) x * y * z == x * (y*z) {
 	cases x {
 	case OfNat(p):
 		cases y {
@@ -237,7 +237,7 @@ theorem negSuccMulSS(q, a, b Nat) Int.NegSucc(q).Mul(SubNatNat(a, b)) == SubNatN
 	rewrite SubNatNat(a, b).neg().AddComm(a), b.AddComm(SubNatNat(a, b).pos()), posNeg(a, b)
 }
 
-theorem (x Int) LeftDistrib(y, z Int) x.Mul(y.Add(z)) == x.Mul(y).Add(x.Mul(z)) {
+theorem (x Int) LeftDistrib(y, z Int) x*(y+z) == x*y + x*z {
 	rewrite y.rep(), z.rep(), addSS(y.pos(), y.neg(), z.pos(), z.neg())
 	cases x {
 	case OfNat(p):
@@ -250,6 +250,6 @@ theorem (x Int) LeftDistrib(y, z Int) x.Mul(y.Add(z)) == x.Mul(y).Add(x.Mul(z)) 
 	}
 }
 
-theorem (x Int) RightDistrib(y, z Int) x.Add(y).Mul(z) == x.Mul(z).Add(y.Mul(z)) {
+theorem (x Int) RightDistrib(y, z Int) (x + y)*z == x*z + y*z {
 	rewrite x.Add(y).MulComm(z), z.LeftDistrib(x, y), z.MulComm(x), z.MulComm(y)
 }

@@ -69,6 +69,15 @@ var binops = map[string]binop{
 	"Nat.Div": {"/", precMul, left, 2},
 	"Nat.Mod": {"%", precMul, left, 2},
 	"Nat.Pow": {"^", precPow, right, 2},
+	// Class members: the type and the instance come first.
+	"Add.add": {"+", precAdd, left, 4},
+	"Sub.sub": {"-", precAdd, left, 4},
+	"Mul.mul": {"*", precMul, left, 4},
+	"Div.div": {"/", precMul, left, 4},
+	"Mod.mod": {"%", precMul, left, 4},
+	"Pow.pow": {"^", precPow, right, 4},
+	"LT.lt":   {"<", precCmp, none, 4},
+	"LE.le":   {"<=", precCmp, none, 4},
 }
 
 // String returns e in Goproof syntax.
@@ -322,6 +331,15 @@ func (p *Printer) app(b *strings.Builder, e *kernel.Expr, prec int) {
 		return
 	}
 	switch {
+	case name == "OfNat.ofNat" && len(args) == 3 && args[2].Kind() == kernel.KNatLit:
+		b.WriteString(args[2].Nat().String())
+		return
+	case name == "Neg.neg" && len(args) == 3:
+		paren(b, prec > precUnary, func() {
+			b.WriteByte('-')
+			p.expr(b, args[2], precUnary)
+		})
+		return
 	case name == "Not" && len(args) == 1:
 		if g, xs := kernel.AppArgs(args[0]); shortName(g) == "Eq" && len(xs) == 3 {
 			p.binary(b, binop{"!=", precCmp, none, 3}, xs[1], xs[2], prec)
