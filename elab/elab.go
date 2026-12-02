@@ -81,6 +81,8 @@ type Package struct {
 	proofs map[kernel.Name]string // proofKey of the theorems proved without diagnostics
 
 	imports []*Package // the packages it imports
+	fset    *syntax.FileSet
+	printer *Printer
 }
 
 // checker checks one package.
@@ -161,6 +163,7 @@ func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, co
 		return c.pkg
 	}
 	c.printer = Printer{Env: env, Pkg: c.pkg.Path, Nested: c.pkg.Nested}
+	c.pkg.fset, c.pkg.printer = fset, &c.printer
 	for _, n := range conf.builtins {
 		if obj := declareKernel(env, c.pkg.Scope, n); obj != nil && obj.Kind == ObjInductive {
 			c.pendingDerived = append(c.pendingDerived, []*Object{obj})

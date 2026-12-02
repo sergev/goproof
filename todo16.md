@@ -37,13 +37,6 @@ Design decisions, in `doc/Editor.md` since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T6. Hover and definition
-- [ ] Hover over a name: its kind, its full name, its type as `elab/print.go` prints it, and its doc comment. Over another subterm: its type. Over a tactic: the goals, as in the goal panel.
-- [ ] Positions in views: objects of cached packages keep their file and position, through `cache/`.
-- [ ] Go to definition of a name: in the package, in an imported package, or in `std/` and the prelude, written to the cache directory as above. Of a field or a method, of a constructor, and of a `var` parameter.
-- [ ] Tests: hover and definition on names of the package, of an import, of the prelude, and on a promoted field (§6.7.3).
-- Done when: hover and definition work on every name in `examples/exercises/sort.gp`.
-
 ## T7. Formatting and completion
 - [ ] `textDocument/formatting` through `format/`: one edit that replaces the document, none if it is formatted already, and none if it has a syntax error.
 - [ ] Completion of names in scope at the position: locals and hypotheses inside a proof, the package's names, imported names after `pkg.`, and those of the prelude; fields and methods after `x.`, by the type of `x` from the info records; keywords, and tactic names inside a proof block. Each item has its kind and type.

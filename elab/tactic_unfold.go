@@ -39,6 +39,7 @@ func (e *elab) resolvePath(st *proofState, p *syntax.Path) *Object {
 	if obj == nil {
 		e.tfail(st, p.Pos(), "undefined: %s", pathString(p))
 	}
+	e.recordObject(p.Parts[len(p.Parts)-1], obj)
 	if obj.state == stateFailed {
 		panic(bailout{})
 	}

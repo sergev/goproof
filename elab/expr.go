@@ -342,7 +342,10 @@ func (e *elab) distinct(a, b *kernel.Expr) (string, string) {
 // elab elaborates x. The type expected, if not nil, guides elaboration,
 // but the result's type need not match it: callers check. It returns the
 // term and its type.
-func (e *elab) elab(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+func (e *elab) elab(x syntax.Expr, expected *kernel.Expr) (term, typ *kernel.Expr) {
+	if e.c.conf.Info != nil {
+		defer func() { e.recordTerm(syntax.Span{From: x.Pos(), To: x.End()}, nil, "", typ) }()
+	}
 	switch x := x.(type) {
 	case *syntax.Paren:
 		return e.elab(x.X, expected)

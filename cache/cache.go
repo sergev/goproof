@@ -16,7 +16,7 @@ import (
 
 // Version changes whenever the format of entries, or what the elaborator
 // stores in a view, changes: entries of another version are not used.
-const Version = "goproof-cache-5"
+const Version = "goproof-cache-6"
 
 // Entry is a checked package: its kernel declarations, the elaborator's
 // view of it, and the output of its directives.

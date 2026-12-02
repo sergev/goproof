@@ -595,6 +595,7 @@ func (s *simpRun) collect(t *syntax.Simp) {
 	}
 	for _, x := range t.Lemmas {
 		if obj := e.simpObject(x); obj != nil {
+			e.recordObject(x, obj)
 			switch obj.Kind {
 			case ObjFunc:
 				eqs := e.unfoldEquations(obj)

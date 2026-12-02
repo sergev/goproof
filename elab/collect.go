@@ -63,6 +63,8 @@ type Object struct {
 	recursive bool // compiled by recursion (§6.9)
 	wf        bool // by well-founded recursion
 	noUnfold  bool // its case tree has a split that the equations cannot state
+
+	loc *location // of an object restored from a view
 }
 
 // variable is a package-level variable (§6.4), in scope in its file from

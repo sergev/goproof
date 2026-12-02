@@ -421,6 +421,11 @@ func (e *elab) head(x syntax.Expr, expected *kernel.Expr, bracketFirst bool) *he
 	case *syntax.Name:
 		if v := e.local(x.Name); v != nil {
 			e.noteUse(v, x.Pos())
+			var obj *Object
+			if b := e.binding(v); b != nil && b.v != nil {
+				obj = b.v.obj
+			}
+			e.recordTerm(syntax.Span{From: x.Pos(), To: x.End()}, obj, x.Name, v.Type())
 			return &head{term: v, ty: v.Type()}
 		}
 		obj := e.c.lookup(x.Name)
@@ -434,12 +439,15 @@ func (e *elab) head(x syntax.Expr, expected *kernel.Expr, bracketFirst bool) *he
 	case *syntax.Select:
 		if n, ok := e.isImportName(x.X); ok {
 			obj, _ := e.c.qualified(n, x.Sel)
+			e.recordPackage(n)
 			return e.constant(x, obj)
 		}
 		if m := e.qualifiedMethod(x); m != nil {
+			e.recordNamespace(x.X)
 			return e.constant(x, m)
 		}
 		if obj := e.namespace(x.X); obj != nil {
+			e.recordNamespace(x.X)
 			m := e.c.method(obj, x.Sel.Name)
 			if m == nil {
 				e.failUndefined(x.Sel.Pos(), x.Sel.Name, e.memberCandidates(obj), obj.Name+".", "undefined: %s.%s", obj.Name, x.Sel.Name)
@@ -516,6 +524,7 @@ func (e *elab) selector(x *syntax.Select) *head {
 	v, ty := e.elab(x.X, nil)
 	v, ty = e.instantiate(v), e.instantiate(ty)
 	if t, pty, ok := e.projection(x, v, ty); ok {
+		e.recordTerm(syntax.Span{From: x.Sel.Pos(), To: x.Sel.End()}, e.fieldObject(t, x.Sel.Name), "", pty)
 		return &head{term: t, ty: pty}
 	}
 	f, _ := kernel.AppArgs(e.whnf(x.Pos(), ty))
@@ -544,7 +553,12 @@ func (e *elab) constant(x syntax.Expr, obj *Object) *head {
 	if obj.Kind == ObjField {
 		e.fail(x.Pos(), "%s is a field: select it from a value", obj.Name)
 	}
+	span := syntax.Span{From: x.Pos(), To: x.End()}
+	if s, ok := x.(*syntax.Select); ok {
+		span = syntax.Span{From: s.Sel.Pos(), To: s.Sel.End()}
+	}
 	if v := e.c.groupLocals[obj]; v != nil {
+		e.recordTerm(span, obj, "", v.Type())
 		if e.c.recOccs != nil && (obj.Kind == ObjFunc || obj.Kind == ObjTheorem) {
 			// Each use of a member of a recursive group is a local of
 			// its own, which locates it for the termination check.
@@ -558,6 +572,7 @@ func (e *elab) constant(x syntax.Expr, obj *Object) *head {
 	if !ok {
 		e.fail(x.Pos(), "%s is not declared yet", obj.Name)
 	}
+	e.recordTerm(span, obj, "", d.Type())
 	if obj.Kind == ObjAlias {
 		// Aliases are unfolded where they are used (§6.7.1).
 		return &head{term: d.Value(), ty: d.Type(), obj: obj, lparams: d.LevelParams()}

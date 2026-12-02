@@ -137,9 +137,11 @@ The worker keeps, for each file of the package checked, the text it checked and 
 
 ## 8. Hover, definition, and completion
 
-**Hover** over a name shows its kind, its full name, its type as `elab/print.go` prints it, and its doc comment. Over another subterm, it shows the subterm's type. Over a tactic, it shows its goals, as in §7.2.
+With `Config.Info`, the elaborator also records, in `Info.Terms`, each name it resolves and each expression it elaborates, by its span: a name of an object (of the package, an import, or the prelude, and a `var` parameter) with the object, a local with its name, the name of an imported package with its path, and every expression with its type. Names that tactics list, as in `simp` and `unfold`, and the types that name namespaces, as `List` in `List.Cons`, count as names. Types are printed when a request asks, with the metavariables of their declaration as they ended. Printing reads the environment, so the requests that print run on the worker goroutine, between checks (`workspace.do`); they first make sure that the last check is of the document's package.
 
-**Definition** of a name gives the position of its declaration: in the package, in an imported package, or in `std/` and the prelude (§4.3). Fields, methods, constructors, and `var` parameters have positions too. Objects of a package loaded from the `.gpo` cache carry their file and position in its view.
+**Hover** over a name shows its kind, its full name, and its type as `elab/print.go` prints it, then its doc comment, found by parsing the file it is declared in. Over a local, it shows its type; over another expression, the innermost one, its type; over a package name, its import path; over a tactic, its goals, as in §7.2.
+
+**Definition** of a name gives the position of its declaration: in the package, in an imported package, or in `std/` and the prelude (§4.3). Fields, methods, constructors, and `var` parameters have positions too; a constructor that a structure declares implicitly is at the structure's name. Objects of a package loaded from the `.gpo` cache carry their file and offset in its view (`ObjectView.File`, `Offset`). The kernel's built-ins, `Nat` and `Bool` with their constructors and operations, have no source and no definition.
 
 **Completion** offers, at the position:
 - the locals and hypotheses of the goal, inside a proof;

@@ -34,11 +34,14 @@ type workspace struct {
 	quit chan struct{}
 	done chan struct{}
 
-	mu    sync.Mutex               // guards what follows
-	dirty map[string]bool          // paths of documents whose packages to check
-	guard *limit.Guard             // of the check running, or nil
-	busy  bool                     // checks are scheduled or running
-	snaps map[string]*fileSnapshot // by path
+	mu      sync.Mutex               // guards what follows
+	dirty   map[string]bool          // paths of documents whose packages to check
+	guard   *limit.Guard             // of the check running, or nil
+	busy    bool                     // checks are scheduled or running
+	snaps   map[string]*fileSnapshot // by path
+	lastKey string                   // last, for other goroutines
+
+	queries chan func() // run by the worker between checks
 
 	// Owned by the worker goroutine.
 	fset      *syntax.FileSet
@@ -53,8 +56,9 @@ type workspace struct {
 	// last is the target checked last, and prev its package: its records
 	// follow the imports in the environment, and the next check of the
 	// same target puts back those that did not change (elab.Config.Prev).
-	last string
-	prev *elab.Package
+	last   string
+	prev   *elab.Package
+	stdDir string // the standard library on disk that the last check read, or ""
 
 	result checkResult // of the last check, for tests
 }
@@ -91,6 +95,7 @@ func makeWorkspace(s *Server) *workspace {
 		deps:      map[string]map[string]bool{},
 		pathOf:    map[string]string{},
 		published: map[string][]Diagnostic{},
+		queries:   make(chan func()),
 	}
 }
 
@@ -131,6 +136,9 @@ func (w *workspace) run() {
 		select {
 		case <-w.quit:
 			return
+		case q := <-w.queries:
+			q()
+			continue
 		case <-w.wake:
 		}
 		// Wait for the typing to pause.
@@ -261,6 +269,7 @@ func (w *workspace) check(path string, overlay map[string][]byte, guard *limit.G
 	if root := module.StdRoot(dir); root != "" {
 		l.Std, l.StdDir = os.DirFS(root), root
 	}
+	w.stdDir = l.StdDir
 	var p *module.Package
 	if err == nil {
 		if alone(path) {
@@ -292,6 +301,9 @@ func (w *workspace) check(path string, overlay map[string][]byte, guard *limit.G
 		if pkg != nil {
 			w.last, w.prev = key, pkg
 		}
+		w.mu.Lock()
+		w.lastKey = w.last
+		w.mu.Unlock()
 		if stopped {
 			return false
 		}
