@@ -147,7 +147,14 @@ A theorem's proof is checked, then never unfolded in type checking or definition
 
 ### 4.5 Bounded caches
 
-The checker caches the results of `infer`, `whnfCore`, `whnf`, and `isDefEq`, keyed by term pointers. Long reductions make new terms at each step, so the caches would keep every intermediate term alive. When their total size reaches `maxCache` (65,536 entries), `boundCaches` clears them. Memory stays bounded; time does not, so a long `#eval` can run long.
+The checker caches the results of `infer`, `whnfCore`, `whnf`, and `isDefEq`, keyed by term pointers (`cache.go`).
+
+- **Every term passed through.** `whnfCore` and `whnf` cache each term they reduce through with the final result, not only the term they started from. A value reached by two paths is then reduced once. Structural recursion depends on this: `BRecOn` shares the results for the values below in a tuple, and two projections of it reach the same term. So `Fib(n)` reduces in time linear in `n`.
+- **Generations.** Long reductions make new terms at each step, so the caches would keep every intermediate term alive. When their total size reaches `maxCache` (65,536 entries), `boundCaches` starts a new generation: the current entries become the old ones, and the old ones are dropped. A hit in the old generation is copied into the new one, so the entries in use survive. Memory stays bounded; time does not, so a long `#eval` can run long.
+
+Results are deterministic, so a cache never changes what is accepted, only how fast.
+
+**Well-founded recursion** unfolds accessibility proofs (§4.4). The elaborator wraps the proof of well-foundedness in the prelude's `WfGen(64, …)`, which puts 2^64 layers of `Acc.Intro` before it, made as needed. Each call then unfolds a few of them, at a cost of about 64 steps, instead of the measure's own proof, whose cost may grow with the values: `AccLt(n)` takes `n` steps.
 
 ## 5. Inductive types
 

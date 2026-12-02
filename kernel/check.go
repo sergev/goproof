@@ -8,37 +8,39 @@ type checker struct {
 	decl    Name
 	lparams []string
 
-	inferCache    [2]map[*Expr]*Expr // [0]: infer-only, [1]: checking
-	whnfCoreCache map[*Expr]*Expr
-	whnfCache     map[*Expr]*Expr
-	eqCache       map[eqKey]bool
+	inferCache    [2]cache[*Expr, *Expr] // [0]: infer-only, [1]: checking
+	whnfCoreCache cache[*Expr, *Expr]
+	whnfCache     cache[*Expr, *Expr]
+	eqCache       cache[eqKey, bool]
 	noNatOps      bool // tests only: unfold Nat operations instead of computing
 }
 
 func newChecker(env *Env, decl Name, lparams []string) *checker {
 	return &checker{
 		env: env, decl: decl, lparams: lparams,
-		inferCache:    [2]map[*Expr]*Expr{{}, {}},
-		whnfCoreCache: map[*Expr]*Expr{},
-		whnfCache:     map[*Expr]*Expr{},
-		eqCache:       map[eqKey]bool{},
+		inferCache:    [2]cache[*Expr, *Expr]{newCache[*Expr, *Expr](), newCache[*Expr, *Expr]()},
+		whnfCoreCache: newCache[*Expr, *Expr](),
+		whnfCache:     newCache[*Expr, *Expr](),
+		eqCache:       newCache[eqKey, bool](),
 	}
 }
 
-// maxCache bounds the entries of a checker's caches. They are keyed by
-// terms, which reduction makes afresh at each step, so past this they are
-// cleared rather than keep every intermediate term alive.
+// maxCache bounds the entries of a generation of a checker's caches.
+// They are keyed by terms, which reduction makes afresh at each step, so
+// past this a new generation starts rather than keep every intermediate
+// term alive; the entries in use carry over.
 const maxCache = 1 << 16
 
-// boundCaches clears the caches when they are full.
+// boundCaches starts a new generation of the caches when they are full.
 func (c *checker) boundCaches() {
-	if len(c.whnfCache)+len(c.whnfCoreCache)+len(c.inferCache[0])+len(c.inferCache[1])+len(c.eqCache) < maxCache {
+	if c.whnfCache.len()+c.whnfCoreCache.len()+c.inferCache[0].len()+c.inferCache[1].len()+c.eqCache.len() < maxCache {
 		return
 	}
-	c.inferCache = [2]map[*Expr]*Expr{{}, {}}
-	c.whnfCoreCache = map[*Expr]*Expr{}
-	c.whnfCache = map[*Expr]*Expr{}
-	c.eqCache = map[eqKey]bool{}
+	c.inferCache[0].age()
+	c.inferCache[1].age()
+	c.whnfCoreCache.age()
+	c.whnfCache.age()
+	c.eqCache.age()
 }
 
 // infer returns the type of e, checking that e is well-typed.
@@ -52,7 +54,7 @@ func (c *checker) inferType(e *Expr, check bool) *Expr {
 	if check {
 		mode = 1
 	}
-	if t, ok := c.inferCache[mode][e]; ok {
+	if t, ok := c.inferCache[mode].get(e); ok {
 		return t
 	}
 	var t *Expr
@@ -83,7 +85,7 @@ func (c *checker) inferType(e *Expr, check bool) *Expr {
 	case KProj:
 		t = c.inferProj(e, check)
 	}
-	c.inferCache[mode][e] = t
+	c.inferCache[mode].put(e, t)
 	return t
 }
 

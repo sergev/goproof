@@ -8,12 +8,12 @@ func (c *checker) isDefEq(a, b *Expr) bool {
 		return true
 	}
 	key := eqKey{a, b}
-	if r, ok := c.eqCache[key]; ok {
+	if r, ok := c.eqCache.get(key); ok {
 		return r
 	}
 	r := c.isDefEqCore(a, b)
-	c.eqCache[key] = r
-	c.eqCache[eqKey{b, a}] = r
+	c.eqCache.put(key, r)
+	c.eqCache.put(eqKey{b, a}, r)
 	return r
 }
 

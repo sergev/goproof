@@ -2,18 +2,26 @@ package kernel
 
 // whnfCore reduces e to weak head normal form without unfolding
 // definitions: β, ζ (let), let-bound free variables, projections, and
-// eliminators (spec §8.3).
+// eliminators (spec §8.3). Every term passed through is cached with the
+// result: a value reached by two paths, as through the shared tuples of
+// BRecOn, is reduced once.
 func (c *checker) whnfCore(e *Expr) *Expr {
-	if r, ok := c.whnfCoreCache[e]; ok {
+	if r, ok := c.whnfCoreCache.get(e); ok {
 		return r
 	}
-	start := e
+	seen := []*Expr{e}
+	done := func(r *Expr) *Expr {
+		for _, x := range seen {
+			c.whnfCoreCache.put(x, r)
+		}
+		return r
+	}
 	for {
-		if e != start {
-			if r, ok := c.whnfCoreCache[e]; ok {
-				c.whnfCoreCache[start] = r
-				return r
+		if e != seen[len(seen)-1] {
+			if r, ok := c.whnfCoreCache.get(e); ok {
+				return done(r)
 			}
+			seen = append(seen, e)
 		}
 		switch e.kind {
 		case KFVar:
@@ -49,27 +57,40 @@ func (c *checker) whnfCore(e *Expr) *Expr {
 				continue
 			}
 		}
-		c.whnfCoreCache[start] = e
-		return e
+		return done(e)
 	}
 }
 
 // whnf reduces e to weak head normal form, unfolding definitions and
-// computing on natural number literals.
+// computing on natural number literals. As whnfCore, it caches every
+// term passed through.
 func (c *checker) whnf(e *Expr) *Expr {
 	c.boundCaches()
-	if r, ok := c.whnfCache[e]; ok {
+	if r, ok := c.whnfCache.get(e); ok {
 		return r
 	}
-	start := e
-	for {
-		if e != start {
-			if r, ok := c.whnfCache[e]; ok {
-				c.whnfCache[start] = r
-				return r
-			}
+	seen := []*Expr{e}
+	done := func(r *Expr) *Expr {
+		for _, x := range seen {
+			c.whnfCache.put(x, r)
 		}
-		e = c.whnfCore(e)
+		return r
+	}
+	for {
+		if e != seen[len(seen)-1] {
+			if r, ok := c.whnfCache.get(e); ok {
+				return done(r)
+			}
+			seen = append(seen, e)
+		}
+		w := c.whnfCore(e)
+		if w != e {
+			if r, ok := c.whnfCache.get(w); ok {
+				return done(r)
+			}
+			seen = append(seen, w)
+			e = w
+		}
 		if r := c.reduceNat(e); r != nil {
 			e = r
 			continue
@@ -78,8 +99,7 @@ func (c *checker) whnf(e *Expr) *Expr {
 			e = r
 			continue
 		}
-		c.whnfCache[start] = e
-		return e
+		return done(e)
 	}
 }
 
