@@ -33,21 +33,6 @@ These hold for every milestone below:
 
 These are ordered by importance. Each one makes the prover more usable on its own.
 
-### M16. Language server and VS Code
-**Goal:** see the proof state as you write the proof.
-- **`goproof lsp`**, a language server over stdio, using only the standard library (JSON-RPC by hand), with:
-  - **diagnostics** on change;
-  - **the proof state** before and after the tactic at the cursor, recorded by the elaborator by source span;
-  - **hover**, showing the type and documentation of a name, and the type of a subterm;
-  - **go to definition**, including into `std/` and the prelude;
-  - **formatting**, through `format/`;
-  - **completion** of names, fields, and methods.
-- **Incremental checking.** A package's groups of declarations are re-elaborated from the first one whose source or dependencies changed, in the elaborator's order, with the environment truncated by `env.Truncate`. Imported packages are checked once per session, from the cache, and kept in memory. A new edit cancels the check in progress, through the interrupt of `-maxmem`, which also enforces a time limit per declaration.
-- **A VS Code extension** (`vscode/`), with syntax highlighting (a TextMate grammar), the client (`vscode-languageclient`, so npm is needed to build the extension, not the checker), and a goal panel. Other editors use the server directly.
-- The design is in `doc/Editor.md`.
-
-**Done when** editing `examples/` in VS Code shows goals at the cursor, with a response under 200 ms after each keystroke on files of the size of `std/prelude/nat_order.gp`.
-
 ### M17. Stronger automation
 **Goal:** the routine algebra and arithmetic of the library is automatic.
 - **`simp`:**
