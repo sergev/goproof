@@ -1,106 +1,210 @@
 # Goproof Roadmap
 
-## Overview
-Goproof is a new proof assistant, built from scratch. It works like Lean: dependent type theory, proofs are terms, a small trusted kernel and an untrusted elaborator with tactics. Its syntax and feel follow Go: packages, `func`, `type`, `struct`, `interface`, brace blocks, automatic semicolons, and a `gofmt`-style formatter.
+## 1. Where things stand
 
-Design decisions:
-- **Implementation language:** Go.
-- **Core theory:** a Lean-like Calculus of Inductive Constructions. It has a universe hierarchy and an impredicative, proof-irrelevant `Prop`. It supports inductive families and definitional eta.
-- **Proof style:** both styles are supported, with tactics as the main one. A theorem's body is a tactic block, `proof { ... }` embeds tactics in a term, and proof terms are also accepted.
-- **Scope:** proofs only. There is no code generation. A small kernel evaluator for `#eval`/`#reduce` is enough.
+Goproof is a proof assistant in the spirit of Lean 4, with Go syntax. The language is specified in [doc/spec.md](doc/spec.md), and the examples in `examples/` check as one package. Milestones M1–M11 are done:
 
-## 1. Language sketch (surface syntax)
-
-The full language is specified in `doc/spec.md`, with examples in `examples/`.
-
-```go
-package arith
-
-// Structural recursion through switch, on the predeclared Nat
-func add(m, n Nat) Nat {
-    switch n {
-    case Zero:    m
-    case Succ(k): Succ(add(m, k))
-    }
-}
-
-// A theorem's statement is a proposition; its body is a tactic block
-theorem ZeroAdd(n Nat) add(Zero, n) == n {
-    induction n {
-    case Zero:        rfl
-    case Succ(k, ih): unfold add; rewrite ih
-    }
-}
-
-// Indexed family; the parameter A goes in brackets, the index n in parentheses
-type Vec[A Type] inductive(n Nat) {
-    Nil                      : Vec[A](0)
-    Cons(x A, xs Vec[A](n))  : Vec[A](n + 1)
-}
-
-// Type classes as Go interfaces; structures as structs
-type Monoid[M Type] interface {
-    one M
-    mul(a, b M) M
-    mulOne(a M) mul(a, one) == a
-}
-```
-
-Mapping of concepts:
-
-| Goproof syntax | Core concept |
+| Area | State |
 |---|---|
-| `func(x A) B` (as a type) | Π-type; arrow when not dependent |
-| `forall(x A) P(x)` / `exists(x A) P(x)` | sugar over Π / `Exists` |
-| `[T Type]` params | implicit arguments |
-| `var [A Type]` | variables shared by the following declarations |
-| `Type`, `Type(1)`, `Prop`, `Sort(u)` | universes |
-| `interface` | type class (instance resolution) |
-| `struct` | single-constructor inductive with projections |
-| `package` / `import` | namespaces and modules |
-| `axiom` | explicit trust escape hatch |
+| Kernel (`kernel/`, ~3.5k lines) | Universe levels, Π, `Prop`, inductive families, generated eliminators, η, proof irrelevance, `Quot`, `Nat` literals with fast arithmetic, K-like reduction. Fuzzed, with must-reject tests. |
+| Frontend (`syntax/`, `format/`, `diag/`) | Scanner with semicolon insertion and look-alike checks, parser, AST in `doc/ast.asdl`, an idempotent formatter, and GCC-style diagnostics. |
+| Elaborator (`elab/`, ~17k lines) | Metavariables, unification, implicit and instance arguments, `switch` through case trees, structural, well-founded, and mutual recursion, nested inductive types, equation lemmas, structures with embedding, classes and instances, and notation through classes. |
+| Tactics | `intro`, `exact`, `apply`, `rfl`, `rewrite`, `unfold`, `show`, `revert`, `cases`, `induction`, `calc`, `constructor`, `exists`, `left`, `right`, `exfalso`, `assumption`, `contradiction`, the combinators `{}`, `try`, `for`, and `all`, and the automation `simp`, `decide`, `omega`, and `auto`. |
+| Modules (`module/`, `cache/`, `cmd/goproof`) | `goproof.mod`, import cycles, a `.gpo` cache replayed through the kernel, `goproof check` and `goproof fmt`. |
+| Library (`std/`, ~3.4k lines) | The prelude (logic, `Nat`, `Int`, classes, decidability, well-founded recursion, the library of automation), plus `logic`, `classical`, `eq`, `list`, and `algebra`. |
 
-The grammar is written in EBNF and kept in `doc/spec.md`. It uses Go-style lexing with automatic semicolon insertion.
+A cold check of `std/...` and `examples` takes well under a second.
 
-## 2. Architecture (Go module `goproof`)
+The main gaps are these:
+- **No editor support.** Proof states are only visible through error messages.
+- **No protection against runaway reduction.** `#eval`, `decide`, or a well-founded definition can exhaust memory, and nothing stops it except an external `ulimit`.
+- **No CI.**
+- **A thin library.** There are no `Option`, `Fin`, `Subtype`, or order classes, and few list lemmas.
+- **Missing everyday tactics**, such as `subst`, `injection`, `specialize`, and `generalize`.
+- **Automation with known limits.** `simp` does not rewrite under binders, `omega` is incomplete, and there is no `ring` or `linarith`.
 
-```
-cmd/goproof/      CLI: check, reduce, eval, fmt, repl
-syntax/           lexer, parser (hand-written recursive descent), AST, positions
-diag/             GCC-style diagnostics
-format/           gofmt-like formatter
-kernel/           TRUSTED: terms (de Bruijn + locally nameless), levels,
-                  environment, whnf, defeq, type inference, inductive
-                  decls (positivity, recursor generation), Quot, axioms
-elab/             surface → core: metavariables, unification (pattern
-                  fragment + heuristics), implicit args, coercions,
-                  instance resolution, switch → casesOn/recursors,
-                  structural & well-founded recursion, termination check,
-                  and the tactics: proof state, goals, core tactics
-module/           package loading, dependency graph, .gpo cache of
-                  checked declarations
-std/              standard library written in Goproof
-lsp/              language server (later)
-```
+## 2. Principles
 
-Trust boundary: only `kernel/` is trusted. Everything else produces core terms, and the kernel re-checks every declaration before adding it to the environment.
+These hold for every milestone below:
+- **The trust boundary is fixed.** Only `kernel/` is trusted. New features produce core terms that the kernel checks. Tactics never add declarations themselves. Automation proves by reflection or by explicit proof terms, never with new axioms.
+- **The kernel stays small**, under about 5k lines. Every addition comes with must-reject tests and fuzzing.
+- **The spec comes first.** Language changes go into `doc/spec.md`, `doc/grammar.asdl`, and `doc/ast.asdl` in the same commit as the code.
+- **Go feel.** New syntax reuses Go forms where they fit. Notation stays constrained, not Lean-style extensible syntax.
+- **Bounded resources.** Every check, test, and fuzz run must finish in bounded time and memory.
 
-## 3. Milestones
+## 3. Short-term milestones
 
-- **M12. IDE.** An LSP that shows goals at the cursor, hover types, and diagnostics, plus a VS Code extension.
-- **M13. Optional hardening.**
-  - An export format and an independent second checker.
-  - Proof-term size and performance work.
-  - A Mathlib-style library growth path.
+These are ordered by importance. Each one makes the prover more usable on its own.
 
-## 4. Key risks and design notes
-- **Kernel correctness matters most.** Keep it small, around 3–5k lines of Go. Fuzz it, and keep a suite of "must reject" cases: non-positive inductives, universe inconsistencies, and non-terminating definitions.
-- **Performance.** Defeq and whnf need caching and lazy delta unfolding by definition height, as in Lean.
-- **Go-feel versus math notation.** Keep the core syntax Go-like. Add a constrained notation mechanism later rather than Lean's fully extensible syntax.
-- **Error messages** are a key usability feature. Design source positions and metavariable provenance into the elaborator from the start.
+### M12. Robustness and CI
+**Goal:** runaway proofs fail cleanly, and regressions are caught automatically.
+- **A reduction budget.**
+  - The kernel's checker counts whnf and defeq steps per declaration. When the budget runs out, it rejects with "reduction budget exhausted at …".
+  - The budget only makes checks fail, never succeed, so it does not weaken trust.
+  - It is set by `goproof check -maxsteps`, with a generous default, and can be raised per declaration with an attribute such as `@maxsteps(n)` (spec §6.10).
+  - `#eval`, `#reduce`, `decide`, the ground evaluation of `simp`, and `omega`'s `Check` all run under it.
+- **A memory guard.** `goproof check` sets a soft limit with `debug.SetMemoryLimit`, and reports which declaration was being checked when it is exceeded.
+- **CI with GitHub Actions**, under `ulimit`:
+  - `go vet`, the formatting check (`goproof fmt -l`), and `go test ./...`;
+  - `goproof check std/...` and the examples;
+  - the errorcheck tests;
+  - a short bounded fuzz run of each fuzz target.
+- **Benchmarks.** Time and peak memory of checking `std/...`, the examples, and a stress package of deep recursion and large `decide` and `omega` goals. CI reports regressions beyond a threshold.
 
-## 5. Testing
-- Each package gets `go test ./...` unit tests. Kernel tests include negative cases.
-- Parser and formatter golden tests use `testdata/*.gp` files and must round-trip.
-- Integration: `goproof check ./std/...` must pass with no `sorry`. The example files in `examples/` must check, and deliberately broken copies must fail with the expected errors.
-- Later, CI runs the stdlib check and fuzzes the kernel.
+**Done when** a pathological `#eval` fails with a diagnostic within the default budget, without an external limit, and CI is green on `main`.
+
+### M13. Everyday tactics and diagnostics
+**Goal:** the common proof steps are one tactic each, and failures say why.
+- **New tactics** (spec §7.4–7.5):
+  - `subst h`;
+  - `injection h`;
+  - `specialize h(a, b)`;
+  - `generalize e == x`;
+  - `clear h`;
+  - `rename` (syntax to be settled in the spec);
+  - `funext x`, which uses `Funext` and depends on `Quot.Sound`;
+  - `cases h at`-style destructuring of a hypothesis in place;
+  - `induction x using r` with a custom eliminator.
+- **`at` everywhere.** `simp`, `rewrite`, and `unfold` already take `at h`. Extend this to several locations (`at h1, h2`) and to all hypotheses (`at *`).
+- **Diagnostics:**
+  - **Tactic failures** show the goal they ran on.
+  - **Type mismatches** show the expected and actual types, unfolded only as far as they differ.
+  - **Unsolved metavariables** name their origin, such as "the implicit argument A of f".
+  - **Misspelled names** get "did you mean" suggestions.
+  - **`auto`, `simp`, and `omega`** print what they tried, with `-v`.
+- **`#goals` / `trace`**, a tactic that prints the proof state, for use until M15 exists.
+- Every new tactic error gets a test in `examples/errors/`.
+
+**Done when** the examples need no workaround that a listed tactic would replace, and every tactic failure in `elab/testdata` prints its goal.
+
+### M14. Standard library, first growth
+**Goal:** a newcomer can prove textbook facts about numbers, lists, and options without first writing basic lemmas.
+- **Data types:**
+  - `Option`, `Sum`, `Subtype`, and `Fin` (with `Fin n` index notation);
+  - `Bool` with its lemmas;
+  - `Prod` and `Sigma` lemmas;
+  - `Char` and `String` basics.
+- **Order:**
+  - the classes `Preorder`, `PartialOrder`, and `LinearOrder`, with instances for `Nat`, `Int`, and `Bool`;
+  - `min` and `max`;
+  - `Trans` instances for `calc`.
+- **Arithmetic:**
+  - divisibility `Dvd` (`a | b`), `gcd` and `lcm`, moved and generalized from `examples/gcd.gp`;
+  - primes, with the infinitude of primes;
+  - `Nat.pow` lemmas.
+- **Lists:**
+  - `length`, `append`, `map`, `filter`, `reverse`, `foldr`, and `foldl` lemmas;
+  - membership, `get` and index lemmas, `Sorted`, `Perm`, `take`, `drop`, `zip`, and `All`/`Any`.
+- **Sets as predicates.** `Set[A]`, with `Mem`, subset, union, and intersection, and set-builder notation through function literals.
+- **Deriving.**
+  - `type T inductive { … } deriving(DecidableEq, Inhabited)`, a spec change.
+  - Instances are generated by the elaborator, as definitions the kernel checks.
+  - It makes `decide` work on user types.
+- **`@simp` tags** on the new lemmas, so that `simp` closes the routine goals.
+- **A library guide** (`std/README.md`): naming conventions (`AddComm`, `LengthAppend`), where lemmas go, and which axioms each package may use.
+
+**Done when** a set of about 30 textbook exercises (`examples/exercises/`) checks with short proofs.
+
+### M15. Language server and VS Code
+**Goal:** see the proof state as you write the proof.
+- **`goproof lsp`**, a language server over stdio, using only the standard library (JSON-RPC by hand), with:
+  - **diagnostics** on change;
+  - **the proof state** before and after the tactic at the cursor, recorded by the elaborator by source span;
+  - **hover**, showing the type and documentation of a name, and the type of a subterm;
+  - **go to definition**, including into `std/` and the prelude;
+  - **formatting**, through `format/`;
+  - **completion** of names, fields, and methods.
+- **Incremental checking.** A file's declarations are re-elaborated from the first change on, with the environment truncated by `env.Truncate`, and imported packages come from the cache.
+- **A VS Code extension** (`editors/vscode/`), with syntax highlighting (a TextMate grammar), the LSP client, and a goal panel. Other editors use the server directly.
+
+**Done when** editing `examples/` in VS Code shows goals at the cursor, with a response under 200 ms after each keystroke on files of the size of `std/prelude/nat_order.gp`.
+
+### M16. Stronger automation
+**Goal:** the routine algebra and arithmetic of the library is automatic.
+- **`simp`:**
+  - rewriting under binders, through `Funext` (depends on `Quot.Sound`) for terms and through `forall`/`exists` congruence for propositions;
+  - `simp [*]`, which uses all hypotheses;
+  - `simp?`, which prints the `simp only` call that would suffice;
+  - arithmetic normalization of linear terms, reusing the normal form of `omega`.
+- **`ring`**, which normalizes commutative (semi)ring expressions by reflection, as `omega` does:
+  - a polynomial normal form in the prelude, with `Check` and `CheckSound`;
+  - it works for `Nat`, `Int`, and the `std/algebra` instances;
+  - the class it needs moves into the prelude.
+- **`omega`:** dark and grey shadows, or the Omega test proper, so that it is complete for linear integer arithmetic. Hypotheses under `exists` and `forall` are out of scope.
+- **`linarith`**, which proves linear goals over ordered fields once `Rat` exists (long term). Until then, the infrastructure is shared with `omega`.
+- **`auto`:**
+  - configurable depth (`auto(depth: 8)`);
+  - hint sets through an attribute `@auto`;
+  - `simp` as a step;
+  - a cache of failed goals, to cut repeated search.
+
+**Done when** the `std/algebra` and M14 lemmas need no manual arithmetic steps that `ring` or `omega` would prove.
+
+## 4. Long-term improvements (nice to have)
+
+These have no fixed order, and are picked up when they serve a concrete need.
+
+**Trust and independent checking**
+- **An export format.** A textual dump of the kernel's records, as in Lean 4's export format, written by `goproof export`.
+- **An independent checker** for that format, kept separate from `kernel/`, possibly in another language, and checked in CI against `std/...`.
+- **Differential fuzzing** of the kernel against the second checker.
+- **A report of a proof's trusted base:** its axioms, its `@maxsteps` overrides, and the size of its terms.
+
+**Performance and scale**
+- **Parallel checking**, of independent packages and of independent declarations within a package. The order of `order.go` already gives the dependency graph.
+- **Kernel sharing:** hash-consing of terms, and a defeq cache that persists across declarations.
+- **Smaller proof terms:** sharing of common subterms in `.gpo` files, and abstraction of repeated subproofs.
+- **A per-declaration cache**, so that editing one theorem re-checks only it and its dependents.
+- **Profiling output:** time per declaration and per tactic, with `goproof check -profile`.
+
+**Automation**
+- **Library search.** `exact?` and `apply?` over an index of the environment, a discrimination tree keyed by conclusions.
+- **Other tactics:**
+  - congruence closure (`cc`);
+  - `norm_num` for numeric literals beyond `Nat`;
+  - `field` once `Rat` and `Real` exist;
+  - `positivity`;
+  - `conv` blocks, to rewrite at a chosen position.
+- **A rule-based search in the style of Aesop**, with user rule sets.
+- **A hammer.** An external SMT or ATP solver finds the facts a proof needs, and the proof is rebuilt by `auto` or `simp`. The solver stays untrusted.
+
+**Language**
+- **Constrained user notation.** Infix operators bound to functions with a declared precedence, using the Unicode symbols that §4.6 keeps free (`∈`, `⊆`, `∘`, `×`), and postfix notation with modifier letters (`Aᵀ`).
+- **User tactics.** `tactic` declarations that compose existing tactics with parameters, as macros. They are not a meta-programming language.
+- **Fewer limits on nested inductive types:** nested occurrences under binders and in indices.
+- **Coinductive types**, or a documented encoding of them.
+- **Structure updates** (`p{x: 1, ..q}` in Go style), and pattern matching on structures in `intro` and `have`.
+- **`Quot`-based types** in the library: `Multiset`, `Rat`, `Finset`.
+
+**Library**
+- `Rat`, `Real` (Cauchy sequences over a quotient), and `Complex`.
+- Finite sets and big operators (`Sum`, `Prod` over `Finset`).
+- Algebra: groups, rings, fields, modules, ideals, and order structures.
+- Number theory and combinatorics, as worked examples.
+- A contribution guide and a review checklist, toward a Mathlib-style library.
+
+**Tooling**
+- **`goproof doc`**, which writes HTML or Markdown documentation of a package's declarations, with their doc comments.
+- **`goproof vet`**, a linter. It reports unused hypotheses and imports, `@simp` lemmas that loop or never fire, and names that break the conventions.
+- **A REPL** (`goproof repl`) for `#eval`, `#check`, and tactics.
+- **A web playground.** A WebAssembly build (`GOOS=js`) of the checker, with an editor and the goal view.
+- **Versioned dependencies.** `goproof.mod` requires other modules by version, fetched as Go modules are.
+- **A migration tool** that renames lemmas across a module after library changes.
+
+## 5. Risks
+
+- **Kernel correctness.** Every addition to `kernel/` is the riskiest change in the project. Keep it rare, small, fuzzed, and paired with must-reject tests. The second checker is the long-term answer.
+- **Resource exhaustion.** Kernel reduction is unbounded by nature. Until M12's budget exists, run every check under `ulimit` and `timeout`.
+- **The prelude's growth.** Tactics need their library in the prelude, so the prelude grows with automation (`omega`, then `ring`). Keep it to what tactics need, and put everything else in `std/<name>`.
+- **Responsiveness of the editor** depends on incremental checking. If whole-file re-elaboration is too slow, M15 needs the per-declaration cache from the long-term list.
+- **The library's size versus a single maintainer.** Breadth comes only from conventions and automation that make each lemma cheap. M14 and M16 should land before a large library push.
+
+## 6. Testing
+
+- **Unit and golden tests.**
+  - Every package has `go test` unit tests.
+  - The parser, formatter, and elaborator have golden tests (`testdata/*.gp`, with `.out` files).
+  - Kernel tests include cases it must reject.
+- **End to end.** `goproof check std/...` passes with no `sorry` and only the allowed axioms. `examples/` checks as one package and is formatted. The files in `examples/errors/` fail with their `// ERROR` messages.
+- **Fuzzing.** The fuzz targets are `FuzzKernel`, `FuzzParse`, `FuzzFormat`, and `FuzzCheck`, always run with CPU and memory limits.
+- **Every milestone adds its own tests:** errorcheck files for new diagnostics, and examples for new features.

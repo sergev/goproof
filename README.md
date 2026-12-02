@@ -29,11 +29,18 @@ theorem ZeroAdd(n Nat) add(Zero, n) == n {
 
 ## Status
 
-Goproof is at the design stage. The language is specified in [doc/spec.md](doc/spec.md), with examples in [examples/](examples/). The planned milestones are in [Roadmap.md](Roadmap.md).
+The checker works. A small trusted kernel, the elaborator, and tactics are in place, including the automation `simp`, `decide`, `omega`, and `auto`. A standard library is in [std/](std/). The language is specified in [doc/spec.md](doc/spec.md), with examples in [examples/](examples/). The next steps are in [Roadmap.md](Roadmap.md).
 
-## Implementation
+## Usage
 
-The checker is written in Go. Goproof is for proofs only: it does not compile programs into executables.
+Goproof needs Go 1.24 or later, and nothing else.
+
+```
+go install ./cmd/goproof
+goproof check examples      # check a package
+goproof check std/...       # check a tree of packages
+goproof fmt -w file.gp      # format
+```
 
 ## License
 
