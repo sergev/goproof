@@ -1,6 +1,7 @@
 package elab
 
 import (
+	"slices"
 	"strconv"
 
 	"goproof/kernel"
@@ -133,9 +134,14 @@ func (e *elab) assignLevel(m *lmeta, val *kernel.Level) {
 }
 
 // mark is a state of the assignments, to go back to.
-type mark struct{ trail, postponed int }
+// The postponed problems are copied: retrying replaces the list, so a
+// length would not find them again.
+type mark struct {
+	trail     int
+	postponed []constraint
+}
 
-func (e *elab) mark() mark { return mark{len(e.mctx.trail), len(e.mctx.postponed)} }
+func (e *elab) mark() mark { return mark{len(e.mctx.trail), slices.Clone(e.mctx.postponed)} }
 
 // undo goes back to the assignments at mk.
 func (e *elab) undo(mk mark) {
@@ -151,7 +157,7 @@ func (e *elab) undo(mk mark) {
 		e.mctx.assigned--
 	}
 	e.mctx.trail = e.mctx.trail[:mk.trail]
-	e.mctx.postponed = e.mctx.postponed[:mk.postponed]
+	e.mctx.postponed = slices.Clone(mk.postponed)
 }
 
 // instantiate replaces the assigned metavariables of t by their values.

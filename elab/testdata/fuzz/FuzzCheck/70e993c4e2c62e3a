@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("package A\ntheorem A(b 0)B%Int.OfNat(0){}")

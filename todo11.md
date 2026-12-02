@@ -143,14 +143,14 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: the test passes, and the examples are formatted.
 
 ## T11. Tests
-- [ ] Add examples/errors/automation.gp, covering:
+- [x] Add examples/errors/automation.gp, covering:
   - an invalid `@simp` statement;
   - `simp` without progress, and a rewrite that does not terminate;
   - `decide` that evaluates to `false`, and one that does not reduce;
   - `omega` and `auto` failures.
 
   Add it to the list in cmd/goproof/errorcheck_test.go, and to its README.
-- [ ] Test files cover every rule of §7.8.
+- [x] Test files cover every rule of §7.8.
 - Done when:
   - `go test ./...` passes;
   - the examples are formatted;

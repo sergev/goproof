@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("package A\ntype Pointed[A Type]interface{point A}\ninstance A0[B 0,A Pointed[B]]Pointed[List[Prod[B ]]]{Cons({0,p%A00},0)}")

@@ -35,6 +35,7 @@ Most rejection rules of the spec ([doc/spec.md](../../doc/spec.md)) have a case.
 | [modules.gp](modules.gp) | unused import | M9 |
 | [multi/](multi) | a module of several packages: an unexported name of another package, an ambiguous method selector, an import cycle | M9 |
 | [instances.gp](instances.gp) | overlapping instances, instance of a non-interface, clashing interface members, clashing embedded fields, undecidable `if` condition, recursion through an instance | M10 |
+| [automation.gp](automation.gp) | `@simp` on a theorem whose left side is a parameter, `simp` without progress and looping, `decide` on a false or open proposition, `omega` and `auto` failures | M11 |
 
 Not covered yet:
 - **File-level problems:** a byte order mark after the start of the file (§3).

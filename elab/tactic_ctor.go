@@ -15,11 +15,11 @@ type snapshot struct {
 	mk      mark
 	diags   int
 	failed  bool
-	pending int
+	pending []pending
 }
 
 func (e *elab) save(st *proofState) snapshot {
-	return snapshot{slices.Clone(e.instProblems), slices.Clone(st.goals), e.mark(), e.c.diags.Len(), e.failed, len(e.pending)}
+	return snapshot{slices.Clone(e.instProblems), slices.Clone(st.goals), e.mark(), e.c.diags.Len(), e.failed, slices.Clone(e.pending)}
 }
 
 func (e *elab) restore(st *proofState, s snapshot) {
@@ -27,7 +27,7 @@ func (e *elab) restore(st *proofState, s snapshot) {
 	e.undo(s.mk)
 	e.c.diags.Truncate(s.diags)
 	e.failed = s.failed
-	e.pending = e.pending[:s.pending]
+	e.pending = s.pending
 	e.instProblems = s.probs
 }
 

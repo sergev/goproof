@@ -414,7 +414,7 @@ func (pe *patElab) agree(p syntax.Node, t, ty *kernel.Expr, vars []*kernel.Expr)
 	ty = e.whnf(p.Pos(), ty)
 	try := func(a, b *kernel.Expr) {
 		mk := e.mark()
-		if !e.unify(p.Pos(), a, b) || len(e.mctx.postponed) > mk.postponed {
+		if !e.unify(p.Pos(), a, b) || len(e.mctx.postponed) > len(mk.postponed) {
 			e.undo(mk)
 			pe.substitute(e.instantiate(a), e.instantiate(b))
 		}

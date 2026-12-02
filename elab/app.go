@@ -66,7 +66,7 @@ func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.
 	// isEven(?k) =?= isEven(n + 2) when an argument then needs ?k := n:
 	// on an error, the application is elaborated again without it.
 	if expected != nil && e.retries < maxAppRetries {
-		mk, n, failed, pending := e.mark(), e.c.diags.Len(), e.failed, len(e.pending)
+		mk, n, failed, pending := e.mark(), e.c.diags.Len(), e.failed, slices.Clone(e.pending)
 		probs := slices.Clone(e.instProblems)
 		errs := e.c.diags.ErrorCount()
 		var t, ty *kernel.Expr
@@ -77,7 +77,7 @@ func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.
 		e.undo(mk)
 		e.c.diags.Truncate(n)
 		e.failed = failed
-		e.pending = e.pending[:pending]
+		e.pending = pending // resume may have deleted, and cleared, entries
 		e.instProblems = probs
 	}
 	return e.app1(x, expected, false)
