@@ -219,3 +219,15 @@ func (e *elab) qualifiedMethod(x *syntax.Select) *Object {
 	}
 	return m
 }
+
+// markUsed marks the current file's imports of pkg used, as when it
+// uses a method that pkg declares (§6.5).
+func (c *checker) markUsed(pkg *Package) {
+	if fs := c.fileScopes[c.file]; fs != nil {
+		for _, is := range fs.imports {
+			if is.pkg == pkg {
+				is.used = true
+			}
+		}
+	}
+}

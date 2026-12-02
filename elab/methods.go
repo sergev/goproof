@@ -152,6 +152,7 @@ func (c *checker) method(t *Object, f string) *Object {
 	}
 	for _, p := range c.importsInOrder() {
 		if m := p.Methods[t][f]; m != nil {
+			c.markUsed(p)
 			return m
 		}
 	}

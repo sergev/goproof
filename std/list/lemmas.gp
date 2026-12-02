@@ -1,21 +1,13 @@
 package list
 
+import "std/nat"
+
 var (
 	[u, v, w Level]
 	[A Type(u)]
 	[B Type(v)]
 	[C Type(w)]
 )
-
-// Facts about Nat that std/nat proves too, until imports (M9).
-theorem succAdd(n, m Nat) n + 1 + m == n + m + 1 {
-	induction m {
-	case Zero: rfl
-	case Succ(k, ih):
-		show n + 1 + k + 1 == n + k + 1 + 1
-		rewrite ih
-	}
-}
 
 // Append.
 theorem (xs List[A]) NilAppend() List.Nil.Append(xs) == xs { rfl }
@@ -52,7 +44,7 @@ theorem (xs List[A]) LengthAppend(ys List[A]) xs.Append(ys).Length() == xs.Lengt
 		}
 	case Cons(x, r, ih):
 		unfold List.Append, List.Length
-		rewrite ih, succAdd(r.Length(), ys.Length())
+		rewrite ih, r.Length().SuccAdd(ys.Length())
 	}
 }
 

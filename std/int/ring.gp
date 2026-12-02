@@ -1,5 +1,7 @@
 package int
 
+import "std/nat"
+
 // Addition.
 theorem (x Int) AddZero() x.Add(Int.OfNat(0)) == x {
 	cases x {
@@ -9,7 +11,7 @@ theorem (x Int) AddZero() x.Add(Int.OfNat(0)) == x {
 }
 
 theorem (x Int) AddComm(y Int) x.Add(y) == y.Add(x) {
-	rewrite x.addRep(y), y.addRep(x), x.pos().addComm(y.pos()), x.neg().addComm(y.neg())
+	rewrite x.addRep(y), y.addRep(x), x.pos().AddComm(y.pos()), x.neg().AddComm(y.neg())
 }
 
 theorem (x Int) ZeroAdd() Int.OfNat(0).Add(x) == x {
@@ -19,7 +21,7 @@ theorem (x Int) ZeroAdd() Int.OfNat(0).Add(x) == x {
 
 theorem assocSS(a, b, c, d, e, f Nat) SubNatNat(a, b).Add(SubNatNat(c, d)).Add(SubNatNat(e, f)) == SubNatNat(a, b).Add(SubNatNat(c, d).Add(SubNatNat(e, f))) {
 	rewrite addSS(a, b, c, d), addSS(a+c, b+d, e, f), addSS(c, d, e, f), addSS(a, b, c+e, d+f)
-	rewrite a.addAssoc(c, e), b.addAssoc(d, f)
+	rewrite a.AddAssoc(c, e), b.AddAssoc(d, f)
 }
 
 theorem (x Int) AddAssoc(y, z Int) x.Add(y).Add(z) == x.Add(y.Add(z)) {
@@ -52,7 +54,7 @@ theorem (x Int) NegNeg() x.Neg().Neg() == x {
 
 theorem subSelf(n Nat) SubNatNat(n, n) == Int.OfNat(0) {
 	calc {
-		SubNatNat(n, n) == SubNatNat(0+n, 0+n) : proof { rewrite n.zeroAdd() }
+		SubNatNat(n, n) == SubNatNat(0+n, 0+n) : proof { rewrite n.ZeroAdd() }
 		_ == SubNatNat(0, 0)                   : subAdd(0, 0, n)
 	}
 }
@@ -82,10 +84,10 @@ theorem (x Int) MulOne() x.Mul(Int.OfNat(1)) == x {
 	cases x {
 	case OfNat(p):
 		show Int.OfNat(0 + p) == Int.OfNat(p)
-		rewrite p.zeroAdd()
+		rewrite p.ZeroAdd()
 	case NegSucc(q):
 		show NegOfNat(0 + (q + 1)) == Int.NegSucc(q)
-		rewrite (q + 1).zeroAdd()
+		rewrite (q + 1).ZeroAdd()
 	}
 }
 
@@ -95,19 +97,19 @@ theorem (x Int) MulComm(y Int) x.Mul(y) == y.Mul(x) {
 		cases y {
 		case OfNat(r):
 			show Int.OfNat(p * r) == Int.OfNat(r*p)
-			rewrite p.mulComm(r)
+			rewrite p.MulComm(r)
 		case NegSucc(q):
 			show NegOfNat(p * (q + 1)) == NegOfNat((q + 1)*p)
-			rewrite p.mulComm(q + 1)
+			rewrite p.MulComm(q + 1)
 		}
 	case NegSucc(m):
 		cases y {
 		case OfNat(n):
 			show NegOfNat((m + 1) * n) == NegOfNat(n*(m+1))
-			rewrite (m + 1).mulComm(n)
+			rewrite (m + 1).MulComm(n)
 		case NegSucc(n):
 			show Int.OfNat((m + 1) * (n + 1)) == Int.OfNat((n + 1)*(m+1))
-			rewrite (m + 1).mulComm(n + 1)
+			rewrite (m + 1).MulComm(n + 1)
 		}
 	}
 }
@@ -122,7 +124,7 @@ theorem negOfNatMulOfNat(k, n Nat) NegOfNat(k).Mul(Int.OfNat(n)) == NegOfNat(k*n
 	cases k {
 	case Zero:
 		show Int.OfNat(0 * n) == NegOfNat(0*n)
-		rewrite n.zeroMul()
+		rewrite n.ZeroMul()
 	case Succ(j): rfl
 	}
 }
@@ -131,7 +133,7 @@ theorem negOfNatMulNegSucc(k, n Nat) NegOfNat(k).Mul(Int.NegSucc(n)) == Int.OfNa
 	cases k {
 	case Zero:
 		show NegOfNat(0 * (n + 1)) == Int.OfNat(0*(n+1))
-		rewrite (n + 1).zeroMul()
+		rewrite (n + 1).ZeroMul()
 	case Succ(j): rfl
 	}
 }
@@ -158,19 +160,19 @@ theorem (x Int) MulAssoc(y, z Int) x.Mul(y).Mul(z) == x.Mul(y.Mul(z)) {
 			cases z {
 			case OfNat(r):
 				show Int.OfNat(p * q * r) == Int.OfNat(p*(q*r))
-				rewrite p.mulAssoc(q, r)
+				rewrite p.MulAssoc(q, r)
 			case NegSucc(r):
 				show NegOfNat(p * q * (r + 1)) == Int.OfNat(p).Mul(NegOfNat(q*(r+1)))
-				rewrite ofNatMulNegOfNat(p, q*(r+1)), p.mulAssoc(q, r+1)
+				rewrite ofNatMulNegOfNat(p, q*(r+1)), p.MulAssoc(q, r+1)
 			}
 		case NegSucc(q):
 			cases z {
 			case OfNat(r):
 				show NegOfNat(p * (q + 1)).Mul(Int.OfNat(r)) == Int.OfNat(p).Mul(NegOfNat((q + 1)*r))
-				rewrite negOfNatMulOfNat(p*(q+1), r), ofNatMulNegOfNat(p, (q + 1)*r), p.mulAssoc(q+1, r)
+				rewrite negOfNatMulOfNat(p*(q+1), r), ofNatMulNegOfNat(p, (q + 1)*r), p.MulAssoc(q+1, r)
 			case NegSucc(r):
 				show NegOfNat(p * (q + 1)).Mul(Int.NegSucc(r)) == Int.OfNat(p*((q + 1)*(r+1)))
-				rewrite negOfNatMulNegSucc(p*(q+1), r), p.mulAssoc(q+1, r+1)
+				rewrite negOfNatMulNegSucc(p*(q+1), r), p.MulAssoc(q+1, r+1)
 			}
 		}
 	case NegSucc(p):
@@ -179,19 +181,19 @@ theorem (x Int) MulAssoc(y, z Int) x.Mul(y).Mul(z) == x.Mul(y.Mul(z)) {
 			cases z {
 			case OfNat(r):
 				show NegOfNat((p + 1) * q).Mul(Int.OfNat(r)) == NegOfNat((p + 1)*(q*r))
-				rewrite negOfNatMulOfNat((p + 1)*q, r), (p + 1).mulAssoc(q, r)
+				rewrite negOfNatMulOfNat((p + 1)*q, r), (p + 1).MulAssoc(q, r)
 			case NegSucc(r):
 				show NegOfNat((p + 1) * q).Mul(Int.NegSucc(r)) == Int.NegSucc(p).Mul(NegOfNat(q*(r+1)))
-				rewrite negOfNatMulNegSucc((p + 1)*q, r), negSuccMulNegOfNat(p, q*(r+1)), (p + 1).mulAssoc(q, r+1)
+				rewrite negOfNatMulNegSucc((p + 1)*q, r), negSuccMulNegOfNat(p, q*(r+1)), (p + 1).MulAssoc(q, r+1)
 			}
 		case NegSucc(q):
 			cases z {
 			case OfNat(r):
 				show Int.OfNat((p + 1) * (q + 1) * r) == Int.NegSucc(p).Mul(NegOfNat((q + 1)*r))
-				rewrite negSuccMulNegOfNat(p, (q + 1)*r), (p + 1).mulAssoc(q+1, r)
+				rewrite negSuccMulNegOfNat(p, (q + 1)*r), (p + 1).MulAssoc(q+1, r)
 			case NegSucc(r):
 				show NegOfNat((p + 1) * (q + 1) * (r + 1)) == NegOfNat((p + 1)*((q + 1)*(r+1)))
-				rewrite (p + 1).mulAssoc(q+1, r+1)
+				rewrite (p + 1).MulAssoc(q+1, r+1)
 			}
 		}
 	}
@@ -225,14 +227,14 @@ theorem (x Int) negSuccMulRep(q Nat) Int.NegSucc(q).Mul(x) == SubNatNat((q+1)*x.
 theorem ofNatMulSS(p, a, b Nat) Int.OfNat(p).Mul(SubNatNat(a, b)) == SubNatNat(p*a, p*b) {
 	rewrite SubNatNat(a, b).ofNatMulRep(p)
 	apply subEq
-	rewrite <-p.leftDistrib(SubNatNat(a, b).pos(), b), <-p.leftDistrib(a, SubNatNat(a, b).neg()), posNeg(a, b)
+	rewrite <-p.LeftDistrib(SubNatNat(a, b).pos(), b), <-p.LeftDistrib(a, SubNatNat(a, b).neg()), posNeg(a, b)
 }
 
 theorem negSuccMulSS(q, a, b Nat) Int.NegSucc(q).Mul(SubNatNat(a, b)) == SubNatNat((q+1)*b, (q+1)*a) {
 	rewrite SubNatNat(a, b).negSuccMulRep(q)
 	apply subEq
-	rewrite <-(q + 1).leftDistrib(SubNatNat(a, b).neg(), a), <-(q + 1).leftDistrib(b, SubNatNat(a, b).pos())
-	rewrite SubNatNat(a, b).neg().addComm(a), b.addComm(SubNatNat(a, b).pos()), posNeg(a, b)
+	rewrite <-(q + 1).LeftDistrib(SubNatNat(a, b).neg(), a), <-(q + 1).LeftDistrib(b, SubNatNat(a, b).pos())
+	rewrite SubNatNat(a, b).neg().AddComm(a), b.AddComm(SubNatNat(a, b).pos()), posNeg(a, b)
 }
 
 theorem (x Int) LeftDistrib(y, z Int) x.Mul(y.Add(z)) == x.Mul(y).Add(x.Mul(z)) {
@@ -240,11 +242,11 @@ theorem (x Int) LeftDistrib(y, z Int) x.Mul(y.Add(z)) == x.Mul(y).Add(x.Mul(z)) 
 	cases x {
 	case OfNat(p):
 		rewrite ofNatMulSS(p, y.pos()+z.pos(), y.neg()+z.neg()), ofNatMulSS(p, y.pos(), y.neg()), ofNatMulSS(p, z.pos(), z.neg())
-		rewrite addSS(p*y.pos(), p*y.neg(), p*z.pos(), p*z.neg()), p.leftDistrib(y.pos(), z.pos()), p.leftDistrib(y.neg(), z.neg())
+		rewrite addSS(p*y.pos(), p*y.neg(), p*z.pos(), p*z.neg()), p.LeftDistrib(y.pos(), z.pos()), p.LeftDistrib(y.neg(), z.neg())
 	case NegSucc(q):
 		rewrite negSuccMulSS(q, y.pos()+z.pos(), y.neg()+z.neg()), negSuccMulSS(q, y.pos(), y.neg()), negSuccMulSS(q, z.pos(), z.neg())
 		rewrite addSS((q + 1)*y.neg(), (q + 1)*y.pos(), (q + 1)*z.neg(), (q + 1)*z.pos())
-		rewrite (q + 1).leftDistrib(y.neg(), z.neg()), (q + 1).leftDistrib(y.pos(), z.pos())
+		rewrite (q + 1).LeftDistrib(y.neg(), z.neg()), (q + 1).LeftDistrib(y.pos(), z.pos())
 	}
 }
 

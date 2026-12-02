@@ -10,18 +10,19 @@ import (
 	"goproof/diag"
 	"goproof/elab"
 	"goproof/kernel"
+	"goproof/module"
 	"goproof/syntax"
 )
 
 // allowed lists the axioms that each package may depend on (spec §8.7).
 var allowed = map[string][]string{
-	"std/logic":     {"Propext"},
-	"std/classical": {"Choice"},
+	"std/logic":     {"Propext", "Sound"},
+	"std/classical": {"Choice", "Propext", "Sound"},
 }
 
-// TestPackages checks each package of the standard library on its own,
-// against the prelude: with no errors, no sorry, and no axioms but those
-// it allows.
+// TestPackages checks each package of the standard library, with those
+// it imports, through the loader: with no errors, no sorry, and no axioms
+// but those it allows.
 func TestPackages(t *testing.T) {
 	dirs, _ := filepath.Glob("*")
 	for _, dir := range dirs {
@@ -34,33 +35,34 @@ func TestPackages(t *testing.T) {
 
 func checkStd(t *testing.T, dir string) {
 	path := "std/" + dir
-	names, _ := filepath.Glob(filepath.Join(dir, "*.gp"))
 	fset := syntax.NewFileSet()
 	diags := diag.NewList(fset)
-	var files []*syntax.SourceFile
-	for _, name := range names {
-		src, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		f, errs := syntax.ParseFile(fset, name, src)
-		diags.AddSyntax(errs)
-		files = append(files, f)
+	l := &module.Loader{Fset: fset, Diags: diags, Std: os.DirFS(".")}
+	target := l.LoadDir(dir)
+	if target == nil || target.Path != path {
+		t.Fatalf("loaded %+v", target)
 	}
 	env := kernel.NewEnv()
 	prelude, err := elab.LoadPrelude(fset, env)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var pkg *elab.Package
+	checked := map[string]*elab.Package{}
 	if diags.ErrorCount() == 0 {
-		pkg = elab.Check(fset, files, env, &elab.Config{Path: path, Universe: prelude}, diags)
+		for _, p := range l.Order() {
+			imports := map[string]*elab.Package{}
+			for _, imp := range p.Imports {
+				imports[imp.Path] = checked[imp.Path]
+			}
+			checked[p.Path] = elab.Check(fset, p.Files, env, &elab.Config{Path: p.Path, Universe: prelude, Imports: imports}, diags)
+		}
 	}
 	for _, d := range diags.Diagnostics() {
 		if d.Severity == diag.Error || strings.Contains(d.Msg, "sorry") {
 			t.Errorf("%s: %s", fset.Position(d.Pos), d.Msg)
 		}
 	}
+	pkg := checked[path]
 	if pkg == nil {
 		return
 	}

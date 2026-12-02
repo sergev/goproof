@@ -1,5 +1,7 @@
 package int
 
+import "std/nat"
+
 // Every integer is SubNatNat(a, b), a - b, for natural numbers a and b,
 // and addition, negation, and multiplication act on such pairs as on
 // the differences they stand for. The laws of Int follow from those of
@@ -25,7 +27,7 @@ theorem (x Int) rep() x == SubNatNat(x.pos(), x.neg()) {
 	case OfNat(p):
 		unfold Int.pos, Int.neg, SubNatNat
 		show Int.OfNat(p) == Nat.CasesOn(0-p, Int.OfNat(p), func(k Nat) { Int.NegSucc(k) })
-		rewrite p.zeroSub()
+		rewrite p.ZeroSub()
 	case NegSucc(q): rfl
 	}
 }
@@ -42,12 +44,12 @@ theorem posNeg(a, b Nat) SubNatNat(a, b).pos() + b == a + SubNatNat(a, b).neg() 
 	case Zero, Succ(q): Eq.Refl
 	case Succ(p), Zero: proof {
 			unfold SubNatNat
-			rewrite (p + 1).zeroSub()
+			rewrite (p + 1).ZeroSub()
 		}
 	case Succ(p), Succ(q): proof {
 			rewrite subAdd(p, q, 1)
 			show SubNatNat(p, q).pos() + q + 1 == p + 1 + SubNatNat(p, q).neg()
-			rewrite posNeg(p, q), p.succAdd(SubNatNat(p, q).neg())
+			rewrite posNeg(p, q), p.SuccAdd(SubNatNat(p, q).neg())
 		}
 	}
 }
@@ -57,7 +59,7 @@ theorem subEq(a, b, c, d Nat, h a + d == c + b) SubNatNat(a, b) == SubNatNat(c, 
 	calc {
 		SubNatNat(a, b) == SubNatNat(a+d, b+d) : subAdd(a, b, d).Symm()
 		_ == SubNatNat(c+b, b+d)               : proof { rewrite h }
-		_ == SubNatNat(c+b, d+b)               : proof { rewrite b.addComm(d) }
+		_ == SubNatNat(c+b, d+b)               : proof { rewrite b.AddComm(d) }
 		_ == SubNatNat(c, d)                   : subAdd(c, d, b)
 	}
 }
@@ -71,16 +73,16 @@ theorem (x Int) addRep(y Int) x.Add(y) == SubNatNat(x.pos()+y.pos(), x.neg()+y.n
 			exact Int.OfNat(p + r).rep()
 		case NegSucc(q):
 			show SubNatNat(p, q+1) == SubNatNat(p+0, 0+(q+1))
-			rewrite (q + 1).zeroAdd()
+			rewrite (q + 1).ZeroAdd()
 		}
 	case NegSucc(m):
 		cases y {
 		case OfNat(n):
 			show SubNatNat(n, m+1) == SubNatNat(0+n, m+1+0)
-			rewrite n.zeroAdd()
+			rewrite n.ZeroAdd()
 		case NegSucc(n):
 			show Int.NegSucc(m + n + 1) == Int.NegSucc(m+1+n)
-			rewrite m.succAdd(n)
+			rewrite m.SuccAdd(n)
 		}
 	}
 }

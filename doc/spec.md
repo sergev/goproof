@@ -1209,13 +1209,13 @@ Everything else in the standard library is imported explicitly, such as `std/log
 | Package | Contents |
 |---|---|
 | `std/eq` | substitution, congruence, transport along equations of types (`Eq.Mp`, `Eq.Mpr`, `Cast`), and heterogeneous equality |
-| `std/logic` | the axiom `Propext`, and the laws of the connectives, of `True`, `False`, and `exists` |
+| `std/logic` | the axiom `Propext`, function extensionality (`Funext`), and the laws of the connectives, of `True`, `False`, and `exists` |
 | `std/nat` | the laws of `+` and `*`, the order, subtraction, division, remainder, and decidable equality on `Nat`, as methods such as `Nat.AddComm` |
 | `std/list` | `Length`, `Append`, `Map`, `Foldr`, `Foldl`, `Reverse`, `Filter`, `Get`, and the membership predicate `Mem`, with their laws |
 | `std/int` | the laws of a commutative ring for `Int` |
-| `std/classical` | the axiom `Choice`, and indefinite description |
+| `std/classical` | the axiom `Choice`, indefinite description, excluded middle (`Em`), double negation, and proof by contradiction |
 
-Lemmas about a type of the prelude are methods on it (§6.5). Until imports (M9), each package checks on its own, against the prelude: what one package proves that another needs is proved there again, unexported.
+Lemmas about a type of the prelude are methods on it (§6.5): importing `std/nat` makes `n.AddComm(m)` available.
 
 ## 7. Tactics
 
@@ -1661,7 +1661,7 @@ axiom Choice[u Level, A Sort(u)](h Nonempty[A]) A          // package std/classi
 ```
 
 - **`Propext`** makes equivalent propositions equal. `rewrite` with an equivalence relies on it.
-- **`Choice`** turns non-emptiness into an element. Excluded middle, `forall(p Prop) p || !p`, follows from `Choice`, `Propext`, and `Quot.Sound`. So it is a theorem in `std/classical`, not an axiom. Since `std/classical` cannot import `std/logic` before imports (M9), it has only what follows from `Choice` alone until then: `IndefiniteDescription`, `Choose` and `ChooseSpec`, and `Skolem`.
+- **`Choice`** turns non-emptiness into an element. Excluded middle, `forall(p Prop) p || !p`, follows from `Choice`, `Propext`, and `Quot.Sound`. So it is a theorem in `std/classical`, not an axiom. `std/classical` proves it, as `Em`, by Diaconescu's argument, with function extensionality (`Funext` in `std/logic`, from `Quot.Sound`).
 - **Funext.** Function extensionality follows from `Quot.Sound` and is a theorem.
 
 **When they may be used.**

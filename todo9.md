@@ -42,10 +42,10 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `goproof check ./std/...` passes, and the new negative examples report their errors.
 
 ## T5. The standard library as one library
-- [ ] `std/list` and `std/int` import `std/nat`, and drop the lemmas they proved again.
-- [ ] `std/classical` imports `std/logic`, and proves excluded middle (Diaconescu, from `Choice`, `Propext`, and `Quot.Sound`), then double negation and proof by contradiction.
-- [ ] `std/std_test.go` checks the library through the loader: no errors, no `sorry`, and only the allowed axioms, now per declaration.
-- [ ] Update §8.7, and the table of §6.13.
+- [x] `std/list` and `std/int` import `std/nat`, and drop the lemmas they proved again.
+- [x] `std/classical` imports `std/logic`, and proves excluded middle (Diaconescu, from `Choice`, `Propext`, and `Quot.Sound`), then double negation and proof by contradiction.
+- [x] `std/std_test.go` checks the library through the loader: no errors, no `sorry`, and only the allowed axioms, now per declaration.
+- [x] Update §8.7, and the table of §6.13.
 - Done when: `#axioms Em` shows `Choice`, `Propext`, and `Quot.Sound`, and the test passes.
 
 ## T6. Recording and replaying declarations
