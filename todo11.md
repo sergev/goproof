@@ -88,15 +88,15 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `goproof check std/...` passes, and the prelude still loads quickly.
 
 ## T6. The omega checker
-- [ ] In the prelude, the reflected linear arithmetic:
+- [x] In the prelude (`omega.gp`), the reflected linear arithmetic, with terms `Term` whose `Denote` is the user's expression definitionally, and `Linear` with `DenoteLinear`:
   - linear combinations, as a constant and a `List[Int]` of coefficients;
   - constraints `0 <= l` and `0 == l`;
   - their meaning `Eval(c, atoms)`, under a list of atoms.
-- [ ] A certificate checker, with its soundness theorem: a certificate that checks refutes the constraints. Its steps:
+- [x] A certificate checker, with its soundness theorem: a certificate that checks refutes the constraints. Its steps:
   - non-negative linear combinations;
   - tightening by the gcd of the coefficients;
   - a constraint with no atoms that is false.
-- [ ] Prove the theorem without axioms.
+- [x] Prove the theorem without axioms.
 - Done when: test files refute small systems with hand-written certificates by `Eq.Refl`, and the kernel evaluates the checker on them.
 
 ## T7. The omega tactic
