@@ -144,7 +144,7 @@ func (c *checker) leaves(tc *kernel.TypeChecker, xs []*kernel.Expr, body *kernel
 		if subs == nil && isCasesApp(t) {
 			subs = c.splitIndexed(tc, l)
 		}
-		if f, _ := kernel.AppArgs(t); subs == nil && f.Kind() == kernel.KConst && f.ConstName().Last() == "CasesOn" {
+		if f, _ := kernel.AppArgs(t); subs == nil && f.Kind() == kernel.KConst && f.ConstName().Last() == "CasesOn" && !c.casesOnTerm(t) {
 			return false // a case split that the equations cannot state
 		}
 		if subs == nil {
@@ -168,6 +168,26 @@ func (c *checker) leaves(tc *kernel.TypeChecker, xs []*kernel.Expr, body *kernel
 		return nil
 	}
 	return out
+}
+
+// casesOnTerm reports whether t is a T.CasesOn on a term that is not a
+// local, as switch p(x) {…}: the equation keeps it in its right side.
+func (c *checker) casesOnTerm(t *kernel.Expr) bool {
+	f, args := kernel.AppArgs(t)
+	d, ok := c.env.Lookup(f.ConstName().Prefix())
+	if !ok {
+		return false
+	}
+	ii, ok := d.Inductive()
+	if !ok || ii.NumIndices > 0 {
+		return false
+	}
+	np := ii.NumParams
+	if len(args) < np+2+len(ii.Ctors) {
+		return false
+	}
+	z := args[np+1]
+	return z.Kind() != kernel.KFVar
 }
 
 // splitLeaf splits l at its value T.CasesOn(params, motive, indices, z,

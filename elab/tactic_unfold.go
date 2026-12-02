@@ -131,7 +131,7 @@ func (e *elab) unfoldTarget(st *proofState, obj *Object, pos syntax.Pos) bool {
 		return false
 	}
 	eqs := e.unfoldEquations(obj)
-	if !obj.recursive || len(eqs) == 0 {
+	if len(eqs) == 0 { // not recursive: only recursive functions have equations
 		e.replaceGoal(st, e.deltaBeta(obj, e.target(st.goals[0])), pos)
 		return true
 	}
@@ -168,7 +168,7 @@ func (e *elab) unfoldHyp(st *proofState, obj *Object, id *syntax.Ident, pos synt
 		return false
 	}
 	eqs := e.unfoldEquations(obj)
-	if !obj.recursive || len(eqs) == 0 {
+	if len(eqs) == 0 { // not recursive: only recursive functions have equations
 		e.replaceHyp(st, hyp, id.Name, e.deltaBeta(obj, ty), hyp, pos)
 		return true
 	}

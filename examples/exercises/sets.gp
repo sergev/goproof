@@ -60,4 +60,4 @@ theorem EvensOdds() evens().Inter(odds()) == set.Empty() {
 	omega
 }
 
-theorem FourEven() evens().Has(4) { exact Eq.Refl }
+theorem FourEven() evens().Has(4) { decide }

@@ -17,8 +17,8 @@ Goproof is a proof assistant in the spirit of Lean 4, with Go syntax. The langua
 A cold check of `std/...` or of `examples` takes about three seconds; in the editor, a check after an edit takes tens of milliseconds.
 
 The main gaps are these:
-- **A first library.** Lists, numbers, orders, and sets have their basic laws, but there are no rationals, reals, finite sets, or big operators.
-- **Automation with known limits.** there is no `ring` or `linarith` (§4 lists the gaps that M15 found).
+- **A first library.** Lists, numbers, rationals, orders, and sets have their basic laws, but there are no reals, finite sets, or big operators.
+- **Automation within its theories.** `simp`, `omega`, `ring`, `linarith`, and `auto` cover rewriting and linear and polynomial arithmetic; there is no `field`, `positivity`, or congruence closure (§4).
 
 ## 2. Principles
 
@@ -104,9 +104,6 @@ These have no fixed order, and are picked up when they serve a concrete need.
   - `conv` blocks, to rewrite at a chosen position.
 - **A rule-based search in the style of Aesop**, with user rule sets.
 - **A hammer.** An external SMT or ATP solver finds the facts a proof needs, and the proof is rebuilt by `auto` or `simp`. The solver stays untrusted.
-- **Gaps found in M15:**
-  - `decide` and instance resolution do not unfold definitions, so `decide` on `evens().Has(4)`, which unfolds to `4 % 2 == 0`, finds no instance;
-  - `unfold` of a function whose body has a `switch` on a non-variable, as `List.Filter`, leaves the `BRecOn` term;
 
 **Language**
 - **Constrained user notation.** Infix operators bound to functions with a declared precedence, using the Unicode symbols that §4.6 keeps free (`∈`, `⊆`, `∘`, `×`), and postfix notation with modifier letters (`Aᵀ`).

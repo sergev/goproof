@@ -51,12 +51,6 @@ Design decisions, settled in the spec by T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T10. decide and unfold
-- [ ] `decide` and instance resolution unfold reducible definitions to find a `Decidable` instance, so that `decide` proves `evens().Has(4)` (the M15 gap).
-- [ ] `unfold` of a function whose body switches on a non-variable, as `List.Filter`, gives the equations' right sides, not the `BRecOn` term (the M15 gap).
-- [ ] Tests for both. Remove the gaps from Roadmap §4.
-- Done when: the tests pass, and the workarounds for them in `std/` and `examples/` are gone.
-
 ## T11. The library, without manual arithmetic
 - [ ] Rewrite the proofs of `std/algebra`, `std/nat`, `std/list`, `std/order`, `std/rat`, and the prelude's `Nat` and `Int` laws where `ring`, `omega`, or `simp` now proves a step that is done by hand: `calc` chains of `AddComm` and `AddAssoc`, rewrites by distributivity, and case splits on parity.
 - [ ] Shorten the exercises the same way.

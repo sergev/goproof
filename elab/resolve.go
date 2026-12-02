@@ -265,6 +265,13 @@ func (r *resolver) resolve(goal *kernel.Expr, depth int) *kernel.Expr {
 		}
 		i = j
 	}
+	// A decidable proposition whose definitions unfold to one with an
+	// instance, as evens().Has(4) to 4 % 2 == 0.
+	if f, args := kernel.AppArgs(goal); isPrelude(f, "Decidable") && len(args) == 1 && !e.hasMeta(args[0]) {
+		if w := e.whnf(r.pos, args[0]); !kernel.Equal(w, args[0]) {
+			return r.resolve(kernel.App(f, w), depth+1)
+		}
+	}
 	return nil
 }
 

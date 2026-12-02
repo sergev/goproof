@@ -1750,7 +1750,7 @@ theorem SpLinear(x, y Nat, h x == y) x + 1 + 1 == 2 + y {
 
 **`decide`**
 
-- **Effect.** Closes a decidable proposition by evaluating its `Decidable` instance with the kernel. The proof is `OfDecideEqTrue(inst, Eq.Refl(true))`.
+- **Effect.** Closes a decidable proposition by evaluating its `Decidable` instance with the kernel. The proof is `OfDecideEqTrue(inst, Eq.Refl(true))`. A proposition with no instance, or with one that does not compute, as `std/classical`'s, is unfolded to its weak head normal form, which may have one: `evens().Has(4)` unfolds to `4 % 2 == 0`. Instance resolution unfolds a `Decidable` goal the same way.
 - **Fails if** it evaluates to false, or does not reduce, as when it contains free variables.
 
 ```go
@@ -2013,7 +2013,7 @@ The kernel has no termination checker. The elaborator compiles every recursive d
 
 **Equation theorems.** After a recursive group is added, the elaborator states each function's equations as theorems in its namespace, for `unfold` and `simp`:
 
-- **Leaf equations.** The case tree of the body gives one equation per leaf, `f.Eq1`, `f.Eq2`, … in leaf order. The left side is `f` applied to the leaf's patterns, with numbers as numerals and `n + k`; the right side is the leaf's value. Leaves do not overlap, so equations have no hypotheses. Pattern variables are implicit parameters. A `default` case that the tree splits gives several equations. A function with more than 64 leaves has none.
+- **Leaf equations.** The case tree of the body gives one equation per leaf, `f.Eq1`, `f.Eq2`, … in leaf order. The left side is `f` applied to the leaf's patterns, with numbers as numerals and `n + k`; the right side is the leaf's value. Leaves do not overlap, so equations have no hypotheses. Pattern variables are implicit parameters. A `default` case that the tree splits gives several equations. A `switch` on a term that is not a variable, as `switch p(x)`, is not split: it stays in the right side of its leaf's equation. A function with more than 64 leaves has none.
 - **Unfolding.** `f.Unfold` states `f(xs) == body` for all parameters.
 - **Proofs.** Structural equations hold by `Eq.Refl`; well-founded ones by `WellFounded.FixEq`. `f.Unfold` is proved by the body's case split.
 - **Limits.** A split that solves index equations gives equations for the constructors whose indices match. There are none when a split's indices neither match nor conflict, and none for theorems or non-recursive functions, which `unfold` unfolds by δ.

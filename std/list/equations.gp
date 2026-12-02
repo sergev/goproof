@@ -42,18 +42,12 @@ theorem ReverseNil() List.Nil[A: A].Reverse() == List.Nil { rfl }
 theorem FilterNil(p func(x A) Bool) List.Nil.Filter(p) == List.Nil { rfl }
 
 theorem (r List[A]) FilterConsTrue(x A, p func(x A) Bool, h p(x) == true) List.Cons(x, r).Filter(p) == List.Cons(x, r.Filter(p)) {
-	show (switch p(x) {
-	case true:  List.Cons(x, r.Filter(p))
-	case false: r.Filter(p)
-	}) == List.Cons(x, r.Filter(p))
+	unfold List.Filter
 	rewrite h
 }
 
 theorem (r List[A]) FilterConsFalse(x A, p func(x A) Bool, h p(x) == false) List.Cons(x, r).Filter(p) == r.Filter(p) {
-	show (switch p(x) {
-	case true:  List.Cons(x, r.Filter(p))
-	case false: r.Filter(p)
-	}) == r.Filter(p)
+	unfold List.Filter
 	rewrite h
 }
 

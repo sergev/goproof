@@ -251,6 +251,9 @@ func (s *simpRun) term(t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	A := e.inferType(s.pos, t)
 	l := e.sortOfType(s.pos, A)
 	cur, proof := s.congr(t, false)
+	if u, p := s.cases(cur, A, l); p != nil {
+		proof, cur = eqTrans(A, l, t, cur, u, proof, p), u
+	}
 	if u, p := s.ground(cur, A); p != nil {
 		proof, cur = eqTrans(A, l, t, cur, u, proof, p), u
 	}
@@ -503,6 +506,58 @@ func termSize(t *kernel.Expr) int {
 	n := 0
 	forEachExpr(t, func(*kernel.Expr) bool { n++; return true })
 	return n
+}
+
+// cases rewrites the major premise of T.CasesOn(motive, z, minors…) whose
+// motive is constant, as an equation's switch p(x) {…}, by CongrArg; and
+// if it is a constructor then, takes the case, by computation.
+func (s *simpRun) cases(t, A *kernel.Expr, l *kernel.Level) (*kernel.Expr, *kernel.Expr) {
+	e := s.e
+	f, args := kernel.AppArgs(t)
+	if !isCasesApp(t) {
+		return t, nil
+	}
+	d, ok := e.c.env.Lookup(f.ConstName().Prefix())
+	if !ok {
+		return t, nil
+	}
+	ii, ok := d.Inductive()
+	if !ok || ii.NumIndices > 0 || len(args) < ii.NumParams+2+len(ii.Ctors) {
+		return t, nil
+	}
+	np := ii.NumParams
+	motive := args[np]
+	if motive.Kind() != kernel.KLam || motive.Body().HasLooseBVars() {
+		return t, nil
+	}
+	cur, proof := t, (*kernel.Expr)(nil)
+	if z2, h := s.term(args[np+1]); h != nil {
+		zty := e.inferType(s.pos, args[np+1])
+		x := kernel.NewLocal("z", kernel.BDefault, zty)
+		rebuilt := slices.Clone(args)
+		rebuilt[np+1] = x
+		fn := kernel.LamOver([]*kernel.Expr{x}, kernel.App(f, rebuilt...))
+		rebuilt[np+1] = z2
+		cur = kernel.App(f, rebuilt...)
+		proof = kernel.App(preludeConst("CongrArg", e.sortOfType(s.pos, zty), l), zty, A, args[np+1], z2, fn, h)
+		s.step("congruence", t, cur)
+	}
+	if _, cargs := kernel.AppArgs(cur); true {
+		zf, _ := kernel.AppArgs(e.whnf(s.pos, cargs[np+1]))
+		if zf.Kind() == kernel.KConst {
+			if cd, ok := e.c.env.Lookup(zf.ConstName()); ok {
+				if _, isCtor := cd.Ctor(); isCtor {
+					if r, err := e.tc.WHNFCore(cur); err == nil && !kernel.Equal(r, cur) {
+						s.step("cases", cur, r)
+						refl := kernel.App(preludeConst("Eq.Refl", l), A, cur)
+						proof = eqTrans(A, l, t, cur, r, proof, refl)
+						cur = r
+					}
+				}
+			}
+		}
+	}
+	return cur, proof
 }
 
 // ground computes a closed natural number expression, as 2 + 3, to its
