@@ -592,7 +592,8 @@ func (o *omegaRun) search(facts []ofact) []ostep {
 	}
 	for {
 		if k := refuted(); k != nil {
-			if k.id != next-1 {
+			// The certificate ends with the refuted fact, and is never nil.
+			if k.id != next-1 || len(steps) == 0 {
 				add(ostep{i: k.id, j: k.id, a: bigInt(1), b: bigInt(0)}, k.l)
 			}
 			return steps

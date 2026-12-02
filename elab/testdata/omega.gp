@@ -32,3 +32,8 @@ theorem imp(a, b Nat, h a < 5 -> b < 5, ha a == 2) b <= 4 { omega }
 theorem notAnd(a Int, h !(a < 0 && a > 0)) a != 0 || a == 0 { omega }
 
 theorem neg(x Int, h !(x <= 3)) x >= 4 { omega }
+
+// Facts refuted without elimination.
+theorem closedLt() 1 > 0 { omega }
+
+theorem closedHyp(h 2 < 1) False { omega }
