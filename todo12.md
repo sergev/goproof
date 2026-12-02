@@ -63,9 +63,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: every `#eval` of a list in the repository prints the new form, and its output, pasted back with the expected type, checks.
 
 ## T6. Use the literals
-- [ ] `doc/Tutorial.md`: introduce list literals in §6.6, and use them in examples where they read better (`#eval` arguments, tests of `run`).
-- [ ] `examples/` and `std/`: replace chains of `Cons` on literal elements by literals. Leave `Cons(x, rest)` patterns and recursive definitions alone.
-- [ ] `doc/Terminology.md`: no new word is expected; check.
+- [x] `doc/Tutorial.md`: introduce list literals in §6.6, and use them in examples where they read better (`#eval` arguments, tests of `run`).
+- [x] `examples/` and `std/`: replace chains of `Cons` on literal elements by literals. Leave `Cons(x, rest)` patterns and recursive definitions alone.
+- [x] `doc/Terminology.md`: no new word is expected; check.
 - Done when: `goproof check std/...` and the examples pass with no `sorry`, and `goproof fmt -l examples std` prints nothing.
 
 ## T7. Review

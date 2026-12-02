@@ -60,7 +60,7 @@ theorem (xs List[A]) LengthReverse() xs.Reverse().Length() == xs.Length() {
 	case Nil: rfl
 	case Cons(x, r, ih):
 		unfold List.Reverse
-		rewrite r.Reverse().LengthAppend(List.Cons(x, List.Nil)), ih
+		rewrite r.Reverse().LengthAppend({x}), ih
 	}
 }
 
@@ -91,7 +91,7 @@ theorem (xs List[A]) ReverseAppend(ys List[A]) xs.Append(ys).Reverse() == ys.Rev
 		rewrite ys.Reverse().AppendNil()
 	case Cons(x, r, ih):
 		unfold List.Append, List.Reverse
-		rewrite ih, ys.Reverse().AppendAssoc(r.Reverse(), List.Cons(x, List.Nil))
+		rewrite ih, ys.Reverse().AppendAssoc(r.Reverse(), {x})
 	}
 }
 
@@ -100,7 +100,7 @@ theorem (xs List[A]) ReverseReverse() xs.Reverse().Reverse() == xs {
 	case Nil: rfl
 	case Cons(x, r, ih):
 		unfold List.Reverse
-		rewrite r.Reverse().ReverseAppend(List.Cons(x, List.Nil)), ih
+		rewrite r.Reverse().ReverseAppend({x}), ih
 	}
 }
 

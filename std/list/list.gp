@@ -51,7 +51,7 @@ func (xs List[A]) Foldl(f func(acc B, x A) B, z B) B {
 func (xs List[A]) Reverse() List[A] {
 	switch xs {
 	case Nil:        Nil
-	case Cons(x, r): r.Reverse().Append(Cons(x, Nil))
+	case Cons(x, r): r.Reverse().Append({x})
 	}
 }
 

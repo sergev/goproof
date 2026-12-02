@@ -139,7 +139,7 @@ func (t Term) Denote(xs List[Int]) Int {
 
 func UnitCs(i Nat) List[Int] {
 	switch i {
-	case Zero:    Cons(1, Nil)
+	case Zero:    {1}
 	case Succ(k): Cons(0, UnitCs(k))
 	}
 }

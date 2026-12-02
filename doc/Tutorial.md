@@ -412,7 +412,7 @@ type Code = List[Instr]
 type Stack = List[Nat]
 ```
 
-`List[A]` is the predeclared list type, with constructors `Nil` and `Cons(head, tail)`. Type parameters are written in brackets, as in Go generics.
+`List[A]` is the predeclared list type, with constructors `Nil` and `Cons(head, tail)`. Type parameters are written in brackets, as in Go generics. Like a Go slice, a list can be written as a literal: `Code{Push(2), IAdd}`, or just `{Push(2), IAdd}` where the type is expected. `{}` is the empty list.
 
 The compiler emits code for the operands, then the operation. It takes the code to emit after the expression, `rest`, which avoids appending lists:
 
@@ -427,7 +427,7 @@ func (e Expr) compileTo(rest Code) Code {
 	}
 }
 
-func (e Expr) compile() Code { e.compileTo(Nil) }
+func (e Expr) compile() Code { e.compileTo({}) }
 ```
 
 The machine runs the code. `Push` and `Load` push a number. `IAdd` and `IMul` pop two numbers and push the result. When the code ends, or the stack is too short, the machine stops:
@@ -446,7 +446,8 @@ func run(c Code, env Env, s Stack) Stack {
 
 #eval Expr.Plus(Num(2), Times(Var(1), Num(3))).compile()
 // {Instr.Push(2), Instr.Load(1), Instr.Push(3), Instr.IMul, Instr.IAdd}
-#eval run(Expr.Plus(Num(2), Times(Var(1), Num(3))).compile(), env0, Nil) // {35}
+#eval run(Expr.Plus(Num(2), Times(Var(1), Num(3))).compile(), env0, {}) // {35}
+#eval run({Push(2), Push(3), IAdd}, env0, {})                           // {5}
 ```
 
 ![Running the compiled code of 2 + x₁ * 3 with x₁ = 11. The result is the value of the expression.](figures/tut_stack.svg)
@@ -465,14 +466,14 @@ theorem CompileCorrect(e Expr, env Env, c Code, s Stack) run(e.compileTo(c), env
 	}
 }
 
-theorem RunCompile(e Expr, env Env) run(e.compile(), env, Nil) == Cons(e.eval(env), Nil) {
-	exact CompileCorrect(e, env, Nil, Nil)
+theorem RunCompile(e Expr, env Env) run(e.compile(), env, {}) == (Stack{e.eval(env)}) {
+	exact CompileCorrect(e, env, {}, {})
 }
 ```
 
 - **`generalizing c, s`** makes the induction hypotheses hold for *every* `c` and `s`, not only for the ones in the goal. That is needed, since `a`'s code runs before different code, on a different stack.
 - **Rewriting with `iha`** runs the code of `a`. Then **`ihb`** runs the code of `b`, on a stack that now holds the value of `a`. What is left is one `IAdd` step, which `rfl` checks by computation.
-- **`RunCompile`** is the special case. A theorem can be used like a function: `CompileCorrect(e, env, Nil, Nil)` is the proof for those arguments.
+- **`RunCompile`** is the special case. A theorem can be used like a function: `CompileCorrect(e, env, {}, {})` is the proof for those arguments. The literal after `==` is in parentheses, since a `{` there would start the proof.
 
 Generalizing before induction is the most common trick in proofs about programs, much like adding an accumulator parameter to a recursive function.
 
