@@ -1496,8 +1496,8 @@ theorem Sp(p func(Nat) Prop, h forall(n Nat) p(n)) p(3) {
 
 **`subst`**: `subst h` and `subst x`
 
-- **Effect.** `h` is a hypothesis `x == e` or `e == x`, where `x` is a local variable that does not occur in `e`. Replaces `x` with `e` in the target and the context, and removes `x` and `h`. With a variable `x`, the first such hypothesis about `x` is used.
-- **Fails if** neither side of `h` is such a variable, or with `subst x`, no hypothesis is an equation about `x`.
+- **Effect.** `h` is a hypothesis `x == e` or `e == x`, where `x` is a local variable that does not occur in `e`. Replaces `x` with `e` in the target and the context, and removes `x` and `h`. With a variable `x`, the first such hypothesis about `x` is used. With `e == x`, the goal may mention `h` too, which becomes `Eq.Refl(e)`; with `x == e`, it may not.
+- **Fails if** neither side of `h` is such a variable, with `subst x` no hypothesis is an equation about `x`, or the goal mentions `h` when `h` is `x == e`.
 
 ```go
 theorem Sb(a, b Nat, h a == b + 1) a > b {
@@ -2172,7 +2172,7 @@ proof.gp:13:20: note: |- add(0, Nat.Succ(k)) == Nat.Succ(k)
 - **Excerpt.** The source line, with a caret under the column.
 - **Notes.** More information at the same position: expected and found types, or the goals at a failing tactic.
 - **Goals.** Every error inside a tactic, including one in a term it elaborates, as in `exact e`, shows the goals at that tactic.
-- **Mismatches.** Expected and found types are printed so that they differ: with implicit arguments, then universe levels, as needed. When they differ only inside, a note shows the first subterms that differ; when they print alike, their heads are unfolded until they do not.
+- **Mismatches.** Expected and found types are printed so that they differ: with implicit arguments, then universe levels, as needed. When they differ only inside, a note shows the first subterms that differ, after unfolding the definitions at their heads as needed: for `n + n == 5` against `double(n) == 4`, it is `5` against `4`.
 - **Unsolved metavariables** name their origin: "cannot infer the implicit argument A of Eq.Refl".
 - **Unknown names.** "undefined: x" has a note "did you mean y?" when a name in scope is close to `x`.
 - **Order.** Source order, files in name order.

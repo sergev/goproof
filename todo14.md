@@ -41,8 +41,8 @@ Design decisions, to be confirmed in T1:
 Do the tasks in order. Each one ends with something tested.
 
 ## T11. Review
-- [ ] Re-read §7 of the spec against the implementation.
-- [ ] Fuzz `FuzzParse` (`./syntax/`) and `FuzzFormat` (`./format/`) for 3 minutes each, with the new tactics in the seed corpus, under the usual limits (CLAUDE.md).
-- [ ] `go vet ./...`, `make test`, and `make check`. Check `doc/*.asdl` with `make asdl`, and build the documents with `make -C doc`.
-- [ ] Roadmap.md and CLAUDE.md: the new tactics and diagnostics.
+- [x] Re-read §7 of the spec against the implementation.
+- [ ] Fuzz `FuzzParse` (`./syntax/`) and `FuzzFormat` (`./format/`) for 3 minutes each, with the new tactics in the seed corpus, under the usual limits (CLAUDE.md). FuzzParse passed; FuzzFormat found `package A\n#A;#π0`, a failure older than M14: formatted, `#A` and `#π0` are on two lines, and since no semicolon is inserted after a directive name, `#π0` becomes the argument of `#A`.
+- [x] `go vet ./...`, `make test`, and `make check`. Check `doc/*.asdl` with `make asdl`, and build the documents with `make -C doc`.
+- [x] Roadmap.md and CLAUDE.md: the new tactics and diagnostics.
 - Done when: all pass, CI is green, and this file's tasks are checked.
