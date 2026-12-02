@@ -734,7 +734,7 @@ Packages and imports work as in Go:
 
 **Checking.** The command `goproof check` checks a directory, every package of a tree (`dir/...`), or files given on the command line, which form one package. As in Go, a tree's directories named `testdata` are skipped. Imported packages are checked first, in the same environment; only the named packages print the output of their directives. A standard library package checked from disk, as in `goproof check std/...`, imports the standard library from disk too. The option `-color=auto|always|never` controls colors (Appendix B). The exit status is 1 if there are errors.
 
-**Memory limit.** Kernel reduction is unbounded: an `#eval`, a `decide`, or a recursive definition may need more memory than the machine has. The option `-maxmem=size` limits the heap of `goproof check`, in bytes or with a suffix `KiB`, `MiB`, or `GiB`. The default is 4GiB, or the value of `GOMEMLIMIT` when it is set. When the live heap reaches 90% of the limit, the declaration being checked fails with an error, `memory limit exceeded`, at the tactic or directive that was running, or else at the declaration; the rest of the package is not checked. The limit only makes checks fail: no declaration is accepted because of it. A reduction that runs forever without allocating is not stopped. The option `-stats` prints, to standard error, the time and peak heap of each package, and the five slowest declarations.
+**Memory limit.** Kernel reduction is unbounded: an `#eval`, a `decide`, or a recursive definition may need more memory than the machine has. The option `-maxmem=size` limits the heap of `goproof check`, in bytes or with a suffix `KiB`, `MiB`, or `GiB`. The default is 4GiB, or the value of `GOMEMLIMIT` when it is set. When the live heap reaches 90% of the limit, the declaration being checked fails with an error, `memory limit exceeded`, at the tactic or directive that was running, or else at the declaration; the rest of the package is not checked. The limit only makes checks fail: no declaration is accepted because of it. A reduction that runs forever without allocating is not stopped. The option `-stats` prints, to standard error, the time and peak heap of each package, and the five slowest declarations. The option `-v` makes the failures of `auto`, `simp`, and `omega` show what they tried (§7.8).
 
 **The cache.** A package that checks with no diagnostic is cached, in `$GOPROOFCACHE` or in `goproof` under the user's cache directory. The entry holds the package's kernel declarations, its names, and the output of its directives, under a hash of its files and of its imports' keys. A later check replays the declarations through the kernel, which checks them again, so the cache is not trusted. An entry that fails is ignored, and the package is elaborated again. `-cache=false` turns the cache off.
 
@@ -1333,7 +1333,7 @@ TacticSeq   = [ Tactic { ";" Tactic } [ ";" ] ] .
 
 Tactic blocks are the bodies of theorems (§6.6) and of proof expressions (§5.13). Tactics are separated by newlines or `;` (§4.3): `unfold add; rewrite ih` is two tactics.
 
-Tactic names, and the words `at`, `generalizing`, and `only`, are identifiers, recognized as tactic syntax only at their positions. A line `names := e` is always a local definition (§7.3).
+Tactic names, and the words `as`, `at`, `generalizing`, `only`, and `using`, are identifiers, recognized as tactic syntax only at their positions. A line `names := e` is always a local definition (§7.3).
 
 ### 7.3 Local definitions
 
@@ -1355,7 +1355,7 @@ theorem Split(p func(Nat) Prop, h exists(n Nat) p(n) && n > 0) exists(n Nat) p(n
 
 - **Proofs.** A definition of a proof adds a hypothesis; its value is forgotten.
 - **Other terms.** A definition of any other term adds a `let`, whose value stays visible.
-- **Destructuring** replaces the main goal with one in which the parts are named. It is case analysis (§7.5), so an existential is taken apart only when the target is a proposition.
+- **Destructuring** replaces the main goal with one in which the parts are named. It is case analysis (§7.5), so an existential is taken apart only when the target is a proposition. A hypothesis destructured by name is removed from the context, unless something else in it depends on it.
 
 ### 7.4 Basic tactics
 
@@ -1398,7 +1398,7 @@ theorem Ap(a, b, c Prop, f a -> b, g b -> c, ha a) c {
 
 **`rewrite`**: `rewrite h1, <-h2` and `rewrite h at h3, h4`
 
-- **Effect.** Each rule is an equation `a == b`, an equivalence `a <-> b`, or a lemma ending in one, whose parameters are filled in by the first match. The rule replaces every occurrence of `a` with `b`, or of `b` with `a` with `<-`. Rules apply in order, to the target, or with `at` to the named hypotheses. Then `rewrite` tries `rfl`.
+- **Effect.** Each rule is an equation `a == b`, an equivalence `a <-> b`, or a lemma ending in one, whose parameters are filled in by the first match. The rule replaces every occurrence of `a` with `b`, or of `b` with `a` with `<-`. Rules apply in order, to the target, or to the locations after `at` (§7.8). Then `rewrite` tries `rfl`.
 - **Matching.** The first match is found among the subterms, outermost first. A subterm matches if it has the head of `a`, with as many arguments, and its arguments unify with `a`'s without unfolding definitions, as Lean's `rw` does. Two exceptions unfold: a class member at a known instance, as `a + b` on `Int` is `Int.Add(a, b)`; and a call of a structurally recursive function whose arguments select one of its equations (§8.6), which takes that step, as `compile(Plus(a, b), c)` is `compile(a, compile(b, c))`. A projection `p.f` matches only the same projection of a value that matches `p`. A candidate that unifies only by postponing a problem is no match. All occurrences of the match are replaced. `simp` matches its rules the same way.
 - **Equivalences** are turned into equations by the axiom `Propext` of `std/logic` (§8.7), which must be in the environment: import `std/logic`, or `_ "std/logic"` if nothing else of it is used.
 - **Fails if** the left side does not occur, or replacing it makes the goal ill-typed.
@@ -1467,6 +1467,79 @@ theorem Ex() exists(n Nat) n + n == 4 {
 - **Effect.** Moves the named variables and hypotheses back into the target as parameters, with the hypotheses that depend on them. It is the inverse of `intro`.
 - **Fails if** a name is not in the context.
 
+**`clear`**: `clear h1, h2`
+
+- **Effect.** Removes the named variables and hypotheses from the context.
+- **Fails if** a name is not in the context, or something left in the context or the target depends on it.
+
+**`rename`**: `rename x as y`
+
+- **Effect.** Renames a variable or hypothesis of the context; the target and the other hypotheses show the new name.
+- **Fails if** `x` is not in the context, or `y` already is.
+
+**`specialize`**: `specialize h(a, b)`
+
+- **Effect.** Replaces the hypothesis `h`, a function or a `forall`, with its application `h(a, b)`, under the same name. Implicit arguments are inferred as in any call.
+- **Fails if** `h` is not a hypothesis of the context, or the application is ill-typed.
+
+<!-- fragment -->
+```go
+theorem Sp(p func(Nat) Prop, h forall(n Nat) p(n)) p(3) {
+	specialize h(3)
+	exact h
+}
+```
+
+**`generalize`**: `generalize e == x` and `generalize e == x as h`
+
+- **Effect.** Replaces every occurrence of the term `e` in the target with a new variable `x` of its type. With `as`, adds the hypothesis `h e == x`.
+- **Fails if** `e` does not occur in the target, `x` is already in the context, or the target with `x` in place of `e` is ill-typed.
+
+**`subst`**: `subst h` and `subst x`
+
+- **Effect.** `h` is a hypothesis `x == e` or `e == x`, where `x` is a local variable that does not occur in `e`. Replaces `x` with `e` in the target and the context, and removes `x` and `h`. With a variable `x`, the first such hypothesis about `x` is used.
+- **Fails if** neither side of `h` is such a variable, or with `subst x`, no hypothesis is an equation about `x`.
+
+<!-- fragment -->
+```go
+theorem Sb(a, b Nat, h a == b + 1) a > b {
+	subst h
+	omega
+}
+```
+
+**`injection`**: `injection h` and `injection h as h1, h2`
+
+- **Effect.** `h` is an equation between two applications of a constructor, `C(a1, …, an) == C(b1, …, bn)`. Adds the equations `a1 == b1`, …, of the fields that are not proofs and whose types depend on no earlier field, as `simp` does (§7.8), named by `as`, else `h`, with primes as needed. Trivial equations are dropped. An equation between different constructors closes the goal, as `contradiction` does.
+- **Fails if** `h` is not an equation between constructor applications.
+
+<!-- fragment -->
+```go
+theorem Inj(m, n Nat, h Nat.Succ(m) == Nat.Succ(n)) m == n {
+	injection h as hmn
+	exact hmn
+}
+```
+
+**`funext`**: `funext x, y`
+
+- **Effect.** For a target `f == g` between functions, introduces the arguments as `x` and `y`, and leaves `f(x, y) == g(x, y)`. With no names, one argument is introduced, named after the parameter. The proof uses `Funext` of `std/logic` (§8.7), which must be in the environment, as for `rewrite` with `<->`.
+- **Fails if** the target is not an equation between functions of at least as many parameters as names, or `std/logic` is not in the environment.
+
+<!-- fragment -->
+```go
+import _ "std/logic"
+
+theorem Fx(f, g func(Nat) Nat, h forall(x Nat) f(x) == g(x)) f == g {
+	funext x
+	exact h(x)
+}
+```
+
+**`trace`**
+
+- **Effect.** Reports the proof state as a note at its position, in the form of §7.1, or "no goals". It changes nothing and never fails. A package with a note is not cached (§6.1), so the note appears at every check.
+
 **`sorry`**
 
 - **Effect.** Closes the goal without proof. The declaration is accepted with a warning, and is not proved (§8.7).
@@ -1475,7 +1548,7 @@ theorem Ex() exists(n Nat) n + n == 4 {
 
 ```
 CasesTactic     = "cases" Expr [ CaseBlock ] .
-InductionTactic = "induction" identifier [ "generalizing" IdentifierList ] [ CaseBlock ] .
+InductionTactic = "induction" identifier [ "using" Expr ] [ "generalizing" IdentifierList ] [ CaseBlock ] .
 CaseBlock       = "{" { TacticCase } "}" .
 TacticCase      = ( "case" identifier [ "(" [ IdentifierList ] ")" ] | "default" ) ":" TacticSeq .
 ```
@@ -1501,6 +1574,7 @@ theorem Ind(n Nat) 0 + n == n {
 - **Indices.** Constructors that the indices rule out are left out: `cases` on a proof of `Even(1)` leaves no goals.
 - **Substitution.** In each goal, `e` is replaced by the constructor applied to new variables, and equations between indices are solved, as in `switch` (§5.11).
 - **Terms.** A term that is not a variable is first generalized: its occurrences in the target are replaced by a new variable.
+- **Hypotheses.** A hypothesis taken apart is removed from the context, unless something else in it depends on it; its name is then free for the new variables.
 - **Fails if** the type of `e` is not inductive, or is a proposition while the target is not.
 
 **`induction x`** is `cases x` that also adds, for each recursive field, an *induction hypothesis*: the target with `x` replaced by the field.
@@ -1508,6 +1582,24 @@ theorem Ind(n Nat) 0 + n == n {
 - **Variable.** `x` is a local variable of an inductive type whose indices are distinct variables. The indices, and the hypotheses that depend on `x`, are generalized with it. `x` may be a proof of an inductive predicate.
 - **`generalizing m`** reverts `m` first, so that the induction hypothesis holds for every `m`. In each goal, the reverted names are introduced again.
 - **Fails if** `x` is not a local variable of an inductive type.
+
+**`induction x using r`** uses the eliminator `r` instead of the type's own. The result of `r`'s type is `motive(x)`, where `motive`, a function of `x` to a proposition or a type, and `x`, the major premise, are its parameters; the other explicit parameters are the *cases*. The motive is the target with `x` abstracted, the major premise is `x`, and other implicit parameters are inferred. Each case is a goal, named after its parameter in a case block, whose own parameters are the new variables. `x` need not be of an inductive type.
+
+- **Fails if** `r` has no such form, or its major premise does not have the type of `x`.
+
+<!-- fragment -->
+```go
+// Strong induction on Nat, as an eliminator.
+theorem StrongRec[motive func(n Nat) Prop](step forall(n Nat) (forall(m Nat) m < n -> motive(m)) -> motive(n), n Nat) motive(n) {
+	exact WellFounded.Fix[C: motive](NatLtWf(), step, n)
+}
+
+theorem Pos(n Nat) n == 0 || n >= 1 {
+	induction n using StrongRec {
+	case step(n, ih): omega
+	}
+}
+```
 
 **Case blocks.** With a case block, each constructor has a clause, which must close its goal.
 
@@ -1578,20 +1670,23 @@ theorem Al(a, b Prop, ha a, hb b) a && b && a {
 These tactics search for proofs. Like all tactics, they only build terms for the kernel.
 
 ```
-SimpTactic = "simp" [ "only" ] [ ExprList ] [ Location ] .
-Location   = "at" IdentifierList .
+SimpTactic   = "simp" [ "only" ] [ ExprList ] [ Location ] .
+Location     = "at" ( "*" | LocationItem { "," LocationItem } ) .
+LocationItem = identifier | "|-" .
 ```
+
+**Locations.** `simp`, `rewrite`, and `unfold` work on the target, or on the locations after `at`: named hypotheses, and `|-` for the target, as in `simp at h, |-`. `at *` is every hypothesis and the target; it skips the hypotheses it cannot change, and fails only if it changes nothing. `|-` is written without a space.
 
 **`simp`**: `simp`, `simp f, h`, `simp only f, h`, `simp at h`
 
-- **Effect.** Rewrites the target with the default `simp` set (§6.10) and the listed definitions and lemmas, until nothing changes, then closes it if it became trivial. `only` uses just the listed ones. `at h` rewrites hypothesis `h`. A listed definition is used through its equations (§8.6).
+- **Effect.** Rewrites the target with the default `simp` set (§6.10) and the listed definitions and lemmas, until nothing changes, then closes it if it became trivial. `only` uses just the listed ones. `at h` rewrites hypothesis `h`, and `at *` every location. A listed definition is used through its equations (§8.6).
 - **Terms** are rewritten bottom-up with `==` rules, combined by `CongrArg`, in the arguments of applications that are not types, proofs, instances, or dependent.
 - **Propositions** are rewritten with `<->` rules, through `&&`, `||`, `!`, `->`, `<->`, and through `==` by rewriting its sides. So `simp` needs no axiom. It does not rewrite under binders, nor in a proposition used as a term.
 - **Conditional rules.** A rule with hypotheses applies when they follow from hypotheses in scope or from `simp`, to a depth of 2. So the prelude's `IfPos`, `IfNeg`, `DitePos`, and `DiteNeg` take the branch of an `if` whose condition, or its negation, is a hypothesis: `simp h`.
 - **Permutations.** A rule that only permutes its parameters, as `AddComm`, applies only when it makes the term smaller in a fixed order, so it cannot loop.
 - **Computation.** Closed arithmetic on `Nat` literals is computed, and closed decidable propositions are decided.
 - **Constructors.** An equation between different constructors, as `Cons(x, s) == Nil` or `n + 1 == 0`, becomes `False`. One between the same constructor, as `Cons(x, s) == Cons(y, t)`, becomes the equations of its fields that are not proofs, `x == y && s == t`, unless the type of such a field depends on an earlier field. Proofs may depend on earlier fields. Both are proved by `T.NoConfusion` (§8.4).
-- **Fails if** nothing changes, or after 5000 rewrites.
+- **Fails if** nothing changes, or after 5000 rewrites. With `-v` (§6.1), its notes show the rewrites made, each with its rule.
 
 ```go
 func double(n Nat) Nat { n + n }
@@ -1621,7 +1716,7 @@ theorem Dc() 10 < 20 && 3 != 4 { decide }
 - **Facts.** The hypotheses and the negation of the target, made of `+`, `-`, `*` by literals, `/` and `%` by literals, `<`, `<=`, `==`, `!=`, and `&&`, `||`, `!`, `->`. Other subterms are atoms.
 - **Method.** Natural numbers become non-negative integers, with truncated subtraction split into cases, and `x / k` and `x % k` become atoms with their bounds. Disjunctions are split into cases. The facts are refuted by Fourier–Motzkin elimination with tightening. As in Lean, there are no dark and grey shadows, so `omega` can fail on true goals.
 - **Proof.** The facts are reflected into the prelude's `Term`s, and the certificate is checked by `CheckSound`, which the kernel computes.
-- **Fails if** it finds no refutation. The message lists the facts.
+- **Fails if** it finds no refutation. The message lists the facts; with `-v` (§6.1), its notes show the case splits and the facts of each.
 
 ![How omega proves a goal by reflection.](figures/omega.svg)
 
@@ -1634,7 +1729,7 @@ theorem Om2(n Nat, h n % 2 == 1) n != 0 { omega }
 **`auto`**: `auto`, `auto f, g`
 
 - **Effect.** A depth-first search with backtracking, to a depth of 5. Its steps are `assumption`, `rfl`, `contradiction`, `intro`, `decide` on closed targets, `omega`, `constructor` on `&&`, `<->`, and `True`, `left` and `right`, destructuring `&&` and `exists` hypotheses, and applying hypotheses and the listed lemmas. A step that leaves goals must close them within the depth.
-- **Fails**, with the state unchanged, if it finds no proof.
+- **Fails**, with the state unchanged, if it finds no proof. With `-v` (§6.1), its notes show the steps tried at each depth.
 
 ```go
 theorem Au(a, b, c Prop, f a -> b, g b -> c) a -> c { auto }
@@ -1659,12 +1754,21 @@ Tactic        = LocalDecl
               | "assumption" | "contradiction" | "exfalso"
               | "unfold" QualifiedName { "," QualifiedName } [ Location ]
               | "revert" IdentifierList
+              | "clear" IdentifierList
+              | "rename" identifier "as" identifier
+              | "specialize" Expr
+              | "generalize" Expr "==" identifier [ "as" identifier ]
+              | "subst" identifier
+              | "injection" identifier [ "as" IdentifierList ]
+              | "funext" [ IdentifierList ]
+              | "trace"
               | "sorry"
               | CasesTactic | InductionTactic | CalcTactic
               | FocusTactic | TryTactic | ForTactic | AllTactic
               | SimpTactic | "decide" | "omega" | "auto" [ ExprList ] .
 RewriteRule   = [ "<-" ] Expr .
-Location      = "at" IdentifierList .
+Location      = "at" ( "*" | LocationItem { "," LocationItem } ) .
+LocationItem  = identifier | "|-" .
 QualifiedName = identifier { "." identifier } .
 SimpTactic    = "simp" [ "only" ] [ ExprList ] [ Location ] .
 ```
@@ -2014,15 +2118,24 @@ Tactic         = LocalDecl
                | "assumption" | "contradiction" | "exfalso"
                | "unfold" QualifiedName { "," QualifiedName } [ Location ]
                | "revert" IdentifierList
+               | "clear" IdentifierList
+               | "rename" identifier "as" identifier
+               | "specialize" Expr
+               | "generalize" Expr "==" identifier [ "as" identifier ]
+               | "subst" identifier
+               | "injection" identifier [ "as" IdentifierList ]
+               | "funext" [ IdentifierList ]
+               | "trace"
                | "sorry"
                | CasesTactic | InductionTactic | CalcTactic
                | FocusTactic | TryTactic | ForTactic | AllTactic
                | SimpTactic | "decide" | "omega" | "auto" [ ExprList ] .
 RewriteRule    = [ "<-" ] Expr .
-Location       = "at" IdentifierList .
+Location       = "at" ( "*" | LocationItem { "," LocationItem } ) .
+LocationItem   = identifier | "|-" .
 QualifiedName  = identifier { "." identifier } .
 CasesTactic    = "cases" Expr [ CaseBlock ] .
-InductionTactic = "induction" identifier [ "generalizing" IdentifierList ] [ CaseBlock ] .
+InductionTactic = "induction" identifier [ "using" Expr ] [ "generalizing" IdentifierList ] [ CaseBlock ] .
 CaseBlock      = "{" { TacticCase } "}" .
 TacticCase     = ( "case" identifier [ "(" [ IdentifierList ] ")" ] | "default" ) ":" TacticSeq .
 CalcTactic     = "calc" "{" { CalcStep ";" } "}" .
@@ -2063,6 +2176,10 @@ proof.gp:13:20: note: |- add(0, Nat.Succ(k)) == Nat.Succ(k)
 - **Header.** `file:line:column: severity: message`. Lines and columns start at 1; columns count code points. The severity is `error`, `warning`, or `note`.
 - **Excerpt.** The source line, with a caret under the column.
 - **Notes.** More information at the same position: expected and found types, or the goals at a failing tactic.
+- **Goals.** Every error inside a tactic, including one in a term it elaborates, as in `exact e`, shows the goals at that tactic.
+- **Mismatches.** Expected and found types are printed so that they differ: with implicit arguments, then universe levels, as needed. When they differ only inside, a note shows the first subterms that differ; when they print alike, their heads are unfolded until they do not.
+- **Unsolved metavariables** name their origin: "cannot infer the implicit argument A of Eq.Refl".
+- **Unknown names.** "undefined: x" has a note "did you mean y?" when a name in scope is close to `x`.
 - **Order.** Source order, files in name order.
 - **Position.** At the smallest construct responsible: a token, an expression, or a tactic; the closing `}` of a tactic block for unsolved goals; the first line of a declaration for problems with all of it; the first declaration of a recursive group for problems with the group; and `sorry` itself.
 - **Elaboration errors.** After an error in an expression, the checker goes on with an error term in its place, so independent errors are all reported, but not errors that follow from an earlier one. A declaration with an error is not added, and declarations that use it are skipped silently.

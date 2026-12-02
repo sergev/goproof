@@ -159,7 +159,7 @@ module Grammar {
            | Exact(Expr e)
            | Apply(Expr e)
            | Rfl
-           | Rewrite(RewriteRule* rules, identifier* at)  -- rewrite h, <-g at h2
+           | Rewrite(RewriteRule* rules, Location? at)  -- rewrite h, <-g at h2
            | Show(Expr e)
            | Constructor
            | Left
@@ -168,23 +168,39 @@ module Grammar {
            | Assumption
            | Contradiction
            | Exfalso
-           | Unfold(Path* names, identifier* at)    -- unfold f, List.append
+           | Unfold(Path* names, Location? at)      -- unfold f, List.append
            | Revert(identifier* names)
+           | Clear(identifier* names)
+           | Rename(identifier old, identifier new) -- rename x as y
+           | Specialize(Expr app)                   -- specialize h(a, b)
+           | Generalize(Expr e, identifier var, identifier? hyp)
+                                                    -- generalize e == x as h
+           | Subst(identifier name)                 -- subst h, subst x
+           | Injection(identifier hyp, identifier* names)  -- injection h as h1
+           | Funext(identifier* names)              -- funext x, y
+           | Trace
            | SorryTactic
            | Cases(Expr e, CaseBlock? block)        -- §7.5
-           | Induction(identifier var, identifier* generalizing,
-                       CaseBlock? block)
+           | Induction(identifier var, Expr? using,
+                       identifier* generalizing, CaseBlock? block)
            | Calc(CalcStep* steps)                  -- §7.6
            | Focus(TacticBlock block)               -- { … } (§7.7)
            | Try(TacticBlock block, Tactic? orElse) -- orElse is Try or Focus
            | For(TacticBlock block)
            | All(TacticBlock block)
-           | Simp(bool only, Expr* lemmas, identifier* at)  -- §7.8
+           | Simp(bool only, Expr* lemmas, Location? at)  -- §7.8
            | Decide
            | Omega
            | Auto(Expr* lemmas)                     -- auto, auto f, g
 
     RewriteRule = (bool reverse, Expr rule)         -- h, or <-h
+
+    -- at h1, |-, or at * (§7.8)
+    Location = Everywhere                           -- at *
+             | Places(LocationItem* items)
+
+    LocationItem = Hyp(identifier name)
+                 | Target                           -- |-
 
     CaseBlock = (TacticCase* cases)
 

@@ -32,20 +32,13 @@ Design decisions, to be confirmed in T1:
   - `clear h1, h2`: removes hypotheses; fails if something else depends on them.
   - `rename x as y`: renames a local.
   - `funext x, y`: for a target `f == g` between functions, introduces the arguments and leaves `f(x, y) == g(x, y)`. It uses `Funext` of `std/logic`, so it needs that package in the environment, as `rewrite` with `<->` needs `Propext`.
-  - `induction x using r`: `r` is an eliminator, a function or theorem whose result is `motive(x)` for an explicit `motive` parameter; its other explicit parameters become the cases, named after the parameters.
-- **Destructuring a hypothesis in place.** `a, b := h`, and `cases h`, remove `h` from the context when it is a hypothesis that nothing else depends on, as Lean's `obtain` and `cases` do. Check what happens now, and specify it in §7.3 and §7.5.
+  - `induction x using r`: `r` is an eliminator, a function or theorem whose result is `motive(x)`, with `motive` and `x` among its parameters; its other explicit parameters become the cases, named after the parameters.
+- **Destructuring a hypothesis in place.** `a, b := h`, and `cases h`, remove `h` from the context when it is a hypothesis that nothing else depends on, as Lean's `obtain` and `cases` do. Now destructuring keeps `h`, and `cases h` removes it but names the new variables as if it were still there (`h'`).
 - **Locations.** `at` already takes several hypotheses. M14 adds `at *`, all hypotheses and the target, and `|-` for the target among hypotheses: `simp at h, |-`.
 - **`trace`** is a tactic, not a directive: it prints the proof state at its position as a note, with the goals as in a failure (§7.1), and changes nothing. A package with a note is not cached, so the note is printed on every check.
 - **`-v`.** `goproof check -v` makes the failures of `auto`, `simp`, and `omega` carry notes of what they tried: `auto` the steps at each depth, `simp` the rewrites it made, and `omega` its case splits and the facts of each. Without `-v`, the messages are as now.
 
 Do the tasks in order. Each one ends with something tested.
-
-## T1. Specification
-- [ ] Spec §7.4–7.5: `subst`, `injection`, `specialize`, `generalize`, `clear`, `rename`, `funext`, and `induction … using`, each with syntax, effect, failures, and a checked example. §7.3 and §7.5: destructuring and `cases` on a hypothesis remove it.
-- [ ] Spec §7.4 and §7.8: `at *` and `|-` in `Location`. §7.7 or a new section: `trace`. §6.1: `-v`. §7.9: the grammar summary.
-- [ ] Appendix B: tactic failures show the goals, mismatches show where the types differ, unsolved metavariables name their origin, and unknown names may get a suggestion.
-- [ ] `doc/grammar.asdl` and the EBNF; validate it.
-- Done when: `TestSpecification` passes, with the new examples marked `<!-- fragment -->` until the tasks that implement them are done.
 
 ## T2. Syntax
 - [ ] AST nodes for the new tactics, `using`, `as`, and the new locations (`syntax/ast.go`, `doc/ast.asdl`); the parser (`syntax/tactic.go`) and the formatter.
