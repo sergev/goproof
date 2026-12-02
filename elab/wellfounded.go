@@ -217,6 +217,11 @@ func (c *checker) wellFounded(rs []*recMember, fixed int) bool {
 	mu := e.sortOf(rs[0].dec, mty)
 	g.rel = kernel.App(preludeConst("InvImage", du, mu), g.D, mty, mrel, mf)
 	g.wf = kernel.App(preludeConst("InvImageWf", du, mu), g.D, mty, mrel, mf, mwf)
+	if _, ok := c.env.Lookup(kernel.MkName(preludePath, "WfGen")); ok {
+		// Lazy accessibility proofs, so that evaluation does not unfold
+		// the measure's own, whose cost may grow with the values.
+		g.wf = kernel.App(preludeConst("WfGen", du), g.D, g.rel, kernel.NatLitU(64), g.wf)
+	}
 	cbody := g.sumCases(d, 0, kernel.LamOver([]*kernel.Expr{d}, kernel.Sort(v)), func(w *wfMember, p *kernel.Expr) *kernel.Expr {
 		return replace(w.res, w.vary, c.unpack(p, w.vary))
 	})

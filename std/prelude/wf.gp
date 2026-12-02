@@ -198,5 +198,17 @@ theorem (n Nat) AccLt() forall(m Nat) m < n -> Acc[Nat, Nat.Lt](m) {
 	}
 }
 
+// WfGen puts 2^k layers of Acc.Intro in front of the accessibility
+// proofs of h, made as they are needed (Coq's Acc_intro_generator).
+// Evaluation by well-founded recursion unfolds these, at a cost that
+// grows with k, instead of h's proofs, whose cost may grow with the
+// values: AccLt(n) takes n steps. The elaborator uses WfGen(64, …).
+theorem WfGen(k Nat, h WellFounded[A, r]) WellFounded[A, r] {
+	exact switch k {
+	case Zero:    h
+	case Succ(j): {func(x A) { Acc.Intro(func(y A, _ r(y, x)) { WfGen(j, WfGen(j, h)).apply(y) }) }}
+	}
+}
+
 // < is well-founded on the natural numbers.
 theorem NatLtWf() WellFounded[Nat, Nat.Lt] { exact {func(n Nat) { Acc.Intro(n.AccLt()) }} }
