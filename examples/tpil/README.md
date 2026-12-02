@@ -14,6 +14,7 @@ goproof check examples/tpil/...
 |:---|:---|
 | [props](props) | Propositions and Proofs, with all exercises |
 | [quant](quant) | Quantifiers and Equality, with all exercises |
+| [indtypes](indtypes) | Inductive Types, with all exercises (`inductive` is a keyword) |
 
 ## Gaps
 
@@ -28,3 +29,12 @@ These are the examples that are left out or written differently, because Goproof
 | `rw [Nat.add_mul]` on `x * x + y * x + (x + y) * y` | **bug**: `rewrite` stops at the first subterm with the rule's head (`x * x`) when its arguments do not unify, instead of trying the next one | explicit arguments: `Nat.RightDistrib(x, y, y)` | — |
 | `Nat.le_trans h1 h2` | receiver-style lemmas, such as `(i Nat) LeTrans(j, k Nat, …)`, take the numbers explicitly | `Nat.LeTrans(_, _, _, h1, h2)` | M15 |
 | `‹p›`, `infix " \| "` | user notation | `assumption`, a named `Divides` | long term |
+| `rw [add_succ]` on `m + (n + succ k)`, `rw [cons_append]` | **bug**: `rewrite` unfolds definitions to make a rule match, as `n + Succ(k)` into `Succ(…)`, and puts the unfolded internal term into the goal | explicit arguments, or `unfold` | — |
+| `simp [length]` on `length (x :: xs) + length (y :: ys)` | **bug**: `unfold f` rewrites only the first instance of an equation of `f`, though the spec says every occurrence whose arguments select a case; naming `f` twice does not help | `show` the unfolded goal | — |
+| `contradiction` on `h : 7 = 4` | `contradiction` does not tell distinct literals apart | `omega` | M14 |
+| `injection h with h'` | `injection` | `Nat.SuccInj`, or `NoConfusion` | M14 |
+| `cases d <;> rfl` | `<;>` | `cases d; all { rfl }` | — |
+| `def mul … := … mul m k + m` with `instance : Mul Nat` | an instance and the function it names are checked before another instance of the package that the function's body needs (`Add[MyNat]` for `+`) | call `Add` directly | — |
+| `match b with \| false => …` with a user `Bool` whose constructors are `False` and `True` | in a result, unqualified `False` and `True` name the prelude's propositions, not the constructors of the expected type | `MyBool.False` | — |
+| `Nat.max`, `if` lemmas (`if_pos`, `if_neg`) | library | local `max`, `IteSame`, `IteNeg` | M15 |
+| `Hidden.Nat` with numerals (`OfNat`) | — | `MyNat`, without numerals | — |
