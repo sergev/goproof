@@ -37,13 +37,6 @@ Design decisions, in `doc/Editor.md` since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T2. Protocol
-- [ ] `lsp/`: reading and writing framed messages, JSON-RPC requests, responses, notifications, errors, and `$/cancelRequest`; a dispatcher by method; `initialize` with the capabilities, `initialized`, `shutdown`, and `exit`.
-- [ ] A document store: `didOpen`, `didChange` (full), `didClose`, `didSave`, with versions. Conversion between byte offsets and LSP positions in both encodings, tested on non-ASCII lines and on astral-plane characters.
-- [ ] `goproof lsp` in `cmd/goproof`, with `-maxmem` and a log file option (`-log`), since stdout carries the protocol.
-- [ ] Tests over in-memory pipes: a scripted session from `initialize` to `exit`, malformed headers and bodies, unknown methods, and requests after `shutdown`. A fuzz target `FuzzLSP` on the reader and the dispatcher.
-- Done when: a session opens and closes documents and shuts down cleanly. Malformed input gets an error response or is dropped, and never panics.
-
 ## T3. Diagnostics
 - [ ] An overlay in `module.Loader`: the contents of open documents replace the files on disk. Test it in `module/`.
 - [ ] On open and change, after a short debounce: find the module and the package of the document, check its imports (kept in memory, from the cache), check the package, and publish the diagnostics of each of its files. Notes become `relatedInformation`; warnings and errors keep their severity. Files whose diagnostics went away get an empty list.

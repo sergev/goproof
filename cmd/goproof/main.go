@@ -4,6 +4,7 @@
 //
 //	goproof check [-color=auto|always|never] [files or directories]
 //	goproof fmt [-l] [-w] [-d] [files or directories]
+//	goproof lsp [-log=file] [-maxmem=size] [-timeout=duration]
 //
 // A directory is a package; files named on the command line form one
 // package. Directives print to standard output, and diagnostics to
@@ -21,6 +22,7 @@ const usage = `usage: goproof <command> [arguments]
 Commands:
 	check   check packages
 	fmt     format source files
+	lsp     run the language server on standard input and output
 
 Run "goproof <command> -h" for the options of a command.
 `
@@ -41,6 +43,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return check(args[1:], stdout, stderr)
 	case "fmt":
 		return format(args[1:], stdin, stdout, stderr)
+	case "lsp":
+		return serve(args[1:], stdin, stdout, stderr)
 	case "help", "-h", "-help", "--help":
 		fmt.Fprint(stdout, usage)
 		return 0

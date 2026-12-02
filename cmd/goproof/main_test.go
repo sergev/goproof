@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -145,5 +146,19 @@ func TestUsage(t *testing.T) {
 	}
 	if code, stdout, _ := runCmd(t, "", "help"); code != 0 || !strings.Contains(stdout, "usage:") {
 		t.Errorf("help: exit %d", code)
+	}
+}
+
+func TestLSP(t *testing.T) {
+	msg := func(s string) string { return "Content-Length: " + strconv.Itoa(len(s)) + "\r\n\r\n" + s }
+	in := msg(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}`) +
+		msg(`{"jsonrpc":"2.0","id":2,"method":"shutdown"}`) +
+		msg(`{"jsonrpc":"2.0","method":"exit"}`)
+	code, stdout, stderr := runCmd(t, in, "lsp")
+	if code != 0 || stderr != "" || !strings.Contains(stdout, `"name":"goproof"`) || !strings.Contains(stdout, `"id":2,"result":null`) {
+		t.Errorf("lsp: exit %d\n%s\n%s", code, stdout, stderr)
+	}
+	if code, _, _ := runCmd(t, "", "lsp", "extra"); code != 2 {
+		t.Errorf("lsp with an argument: exit %d, want 2", code)
 	}
 }
