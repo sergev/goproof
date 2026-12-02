@@ -1,6 +1,7 @@
 package elab
 
 import (
+	"bytes"
 	"io"
 	"maps"
 	"os"
@@ -25,7 +26,8 @@ func FuzzCheck(f *testing.F) {
 		names = append(names, more...)
 	}
 	for _, name := range names {
-		if src, err := os.ReadFile(name); err == nil {
+		// Files that need the memory guard, which the fuzzer has not.
+		if src, err := os.ReadFile(name); err == nil && !bytes.HasPrefix(src, []byte("// errorcheck -maxmem")) {
 			f.Add(src)
 		}
 	}

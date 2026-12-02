@@ -170,6 +170,7 @@ func (s *simpRun) term(t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 		proof, cur = eqTrans(A, l, t, cur, u, proof, p), u
 	}
 	for {
+		s.e.c.poll()
 		u, p := s.rewriteTop(cur, false)
 		if p == nil {
 			break
@@ -307,6 +308,7 @@ func (s *simpRun) prop(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	p = s.e.instantiate(p)
 	cur, proof := s.propCongr(p)
 	for {
+		s.e.c.poll()
 		u, h := s.rewriteTop(cur, true)
 		if h == nil {
 			if u, h = s.ctorEq(cur); h == nil {

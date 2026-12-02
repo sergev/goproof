@@ -122,6 +122,7 @@ func (c *checker) unfold(e *Expr) *Expr {
 // reduceFull returns the normal form of e: weak head normal form,
 // recursively under binders and in arguments. It is used by #reduce.
 func (c *checker) reduceFull(e *Expr) *Expr {
+	c.step() // whnf may hit its cache, while the result grows
 	e = c.whnf(e)
 	switch e.kind {
 	case KApp:

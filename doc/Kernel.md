@@ -165,7 +165,7 @@ Reduction is unbounded, and its caches bound memory only for their own entries: 
 func (env *Env) SetInterrupt(f func() error)
 ```
 
-The checker counts the iterations of `whnfCore` and `whnf`, and the comparisons of `isDefEq` that miss its cache. Every 4096 of them, it calls `f`, if set; when `f` returns an error, the checker panics with an `*Error` carrying its message, and the `Add` method or query fails as for any other error. Each `Add` call, each replay, and each `TypeChecker` query uses the function in effect at the time. `goproof check` sets one that compares the heap with its memory limit (spec §6.1); the elaborator calls the same function in its own long loops.
+The checker counts the iterations of `whnfCore` and `whnf`, the comparisons of `isDefEq` that miss its cache, and the terms that `reduceFull` visits, which grow its result even when `whnf` hits its cache. Every 4096 of them, it calls `f`, if set; when `f` returns an error, the checker panics with an `*Error` carrying its message, and the `Add` method or query fails as for any other error. Each `Add` call, each replay, and each `TypeChecker` query uses the function in effect at the time. `goproof check` sets one that compares the heap with its memory limit (spec §6.1); the elaborator calls the same function in its own long loops.
 
 **Why it does not weaken trust.** An interruption can only make a check fail, never succeed: the kernel accepts a declaration only when its check runs to the end. The function is not part of any declaration or record, so what is accepted does not depend on it, only whether a check finishes.
 

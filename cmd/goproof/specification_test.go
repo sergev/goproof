@@ -130,7 +130,7 @@ func checkDocument(t *testing.T, doc string, pc *preludeCache) {
 			os.WriteFile(file, []byte(b.src), 0o644)
 			fset = syntax.NewFileSet()
 			list = diag.NewList(fset)
-			if err := checkPaths(fset, []string{file}, "", io.Discard, list); err != nil {
+			if err := checkPaths(fset, []string{file}, "", nil, io.Discard, list); err != nil {
 				t.Errorf("%s: %v", where, err)
 				continue
 			}

@@ -52,6 +52,7 @@ func (e *elab) unifyLevels(pos syntax.Pos, a, b *kernel.Level) bool {
 // A problem that fails now is reported.
 func (e *elab) wakeUp() {
 	for {
+		e.c.poll()
 		n := len(e.mctx.trail)
 		if len(e.mctx.postponed) == 0 {
 			return
@@ -87,6 +88,7 @@ func (e *elab) retry(approx bool) {
 func (e *elab) solvePostponed() {
 	e.wakeUp()
 	for len(e.mctx.postponed) > 0 {
+		e.c.poll()
 		n := len(e.mctx.trail)
 		e.retry(true)
 		e.wakeUp()

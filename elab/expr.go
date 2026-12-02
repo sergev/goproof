@@ -72,6 +72,7 @@ func (e *elab) str(t *kernel.Expr) string { return e.c.printer.String(t) }
 // kernelError reports a failure of the kernel's type checker. It means
 // the elaborator built an ill-typed term: a bug.
 func (e *elab) kernelError(pos syntax.Pos, err error) {
+	e.c.stopIfInterrupted(err)
 	e.fail(pos, "internal error: %v", err)
 }
 

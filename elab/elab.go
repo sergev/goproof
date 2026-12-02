@@ -25,6 +25,11 @@ type Config struct {
 	// Imports holds the checked packages that the package imports, by
 	// import path.
 	Imports map[string]*Package
+	// Interrupt, if set, is called in the elaborator's long loops and
+	// when an error is reported; an error from it stops the check of the
+	// package, with one error. It should be the function given to the
+	// kernel's Env.SetInterrupt, and keep failing once it has failed.
+	Interrupt func() error
 
 	builtins []kernel.Name // kernel declarations in the package block
 }
@@ -85,6 +90,10 @@ type checker struct {
 	// collected, ordered, or elaborated.
 	fileScopes map[*syntax.SourceFile]*fileScope
 	file       *syntax.SourceFile
+
+	// active is the position of the innermost tactic, directive, or
+	// declaration being checked, where an interruption is reported.
+	active syntax.Pos
 }
 
 // declInfo is a top-level declaration to elaborate.
@@ -123,6 +132,7 @@ func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, co
 			c.pendingDerived = append(c.pendingDerived, []*Object{obj})
 		}
 	}
+	defer c.stopped()
 	c.collect()
 	c.checkImports()
 	c.lookalikes()
@@ -153,11 +163,15 @@ func (c *checker) checkGroup(g *group) {
 	if !c.classify(g) {
 		return
 	}
+	defer c.at(g.decls[0].decl.Pos())()
 	c.elabGroup(g)
 	c.registerSimps(g)
 }
 
+// errorf reports an error. If the check was interrupted, the error may
+// follow from the interruption, so the interruption is reported instead.
 func (c *checker) errorf(pos syntax.Pos, format string, args ...any) *diag.Diagnostic {
+	c.poll()
 	return c.diags.Errorf(pos, format, args...)
 }
 

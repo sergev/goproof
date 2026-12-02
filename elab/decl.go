@@ -82,6 +82,7 @@ func (e *elab) declSignature(recv *syntax.Receiver, implicit, explicit []*syntax
 // it already, so a rejection is a bug.
 func (e *elab) add(pos syntax.Pos, err error) {
 	if err != nil {
+		e.c.stopIfInterrupted(err)
 		if strict {
 			panic(err)
 		}

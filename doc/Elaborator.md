@@ -79,6 +79,8 @@ Types, instances, axioms, aliases, and variables have their own, shorter paths (
 - **`check` and `typ`** recover with an *error term*, a fresh metavariable of the expected type, so that independent errors later in the declaration are reported too. The declaration is marked as failed.
 - **`protect`** recovers per declaration. A failed declaration is not added, and the declarations that use it are skipped silently.
 
+**Interruption** (`interrupt.go`). `Config.Interrupt`, the function that `goproof check` also gives the kernel (doc/Kernel.md §4.6), is called by `poll` in the long loops (postponed constraints, `simp`'s rewriting, `auto`'s search) and before any error is reported, since the error may follow from the interruption. A kernel error caused by it, from a query or an `Add`, is recognized too. Then `panic(interrupted{…})` passes through the recovery of declarations up to `Check`, which reports one error at the innermost tactic, directive, or declaration running (`active`, set by `at`), and checks no more of the package.
+
 ## 6. Terms
 
 `check(x, expected)` elaborates the expression `x` against a type, and `elab(x, expected)` elaborates it with the expected type as a hint, returning the term and its type. `typ(x)` elaborates a type, and returns its universe level. Expected types flow down, so that unqualified constructors, anonymous constructors, numerals, and function literals know what to build. A composite literal whose type is a `List` lists elements, and becomes a chain of `Cons` ending in `Nil` (`listLit` in `ops.go`); against a list, a pattern `{p1, …, pn}` becomes the same chain of constructor patterns (`listPat` in `switch.go`).

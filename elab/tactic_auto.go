@@ -48,6 +48,7 @@ func (e *elab) autoTactic(st *proofState, t *syntax.Auto) {
 // false with the proof state as it was.
 func (a *autoRun) solve(depth int) bool {
 	e, st := a.e, a.st
+	e.c.poll()
 	if depth < 0 || len(st.goals) == 0 {
 		return false
 	}

@@ -3,7 +3,7 @@
 M13 makes runaway proofs fail cleanly, and catches regressions automatically:
 
 ```go
-#eval ack(4, 2)   // error: memory limit exceeded (4GiB) in #eval
+#eval full(40)   // error: memory limit exceeded (4GiB)
 ```
 
 ```
@@ -17,14 +17,6 @@ Design decisions:
 - **CI runs on GitHub Actions**, with Linux and the minimum Go version (1.24) plus the latest stable one. It uses only the Makefile's targets, so a local `make` reproduces any CI failure.
 
 Do the tasks in order. Each one ends with something tested.
-
-## T3. Memory guard
-- [ ] Elaborator loops that do not go through the kernel call the same function: simp's rewriting, `auto`'s search, and the postponed queue in unification.
-- [ ] `goproof check -maxmem=size` (with a default of 4GiB, overridden by `GOMEMLIMIT` when that is set): call `debug.SetMemoryLimit` at 90% of the limit, and use an interrupt that reads the heap size from `runtime/metrics` and fails with "memory limit exceeded (size)" when it is over the limit. Stop checking the package.
-- [ ] Diagnostics: an interruption during elaboration points at the tactic (`decide`, `simp`, `omega`, `auto`) or the directive that was running. One from the kernel's final check points at the declaration.
-- [ ] `examples/testdata/errors/memory.gp`: an `#eval` too large to finish (`ack(4, 2)`) and a `decide` that is too large, checked with a small `-maxmem`. Add it to `errorcheck_test.go`, which needs a way to pass the option.
-- [ ] A test in `cmd/goproof` that checks a package whose elaboration allocates without bound, with a small `-maxmem`, and expects the diagnostic and exit status 1.
-- Done when: a check that would have exhausted memory stops with a diagnostic naming the declaration, without `ulimit`, and `make check` passes with the default limit.
 
 ## T4. Benchmarks
 - [ ] `goproof check -stats`: print the time and peak heap of each package, and the five slowest declarations, to standard error.

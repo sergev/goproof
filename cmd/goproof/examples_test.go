@@ -27,7 +27,7 @@ func checkClean(t *testing.T, path string, allowSorry bool) {
 	t.Helper()
 	fset := syntax.NewFileSet()
 	list := diag.NewList(fset)
-	if err := checkPaths(fset, []string{path}, "", io.Discard, list); err != nil {
+	if err := checkPaths(fset, []string{path}, "", nil, io.Discard, list); err != nil {
 		t.Fatal(err)
 	}
 	for _, d := range list.Diagnostics() {

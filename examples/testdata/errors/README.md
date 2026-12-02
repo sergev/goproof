@@ -3,7 +3,7 @@
 The files in this directory are programs the checker must reject or warn about. The convention follows the Go compiler's `test` directory:
 
 - **Standalone files.** Each file is checked on its own, as a single-file package. The files do not form one package, unlike `examples/`. The exception is [multi/](multi), a module whose packages import each other: a package is checked with those it imports, and its diagnostics may be in their files.
-- **Marker.** The first line is `// errorcheck`.
+- **Marker.** The first line is `// errorcheck`, possibly followed by options for the check. The only one is `-maxmem=size` (spec §6.1).
 - **Expected diagnostics.** A line where the checker must report an error ends with `// ERROR "regexp"`. A line where it must report a warning ends with `// WARNING "regexp"`.
 - **Matching.** The checker must report a diagnostic matching the regexp on each marked line, and no other diagnostics. Several alternatives can be written in one regexp with `|`.
 - **Recovery.** After a lexical or syntax error, the checker skips to the next top-level declaration (spec, Appendix B). So each such case is in a declaration of its own.
@@ -36,6 +36,7 @@ Most rejection rules of the spec ([doc/Language_Specification.md](../../../doc/L
 | [multi/](multi) | a module of several packages: an unexported name of another package, an ambiguous method selector, an import cycle | M9 |
 | [instances.gp](instances.gp) | overlapping instances, instance of a non-interface, clashing interface members, clashing embedded fields, undecidable `if` condition, structures without decidable equality, recursion through an instance | M10 |
 | [automation.gp](automation.gp) | `@simp` on a theorem whose left side is a parameter, `simp` without progress and looping, `decide` on a false or open proposition, `omega` and `auto` failures | M11 |
+| [memory.gp](memory.gp), [memory_eval.gp](memory_eval.gp) | a `decide` and an `#eval` exceeding the memory limit, set by `// errorcheck -maxmem=size`; the rest of the package is not checked | M13 |
 
 Not covered yet:
 - **File-level problems:** a byte order mark after the start of the file (§3).

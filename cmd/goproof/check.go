@@ -8,6 +8,7 @@ import (
 	iofs "io/fs"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strings"
 
@@ -26,8 +27,10 @@ func check(args []string, stdout, stderr io.Writer) int {
 	var color diag.ColorMode
 	fs.Var(&color, "color", "colorize diagnostics: auto, always, or never")
 	useCache := fs.Bool("cache", true, "reuse the packages checked before, from $GOPROOFCACHE or the user cache directory")
+	maxMem := defaultLimit()
+	fs.Var(&maxMem, "maxmem", "fail a check whose heap exceeds this size: bytes, KiB, MiB, or GiB")
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "usage: goproof check [-color=auto|always|never] [files, directories, or dir/...]")
+		fmt.Fprintln(stderr, "usage: goproof check [-color=auto|always|never] [-maxmem=size] [files, directories, or dir/...]")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -46,7 +49,10 @@ func check(args []string, stdout, stderr io.Writer) int {
 			cacheDir = d
 		}
 	}
-	if err := checkPaths(fset, paths, cacheDir, stdout, diags); err != nil {
+	// The collector works harder as the heap nears the limit.
+	defer debug.SetMemoryLimit(debug.SetMemoryLimit(int64(maxMem)))
+	guard := newMemGuard(int64(maxMem))
+	if err := checkPaths(fset, paths, cacheDir, guard, stdout, diags); err != nil {
 		fmt.Fprintf(stderr, "goproof: %v\n", err)
 		code = 1
 	}
@@ -67,7 +73,7 @@ func check(args []string, stdout, stderr io.Writer) int {
 // dir/..., or files, which form one package. The packages they import are
 // checked first, in the same environment (spec §6.1). Only the packages
 // named print the output of their directives.
-func checkPaths(fset *syntax.FileSet, paths []string, cacheDir string, stdout io.Writer, diags *diag.List) error {
+func checkPaths(fset *syntax.FileSet, paths []string, cacheDir string, guard *memGuard, stdout io.Writer, diags *diag.List) error {
 	var dirs, files []string
 	for _, p := range paths {
 		if tree, ok := strings.CutSuffix(p, "..."); ok {
@@ -122,9 +128,17 @@ func checkPaths(fset *syntax.FileSet, paths []string, cacheDir string, stdout io
 	if err != nil {
 		return err
 	}
+	var interrupt func() error // none without a guard, in tests
+	if guard != nil {
+		interrupt = guard.check
+	}
+	env.SetInterrupt(interrupt)
 	checked := map[string]*elab.Package{}
 	keys := map[string]string{}
 	for _, p := range l.Order() {
+		if guard != nil {
+			guard.reset()
+		}
 		imports := map[string]*elab.Package{}
 		var importList []*elab.Package
 		importKeys := map[string]string{}
@@ -141,14 +155,20 @@ func checkPaths(fset *syntax.FileSet, paths []string, cacheDir string, stdout io
 		if cacheDir != "" && p.Path != "" {
 			key = cache.Key(p.Path, sources(fset, p), importKeys)
 			keys[p.Path] = key
-			if pkg := loadCached(env, prelude, importList, cacheDir, p.Path, key, out); pkg != nil {
+			pkg, err := loadCached(env, prelude, importList, cacheDir, p.Path, key, out)
+			if err != nil {
+				// Elaborating again would run out of memory too.
+				diags.Errorf(p.Files[0].Pos(), "%v", err)
+				continue
+			}
+			if pkg != nil {
 				checked[p.Path] = pkg
 				continue
 			}
 		}
 		var buf bytes.Buffer
 		start, errs := len(env.Records()), diags.Len()
-		pkg := elab.Check(fset, p.Files, env, &elab.Config{Path: p.Path, Universe: prelude, Imports: imports, Out: &buf}, diags)
+		pkg := elab.Check(fset, p.Files, env, &elab.Config{Path: p.Path, Universe: prelude, Imports: imports, Out: &buf, Interrupt: interrupt}, diags)
 		out.Write(buf.Bytes())
 		if p.Path != "" {
 			checked[p.Path] = pkg
@@ -164,27 +184,31 @@ func checkPaths(fset *syntax.FileSet, paths []string, cacheDir string, stdout io
 
 // loadCached adds the package path from the cache to env, through the
 // kernel, which checks its declarations again. It returns nil if there is
-// no usable entry, and env is then as it was.
-func loadCached(env *kernel.Env, prelude *elab.Package, imports []*elab.Package, dir, path, key string, out io.Writer) *elab.Package {
+// no usable entry, and env is then as it was. An interrupted replay is an
+// error.
+func loadCached(env *kernel.Env, prelude *elab.Package, imports []*elab.Package, dir, path, key string, out io.Writer) (*elab.Package, error) {
 	e := cache.Load(dir, path, key)
 	if e == nil {
-		return nil
+		return nil, nil
 	}
 	start := len(env.Records())
 	for _, r := range e.Records {
-		if env.Replay(r) != nil {
+		if err := env.Replay(r); err != nil {
 			env.Truncate(start)
-			return nil
+			if ke, ok := err.(*kernel.Error); ok && ke.Cause != nil {
+				return nil, ke.Cause
+			}
+			return nil, nil
 		}
 	}
 	pkg, ok := elab.Restore(e.View, prelude, imports)
 	if !ok {
 		env.Truncate(start)
-		return nil
+		return nil, nil
 	}
 	out.Write(e.Output)
 	cacheHits++
-	return pkg
+	return pkg, nil
 }
 
 // cacheHits counts the packages loaded from the cache, for tests.

@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"testing"
 
@@ -24,6 +26,8 @@ var errorFiles = []string{
 	"lexical.gp",
 	"listlit.gp",
 	"lookalike.gp",
+	"memory.gp",
+	"memory_eval.gp",
 	"names.gp",
 	"sorry.gp",
 	"switch.gp",
@@ -83,7 +87,14 @@ type fileLine struct {
 func errorCheck(t *testing.T, path string, files []string) {
 	fset := syntax.NewFileSet()
 	list := diag.NewList(fset)
-	if err := checkPaths(fset, []string{path}, "", io.Discard, list); err != nil {
+	var guard *memGuard
+	if limit := errorcheckFlags(t, files[0]); limit > 0 {
+		// The heap left by other tests is not this check's.
+		runtime.GC()
+		defer debug.SetMemoryLimit(debug.SetMemoryLimit(int64(limit)))
+		guard = newMemGuard(int64(limit))
+	}
+	if err := checkPaths(fset, []string{path}, "", guard, io.Discard, list); err != nil {
 		t.Fatalf("%s: %v", path, err)
 	}
 	abs := func(p string) string {
@@ -129,6 +140,31 @@ func errorCheck(t *testing.T, path string, files []string) {
 			t.Errorf("%s:%d: unexpected %s", k.file, k.line, describe(ds))
 		}
 	}
+}
+
+// errorcheckFlags returns the -maxmem option of the first line of file,
+// "// errorcheck -maxmem=size", or 0.
+func errorcheckFlags(t *testing.T, file string) memSize {
+	src, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, _, _ := strings.Cut(string(src), "\n")
+	opts, ok := strings.CutPrefix(first, "// errorcheck")
+	var limit memSize
+	if !ok {
+		return 0
+	}
+	for _, f := range strings.Fields(opts) {
+		v, ok := strings.CutPrefix(f, "-maxmem=")
+		if !ok {
+			t.Fatalf("%s: unknown errorcheck option %s", file, f)
+		}
+		if err := limit.Set(v); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+	}
+	return limit
 }
 
 func describe(ds []*diag.Diagnostic) string {

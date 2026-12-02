@@ -90,6 +90,7 @@ func (e *elab) tfail(st *proofState, pos syntax.Pos, format string, args ...any)
 
 // tactic runs one tactic on the proof state.
 func (e *elab) tactic(st *proofState, t syntax.Tactic) {
+	defer e.c.at(t.Pos())()
 	g := st.goals[0]
 	switch t := t.(type) {
 	case *syntax.Exact:
