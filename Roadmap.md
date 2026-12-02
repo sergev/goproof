@@ -149,6 +149,7 @@ These have no fixed order, and are picked up when they serve a concrete need.
 - **Gaps found in M15:**
   - `decide` and instance resolution do not unfold definitions, so `decide` on `evens().Has(4)`, which unfolds to `4 % 2 == 0`, finds no instance;
   - `omega` takes a closed term such as `List.Nil.Length()` as an atom; reducing closed atoms needs a bound on the reduction;
+  - `omega` does not refute parity contradictions such as `2*a + 2 == 2*b + 1` (from `n % 2 == 1` and `(n + 1) % 2 == 1`): its equations are not solved over the integers;
   - `unfold` of a function whose body has a `switch` on a non-variable, as `List.Filter`, leaves the `BRecOn` term;
   - `simp` does not rewrite under binders, so `exists(a A) Mem(a, Nil) && …` stays.
 

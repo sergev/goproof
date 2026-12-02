@@ -46,11 +46,6 @@ Design decisions, in the spec since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T10. Exercises
-- [ ] `examples/exercises/`: about 30 textbook exercises, as one package, each a theorem with a short proof: arithmetic (parity, sums, divisibility, gcd, primes), lists (reverse, length, membership, sorting), options, sets, and orders.
-- [ ] `make check` and `TestExamples` check the package; it is formatted.
-- Done when: every proof is a few lines, and uses the library rather than lemmas of its own.
-
 ## T11. Review
 - [ ] `doc/Tutorial.md` §8: the new packages, with an example. README.md: the library in a sentence.
 - [ ] Fuzz `FuzzCheck` (`./elab/`) for 3 minutes, with the new packages and exercises in the seed corpus, under the usual limits (CLAUDE.md).
