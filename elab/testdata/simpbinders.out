@@ -1,0 +1,6 @@
+NoneMem depends on no axioms
+AllZero depends on no axioms
+MapZero depends on axioms: Quot.Sound
+Cond depends on no axioms
+Branch depends on no axioms
+Shadow depends on no axioms

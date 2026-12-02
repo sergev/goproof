@@ -65,7 +65,7 @@ theorem (s Set[A]) Ext(t Set[A], h forall(x A) s.Has(x) <-> t.Has(x)) s == t {
 	case Mk(p):
 		cases t {
 		case Mk(q):
-			var e p == q = logic.Funext(func(x A) { logic.Propext(h(x)) })
+			var e p == q = Funext(func(x A) { logic.Propext(h(x)) })
 			rewrite e
 		}
 	}

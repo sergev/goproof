@@ -9,7 +9,7 @@ theorem Square(a, b Int) (a + b) * (a + b) == a*a + 2*a*b + b*b { ring }
 
 theorem Parity(n Nat, h n % 2 == 1) (n + 1) % 2 == 0 { omega }
 
-theorem NoneMem[A Type]() !(exists(a A) list.Mem(a, List[A].Nil)) { simp }
+theorem NoneMem[A Type]() !(exists(a A) list.Mem(a, List.Nil[A])) { simp }
 
 theorem MapId(xs List[Nat]) xs.Map(func(n Nat) { n + 0 }) == xs { simp }
 
@@ -50,13 +50,6 @@ Design decisions, settled in the spec by T1:
   - caches the goals that failed at a depth, so that the search does not repeat them.
 
 Do the tasks in order. Each one ends with something tested.
-
-## T3. simp under binders
-- [ ] The prelude: `ForallCongr`, `ExistsCongr`, and the lemmas that `simp` needs to rewrite a `forall` or `exists` whose body became `True` or `False`, as `ExistsFalse`.
-- [ ] `tactic_simp.go`: rewrite propositions under `forall` and `exists`, with the bound variable as a local, and terms under `func` literals through `Funext`. Hypotheses of the body, as in `forall(n Nat) n > 0 -> …`, serve the conditional rules inside.
-- [ ] `Funext` and its use of `Quot.Sound` where the spec puts them; `std_test.go`'s `allowed` and `#axioms` agree.
-- [ ] Tests: the M15 gap `exists(a A) Mem(a, Nil) && …`, `Map` with an identity function literal, and a binder that shadows a hypothesis name. Remove the gap from Roadmap §4.
-- Done when: the tests prove by `simp` alone, and a `simp` proof that rewrites no function literal uses no axiom.
 
 ## T4. simp *, simp?, and linear arithmetic
 - [ ] `simp *`: every hypothesis in scope that is a usable rule, as an `==` or `<->`, or a proposition that becomes `<-> True`.

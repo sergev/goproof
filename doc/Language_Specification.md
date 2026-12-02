@@ -1541,7 +1541,7 @@ theorem Inj(m, n Nat, h Nat.Succ(m) == Nat.Succ(n)) m == n {
 
 **`funext`**: `funext x, y`
 
-- **Effect.** For a target `f == g` between functions, introduces the arguments as `x` and `y`, and leaves `f(x, y) == g(x, y)`. With no names, one argument is introduced, named after the parameter. The proof uses `Funext` of `std/logic` (§8.7), which must be in the environment, as for `rewrite` with `<->`.
+- **Effect.** For a target `f == g` between functions, introduces the arguments as `x` and `y`, and leaves `f(x, y) == g(x, y)`. With no names, one argument is introduced, named after the parameter. The proof uses the prelude's `Funext`, which depends on `Quot.Sound` (§8.7).
 - **Fails if** the target is not an equation between functions of at least as many parameters as names, or `std/logic` is not in the environment.
 
 ```go

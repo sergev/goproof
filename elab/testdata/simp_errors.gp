@@ -7,8 +7,8 @@ theorem noProgress(n Nat) n == n + 1 {
 	simp // ERROR "simp made no progress"
 }
 
-// No rewriting under binders.
-theorem underBinder() forall(x Nat) x + 0 == x {
+// Not in the types of binders.
+theorem binderType(n Nat, p func(n + 0 == 1) Prop) forall(h n + 0 == 1) p(h) {
 	simp // ERROR "simp made no progress"
 }
 

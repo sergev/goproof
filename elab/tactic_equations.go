@@ -254,13 +254,10 @@ func isTrivialEq(t *kernel.Expr) bool {
 }
 
 // funext runs funext x, y (§7.4): for each name, or once without names,
-// it reduces f == g between functions to f(x) == g(x) by Funext of
-// std/logic, and introduces x.
+// it reduces f == g between functions to f(x) == g(x) by the prelude's
+// Funext, and introduces x.
 func (e *elab) funext(st *proofState, t *syntax.Funext) {
-	fe := kernel.MkName("std/logic", "Funext")
-	if _, ok := e.c.env.Lookup(fe); !ok {
-		e.tfail(st, t.Pos(), "funext needs the theorem Funext of std/logic (§8.7): import it")
-	}
+	fe := kernel.MkName(preludePath, "Funext")
 	names := []string{""}
 	if t.Names != nil {
 		names = nil

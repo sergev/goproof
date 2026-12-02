@@ -875,17 +875,15 @@ A free variable refers to the *context*: a parameter or a hypothesis. A term is 
 
 The principle that two functions that agree on every argument are equal.
 
-`func(n Nat) { 0 + n }` and `func(n Nat) { n }` give equal results for every `n`, but are not *definitionally equal*: `0 + n` is stuck. Function extensionality says that they are equal anyway. In Goproof it is a theorem, `Funext` in `std/logic`, proved from `Quot.Sound`.
+`func(n Nat) { 0 + n }` and `func(n Nat) { n }` give equal results for every `n`, but are not *definitionally equal*: `0 + n` is stuck. Function extensionality says that they are equal anyway. In Goproof it is a theorem of the prelude, `Funext`, proved from `Quot.Sound`.
 
 ```go
-import "std/logic"
-
 theorem F() (func(n Nat) { 0 + n }) == (func(n Nat) { n }) {
-	exact logic.Funext(func(n) { n.ZeroAdd() })
+	exact Funext(func(n) { n.ZeroAdd() })
 }
 ```
 
-In a tactic proof, `funext n` does the same step: it leaves the goal `0 + n == n` for a new variable `n` (§7.4).
+In a tactic proof, `funext n` does the same step: it leaves the goal `0 + n == n` for a new variable `n` (§7.4). `simp` uses it to rewrite in the body of a function literal (§7.8).
 
 **See also:** [η (eta)](#η-eta), [Quotient](#quotient-quot), [Axiom](#axiom).
 
@@ -1572,7 +1570,7 @@ theorem ZeroIsZero() IsZero(0) { exact Eq.Refl }
 
 The package `std/prelude`, whose names every package sees without importing: `Nat`, `List`, `Eq`, `&&`, the classes of operators (§6.13).
 
-Like Go's predeclared identifiers, the prelude is a universe block around every package. It defines the basic types and connectives, the classes behind operators and numerals, the instances for `Nat`, `Int`, and `Bool`, the laws of `Nat` and `Int`, well-founded recursion, and the library that the automation tactics need, since their proofs must work in every package. It uses no axioms.
+Like Go's predeclared identifiers, the prelude is a universe block around every package. It defines the basic types and connectives, the classes behind operators and numerals, the instances for `Nat`, `Int`, and `Bool`, the laws of `Nat` and `Int`, well-founded recursion, and the library that the automation tactics need, since their proofs must work in every package. It uses no axioms but `Quot.Sound`, in `Funext`.
 
 **See also:** [Type class](#type-class), [omega](#omega).
 

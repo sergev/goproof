@@ -18,7 +18,7 @@ A cold check of `std/...` or of `examples` takes about three seconds; in the edi
 
 The main gaps are these:
 - **A first library.** Lists, numbers, orders, and sets have their basic laws, but there are no rationals, reals, finite sets, or big operators.
-- **Automation with known limits.** `simp` does not rewrite under binders, `omega` is incomplete, and there is no `ring` or `linarith` (§4 lists the gaps that M15 found).
+- **Automation with known limits.** `omega` is incomplete, and there is no `ring` or `linarith` (§4 lists the gaps that M15 found).
 
 ## 2. Principles
 
@@ -109,7 +109,6 @@ These have no fixed order, and are picked up when they serve a concrete need.
   - `omega` takes a closed term such as `List.Nil.Length()` as an atom; reducing closed atoms needs a bound on the reduction;
   - `omega` does not refute parity contradictions such as `2*a + 2 == 2*b + 1` (from `n % 2 == 1` and `(n + 1) % 2 == 1`): its equations are not solved over the integers;
   - `unfold` of a function whose body has a `switch` on a non-variable, as `List.Filter`, leaves the `BRecOn` term;
-  - `simp` does not rewrite under binders, so `exists(a A) Mem(a, Nil) && …` stays.
 
 **Language**
 - **Constrained user notation.** Infix operators bound to functions with a declared precedence, using the Unicode symbols that §4.6 keeps free (`∈`, `⊆`, `∘`, `×`), and postfix notation with modifier letters (`Aᵀ`).

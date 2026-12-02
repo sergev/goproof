@@ -119,8 +119,8 @@ theorem InjectionDemo(m, n Nat, h Nat.Succ(m) == Nat.Succ(n)) n == m {
 	exact hmn.Symm()
 }
 
-// funext: functions that agree everywhere (needs std/logic, which
-// std/classical imports)
+// funext: functions that agree everywhere (by Funext, which depends on
+// Quot.Sound)
 theorem FunextDemo() (func(n Nat) { add(n, 0) }) == (func(n Nat) { n }) {
 	funext n
 	rfl

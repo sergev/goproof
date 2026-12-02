@@ -200,3 +200,49 @@ theorem (x Bool) NotNot() not(not(x)) == x {
 	case true:  Eq.Refl
 	}
 }
+
+// Under binders: the congruences of simp, with no axiom (spec §7.8).
+theorem ForallCongr[p, q func(x A) Prop](h forall(x A) p(x) <-> q(x)) (forall(x A) p(x)) <-> (forall(x A) q(x)) {
+	exact Iff.Mk(func(f forall(x A) p(x), x A) { h(x).mp(f(x)) }, func(f forall(x A) q(x), x A) { h(x).mpr(f(x)) })
+}
+
+theorem ExistsCongr[p, q func(x A) Prop](h forall(x A) p(x) <-> q(x)) (exists(x A) p(x)) <-> (exists(x A) q(x)) {
+	constructor
+	{
+		intro {x, hx}
+		exact Exists.Intro(x, h(x).mp(hx))
+	}
+	{
+		intro {x, hx}
+		exact Exists.Intro(x, h(x).mpr(hx))
+	}
+}
+
+// ImpCongrCtx is ImpCongr where the consequent is simplified with the
+// simplified antecedent as a hypothesis.
+theorem ImpCongrCtx(ha a <-> a2, hb a2 -> (b <-> b2)) (a -> b) <-> (a2 -> b2) {
+	exact Iff.Mk(func(f a -> b, x a2) { hb(x).mp(f(ha.mpr(x))) }, func(f a2 -> b2, x a) { hb(ha.mp(x)).mpr(f(ha.mp(x))) })
+}
+
+// Quantifiers whose body became trivial.
+@simp
+theorem ExistsFalse() (exists(x A) False) <-> False {
+	exact Iff.Mk(
+		func(h exists(x A) False) {
+			switch h {
+			case Intro(_, f): f
+			}
+		},
+		func(f False) { False.Rec[motive: func(_ False) { exists(x A) False }](f) },
+	)
+}
+
+@simp
+theorem ForallTrue() (forall(x A) True) <-> True {
+	exact Iff.Mk(func(_ forall(x A) True) { True.Intro }, func(_ True, x A) { True.Intro })
+}
+
+@simp
+theorem ImpTrue() (a -> True) <-> True {
+	exact Iff.Mk(func(_ a -> True) { True.Intro }, func(_ True, x a) { True.Intro })
+}

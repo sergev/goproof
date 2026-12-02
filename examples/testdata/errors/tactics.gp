@@ -170,10 +170,9 @@ theorem injectionNames(m, n Nat, h Nat.Succ(m) == Nat.Succ(n)) m == n {
 	injection h as h1, h2 // ERROR "2 names, but 1 equation$"
 }
 
-// §7.4: funext needs std/logic, and an equation between functions.
-theorem funextNoLogic(f, g func(Nat) Nat, h forall(x Nat) f(x) == g(x)) f == g {
-	funext x // ERROR "needs the theorem Funext of std/logic"
-	exact h(x)
+// §7.4: funext needs an equation between functions.
+theorem funextNotFunctions(a, b Nat) a == b {
+	funext x // ERROR "funext: the target is not an equation between functions"
 }
 
 // §7.5: induction using needs an eliminator whose type ends in motive(x).

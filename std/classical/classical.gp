@@ -70,7 +70,7 @@ theorem Em(q Prop) q || !q {
 	var same q -> u == v = proof {
 		intro hq
 		var hp func(x Prop) { x == True || q } == func(x Prop) { x == False || q } = proof {
-			apply logic.Funext
+			apply Funext
 			intro x
 			exact logic.Propext(Iff.Mk(func(_ x == True || q) { Or.Inr(hq) }, func(_ x == False || q) { Or.Inr(hq) }))
 		}

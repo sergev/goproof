@@ -43,9 +43,11 @@ Packages are constructive and use no axioms, except:
 
 | Package | Axioms | Why |
 |:---|:---|:---|
-| `std/logic` | `Propext`, `Quot.Sound` | it declares `Propext`, and proves `Funext` from quotients |
+| `std/logic` | `Propext`, `Quot.Sound` | it declares `Propext` |
 | `std/classical` | `Choice`, `Propext`, `Quot.Sound` | it declares `Choice`, and proves excluded middle from it |
 | `std/set` | `Propext`, `Quot.Sound` | set extensionality |
+
+The prelude's `Funext` depends on `Quot.Sound`, and so does a proof that uses it, as one by `funext` or by `simp` in the body of a function literal: a package that allows no axiom cannot.
 
 A new axiom needs a reason in this table, and an entry in `allowed` in `std_test.go`.
 

@@ -11,7 +11,10 @@ import (
 // simp (§7.8) rewrites the target bottom-up to a fixed point. Terms are
 // rewritten with == proofs, combined by CongrArg; propositions with <->
 // proofs, combined by the congruence lemmas of the connectives, so that
-// no axiom is needed. It does not rewrite under binders.
+// no axiom is needed. Under forall and exists, the bound variable is a
+// local while the body is rewritten (ForallCongr, ExistsCongr), and so
+// is the antecedent of an implication (ImpCongrCtx); under a function
+// literal, terms are rewritten through Funext, which needs Quot.Sound.
 
 // maxSimpSteps bounds the rewrites of one simp.
 const maxSimpSteps = 5000
@@ -209,9 +212,14 @@ func (s *simpRun) term(t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	if r, ok := s.memo[t]; ok {
 		return r.to, r.proof
 	}
+	if t.Kind() == kernel.KLam {
+		u, p := s.lambda(t)
+		s.memo[t] = simpResult{u, p}
+		return u, p
+	}
 	A := e.inferType(s.pos, t)
 	l := e.sortOfType(s.pos, A)
-	cur, proof := s.congr(t)
+	cur, proof := s.congr(t, false)
 	if u, p := s.ground(cur, A); p != nil {
 		proof, cur = eqTrans(A, l, t, cur, u, proof, p), u
 	}
@@ -219,10 +227,16 @@ func (s *simpRun) term(t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 		s.e.c.poll()
 		u, p := s.rewriteTop(cur, false)
 		if p == nil {
-			break
+			// Last, function literals among the arguments, which need
+			// Funext: a rule at the head, as DitePos, may make it moot.
+			if u, p = s.congr(cur, true); p == nil {
+				break
+			}
+			proof, cur = eqTrans(A, l, t, cur, u, proof, p), u
+			continue
 		}
 		proof = eqTrans(A, l, t, cur, u, proof, p)
-		v, q := s.congr(u)
+		v, q := s.congr(u, false)
 		proof = eqTrans(A, l, t, u, v, proof, q)
 		cur = v
 	}
@@ -232,8 +246,8 @@ func (s *simpRun) term(t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 
 // congr rewrites the arguments of the application t that it may: those
 // whose binders are not instance-implicit or dependent, and that are not
-// types or proofs.
-func (s *simpRun) congr(t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+// types or proofs; function literals only if lambdas.
+func (s *simpRun) congr(t *kernel.Expr, lambdas bool) (*kernel.Expr, *kernel.Expr) {
 	e := s.e
 	f, args := kernel.AppArgs(t)
 	if len(args) == 0 || t.HasLooseBVars() || f.Kind() == kernel.KLam {
@@ -255,7 +269,7 @@ func (s *simpRun) congr(t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 			continue
 		}
 		aty := e.inferType(s.pos, a)
-		if w := e.whnf(s.pos, aty); w.Kind() == kernel.KSort || e.isProp(&syntax.Name{}, aty) {
+		if w := e.whnf(s.pos, aty); w.Kind() == kernel.KSort || e.isProp(&syntax.Name{}, aty) || a.Kind() == kernel.KLam && !lambdas {
 			continue
 		}
 		a2, p := s.term(a)
@@ -532,13 +546,112 @@ func (s *simpRun) propCongr(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 		}
 		return kernel.App(f, a2), kernel.App(preludeConst("NotCongr"), args[0], a2, ha)
 	case p.Kind() == kernel.KPi && !p.Body().HasLooseBVars() && e.isProp(&syntax.Name{}, p.Type()):
-		return two(p.Type(), p.Body(), func(a, b *kernel.Expr) *kernel.Expr { return kernel.Pi(p.Name(), p.Info(), a, b) }, "ImpCongr")
+		return s.implication(p)
+	case p.Kind() == kernel.KPi:
+		return s.forall(p)
+	case isPrelude(f, "Exists") && len(args) == 2 && args[1].Kind() == kernel.KLam:
+		return s.exists(p, f, args[0], args[1])
 	}
 	q, h := s.term(p)
 	if h == nil {
 		return p, nil
 	}
 	return q, kernel.App(preludeConst("IffOfEq"), p, q, h)
+}
+
+// under runs f with the local x in scope. If x is a proof, it serves
+// the discharge of hypotheses, and the memo is set aside, since terms may
+// simplify further with it.
+func (s *simpRun) under(x *kernel.Expr, f func()) {
+	e := s.e
+	saved, memo := e.scope, s.memo
+	e.scope = append(slices.Clone(e.scope), binding{name: x.Name(), fvar: x})
+	if e.isProp(&syntax.Name{}, x.Type()) {
+		s.memo = map[*kernel.Expr]simpResult{}
+	}
+	defer func() { e.scope, s.memo = saved, memo }()
+	f()
+}
+
+// implication rewrites a -> b: b with the rewritten a as a hypothesis,
+// by ImpCongrCtx, unless the result would mention it.
+func (s *simpRun) implication(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	e := s.e
+	a, b := p.Type(), p.Body()
+	a2, ha := s.prop(a)
+	hx := kernel.NewLocal(p.Name(), kernel.BDefault, a2)
+	var b2, hb *kernel.Expr
+	s.under(hx, func() { b2, hb = s.prop(b) })
+	if hb != nil && occurs(hx, b2) {
+		b2, hb = s.prop(b)
+	}
+	if ha == nil && hb == nil {
+		return p, nil
+	}
+	if hb == nil {
+		b2, hb = b, kernel.App(preludeConst("IffRefl"), b)
+	}
+	if ha == nil {
+		ha = kernel.App(preludeConst("IffRefl"), a)
+	}
+	q := kernel.Pi(p.Name(), p.Info(), a2, b2)
+	return q, kernel.App(preludeConst("ImpCongrCtx"), a, b, a2, b2, ha, e.lamOver([]*kernel.Expr{hx}, hb))
+}
+
+// forall rewrites the body of forall(x A) p(x), by ForallCongr.
+func (s *simpRun) forall(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	e := s.e
+	A := p.Type()
+	x := kernel.NewLocal(p.Name(), kernel.BDefault, A)
+	body := kernel.Instantiate(p.Body(), x)
+	var q, h *kernel.Expr
+	s.under(x, func() { q, h = s.prop(body) })
+	if h == nil {
+		return p, nil
+	}
+	xs := []*kernel.Expr{x}
+	u := e.sortOfType(s.pos, A)
+	proof := kernel.App(preludeConst("ForallCongr", u), A, e.lamOver(xs, body), e.lamOver(xs, q), e.lamOver(xs, h))
+	return kernel.Pi(p.Name(), p.Info(), A, e.abstract(q, x)), proof
+}
+
+// exists rewrites the body of exists(x A) p(x), whose predicate pred is
+// a function literal, by ExistsCongr.
+func (s *simpRun) exists(p, f, A, pred *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	e := s.e
+	x := kernel.NewLocal(pred.Name(), kernel.BDefault, A)
+	body := kernel.Instantiate(pred.Body(), x)
+	var q, h *kernel.Expr
+	s.under(x, func() { q, h = s.prop(body) })
+	if h == nil {
+		return p, nil
+	}
+	xs := []*kernel.Expr{x}
+	Q := e.lamOver(xs, q)
+	u := e.sortOfType(s.pos, A)
+	return kernel.App(f, A, Q), kernel.App(preludeConst("ExistsCongr", u), A, pred, Q, e.lamOver(xs, h))
+}
+
+// lambda rewrites the body of the function literal t, by Funext.
+func (s *simpRun) lambda(t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	e := s.e
+	funext := kernel.MkName(preludePath, "Funext")
+	if _, ok := e.c.env.Lookup(funext); !ok {
+		return t, nil // in the prelude
+	}
+	A := t.Type()
+	x := kernel.NewLocal(t.Name(), kernel.BDefault, A)
+	body := kernel.Instantiate(t.Body(), x)
+	var b2, h *kernel.Expr
+	s.under(x, func() { b2, h = s.term(body) })
+	if h == nil {
+		return t, nil
+	}
+	xs := []*kernel.Expr{x}
+	Bx := e.inferType(s.pos, body)
+	u, v := e.sortOfType(s.pos, A), e.sortOfType(s.pos, Bx)
+	g := kernel.Lam(t.Name(), t.Info(), A, e.abstract(b2, x))
+	return g, kernel.App(kernel.Const(funext, u, v), A, e.lamOver(xs, Bx), t, g, e.lamOver(xs, h))
 }
 
 // simpTactic runs simp at its locations.

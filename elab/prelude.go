@@ -12,6 +12,10 @@ import (
 	"goproof/syntax"
 )
 
+// lateFiles are the files of the prelude checked after quotients are
+// added: they use Quot.Sound.
+var lateFiles = map[string]bool{"prelude/funext.gp": true}
+
 // LoadPrelude elaborates the prelude, std/prelude, into env, which must
 // be empty. It declares the kernel's built-in types first, and enables
 // string literals and quotients once the prelude has declared what they
@@ -26,7 +30,7 @@ func LoadPrelude(fset *syntax.FileSet, env *kernel.Env) (*Package, error) {
 	}
 	slices.Sort(names)
 	diags := diag.NewList(fset)
-	var files []*syntax.SourceFile
+	var files, late []*syntax.SourceFile
 	for _, name := range names {
 		src, err := fs.ReadFile(std.Prelude, name)
 		if err != nil {
@@ -34,7 +38,11 @@ func LoadPrelude(fset *syntax.FileSet, env *kernel.Env) (*Package, error) {
 		}
 		f, errs := syntax.ParseFile(fset, "std/"+name, src)
 		diags.AddSyntax(errs)
-		files = append(files, f)
+		if lateFiles[name] {
+			late = append(late, f)
+		} else {
+			files = append(files, f)
+		}
 	}
 	var builtins []kernel.Name
 	for _, n := range []string{"Nat", "Bool"} {
@@ -61,6 +69,20 @@ func LoadPrelude(fset *syntax.FileSet, env *kernel.Env) (*Package, error) {
 	declareKernel(env, pkg.Scope, kernel.MkName(preludePath, "Quot"))
 	for _, n := range []string{"Mk", "Lift", "Ind", "Sound"} {
 		declareKernel(env, pkg.Scope, kernel.MkName(preludePath, "Quot", n))
+	}
+	// The files that need quotients.
+	if late != nil {
+		more := Check(fset, late, env, &Config{Path: preludePath, Universe: pkg}, diags)
+		if len(diags.Diagnostics()) > 0 {
+			var b strings.Builder
+			diags.Print(&b, false)
+			return nil, fmt.Errorf("prelude:\n%s", b.String())
+		}
+		for name, o := range more.Scope {
+			pkg.Scope[name] = o
+		}
+		pkg.Simps = append(pkg.Simps, more.Simps...)
+		pkg.Instances = append(pkg.Instances, more.Instances...)
 	}
 	// true and false are predeclared in their own right (§6.13).
 	for _, n := range []string{"true", "false"} {

@@ -100,7 +100,7 @@ Notes:
 - **`generalize`** replaces the occurrences of `e` in the target that are equal to it as terms (`replaceTerm`), and checks the result with the kernel.
 - **`subst`** (`tactic_equations.go`) follows the case tree's solution of equations (Elaborator.md §10.2). For `h : e == x`, the motive is `λ(b, h'). Π(deps). target`, with `b` for `x` and `h'` for `h`, where `deps` are the hypotheses that depend on `x` or `h`; for `h : x == e`, it is `λ(b). R(b) -> R(x)`, started from the identity, and the goal may not mention `h`.
 - **`injection`** applies `T.NoConfusion` to the target. For the same constructor, its type unfolds to `(a1 == b1 -> … -> target) -> target`, so the new goal is the function's domain, and the equations are introduced from it; trivial ones are hidden. For different constructors, it is the target itself, which closes the goal.
-- **`funext`** needs `std/logic`'s `Funext` in the environment, and β-reduces `f(x)` and `g(x)` when `f` or `g` is a function literal.
+- **`funext`** uses the prelude's `Funext`, and β-reduces `f(x)` and `g(x)` when `f` or `g` is a function literal.
 - **`trace`** adds a note with the goals (`diag.List.Notef`); with no goals, it is the one tactic that may still run.
 
 ## 4. Rewriting and unfolding

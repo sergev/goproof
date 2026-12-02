@@ -587,6 +587,9 @@ func (w *refWalker) expr(e syntax.Expr) {
 		w.expr(e.Body)
 		w.pop(n)
 	case *syntax.Exists:
+		if w.c.conf.Universe == nil { // in the prelude, exists needs Exists
+			w.ref(w.c.pkg.Scope["Exists"])
+		}
 		n := w.params(e.Params)
 		w.expr(e.Body)
 		w.pop(n)

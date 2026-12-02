@@ -28,7 +28,7 @@ var [A Type]
 func Mem(x A, s Set[A]) Prop { s(x) }
 
 theorem SetExt[s, t Set[A]](h forall(x A) Mem(x, s) <-> Mem(x, t)) s == t {
-	exact logic.Funext(func(x A) { logic.Propext(h(x)) })
+	exact Funext(func(x A) { logic.Propext(h(x)) })
 }
 
 func Empty() Set[A] { func(_ A) { False } }
@@ -73,7 +73,7 @@ func F(x Nat) Nat { x }
 func G(x Nat) Nat { 0 + x }
 
 theorem FEqG() F == G {
-	exact logic.Funext(func(x Nat) { x.ZeroAdd().Symm() })
+	exact Funext(func(x Nat) { x.ZeroAdd().Symm() })
 }
 
 func Val() Nat { Eq.Rec[motive: func(_ func(Nat) Nat, _ F == _) { Nat }](0, FEqG) }
