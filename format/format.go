@@ -82,7 +82,8 @@ func (p *printer) line(pos syntax.Pos) int {
 // sameLine reports whether two positions are on the same source line.
 func (p *printer) sameLine(a, b syntax.Pos) bool { return p.line(a) == p.line(b) }
 
-// write writes text. Tabs in it are escaped, so they do not separate cells.
+// write writes text. Tabs, form feeds, and vertical tabs in it are escaped,
+// so tabwriter does not take them as cell or line breaks.
 func (p *printer) write(s string) {
 	if p.pendingNL {
 		p.nl()
@@ -96,7 +97,7 @@ func (p *printer) write(s string) {
 		p.buf.WriteString(strings.Repeat("\t", p.indent))
 		p.lineStart = false
 	}
-	if strings.ContainsRune(s, '\t') {
+	if strings.ContainsAny(s, "\t\f\v") {
 		s = esc + s + esc
 	}
 	p.buf.WriteString(s)
