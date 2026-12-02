@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Serge Vakulenko
 # SPDX-License-Identifier: MIT
 
-.PHONY: all build install test lint check golden asdl fuzz docs docs-pdf clean
+.PHONY: all build install test lint check golden asdl fuzz bench docs docs-pdf clean
 
 BINDIR ?= $(HOME)/.local/bin
 
@@ -57,6 +57,13 @@ fuzz:
 			echo "$$out" | tail -1; \
 		done; \
 	done
+
+# Benchmarks of a cold check of std/..., the examples, and the stress
+# package (cmd/goproof/testdata/stress), into bench.txt; compare two runs
+# with benchstat (golang.org/x/perf).
+bench:
+	@($(LIMIT) go test ./cmd/goproof -run '^$$' -bench . -benchtime=1x -count=5 > bench.txt) || { cat bench.txt; exit 1; }
+	@cat bench.txt
 
 # docs: the SVG figures and the PDFs; docs-pdf: only the PDFs (pandoc
 # with typst). The SVGs are committed, the PDFs are not.

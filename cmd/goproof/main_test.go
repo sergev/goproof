@@ -31,6 +31,10 @@ func TestCheck(t *testing.T) {
 	if code, _, stderr := runCmd(t, "", "check", "../../examples/testdata/errors/lookalike.gp"); code != 0 || !strings.Contains(stderr, "warning: identifier nаt mixes Cyrillic") {
 		t.Errorf("check lookalike.gp: exit %d\n%s", code, stderr)
 	}
+	code, _, stderr = runCmd(t, "", "check", "-cache=false", "-stats", "../../elab/testdata/decls.gp")
+	if code != 0 || !strings.Contains(stderr, "peak heap") || !strings.Contains(stderr, "slowest declarations:\n") || !strings.Contains(stderr, "decls.gp:") {
+		t.Errorf("check -stats: exit %d\n%s", code, stderr)
+	}
 	if code, _, _ := runCmd(t, "", "check", "-color=sometimes"); code != 2 {
 		t.Errorf("bad flag: exit %d", code)
 	}

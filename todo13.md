@@ -18,13 +18,6 @@ Design decisions:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T4. Benchmarks
-- [ ] `goproof check -stats`: print the time and peak heap of each package, and the five slowest declarations, to standard error.
-- [ ] A stress package in `cmd/goproof/testdata/stress/`: deep structural and well-founded recursion, large `decide` and `omega` goals, and long `simp` chains, each well within the default memory limit. Being under `testdata`, `make check` skips it.
-- [ ] `cmd/goproof/bench_test.go`: `BenchmarkCheckStd`, `BenchmarkCheckExamples`, and `BenchmarkCheckStress`, cold and with no cache, reporting peak heap with `b.ReportMetric`.
-- [ ] `make bench`: run them under the usual limits, with `-count=5`, into `bench.txt`.
-- Done when: `make bench` runs in under a minute, and its output shows time and memory for each benchmark.
-
 ## T5. CI
 - [ ] `.github/workflows/ci.yml`, on pushes to `main` and on pull requests, with Go 1.24 and stable:
   - `make lint` (gofmt, `go vet`, `goproof fmt -l examples std`);

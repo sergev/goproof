@@ -6,6 +6,7 @@ package elab
 import (
 	"io"
 	"maps"
+	"time"
 
 	"goproof/diag"
 	"goproof/kernel"
@@ -30,6 +31,9 @@ type Config struct {
 	// package, with one error. It should be the function given to the
 	// kernel's Env.SetInterrupt, and keep failing once it has failed.
 	Interrupt func() error
+	// Time, if set, receives the time taken by each group of
+	// declarations, named by its first, and by each directive.
+	Time func(pos syntax.Pos, name string, d time.Duration)
 
 	builtins []kernel.Name // kernel declarations in the package block
 }
@@ -164,6 +168,7 @@ func (c *checker) checkGroup(g *group) {
 		return
 	}
 	defer c.at(g.decls[0].decl.Pos())()
+	defer c.timed(g.decls[0].decl.Pos(), g.decls[0].obj.Name)()
 	c.elabGroup(g)
 	c.registerSimps(g)
 }

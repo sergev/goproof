@@ -23,8 +23,9 @@ func (c *checker) directives() {
 			if !ok {
 				continue
 			}
-			restore := c.at(dir.Pos())
+			restore, done := c.at(dir.Pos()), c.timed(dir.Pos(), "#"+dir.Name.Name)
 			e.protect(func() {
+				defer done()
 				defer restore()
 				e.pushVars()
 				e.directive(dir)

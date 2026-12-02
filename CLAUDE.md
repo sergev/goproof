@@ -99,6 +99,7 @@ make check        # goproof check std/... and examples, limited
 make golden       # regenerate golden files; review the diff
 make asdl         # validate doc/*.asdl (needs pyasdl)
 make fuzz         # every fuzz target for FUZZTIME (3m), limited
+make bench        # benchmarks of a cold check, into bench.txt
 make docs         # SVG figures and PDFs (make -C doc)
 ```
 

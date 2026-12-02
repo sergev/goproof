@@ -27,7 +27,7 @@ func checkClean(t *testing.T, path string, allowSorry bool) {
 	t.Helper()
 	fset := syntax.NewFileSet()
 	list := diag.NewList(fset)
-	if err := checkPaths(fset, []string{path}, "", nil, io.Discard, list); err != nil {
+	if err := checkPaths(fset, []string{path}, "", nil, nil, io.Discard, list); err != nil {
 		t.Fatal(err)
 	}
 	for _, d := range list.Diagnostics() {
@@ -36,4 +36,10 @@ func checkClean(t *testing.T, path string, allowSorry bool) {
 		}
 		t.Errorf("%s: %s", fset.Position(d.Pos), d.Msg)
 	}
+}
+
+// TestStress checks the benchmarks' stress package: no errors and no
+// warnings.
+func TestStress(t *testing.T) {
+	checkClean(t, "testdata/stress", false)
 }

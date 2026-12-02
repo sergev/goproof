@@ -58,6 +58,7 @@ func defaultLimit() memSize {
 // until reset: what the check does after may follow from it.
 type memGuard struct {
 	limit   int64
+	peak    int64 // the largest live heap seen since reset
 	err     error
 	samples []metrics.Sample
 }
@@ -73,7 +74,9 @@ func (g *memGuard) check() error {
 	}
 	// The live heap of the last collection: the soft limit makes the
 	// collector run more often as it nears the limit.
-	if g.heap() > g.limit/10*9 {
+	h := g.heap()
+	g.peak = max(g.peak, h)
+	if h > g.limit/10*9 {
 		g.err = fmt.Errorf("memory limit exceeded (%s)", formatSize(g.limit))
 	}
 	return g.err
@@ -87,5 +90,5 @@ func (g *memGuard) heap() int64 {
 	return 0
 }
 
-// reset clears a failure, for the next package.
-func (g *memGuard) reset() { g.err = nil }
+// reset clears a failure and the peak, for the next package.
+func (g *memGuard) reset() { g.err, g.peak = nil, g.heap() }

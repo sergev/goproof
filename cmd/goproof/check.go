@@ -11,6 +11,7 @@ import (
 	"runtime/debug"
 	"slices"
 	"strings"
+	"time"
 
 	"goproof/cache"
 	"goproof/diag"
@@ -27,10 +28,11 @@ func check(args []string, stdout, stderr io.Writer) int {
 	var color diag.ColorMode
 	fs.Var(&color, "color", "colorize diagnostics: auto, always, or never")
 	useCache := fs.Bool("cache", true, "reuse the packages checked before, from $GOPROOFCACHE or the user cache directory")
+	showStats := fs.Bool("stats", false, "print the time and memory of each package, and the slowest declarations")
 	maxMem := defaultLimit()
 	fs.Var(&maxMem, "maxmem", "fail a check whose heap exceeds this size: bytes, KiB, MiB, or GiB")
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "usage: goproof check [-color=auto|always|never] [-maxmem=size] [files, directories, or dir/...]")
+		fmt.Fprintln(stderr, "usage: goproof check [-color=auto|always|never] [-maxmem=size] [-stats] [files, directories, or dir/...]")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -52,7 +54,11 @@ func check(args []string, stdout, stderr io.Writer) int {
 	// The collector works harder as the heap nears the limit.
 	defer debug.SetMemoryLimit(debug.SetMemoryLimit(int64(maxMem)))
 	guard := newMemGuard(int64(maxMem))
-	if err := checkPaths(fset, paths, cacheDir, guard, stdout, diags); err != nil {
+	var st *stats
+	if *showStats {
+		st = &stats{}
+	}
+	if err := checkPaths(fset, paths, cacheDir, guard, st, stdout, diags); err != nil {
 		fmt.Fprintf(stderr, "goproof: %v\n", err)
 		code = 1
 	}
@@ -63,6 +69,9 @@ func check(args []string, stdout, stderr io.Writer) int {
 		useColor = color == diag.ColorAlways
 	}
 	diags.Print(stderr, useColor)
+	if st != nil {
+		st.print(stderr, fset)
+	}
 	if diags.ErrorCount() > 0 {
 		return 1
 	}
@@ -73,7 +82,7 @@ func check(args []string, stdout, stderr io.Writer) int {
 // dir/..., or files, which form one package. The packages they import are
 // checked first, in the same environment (spec §6.1). Only the packages
 // named print the output of their directives.
-func checkPaths(fset *syntax.FileSet, paths []string, cacheDir string, guard *memGuard, stdout io.Writer, diags *diag.List) error {
+func checkPaths(fset *syntax.FileSet, paths []string, cacheDir string, guard *memGuard, st *stats, stdout io.Writer, diags *diag.List) error {
 	var dirs, files []string
 	for _, p := range paths {
 		if tree, ok := strings.CutSuffix(p, "..."); ok {
@@ -135,10 +144,11 @@ func checkPaths(fset *syntax.FileSet, paths []string, cacheDir string, guard *me
 	env.SetInterrupt(interrupt)
 	checked := map[string]*elab.Package{}
 	keys := map[string]string{}
-	for _, p := range l.Order() {
-		if guard != nil {
-			guard.reset()
-		}
+	var timeDecl func(syntax.Pos, string, time.Duration)
+	if st != nil {
+		timeDecl = st.decl
+	}
+	checkPackage := func(p *module.Package) {
 		imports := map[string]*elab.Package{}
 		var importList []*elab.Package
 		importKeys := map[string]string{}
@@ -159,16 +169,16 @@ func checkPaths(fset *syntax.FileSet, paths []string, cacheDir string, guard *me
 			if err != nil {
 				// Elaborating again would run out of memory too.
 				diags.Errorf(p.Files[0].Pos(), "%v", err)
-				continue
+				return
 			}
 			if pkg != nil {
 				checked[p.Path] = pkg
-				continue
+				return
 			}
 		}
 		var buf bytes.Buffer
 		start, errs := len(env.Records()), diags.Len()
-		pkg := elab.Check(fset, p.Files, env, &elab.Config{Path: p.Path, Universe: prelude, Imports: imports, Out: &buf, Interrupt: interrupt}, diags)
+		pkg := elab.Check(fset, p.Files, env, &elab.Config{Path: p.Path, Universe: prelude, Imports: imports, Out: &buf, Interrupt: interrupt, Time: timeDecl}, diags)
 		out.Write(buf.Bytes())
 		if p.Path != "" {
 			checked[p.Path] = pkg
@@ -177,6 +187,21 @@ func checkPaths(fset *syntax.FileSet, paths []string, cacheDir string, guard *me
 			// A package with no diagnostics at all is cached.
 			e := &cache.Entry{Key: key, Records: env.Records()[start:], View: pkg.View(), Output: buf.Bytes()}
 			cache.Store(cacheDir, p.Path, e) // a failure only loses the cache
+		}
+	}
+	for _, p := range l.Order() {
+		start := time.Now()
+		cached := cacheHits
+		if guard != nil {
+			guard.reset()
+		}
+		checkPackage(p)
+		if st != nil {
+			ps := pkgStat{name: p.Dir, time: time.Since(start), cached: cacheHits > cached}
+			if guard != nil {
+				ps.peak = max(guard.peak, guard.heap())
+			}
+			st.pkgs = append(st.pkgs, ps)
 		}
 	}
 	return nil

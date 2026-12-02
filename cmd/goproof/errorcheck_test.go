@@ -94,7 +94,7 @@ func errorCheck(t *testing.T, path string, files []string) {
 		defer debug.SetMemoryLimit(debug.SetMemoryLimit(int64(limit)))
 		guard = newMemGuard(int64(limit))
 	}
-	if err := checkPaths(fset, []string{path}, "", guard, io.Discard, list); err != nil {
+	if err := checkPaths(fset, []string{path}, "", guard, nil, io.Discard, list); err != nil {
 		t.Fatalf("%s: %v", path, err)
 	}
 	abs := func(p string) string {

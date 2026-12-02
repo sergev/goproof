@@ -2,6 +2,7 @@ package elab
 
 import (
 	"errors"
+	"time"
 
 	"goproof/kernel"
 	"goproof/syntax"
@@ -21,6 +22,16 @@ func (c *checker) at(pos syntax.Pos) func() {
 	old := c.active
 	c.active = pos
 	return func() { c.active = old }
+}
+
+// timed starts timing a declaration or directive for Config.Time, and
+// returns a function that stops it.
+func (c *checker) timed(pos syntax.Pos, name string) func() {
+	if c.conf.Time == nil {
+		return func() {}
+	}
+	start := time.Now()
+	return func() { c.conf.Time(pos, name, time.Since(start)) }
 }
 
 // poll stops the check if Config.Interrupt fails.
