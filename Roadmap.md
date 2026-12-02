@@ -87,9 +87,6 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
 
 ## 3. Milestones
 
-- **M9. Modules and tooling.**
-  - Packages and imports, `.gpo` caching, and `goproof check ./...`.
-  - The standard packages import each other: excluded middle in `std/classical`, and the `Nat` lemmas that `std/list` and `std/int` prove again become imports of `std/nat`.
 - **M10. Classes, structures, and notation.**
   - Interface instance resolution and struct projections and inheritance.
   - Operators (`+`, `*`, `==`, `<=`) dispatched through classes.
