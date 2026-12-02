@@ -14,6 +14,7 @@ goproof check examples/tpil/...
 |:---|:---|
 | [props](props) | Propositions and Proofs, with all exercises |
 | [quant](quant) | Quantifiers and Equality, with all exercises |
+| [classes](classes) | Type Classes |
 | [indtypes](indtypes) | Inductive Types, with all exercises (`inductive` is a keyword) |
 | [recursion](recursion) | Induction and Recursion, with all exercises |
 | [structs](structs) | Structures and Records |
@@ -59,3 +60,8 @@ These are the examples that are left out or written differently, because Goproof
 | `Tuple`, `swap_sum` (`Subtype`, `Sum`) | library | left out | M15 |
 | `{ p with y := 3 }`, `{ p, q with x := 6 }` | structure updates | copy the fields | long term |
 | `deriving Repr` | — | `#eval` prints any value | — |
+| `instance [Inhabited α] [Inhabited β] : Inhabited (α × β)` | **bug**: `[A, B Inhabited]`, with several names, does not give each its instance: `B` gets the type `Inhabited[A]` | `[A Inhabited, B Inhabited]` | — |
+| `(default : Nat × Bool)` | **bug**: a conversion through an instantiated generic type, `Prod[Nat, Bool](e)` or `List[Nat](Nil)`, is taken for an application: "is not a function" | a function with the result type | — |
+| `default` as a member name | `default` is a keyword | `Default` | — |
+| `CoeSort`, `CoeFun`, `CoeDep`, `Coe Bool Prop` | coercions are inserted only by conversions | `S.carrier`, `f.mor` | — |
+| `outParam`, `@[default_instance]`, `priority`, `local`/`scoped` instances, `ToString`, `OfNat` for user types, `Float` | — | left out; a named instance passed by key stands for a local one | — |
