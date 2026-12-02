@@ -40,12 +40,6 @@ Design decisions, to be confirmed in T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T5. Extensionality, destructuring, and custom induction
-- [ ] `funext x, y`: through `Funext`; an error naming `std/logic` when it is not in the environment.
-- [ ] Destructuring and `cases` on a hypothesis remove it, as decided in T1. Regenerate the `.out` files and review the changes in the printed goals.
-- [ ] `induction x using r`: instantiate the eliminator's motive with the target abstracted over `x`, and make its explicit minor premises the cases. Errors: `r` has no motive, or its major premise does not fit `x`.
-- Done when: test files cover each, including `induction … using` with an eliminator written as a theorem.
-
 ## T6. Locations
 - [ ] `at *` and `|-` for `simp`, `rewrite`, and `unfold`. `at *` skips hypotheses it cannot change, and fails only if it changes nothing.
 - Done when: tests cover a mix of hypotheses and the target, and `at *` with dependent hypotheses.

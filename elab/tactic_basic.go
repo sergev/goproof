@@ -353,7 +353,12 @@ func (e *elab) localTactic(st *proofState, d syntax.LocalDecl) {
 		e.resume(false)
 	})
 	if destruct {
-		x := e.have(st, "_", e.instantiate(tys[0]), e.instantiate(vals[0]), d.Pos())
+		// A local of the context is taken apart in place, and leaves it
+		// (§7.3); another value is named first.
+		x := e.instantiate(vals[0])
+		if x.Kind() != kernel.KFVar || x.Value() != nil || !slices.ContainsFunc(g.scope, func(b binding) bool { return b.fvar == x }) {
+			x = e.have(st, "_", e.instantiate(tys[0]), x, d.Pos())
+		}
 		var pats []syntax.Pattern
 		for _, id := range names {
 			pats = append(pats, &syntax.NamePat{Span: syntax.Span{From: id.Pos(), To: id.End()}, Name: &syntax.Path{Parts: []*syntax.Ident{id}}})

@@ -245,3 +245,46 @@ func isTrivialEq(t *kernel.Expr) bool {
 	}
 	return false
 }
+
+// funext runs funext x, y (§7.4): for each name, or once without names,
+// it reduces f == g between functions to f(x) == g(x) by Funext of
+// std/logic, and introduces x.
+func (e *elab) funext(st *proofState, t *syntax.Funext) {
+	fe := kernel.MkName("std/logic", "Funext")
+	if _, ok := e.c.env.Lookup(fe); !ok {
+		e.tfail(st, t.Pos(), "funext needs the theorem Funext of std/logic (§8.7): import it")
+	}
+	names := []string{""}
+	if t.Names != nil {
+		names = nil
+		for _, id := range t.Names {
+			names = append(names, id.Name)
+		}
+	}
+	pos := t.Pos()
+	for _, name := range names {
+		target := e.target(st.goals[0])
+		F, f, g, ok := eqSides(target)
+		if !ok {
+			F, f, g, ok = eqSides(e.whnf(pos, target))
+		}
+		var pi *kernel.Expr
+		if ok {
+			pi = e.whnf(pos, F)
+		}
+		if !ok || pi.Kind() != kernel.KPi {
+			e.tfail(st, pos, "funext: the target is not an equation between functions")
+		}
+		A := pi.Type()
+		x := kernel.NewLocal(pi.Name(), kernel.BDefault, A)
+		Bx := kernel.Instantiate(pi.Body(), x)
+		u, v := e.sortOfType(pos, A), e.sortOfType(pos, Bx)
+		B := kernel.LamOver([]*kernel.Expr{x}, Bx)
+		nt := kernel.PiOver([]*kernel.Expr{x}, e.eq(pos, Bx, kernel.App(f, x), kernel.App(g, x)))
+		g0 := st.goals[0]
+		ng := e.newGoal(nt, g0.scope, pos)
+		e.assign(e.goalMeta(g0), kernel.App(kernel.Const(fe, u, v), A, B, f, g, ng.mv))
+		st.goals[0] = ng
+		e.introOne(st, name, pos)
+	}
+}

@@ -1355,7 +1355,7 @@ theorem Split(p func(Nat) Prop, h exists(n Nat) p(n) && n > 0) exists(n Nat) p(n
 
 - **Proofs.** A definition of a proof adds a hypothesis; its value is forgotten.
 - **Other terms.** A definition of any other term adds a `let`, whose value stays visible.
-- **Destructuring** replaces the main goal with one in which the parts are named. It is case analysis (§7.5), so an existential is taken apart only when the target is a proposition. A hypothesis destructured by name is removed from the context, unless something else in it depends on it.
+- **Destructuring** replaces the main goal with one in which the parts are named. It is case analysis (§7.5), so an existential is taken apart only when the target is a proposition. A local destructured by name leaves the context, as with `cases`: what depends on it sees the parts instead.
 
 ### 7.4 Basic tactics
 
@@ -1523,7 +1523,6 @@ theorem Inj(m, n Nat, h Nat.Succ(m) == Nat.Succ(n)) m == n {
 - **Effect.** For a target `f == g` between functions, introduces the arguments as `x` and `y`, and leaves `f(x, y) == g(x, y)`. With no names, one argument is introduced, named after the parameter. The proof uses `Funext` of `std/logic` (§8.7), which must be in the environment, as for `rewrite` with `<->`.
 - **Fails if** the target is not an equation between functions of at least as many parameters as names, or `std/logic` is not in the environment.
 
-<!-- fragment -->
 ```go
 import _ "std/logic"
 
@@ -1571,7 +1570,7 @@ theorem Ind(n Nat) 0 + n == n {
 - **Indices.** Constructors that the indices rule out are left out: `cases` on a proof of `Even(1)` leaves no goals.
 - **Substitution.** In each goal, `e` is replaced by the constructor applied to new variables, and equations between indices are solved, as in `switch` (§5.11).
 - **Terms.** A term that is not a variable is first generalized: its occurrences in the target are replaced by a new variable.
-- **Hypotheses.** A hypothesis taken apart is removed from the context, unless something else in it depends on it; its name is then free for the new variables.
+- **Locals.** A local taken apart leaves the context, and its name is free for the new variables. What depends on it sees the constructor application instead.
 - **Fails if** the type of `e` is not inductive, or is a proposition while the target is not.
 
 **`induction x`** is `cases x` that also adds, for each recursive field, an *induction hypothesis*: the target with `x` replaced by the field.
@@ -1584,7 +1583,6 @@ theorem Ind(n Nat) 0 + n == n {
 
 - **Fails if** `r` has no such form, or its major premise does not have the type of `x`.
 
-<!-- fragment -->
 ```go
 // Strong induction on Nat, as an eliminator.
 theorem StrongRec[motive func(n Nat) Prop](step forall(n Nat) (forall(m Nat) m < n -> motive(m)) -> motive(n), n Nat) motive(n) {

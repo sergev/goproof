@@ -171,7 +171,9 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		e.substTactic(st, t)
 	case *syntax.Injection:
 		e.injection(st, t)
-	case *syntax.Funext, *syntax.Trace:
+	case *syntax.Funext:
+		e.funext(st, t)
+	case *syntax.Trace:
 		name := strings.ToLower(strings.TrimPrefix(fmt.Sprintf("%T", t), "*syntax."))
 		e.c.unsupported(t.Pos(), name, "M14")
 		panic(bailout{})

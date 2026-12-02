@@ -32,7 +32,7 @@ func (e *elab) casesTactic(st *proofState, t *syntax.Cases) {
 		e.resume(false)
 	})
 	v, ty = e.instantiate(v), e.instantiate(ty)
-	clauses := e.caseClauses(st, ty, t.Block, t.Pos(), nil)
+	clauses := e.caseClauses(st, v, ty, t.Block, t.Pos(), nil)
 	e.splitGoal(st, t.Pos(), v, ty, clauses)
 	e.runClauses(st, t.Block, clauses)
 }
@@ -41,15 +41,17 @@ func (e *elab) casesTactic(st *proofState, t *syntax.Cases) {
 // clause for every constructor with its fields named after the
 // constructor's. extra(c) names more locals after the fields, for
 // induction.
-func (e *elab) caseClauses(st *proofState, ty *kernel.Expr, block *syntax.CaseBlock, pos syntax.Pos, extra func(c kernel.Name) int) []*caseClause {
+func (e *elab) caseClauses(st *proofState, x, ty *kernel.Expr, block *syntax.CaseBlock, pos syntax.Pos, extra func(c kernel.Name) int) []*caseClause {
 	ii, f, args, ok := e.inductiveOf(pos, ty)
 	if !ok {
 		e.tfail(st, pos, "cases: %s is not an inductive type", e.str(ty))
 	}
 	g := st.goals[0]
+	// The scrutinee, a local, leaves the context: its name is free.
+	base := slices.DeleteFunc(slices.Clone(g.scope), func(b binding) bool { return b.fvar == x })
 	gen := func(c kernel.Name, tactics []syntax.Tactic, p syntax.Pos, end syntax.Pos) *caseClause {
 		var pats []syntax.Pattern
-		scope := slices.Clone(g.scope)
+		scope := slices.Clone(base)
 		for _, n := range e.fieldNames(c, f, args[:ii.NumParams]) {
 			n = freshName(scope, n)
 			scope = append(scope, binding{name: n})
@@ -84,7 +86,7 @@ func (e *elab) caseClauses(st *proofState, ty *kernel.Expr, block *syntax.CaseBl
 				e.tfail(st, tc.Ctor.Pos(), "case %s names %d variables, but has %d", tc.Ctor.Name, len(tc.Names), nf+extraOf(extra, ctor))
 			}
 			var pats []syntax.Pattern
-			scope := slices.Clone(g.scope)
+			scope := slices.Clone(base)
 			for k := range nf {
 				n := names[k]
 				var id *syntax.Ident

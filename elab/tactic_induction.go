@@ -13,8 +13,8 @@ import (
 // that depend on x, and the names after generalizing are generalized.
 func (e *elab) induction(st *proofState, t *syntax.Induction) {
 	if t.Using != nil {
-		e.c.unsupported(t.Using.Pos(), "induction using", "M14")
-		panic(bailout{})
+		e.inductionUsing(st, t)
+		return
 	}
 	g := st.goals[0]
 	pos := t.Var.Pos()
@@ -141,7 +141,14 @@ func (e *elab) induction(st *proofState, t *syntax.Induction) {
 	}
 	e.assign(e.goalMeta(g), kernel.App(proof, revArgs...))
 
-	// The cases, named by the case block or by default.
+	e.inductionCases(st, t, clauses, kept, reverted, "a constructor of "+e.str(f))
+}
+
+// inductionCases makes the goals of induction's clauses, named by the
+// case block or by default, and runs the block's tactics on them. what
+// describes the names a clause may have, for errors.
+func (e *elab) inductionCases(st *proofState, t *syntax.Induction, clauses []*inductionClause, kept, reverted []binding, what string) {
+	pos := t.Var.Pos()
 	byCtor := map[kernel.Name]*inductionClause{}
 	for _, cl := range clauses {
 		byCtor[cl.ctor] = cl
@@ -158,7 +165,7 @@ func (e *elab) induction(st *proofState, t *syntax.Induction) {
 					}
 				}
 				if cl == nil {
-					e.tfail(st, tc.Ctor.Pos(), "%s is not a constructor of %s", tc.Ctor.Name, e.str(f))
+					e.tfail(st, tc.Ctor.Pos(), "%s is not %s", tc.Ctor.Name, what)
 				}
 				if cl.written != nil {
 					e.tfail(st, tc.Ctor.Pos(), "duplicate case %s", tc.Ctor.Name)
@@ -208,6 +215,7 @@ func (e *elab) induction(st *proofState, t *syntax.Induction) {
 			panic(bailout{})
 		}
 	}
+
 }
 
 // inductionClause is a case of induction.
@@ -312,4 +320,122 @@ func betaAll(t *kernel.Expr) *kernel.Expr {
 		return kernel.Proj(t.ConstName(), t.Index(), betaAll(t.Arg()))
 	}
 	return t
+}
+
+// inductionUsing runs induction x using r (§7.5): r's type ends in
+// motive(x'), for parameters motive and x'; its other explicit
+// parameters are the cases.
+func (e *elab) inductionUsing(st *proofState, t *syntax.Induction) {
+	g := st.goals[0]
+	pos := t.Var.Pos()
+	x := lookupScope(g.scope, t.Var.Name)
+	if x == nil || x.Value() != nil {
+		e.tfail(st, pos, "%s is not a variable of the context", t.Var.Name)
+	}
+	// The named hypotheses, and those that depend on x, are generalized.
+	ids := map[uint64]bool{x.ID(): true}
+	named := map[uint64]bool{}
+	for _, id := range t.Generalizing {
+		v := lookupScope(g.scope, id.Name)
+		if v == nil {
+			e.tfail(st, id.Pos(), "%s is not in the context", id.Name)
+		}
+		if v == x {
+			e.tfail(st, id.Pos(), "cannot generalize %s: induction is on it", id.Name)
+		}
+		named[v.ID()] = true
+	}
+	var kept, reverted []binding
+	for _, b := range g.scope {
+		switch {
+		case b.fvar == x:
+		case named[b.fvar.ID()] || e.dependsOn(b.fvar, ids):
+			ids[b.fvar.ID()] = true
+			reverted = append(reverted, b)
+		default:
+			kept = append(kept, b)
+		}
+	}
+	revVars := make([]*kernel.Expr, len(reverted))
+	for i, b := range reverted {
+		revVars[i] = b.fvar
+	}
+	body := e.piOver(revVars, e.target(g))
+
+	// The eliminator, applied to a metavariable for each parameter.
+	var r, ty *kernel.Expr
+	e.inGoal(g, func() {
+		r, ty = e.elab(t.Using, nil)
+		e.resume(false)
+	})
+	rpos := t.Using.Pos()
+	bad := func() {
+		e.tfail(st, rpos, "induction using: the type of %s does not end in motive(x), for parameters motive and x", e.str(e.instantiate(r)))
+	}
+	type param struct {
+		m    *kernel.Expr
+		name string
+		info kernel.BinderInfo
+	}
+	var ps []param
+	ty = e.instantiate(ty)
+	e.inGoal(g, func() {
+		for {
+			if ty.Kind() != kernel.KPi {
+				if w := e.whnf(rpos, ty); w.Kind() == kernel.KPi {
+					ty = w
+				} else {
+					break
+				}
+			}
+			m := e.newMeta(e.instantiate(ty.Type()), rpos, ty.Name(), "the argument "+ty.Name()+" of the eliminator")
+			ps = append(ps, param{m, ty.Name(), ty.Info()})
+			ty = kernel.Instantiate(ty.Body(), m)
+		}
+	})
+	index := func(m *kernel.Expr) int {
+		return slices.IndexFunc(ps, func(p param) bool { return p.m == m })
+	}
+	// The motive is a metavariable: of a parameter, or of an implicit
+	// argument that elaborating r inserted.
+	hd, rargs := kernel.AppArgs(e.instantiate(ty))
+	if e.metaOf(hd) == nil || len(rargs) != 1 || index(rargs[0]) < 0 {
+		bad()
+	}
+	ji := index(rargs[0])
+	major := ps[ji].m
+	if !e.unify(rpos, e.instantiate(major.Type()), e.instantiate(x.Type())) {
+		e.tfail(st, rpos, "induction using: the major premise of %s has type %s, but %s has type %s",
+			e.str(e.instantiate(r)), e.str(e.instantiate(major.Type())), x.Name(), e.str(e.instantiate(x.Type())))
+	}
+	e.assign(e.metaOf(major), x)
+	if !e.unify(rpos, hd, e.lamOver([]*kernel.Expr{x}, body)) {
+		e.tfail(st, rpos, "induction using: the motive of %s cannot be %s", e.str(e.instantiate(r)), e.str(e.lamOver([]*kernel.Expr{x}, body)))
+	}
+	var clauses []*inductionClause
+	for k, p := range ps {
+		if p.m == hd || k == ji || p.info != kernel.BDefault {
+			continue
+		}
+		mty := betaAll(e.instantiate(p.m.Type()))
+		nb := piDepth(mty)
+		clauses = append(clauses, &inductionClause{ctor: kernel.MkName("", p.name), minorTy: mty, nf: nb, nb: nb, minor: p.m})
+	}
+	for _, p := range ps {
+		if e.instantiate(p.m) == p.m && !slices.ContainsFunc(clauses, func(cl *inductionClause) bool { return cl.minor == p.m }) {
+			e.tfail(st, rpos, "induction using: cannot infer the argument %s of %s", p.name, e.str(e.instantiate(r)))
+		}
+	}
+	args := make([]*kernel.Expr, len(ps))
+	for k, p := range ps {
+		args[k] = p.m
+	}
+	var revArgs []*kernel.Expr
+	for _, v := range revVars {
+		if v.Value() == nil {
+			revArgs = append(revArgs, v)
+		}
+	}
+	e.assign(e.goalMeta(g), kernel.App(kernel.App(r, args...), revArgs...))
+	e.inductionCases(st, t, clauses, kept, reverted, "a case of "+e.str(e.instantiate(r)))
 }

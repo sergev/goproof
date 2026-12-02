@@ -169,3 +169,27 @@ theorem injectionNotCtor(f func(Nat) Nat, a, b Nat, h f(a) == f(b)) a == b {
 theorem injectionNames(m, n Nat, h Nat.Succ(m) == Nat.Succ(n)) m == n {
 	injection h as h1, h2 // ERROR "2 names, but 1 equation$"
 }
+
+// §7.4: funext needs std/logic, and an equation between functions.
+theorem funextNoLogic(f, g func(Nat) Nat, h forall(x Nat) f(x) == g(x)) f == g {
+	funext x // ERROR "needs the theorem Funext of std/logic"
+	exact h(x)
+}
+
+// §7.5: induction using needs an eliminator whose type ends in motive(x).
+theorem notElim(n Nat) n + 0 == n { omega }
+
+theorem usingNotElim(n Nat) n == n {
+	induction n using notElim // ERROR "does not end in motive\(x\)"
+}
+
+theorem boolRec[motive func(b Bool) Prop](t motive(true), f motive(false), b Bool) motive(b) {
+	cases b {
+	case true:  exact t
+	case false: exact f
+	}
+}
+
+theorem usingWrongType(n Nat) n == n {
+	induction n using boolRec // ERROR "major premise of boolRec has type Bool, but n has type Nat"
+}
