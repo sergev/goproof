@@ -593,6 +593,12 @@ func (p *printer) tactic(t syntax.Tactic) {
 		p.write("decide")
 	case *syntax.Omega:
 		p.write("omega")
+	case *syntax.Auto:
+		p.write("auto")
+		if t.Lemmas != nil {
+			p.write(" ")
+			p.exprs(t.Lemmas, 1)
+		}
 	case *syntax.SorryTactic:
 		p.write("sorry")
 	case *syntax.Rewrite:

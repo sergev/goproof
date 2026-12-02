@@ -1458,6 +1458,7 @@ These tactics are part of M11. Their syntax is fixed now:
 | `simp`, `simp f, h`, `simp only f, h`, `simp at h` | Rewrites with the default `simp` set (the `@simp` theorems, §6.10), plus the listed definitions and lemmas, until nothing changes. Then closes the goal if it became trivial. `only` uses just the listed ones. `at h` works on hypothesis `h`. Fails if nothing changed. |
 | `decide` | Closes a decidable proposition by evaluating its decision procedure with kernel reduction. Fails if it evaluates to false, or does not reduce. |
 | `omega` | Closes goals of linear arithmetic over `Nat` and `Int`. Fails if the goal is not provable by linear arithmetic. |
+| `auto`, `auto f, g` | Searches for a proof, depth first with backtracking, to a depth of 5. Its steps are `intro`, `assumption`, `rfl`, `contradiction`, `decide` on closed targets, `omega`, `constructor` on `&&`, `<->`, and `True`, `left` and `right`, destructuring `&&` and `exists` hypotheses, and applying hypotheses and the listed lemmas. A step that leaves goals must close them within the depth. Fails, with the proof state unchanged, if no proof is found. |
 
 ### 7.9 Grammar summary
 
@@ -1479,7 +1480,7 @@ Tactic      = LocalDecl
             | "sorry"
             | CasesTactic | InductionTactic | CalcTactic
             | FocusTactic | TryTactic | ForTactic | AllTactic
-            | SimpTactic | "decide" | "omega" .
+            | SimpTactic | "decide" | "omega" | "auto" [ ExprList ] .
 RewriteRule = [ "<-" ] Expr .
 Location    = "at" IdentifierList .
 QualifiedName = identifier { "." identifier } .

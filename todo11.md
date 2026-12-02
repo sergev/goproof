@@ -124,8 +124,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `gcd` in examples/gcd.gp checks without a proof, and the recursion tests still pass.
 
 ## T9. auto
-- [ ] Specify `auto` and `auto f, g` in §7.8, the grammar of §7.9, `doc/grammar.asdl`, and `doc/ast.asdl`, and parse them.
-- [ ] A depth-first search with backtracking, to a depth of 5. Its steps:
+- [x] Specify `auto` and `auto f, g` in §7.8, the grammar of §7.9, `doc/grammar.asdl`, and `doc/ast.asdl`, and parse them.
+- [x] A depth-first search with backtracking, to a depth of 5. Its steps:
   - `intro`;
   - `assumption` and `rfl`;
   - `constructor` on `&&`, `<->`, and `True`;
@@ -133,7 +133,7 @@ Do the tasks in order. Each one ends with something tested.
   - destructuring `&&` and `exists` hypotheses;
   - applying hypotheses and the listed lemmas;
   - `decide` on closed goals and `omega` on arithmetic ones.
-- [ ] Report a failure, and leave the proof state as it was.
+- [x] Report a failure, and leave the proof state as it was.
 - Done when: test files prove propositional tautologies, chains of listed lemmas, and goals that mix logic with arithmetic, and the failure is tested.
 
 ## T10. The examples as one package

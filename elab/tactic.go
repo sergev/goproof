@@ -156,6 +156,8 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		e.simpTactic(st, t)
 	case *syntax.Omega:
 		e.omegaTactic(st, t.Pos())
+	case *syntax.Auto:
+		e.autoTactic(st, t)
 	default:
 		e.c.unsupported(t.Pos(), "this tactic is", "M11")
 		panic(bailout{})

@@ -6,7 +6,7 @@ theorem T(n Nat) P(n) {
 	var h2 P = proof { exact h }
 	rewrite h, <-h2 at h3
 	unfold f, List.append at h
-	simp only add at h; decide; omega
+	simp only add at h; decide; omega; auto; auto f, g
 	exists 1, h
 	cases h {
 	case Inl(a): exact a

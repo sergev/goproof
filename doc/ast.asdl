@@ -255,6 +255,7 @@ module AST {
            | Simp(bool only, Expr* lemmas, Ident* at)   -- §7.8
            | Decide
            | Omega
+           | Auto(Expr* lemmas)                     -- auto, auto f, g
            attributes (Pos pos, Pos end)
 
     RewriteRule = (bool reverse, Expr rule)         -- h, or <-h

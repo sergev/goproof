@@ -82,6 +82,13 @@ SourceFile @1:1-28:1
                   - h @9:19
             - Decide @9:22-9:28
             - Omega @9:30-9:35
+            - Auto @9:37-9:41
+            - Auto @9:43-9:52
+                Lemmas:
+                  - Name @9:48-9:49
+                      Name: "f"
+                  - Name @9:51-9:52
+                      Name: "g"
             - ExistsTactic @10:2-10:13
                 Witnesses:
                   - IntLit @10:9-10:10

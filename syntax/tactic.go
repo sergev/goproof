@@ -102,6 +102,13 @@ func (p *parser) tactic() Tactic {
 		return &Decide{p.span(pos)}
 	case "omega":
 		return &Omega{p.span(pos)}
+	case "auto":
+		t := &Auto{}
+		if !p.atTacticEnd() {
+			t.Lemmas = p.exprList()
+		}
+		t.Span = p.span(pos)
+		return t
 	case "rewrite":
 		t := &Rewrite{Rules: []*RewriteRule{p.rewriteRule()}}
 		for p.got(COMMA) {

@@ -100,6 +100,12 @@ func tacStr(t Tactic) string {
 		return "for {" + tstr(t.Block.Tactics) + "}"
 	case *All:
 		return "all {" + tstr(t.Block.Tactics) + "}"
+	case *Auto:
+		s := "auto"
+		if t.Lemmas != nil {
+			s += " " + exprs(t.Lemmas)
+		}
+		return s
 	case *Simp:
 		s := "simp"
 		if t.Only {
@@ -152,6 +158,8 @@ func TestTactics(t *testing.T) {
 		{"simp only add", "simp only add"},
 		{"simp at h", "simp at h"},
 		{"simp only f at h", "simp only f at h"},
+		{"auto", "auto"},
+		{"auto f, h", "auto f, h"},
 		// Local definitions (§7.3), even when a name is a tactic name.
 		{"h := LeTrans(h1, h2)", "local h := LeTrans(h1, h2)"},
 		{"var h a <= c = LeTrans(h1, h2)", "local var h (a <= c) = LeTrans(h1, h2)"},

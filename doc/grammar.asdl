@@ -191,6 +191,7 @@ module Grammar {
            | Simp(bool only, Expr* lemmas, identifier* at)  -- §7.8
            | Decide
            | Omega
+           | Auto(Expr* lemmas)                     -- auto, auto f, g
 
     RewriteRule = (bool reverse, Expr rule)         -- h, or <-h
 

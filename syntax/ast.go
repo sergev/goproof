@@ -857,6 +857,11 @@ type (
 	}
 	Decide struct{ Span }
 	Omega  struct{ Span }
+	// Auto is "auto" or "auto f, g": a search (§7.8).
+	Auto struct {
+		Span
+		Lemmas []Expr
+	}
 )
 
 func (*Local) tactic()         {}
@@ -886,6 +891,7 @@ func (*All) tactic()           {}
 func (*Simp) tactic()          {}
 func (*Decide) tactic()        {}
 func (*Omega) tactic()         {}
+func (*Auto) tactic()          {}
 
 // RewriteRule is "rule" or "<-rule".
 type RewriteRule struct {
