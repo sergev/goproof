@@ -2007,13 +2007,13 @@ The standard library is written in Goproof, and carried by the checker. Every pa
 | `std/logic` | the axiom `Propext`, function extensionality `Funext`, and the laws of the connectives, `True`, `False`, and `exists` | `Propext`, `Quot.Sound` |
 | `std/classical` | the axiom `Choice`, indefinite description (`Choose`, `ChooseSpec`), `Skolem`, excluded middle `Em`, `ByContradiction`, `NotNot`, and `PropDecidable`, an instance of `Decidable` for every proposition, of priority 0, so that `if` takes any condition (import it with `_` for the instance alone) | all three |
 | `std/list` | the methods `Length`, `Append`, `Map`, `Foldr`, `Foldl`, `Reverse`, `Filter`, `Get`, `At`, `Take`, `Drop`, `Zip`, `All`, `Any`, the predicates `Mem`, `Sorted`, and `Perm`, and their laws, as `AppendAssoc` and `ReverseReverse` | none |
-| `std/option` | `Option[A]` (`None`, `Some`), `Map`, `Bind`, `GetD`, `IsSome`, and their laws | none |
-| `std/sum` | `Sum[A, B]` (`Inl`, `Inr`), `Elim`, `Swap`, and their laws | none |
+| `std/option` | `Option[A]` (`None`, `Some`), `Map`, `Bind`, `GetD`, `IsSome`, `IsNone`, `Get`, their laws, and decidable equality | none |
+| `std/sum` | `Sum[A, B]` (`Inl`, `Inr`), `Elim`, `Swap`, `Map`, `IsLeft`, their laws, and decidable equality | none |
 | `std/subtype` | `Subtype[A, p]` (fields `Val`, `Property`), and its extensionality | none |
-| `std/fin` | `Fin[n]`, the numbers below `n` (fields `Val`, `IsLt`), numerals, `Last`, `Succ`, `CastSucc`, extensionality, and decidable equality | none |
+| `std/fin` | `Fin[n]`, the numbers below `n` (fields `Val`, `IsLt`), numerals modulo `n` in `Fin[n+1]`, `Last`, `Succ`, `CastSucc`, extensionality, and decidable equality | none |
 | `std/bool` | the laws of `not`, `and`, `or`, and `decide` | none |
-| `std/prod` | `Fst`, `Snd`, `Swap`, and the extensionality of `Prod` and `Sigma` | none |
-| `std/strings` | the laws of `Char` and `String`, and of `Length` and `Append` on strings through their `List[Char]` | none |
+| `std/prod` | `Swap` and `Map` on pairs, the laws of `fst` and `snd`, and the extensionality of `Prod` and `Sigma` | none |
+| `std/strings` | `ToNat` on characters; `Length`, `Append`, and `OfList` on strings, through their `List[Char]`; their laws, and extensionality | none |
 | `std/order` | the classes `Preorder`, `PartialOrder`, and `LinearOrder` over `LE` and `LT`, `Min` and `Max`, their laws, `Trans` instances for `calc`, and instances for `Nat`, `Int`, and `Bool` | none |
 | `std/nat` | divisibility `Dvd(a, b)`, decidable; `Gcd` and `Lcm`; `Prime`, decidable, and the infinitude of primes (`ExistsPrimeGe`); the laws of `Pow` | none |
 | `std/set` | `Set[A]`, a predicate `func(A) Prop`, with membership `s.Has(x)`, `Subset`, `Union`, `Inter`, `Compl`, `Empty`, `Univ`, their laws, and extensionality | `Propext`, `Quot.Sound` |

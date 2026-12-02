@@ -42,13 +42,6 @@ Design decisions, in the spec since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T3. Data types
-- [ ] `std/option`: `Option[A]` with `None` and `Some`, `Map`, `Bind`, `GetD`, `IsSome`, and their lemmas.
-- [ ] `std/sum`: `Sum[A, B]` with `Inl` and `Inr`, `Elim`, `Swap`, and lemmas. `std/subtype`: `Subtype[A, p]`, with `Val` and `Property`, and extensionality.
-- [ ] `std/fin`: `Fin[n]`, with numerals through `OfNat` where `n` is a successor, `Val`, `Last`, `Succ`, `CastSucc`, extensionality, and a decidable equality.
-- [ ] `std/bool`: the laws of `not`, `and`, `or`, and `decide`, mostly `@simp`. `std/prod`: `Fst`, `Snd`, `Swap`, and extensionality, for `Prod` and `Sigma`. `std/strings`: `Length`, `Append`, `Data`, and the lemmas relating them to `List[Char]`.
-- Done when: each package checks with no `sorry` and its allowed axioms, and has a test file in its directory's examples, or in `elab/testdata`, that uses its main lemmas.
-
 ## T4. Order
 - [ ] `std/order`: `Preorder`, `PartialOrder`, and `LinearOrder`, as interfaces with laws over the prelude's `LE` and `LT`, embedded as the algebra hierarchy is (§6.7.3).
 - [ ] Instances for `Nat`, `Int`, and `Bool`. `Min` and `Max` for a `LinearOrder`, with their lemmas; on `Nat` and `Int`, equal to the prelude's.
