@@ -66,7 +66,7 @@ func TestProjectionErrors(t *testing.T) {
 		{"field index", Proj(nm("And"), 2, NewFVar("h", and(true_, true_))), "no field 3"},
 		{"wrong structure", Proj(nm("Sigma"), 0, NewFVar("h", and(true_, true_))), "not of the structure type"},
 		{"not a structure", Proj(nm("Nat"), 0, NewFVar("n", nat)), "not a structure"},
-		// The kernel case of examples/errors/elim.gp, through a projection.
+		// The kernel case of examples/testdata/errors/elim.gp, through a projection.
 		{"data out of a proof", Proj(nm("Exists"), 0, NewFVar("h",
 			app(cn("Exists", LNum(1)), nat, lam("n", nat, func(*Expr) *Expr { return true_ })))),
 			"data out of a proof"},

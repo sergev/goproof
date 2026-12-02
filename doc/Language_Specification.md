@@ -702,11 +702,11 @@ Packages and imports work as in Go:
 - **The prelude.** Every package sees the prelude, `std/prelude`, which cannot be imported (§6.13).
 - **Errors.** An import cycle is an error at the import that closes it. So are an unused import and an import of a missing package.
 
-**Checking.** The command `goproof check` checks a directory, every package of a tree (`dir/...`), or files given on the command line, which form one package. Imported packages are checked first, in the same environment; only the named packages print the output of their directives. A standard library package checked from disk, as in `goproof check std/...`, imports the standard library from disk too. The option `-color=auto|always|never` controls colors (Appendix B). The exit status is 1 if there are errors.
+**Checking.** The command `goproof check` checks a directory, every package of a tree (`dir/...`), or files given on the command line, which form one package. As in Go, a tree's directories named `testdata` are skipped. Imported packages are checked first, in the same environment; only the named packages print the output of their directives. A standard library package checked from disk, as in `goproof check std/...`, imports the standard library from disk too. The option `-color=auto|always|never` controls colors (Appendix B). The exit status is 1 if there are errors.
 
 **The cache.** A package that checks with no diagnostic is cached, in `$GOPROOFCACHE` or in `goproof` under the user's cache directory. The entry holds the package's kernel declarations, its names, and the output of its directives, under a hash of its files and of its imports' keys. A later check replays the declarations through the kernel, which checks them again, so the cache is not trusted. An entry that fails is ignored, and the package is elaborated again. `-cache=false` turns the cache off.
 
-**Formatting.** `goproof fmt` formats files as `gofmt` does: to standard output, or in place with `-w`. `-l` lists the files whose formatting differs, and `-d` shows the differences. The formatter keeps the line structure of the source, aligns cells in columns, and rewrites Unicode spellings of tokens to ASCII (§4.6).
+**Formatting.** `goproof fmt` formats files as `gofmt` does: to standard output, or in place with `-w`. Directories are walked recursively, skipping those named `testdata` below the named ones. `-l` lists the files whose formatting differs, and `-d` shows the differences. The formatter keeps the line structure of the source, aligns cells in columns, and rewrites Unicode spellings of tokens to ASCII (§4.6).
 
 ### 6.2 Scope and declaration order
 
@@ -2030,7 +2030,7 @@ proof.gp:13:20: note: |- add(0, Nat.Succ(k)) == Nat.Succ(k)
 - **Recovery.** After a lexical or syntax error, the checker skips to the next line that begins, in its first column, with a declaration keyword, an attribute, or a directive. So each declaration reports at most one such error.
 - **Colors.** On a terminal, diagnostics have GCC's colors: the position bold, `error:` bold red, `warning:` bold magenta, `note:` bold cyan, and the caret green. `-color=auto|always|never` overrides this; a non-empty `NO_COLOR` disables colors in `auto` mode.
 
-The examples in `examples/errors/` show the diagnostics for each kind of error.
+The examples in `examples/testdata/errors/` show the diagnostics for each kind of error.
 
 ## Appendix C. Differences from Go and Lean
 

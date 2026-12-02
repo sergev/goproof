@@ -44,7 +44,7 @@ var marker = regexp.MustCompile(`// (ERROR|WARNING) "(.*)"`)
 
 // TestCheck checks each file of testdata as a package of its own. Files
 // that start with "// errorcheck" must report diagnostics matching their
-// ERROR and WARNING comments, line by line, as in examples/errors; other
+// ERROR and WARNING comments, line by line, as in examples/testdata/errors; other
 // files must check with no diagnostics.
 func TestCheck(t *testing.T) {
 	paths, _ := filepath.Glob("testdata/*.gp")

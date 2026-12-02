@@ -73,7 +73,7 @@ These are ordered by importance. Each one makes the prover more usable on its ow
   - **Misspelled names** get "did you mean" suggestions.
   - **`auto`, `simp`, and `omega`** print what they tried, with `-v`.
 - **`#goals` / `trace`**, a tactic that prints the proof state, for use until M15 exists.
-- Every new tactic error gets a test in `examples/errors/`.
+- Every new tactic error gets a test in `examples/testdata/errors/`.
 
 **Done when** the examples need no workaround that a listed tactic would replace, and every tactic failure in `elab/testdata` prints its goal.
 
@@ -205,6 +205,6 @@ These have no fixed order, and are picked up when they serve a concrete need.
   - Every package has `go test` unit tests.
   - The parser, formatter, and elaborator have golden tests (`testdata/*.gp`, with `.out` files).
   - Kernel tests include cases it must reject.
-- **End to end.** `goproof check std/...` passes with no `sorry` and only the allowed axioms. `examples/` checks as one package and is formatted. The files in `examples/errors/` fail with their `// ERROR` messages.
+- **End to end.** `goproof check std/...` passes with no `sorry` and only the allowed axioms. `examples/` checks as one package and is formatted. The files in `examples/testdata/errors/` fail with their `// ERROR` messages.
 - **Fuzzing.** The fuzz targets are `FuzzKernel`, `FuzzParse`, `FuzzFormat`, and `FuzzCheck`, always run with CPU and memory limits.
 - **Every milestone adds its own tests:** errorcheck files for new diagnostics, and examples for new features.

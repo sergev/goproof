@@ -13,7 +13,7 @@ import (
 	"goproof/syntax"
 )
 
-// The files of examples/errors whose rules are implemented so far. Add a
+// The files of examples/testdata/errors whose rules are implemented so far. Add a
 // file here once the milestone that checks it is done (see its README).
 var errorFiles = []string{
 	"automation.gp",
@@ -34,7 +34,7 @@ var errorFiles = []string{
 	"universe.gp",
 }
 
-// The packages of examples/errors/multi to check, each with the tree
+// The packages of examples/testdata/errors/multi to check, each with the tree
 // whose ERROR comments its diagnostics must match.
 var errorDirs = []struct{ dir, tree string }{
 	{"multi/unexported", "multi/unexported"},
@@ -48,9 +48,9 @@ var marker = regexp.MustCompile(`// (ERROR|WARNING) "(.*)"`)
 // package of errorDirs, and matches its diagnostics against the ERROR and
 // WARNING comments, line by line: each marked line must have a matching
 // diagnostic of that severity, and no other line may have one
-// (examples/errors/README.md).
+// (examples/testdata/errors/README.md).
 func TestErrorCheck(t *testing.T) {
-	root := "../../examples/errors"
+	root := "../../examples/testdata/errors"
 	for _, name := range errorFiles {
 		path := filepath.Join(root, name)
 		errorCheck(t, path, []string{path})

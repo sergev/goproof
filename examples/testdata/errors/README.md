@@ -11,11 +11,11 @@ The files in this directory are programs the checker must reject or warn about. 
 
 The regexps are deliberately loose, because the wording of messages is not fixed yet. Tighten them as each milestone fixes its messages.
 
-**Running.** The harness is `TestErrorCheck` in [cmd/goproof/errorcheck_test.go](../../cmd/goproof/errorcheck_test.go). It runs only the files whose milestones are done, listed there: so far those of M3 to M9. The other files must parse without syntax errors, which `syntax` tests check. The files here are formatted with `goproof fmt`, except `lexical.gp` and `syntax.gp`, which have syntax errors.
+**Running.** The harness is `TestErrorCheck` in [cmd/goproof/errorcheck_test.go](../../../cmd/goproof/errorcheck_test.go). It runs only the files whose milestones are done, listed there: so far those of M3 to M9. The other files must parse without syntax errors, which `syntax` tests check. The files here are formatted with `goproof fmt`, except `lexical.gp` and `syntax.gp`, which have syntax errors.
 
 ## Coverage
 
-Most rejection rules of the spec ([doc/Language_Specification.md](../../doc/Language_Specification.md)) have a case. Each case is marked with its section in the file.
+Most rejection rules of the spec ([doc/Language_Specification.md](../../../doc/Language_Specification.md)) have a case. Each case is marked with its section in the file.
 
 | File | Rules | Milestone |
 |---|---|---|

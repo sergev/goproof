@@ -181,7 +181,7 @@ func TestKReduction(t *testing.T) {
 }
 
 func TestEliminationRestriction(t *testing.T) {
-	// The kernel case of examples/errors/elim.gp: a proof of an existential
+	// The kernel case of examples/testdata/errors/elim.gp: a proof of an existential
 	// cannot be eliminated into Nat.
 	env := preludeEnv(t)
 	ex := app(cn("Exists", LNum(1)), nat, lam("n", nat, func(*Expr) *Expr { return true_ }))

@@ -201,8 +201,12 @@ func sources(fset *syntax.FileSet, p *module.Package) map[string][]byte {
 	return out
 }
 
+// skipDir reports whether a walk skips the directory name below its
+// root: testdata, as in Go, holds files that need not check or format.
+func skipDir(name string) bool { return name == "testdata" }
+
 // packageDirs returns the directories in the tree at root that hold .gp
-// files, in order, but not the prelude, which every package sees.
+// files, in order, but not the prelude or testdata directories.
 func packageDirs(root string) ([]string, error) {
 	var out []string
 	err := filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
@@ -211,6 +215,9 @@ func packageDirs(root string) ([]string, error) {
 		}
 		if !d.IsDir() {
 			return nil
+		}
+		if p != root && skipDir(d.Name()) {
+			return filepath.SkipDir
 		}
 		if abs, _ := filepath.Abs(p); d.Name() == "prelude" && module.StdRoot(filepath.Dir(abs)) == filepath.Dir(abs) {
 			return filepath.SkipDir
@@ -264,6 +271,9 @@ func sourceFiles(paths []string, recursive bool) ([]string, error) {
 		err = filepath.WalkDir(path, func(p string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
+			}
+			if d.IsDir() && p != path && skipDir(d.Name()) {
+				return filepath.SkipDir
 			}
 			if !d.IsDir() && strings.HasSuffix(p, ".gp") {
 				files = append(files, p)

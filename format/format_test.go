@@ -59,7 +59,7 @@ func check(t *testing.T, name string, src []byte) []byte {
 
 func sources(t *testing.T) []string {
 	files, _ := filepath.Glob("../examples/*.gp")
-	errFiles, _ := filepath.Glob("../examples/errors/*.gp")
+	errFiles, _ := filepath.Glob("../examples/testdata/errors/*.gp")
 	for _, f := range errFiles {
 		switch filepath.Base(f) {
 		case "lexical.gp", "syntax.gp":

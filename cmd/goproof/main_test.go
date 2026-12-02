@@ -19,16 +19,16 @@ func TestCheck(t *testing.T) {
 	if code, stdout, stderr := runCmd(t, "", "check", "../../elab/testdata/decls.gp"); code != 0 || stderr != "" || stdout != "double(n Nat) Nat\n" {
 		t.Errorf("check decls.gp: exit %d\n%s%s", code, stdout, stderr)
 	}
-	code, _, stderr := runCmd(t, "", "check", "-color=never", "../../examples/errors/lexical.gp")
+	code, _, stderr := runCmd(t, "", "check", "-color=never", "../../examples/testdata/errors/lexical.gp")
 	if code != 1 || !strings.Contains(stderr, "lexical.gp:6:10: error: letter U+6570 '数' not allowed in identifiers\n") {
 		t.Errorf("check lexical.gp: exit %d\n%s", code, stderr)
 	}
-	code, _, stderr = runCmd(t, "", "check", "-color=always", "../../examples/errors/lexical.gp")
+	code, _, stderr = runCmd(t, "", "check", "-color=always", "../../examples/testdata/errors/lexical.gp")
 	if code != 1 || !strings.Contains(stderr, "\x1b[01;31merror:\x1b[m") {
 		t.Errorf("check -color=always: exit %d\n%q", code, stderr)
 	}
 	// Warnings do not fail.
-	if code, _, stderr := runCmd(t, "", "check", "../../examples/errors/lookalike.gp"); code != 0 || !strings.Contains(stderr, "warning: identifier nаt mixes Cyrillic") {
+	if code, _, stderr := runCmd(t, "", "check", "../../examples/testdata/errors/lookalike.gp"); code != 0 || !strings.Contains(stderr, "warning: identifier nаt mixes Cyrillic") {
 		t.Errorf("check lookalike.gp: exit %d\n%s", code, stderr)
 	}
 	if code, _, _ := runCmd(t, "", "check", "-color=sometimes"); code != 2 {
@@ -73,6 +73,20 @@ func TestFmt(t *testing.T) {
 	}
 	if code, _, _ := runCmd(t, "", "fmt", "-w"); code != 2 {
 		t.Errorf("fmt -w on stdin: exit %d", code)
+	}
+
+	// A walk skips testdata below its root, but not a root named so.
+	broken := filepath.Join(dir, "testdata", "broken.gp")
+	os.Mkdir(filepath.Dir(broken), 0o755)
+	os.WriteFile(broken, []byte("package p\nfunc f( {"), 0o644)
+	if code, stdout, stderr := runCmd(t, "", "fmt", "-l", dir); code != 0 || stdout != "" || stderr != "" {
+		t.Errorf("fmt -l with testdata: exit %d\n%s%s", code, stdout, stderr)
+	}
+	if code, _, _ := runCmd(t, "", "fmt", "-l", filepath.Dir(broken)); code != 1 {
+		t.Errorf("fmt -l testdata: exit %d", code)
+	}
+	if code, _, stderr := runCmd(t, "", "check", dir+"/..."); code != 0 {
+		t.Errorf("check dir/... with testdata: exit %d\n%s", code, stderr)
 	}
 }
 

@@ -263,10 +263,10 @@ func TestRecovery(t *testing.T) {
 	}
 }
 
-// TestCleanErrorFiles checks that the files of examples/errors whose
+// TestCleanErrorFiles checks that the files of examples/testdata/errors whose
 // errors belong to later milestones have no syntax errors.
 func TestCleanErrorFiles(t *testing.T) {
-	files, _ := filepath.Glob("../examples/errors/*.gp")
+	files, _ := filepath.Glob("../examples/testdata/errors/*.gp")
 	for _, name := range files {
 		switch filepath.Base(name) {
 		case "lexical.gp", "syntax.gp":
@@ -290,7 +290,7 @@ func TestCleanErrorFiles(t *testing.T) {
 // must terminate.
 func TestParserTotal(t *testing.T) {
 	files, _ := filepath.Glob("../examples/*.gp")
-	errFiles, _ := filepath.Glob("../examples/errors/*.gp")
+	errFiles, _ := filepath.Glob("../examples/testdata/errors/*.gp")
 	files = append(files, errFiles...)
 	inserts := []string{"(", ")", "{", "}", "[", "]", ",", ":", ":=", "func", "case", "default",
 		"\n", "'", "\"", "`", "/*", "//", "#check", "@simp", "proof", "if", "else", "switch",
