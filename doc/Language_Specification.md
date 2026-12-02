@@ -1306,7 +1306,8 @@ A *universe block* encloses all packages. It holds the declarations of the prelu
 | `Ite`, `Dite`, `SorryAx` | the targets of `if` and `sorry` (§8.5) |
 | `IfPos`, `IfNeg`, `DitePos`, `DiteNeg`, `IteSame` (`@simp`), `IteCases` | the branches of `if`, for `simp` (§7.8) and by cases |
 | `Acc`, `WellFounded`, `InvImage`, `Lex`, `NatLtWf` | well-founded recursion, with no axioms, so it computes |
-| `CommSemiring`, `CommRing`, `Field` (method `Inv`), `LinearOrderedField` | the algebraic classes of `ring` and `linarith` (§7.8), over the classes of operators and numerals, with their laws |
+| `CommSemiring`, `CommRing`, `Field` (method `Inv`), `LinearOrderedField` | the algebraic classes of `ring` and `linarith` (§7.8), on types in `Type`, over the classes of operators and numerals; their laws are members, as `AddComm`, `MulAssoc`, `LeftDistrib`, `ZeroMul`, `OfNatSucc` (numerals are sums of ones), `PowSucc`, and `AddNeg` |
+| `AddZero`, `MulOne`, `MulZero`, `AddMul`, `AddLeftComm`, `MulLeftComm`, `NegAdd`, `NegNeg`, `NegAddDist`, `MulNeg`, `NegMul`, `SubZero`, `OfNatAdd`, `OfNatMul` | laws that follow from them, in every commutative semiring or ring |
 | `Funext`, `ForallCongr`, `ExistsCongr` | function extensionality, and the congruences of `simp` under binders (§7.8) |
 
 **Instances.** The prelude has instances for:
@@ -1780,14 +1781,13 @@ theorem Om3(a, b Int, h 2*a + 2 == 2*b + 1) False { omega }
 **`ring`**
 
 - **Effect.** Closes an equation `a == b` in a commutative semiring or ring: a type with an instance of the prelude's `CommSemiring` or `CommRing` (§6.13), as `Nat`, `Int`, and `Rat`.
-- **Method.** Both sides are reflected into polynomials over atoms, built of `+`, `*`, numerals, `^` by a literal, and, in a ring, `-` and negation. Other subterms are atoms; on `Nat`, so is a subtraction. The normal forms, sums of monomials in a fixed order, are compared by the prelude's `Check`, which the kernel computes, and `CheckSound` makes the result a proof.
-- **Fails if** the normal forms differ. The message shows both.
+- **Method.** Both sides are reflected into the prelude's `RingExpr`s over atoms, built of `+`, `*`, numerals, `^` by a literal, and, in a ring, `-` and negation. Other subterms are atoms; on `Nat`, so is a subtraction. `Norm` gives a normal form, a sum of monomials in a fixed order with natural coefficients, and `RingCheck`, which the kernel computes, compares those of the two sides; `RingCheckSound` makes the result a proof. In a ring, each side is a difference `p - n` of two such forms, and `a == b` is checked as `p(a) + n(b) == p(b) + n(a)` (`RingCheckR`, `RingCheckRSound`).
+- **Fails if** the normal forms differ. The message shows both, as polynomials over the atoms.
 
-<!-- fragment -->
 ```go
-theorem Rg(a, b Int) (a + b) * (a + b) == a*a + 2*a*b + b*b { ring }
+theorem Rg(a, b Int) (a + b)*(a+b) == a*a + 2*a*b + b*b { ring }
 
-theorem Rg2(a, b Int) (a - b) * (a + b) == a^2 - b^2 { ring }
+theorem Rg2(a, b Int) (a - b)*(a+b) == a^2 - b^2 { ring }
 ```
 
 **`linarith`**: `linarith`, `linarith h1, h2`
@@ -2104,7 +2104,7 @@ The standard library is written in Goproof, and carried by the checker. Every pa
 | `std/order` | the classes `Preorder`, `PartialOrder`, and `LinearOrder` over `LE` and `LT`, `Min` and `Max`, their laws, `Trans` instances for `calc`, and instances for `Nat`, `Int`, and `Bool` | none |
 | `std/nat` | divisibility `Dvd(a, b)`, decidable; `Gcd` and `Lcm`, and `IntGcd(a, b)`, the `Gcd` of the absolute values of integers; `Prime`, decidable, `Factorial`, and the infinitude of primes (`ExistsPrimeGe`); decidable bounded quantifiers (`DecForallLt`); the laws of `^` (`PowAdd`, `PowMul`) | none |
 | `std/set` | `Set[A]`, a structure holding a predicate `Pred`, with membership `s.Has(x)`, `Subset`, `Union`, `Inter`, `Diff`, `Compl`, `Empty`, `Univ`, their laws, and extensionality | `Propext`, `Quot.Sound` |
-| `std/algebra` | the classes `Semigroup`, `Monoid`, `CommMonoid`, `Group`, `CommGroup`, `Semiring`, `Ring`, `CommRing`, generic lemmas (`UnitUnique`, `NpowAdd`), and instances for `Nat` and `Int`; its semirings and rings are the prelude's `CommSemiring` and `CommRing` too, so `ring` proves their equations | none |
+| `std/algebra` | the classes `Semigroup`, `Monoid`, `CommMonoid`, `Group`, `CommGroup`, `Semiring`, and `Ring`, generic lemmas (`UnitUnique`, `NpowAdd`, `PlusZero`), instances for `Nat` and `Int`, and of `Semiring` and `Ring` for every `CommSemiring` and `CommRing` of the prelude, so that its lemmas apply to them | none |
 | `std/rat` | `Rat`, the rationals, as reduced fractions (fields `Num`, an `Int`, and `Den`, a `Nat`, with proofs that `Den` is positive and coprime with `Num`), so that equality is structural; `Frac(n, d)`, the fraction `n/d`; numerals, and coercions from `Nat` and `Int`; `+`, `-`, `*`, `/` (with `x / 0 == 0`), `Inv`, `Abs`, `Floor`, `Ceil`, decidable equality and order; their laws, and instances of `Field` and `LinearOrderedField` | none |
 
 **The prelude** (`std/prelude`) holds:
@@ -2114,8 +2114,8 @@ The standard library is written in Goproof, and carried by the checker. Every pa
 - **Natural numbers** (`nat_add.gp`, `nat_mul.gp`, `nat_sub.gp`, `nat_order.gp`, `nat_div.gp`): the laws of `+`, `*`, `-`, `/`, `%`, and the order, as methods: `n.AddComm(m)`, `Nat.LtTrans`, `Nat.ModLt`.
 - **Integers** (`int_rep.gp`, `int_ring.gp`, `int_order.gp`, `int_nat.gp`, `int_cast.gp`): the laws of a commutative ring and of the order on `Int`, and of the coercion from `Nat`.
 - **Recursion** (`wf.gp`): `Acc`, `WellFounded`, `InvImage`, `Lex`, and the well-foundedness of `<` on `Nat`.
-- **Algebra** (`algebra.gp`): the classes `CommSemiring`, `CommRing`, `Field`, and `LinearOrderedField`, with instances for `Nat` and `Int`.
-- **Automation** (`simp.gp`, `omega.gp`, `ring.gp`, `linarith.gp`): the congruence lemmas of `simp`, `Funext`, and the reflected arithmetic of `omega`, `ring`, and `linarith`.
+- **Algebra** (`algebra.gp`): the classes `CommSemiring`, `CommRing`, `Field`, and `LinearOrderedField`, with instances for `Nat` and `Int`, and `Int.Pow`.
+- **Automation** (`simp.gp`, `omega.gp`, `ring.gp`, `linarith.gp`): the congruence lemmas of `simp`, `Funext`, and the reflected arithmetic of `omega`, `ring`, and `linarith`. `funext.gp`, `algebra.gp`, and `ring.gp` are checked after the rest of the prelude, which they use, `Quot.Sound` included.
 
 Lemmas about a type are methods on it (§6.5). The prelude uses no axioms but `Quot.Sound`, in `Funext`. Divisibility has no operator, since `|` is bitwise or (§5.7): it is written `nat.Dvd(a, b)`. A set-builder is a literal of a function literal: `set.Set[Nat]{func(n Nat) { n > 2 }}`. [std/README.md](../std/README.md) is the guide to the library: what goes where, naming, and `@simp`.
 

@@ -1,5 +1,8 @@
 // Package algebra declares the algebraic hierarchy as interfaces, generic
 // lemmas over it, and its instances for Nat and Int (spec §6.7.4, §6.8).
+// Its semirings and rings, which need not be commutative, have instances
+// for the prelude's CommSemiring and CommRing, so that the generic lemmas
+// apply to them, and ring proves their equations written with operators.
 package algebra
 
 // A semigroup, written with Op.
@@ -55,11 +58,6 @@ type Ring[R Type] interface {
 	Semiring[R]
 	Negate(a R) R
 	NegatePlus(a R) Plus(Negate(a), a) == Zero
-}
-
-type CommRing[R Type] interface {
-	Ring[R]
-	TimesComm(a, b R) Times(a, b) == Times(b, a)
 }
 
 // The unit of a monoid is unique.
@@ -122,24 +120,7 @@ instance NatAddMonoid Monoid[Nat] {
 
 instance NatAddCommMonoid CommMonoid[Nat] {Monoid: NatAddMonoid, OpComm: Nat.AddComm}
 
-instance NatSemiring Semiring[Nat] {
-	Zero:         0,
-	One:          1,
-	Plus:         Nat.Add,
-	Times:        Nat.Mul,
-	PlusAssoc:    Nat.AddAssoc,
-	PlusComm:     Nat.AddComm,
-	ZeroPlus:     Nat.ZeroAdd,
-	TimesAssoc:   Nat.MulAssoc,
-	OneTimes:     Nat.OneMul,
-	TimesOne:     Nat.MulOne,
-	LeftDistrib:  Nat.LeftDistrib,
-	RightDistrib: Nat.RightDistrib,
-	ZeroTimes:    Nat.ZeroMul,
-	TimesZero:    Nat.MulZero,
-}
-
-// Int under addition, and as a commutative ring.
+// Int under addition.
 theorem intNegAdd(x Int) -x + x == 0 {
 	rewrite (-x).AddComm(x)
 	exact x.AddNeg()
@@ -165,26 +146,25 @@ instance IntAddGroup Group[Int] {Monoid: IntAddMonoid, Inv: Int.Neg, InvOp: intN
 
 instance IntAddCommGroup CommGroup[Int] {Group: IntAddGroup, OpComm: Int.AddComm}
 
-instance IntSemiring Semiring[Int] {
+// The commutative semirings and rings of the prelude, as Nat and Int.
+instance CommSemiringSemiring[R CommSemiring] Semiring[R] {
 	Zero:         0,
 	One:          1,
-	Plus:         Int.Add,
-	Times:        Int.Mul,
-	PlusAssoc:    Int.AddAssoc,
-	PlusComm:     Int.AddComm,
-	ZeroPlus:     Int.ZeroAdd,
-	TimesAssoc:   Int.MulAssoc,
-	OneTimes:     Int.OneMul,
-	TimesOne:     Int.MulOne,
-	LeftDistrib:  Int.LeftDistrib,
-	RightDistrib: Int.RightDistrib,
-	ZeroTimes:    intZeroMul,
-	TimesZero:    Int.MulZero,
+	Plus:         func(a, b R) { a + b },
+	Times:        func(a, b R) { a * b },
+	PlusAssoc:    AddAssoc,
+	PlusComm:     AddComm,
+	ZeroPlus:     ZeroAdd,
+	TimesAssoc:   MulAssoc,
+	OneTimes:     OneMul,
+	TimesOne:     MulOne,
+	LeftDistrib:  CommSemiring.LeftDistrib,
+	RightDistrib: AddMul,
+	ZeroTimes:    ZeroMul,
+	TimesZero:    MulZero,
 }
 
-instance IntRing Ring[Int] {Semiring: IntSemiring, Negate: Int.Neg, NegatePlus: intNegAdd}
-
-instance IntCommRing CommRing[Int] {Ring: IntRing, TimesComm: Int.MulComm}
+instance CommRingRing[R CommRing] Ring[R] {Semiring: CommSemiringSemiring, Negate: func(a R) { -a }, NegatePlus: NegAdd}
 
 // The generic lemmas at Int, with the instances resolved.
 theorem intUnitUnique(e Int, h forall(a Int) e + a == a) e == 0 { exact UnitUnique(e, h) }

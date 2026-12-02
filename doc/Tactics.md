@@ -276,12 +276,14 @@ M17 (T9) adds:
 
 ### 7.5 ring
 
-`ring` (M17, T6) proves `a == b` in a commutative semiring or ring by reflection, as `omega` does:
+`ring` (`tactic_ring.go`) proves `a == b` in a commutative semiring or ring by reflection, as `omega` does:
 
-- **Classes.** The prelude's `CommSemiring[R]` extends `Add`, `Mul`, and `OfNat` with the laws of a commutative semiring, and `CommRing[R]` adds `Neg` and `Sub`; numerals `OfNat.ofNat(n)` are the sums of ones, a law of the class. `Nat` and `Int` have instances in the prelude, `Rat` in `std/rat`; `std/algebra`'s classes are connected with them (T6 decides how).
-- **Reification.** Both sides become `RingExpr`s over atoms: `+`, `*`, numerals, `^` by a `Nat` literal, and in a ring `-` and negation. Other subterms are atoms, indexed in a list `xs`; on `Nat`, a subtraction is an atom.
-- **Normal form.** `Norm` gives a polynomial: a list of monomials sorted by their atoms and exponents, with non-zero coefficients, integers in a ring and natural numbers in a semiring. `Check(e1, e2)` compares the normal forms of both sides, by computation, and `CheckSound` proves `e1.Denote(xs) == e2.Denote(xs)` from `Check(e1, e2) == true`, from the class laws.
-- **Failure** shows the two normal forms, printed as sums of monomials over the user's atoms.
+- **Classes** (`algebra.gp`). The prelude's `CommSemiring[R]`, for `R` in `Type`, embeds `Add`, `Mul`, `OfNat`, and `Pow`, with the laws of a commutative semiring as members; numerals are sums of ones (`OfNatSucc`), and powers products (`PowZero`, `PowSucc`). `CommRing[R]` adds `Neg`, `Sub`, `AddNeg`, and `SubEq`. `Nat` and `Int` have instances in the prelude, so that `ring` works on what users write; `std/algebra` derives its `Semiring` and `Ring` from them.
+- **Reification.** Both sides become `RingExpr`s over atoms: `+`, `*`, numerals, `^` by a `Nat` literal, and in a ring `-` and negation; on `Nat`, the kernel's functions and `Succ`. Other subterms are atoms, in a list `xs`; on `Nat`, a subtraction is an atom. `DenoteS(e, xs)` (semiring) and `DenoteR(e, xs)` (ring) are the user's terms definitionally.
+- **Normal form** (`ring.gp`). `Norm` gives a polynomial: a list of monomials `Mono{c, vs}`, a natural coefficient and the sorted indices of its atoms, sorted by `VarsLt`, with no zero coefficients. `AddPoly` merges sorted polynomials in one pass (`Merge`, structural recursion on the first with the merge of its tail as a function), `MulPoly` sums the products by each monomial, and `PowPoly` multiplies. Comparisons are Boolean functions of the kernel (`Nat.Beq`, `Nat.Ble`), which it computes on literals. `NormD` proves `PolyD(Norm(e), xs) == DenoteS(e, xs)` from the laws, and `RingCheckSound` turns `RingCheck(a, b) == true`, `PolyBeq` of the normal forms, into `DenoteS(a, xs) == DenoteS(b, xs)`.
+- **Rings.** An expression is a pair `PolyPair{p, n}`, read as `p - n` (`NormPair`): negation swaps them, and `(p1 - n1)(p2 - n2)` is `(p1p2 + n1n2) - (p1n2 + n1p2)`. `RingCheckR(a, b)` compares `p(a) + n(b)` with `p(b) + n(a)`, which is complete, since polynomials with natural coefficients are equal exactly when they are as integer ones, and `RingCheckRSound` concludes by `SubOfAddEq`. So the normalizer needs no integer coefficients.
+- **In Go**, the sides are first compared as polynomials with integer coefficients; if they differ, the failure shows both, as sums of monomials over the user's atoms. Otherwise the proof is `RingCheckSound[R, inst](a, b, xs, Eq.Refl(true))`, or `RingCheckRSound`, and the kernel computes the normal forms again.
+- **Cost.** The kernel's computation dominates: an identity with 56 monomials, `(a + b + c + d + e + f)^3` expanded, takes about a second.
 
 ### 7.6 linarith
 

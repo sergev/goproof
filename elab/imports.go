@@ -179,6 +179,10 @@ func (e *elab) isImportName(x syntax.Expr) (*syntax.Name, bool) {
 func (c *checker) objectPkg(n kernel.Name) *Package {
 	switch n.Pkg() {
 	case c.pkg.Path:
+		// The prelude's second pass (LoadPrelude) sees the first one.
+		if c.conf.Universe != nil && c.pkg.Path == preludePath && c.pkg.Scope[n.Parts()[0]] == nil {
+			return c.conf.Universe
+		}
 		return c.pkg
 	case preludePath:
 		return c.conf.Universe

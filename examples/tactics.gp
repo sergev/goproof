@@ -196,6 +196,9 @@ theorem SimpLinearDemo(x, y Nat, h x < y) x + 1 + 1 < 2 + y {
 	exact h
 }
 
+// ring: equations of commutative rings
+theorem RingDemo(a, b Int) (a - b)*(a+b) == a^2 - b^2 { ring }
+
 // decide
 theorem DecideDemo() 10 % 3 == 1 {
 	decide

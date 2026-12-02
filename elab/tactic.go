@@ -177,7 +177,7 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 	case *syntax.Auto:
 		e.autoTactic(st, t)
 	case *syntax.Ring:
-		e.tfail(st, t.Pos(), "ring is not implemented yet")
+		e.ringTactic(st, t.Pos())
 	case *syntax.Linarith:
 		e.tfail(st, t.Pos(), "linarith is not implemented yet")
 	case *syntax.Clear:

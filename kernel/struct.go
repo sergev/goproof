@@ -29,7 +29,34 @@ func (c *checker) inferProj(e *Expr, check bool) *Expr {
 	if e.idx < 0 || e.idx >= ctor.ctor.nfields {
 		c.failf(e, "structure has %d fields, no field %d", ctor.ctor.nfields, e.idx+1)
 	}
-	t := instantiateLevelParams(ctor.ty, ctor.lparams, f.levels)
+	field := c.projFieldType(ctor, f.levels, args, e)
+	if c.isProp(st) && !c.isProp(field) {
+		c.fail("projection of data out of a proof", e)
+	}
+	return field
+}
+
+// projFieldType returns the type of field e.idx of the constructor ctor
+// at the levels ls, applied to the parameters args and the earlier fields
+// of e.arg. If its type is a telescope of Π-types, the levels and the
+// arguments are substituted at the field only, all at once; otherwise one
+// by one, with whnf where needed.
+func (c *checker) projFieldType(ctor *Decl, ls []*Level, args []*Expr, e *Expr) *Expr {
+	n := len(args) + e.idx
+	if t := ctor.ty; telescopeDepth(t, n+1) {
+		u := t
+		for range n {
+			u = u.body
+		}
+		field := instantiateLevelParams(u.ty, ctor.lparams, ls)
+		subst := make([]*Expr, 0, n)
+		subst = append(subst, args...)
+		for j := range e.idx {
+			subst = append(subst, Proj(e.cname, j, e.arg))
+		}
+		return instantiateRev(field, subst)
+	}
+	t := instantiateLevelParams(ctor.ty, ctor.lparams, ls)
 	for _, a := range args {
 		t = c.ensurePi(t, e)
 		t = instantiate1(t.body, a)
@@ -38,11 +65,18 @@ func (c *checker) inferProj(e *Expr, check bool) *Expr {
 		t = c.ensurePi(t, e)
 		t = instantiate1(t.body, Proj(e.cname, j, e.arg))
 	}
-	field := c.ensurePi(t, e).ty
-	if c.isProp(st) && !c.isProp(field) {
-		c.fail("projection of data out of a proof", e)
+	return c.ensurePi(t, e).ty
+}
+
+// telescopeDepth reports whether t has at least n Π-binders, syntactically.
+func telescopeDepth(t *Expr, n int) bool {
+	for range n {
+		if t.kind != KPi {
+			return false
+		}
+		t = t.body
 	}
-	return field
+	return true
 }
 
 // reduceProj reduces a projection of a constructor application.

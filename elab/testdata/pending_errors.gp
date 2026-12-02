@@ -4,10 +4,6 @@
 
 package p
 
-theorem R(a Nat) a == a {
-	ring // ERROR "ring is not implemented yet"
-}
-
 theorem L(a Nat) a == a {
 	linarith // ERROR "linarith is not implemented yet"
 }

@@ -105,6 +105,11 @@ func (c *checker) whnf(e *Expr) *Expr {
 	}
 }
 
+// maxUnfoldCache bounds the entries of the checker's cache of unfolded
+// constants, which then starts afresh, so that long reductions, which make
+// constant terms anew, run in bounded memory.
+const maxUnfoldCache = 4096
+
 // unfold unfolds the definition at the head of e by one step, or returns
 // nil. Theorems are not unfolded here (spec §8.3).
 func (c *checker) unfold(e *Expr) *Expr {
@@ -116,7 +121,19 @@ func (c *checker) unfold(e *Expr) *Expr {
 	if d == nil || d.kind != DDef || len(f.levels) != len(d.lparams) {
 		return nil
 	}
-	return App(instantiateLevelParams(d.val, d.lparams, f.levels), args...)
+	if len(d.lparams) == 0 {
+		return App(d.val, args...)
+	}
+	// The value at the levels of this constant, once per constant term.
+	v, ok := c.unfoldCache[f]
+	if !ok {
+		v = instantiateLevelParams(d.val, d.lparams, f.levels)
+		if c.unfoldCache == nil || len(c.unfoldCache) >= maxUnfoldCache {
+			c.unfoldCache = map[*Expr]*Expr{}
+		}
+		c.unfoldCache[f] = v
+	}
+	return App(v, args...)
 }
 
 // reduceFull returns the normal form of e: weak head normal form,

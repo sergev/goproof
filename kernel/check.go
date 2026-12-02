@@ -14,7 +14,8 @@ type checker struct {
 	eqCache       cache[eqKey, bool]
 	noNatOps      bool // tests only: unfold Nat operations instead of computing
 	steps         uint64
-	limit         uint64 // if not 0, the steps after which to stop (ReduceBounded)
+	limit         uint64          // if not 0, the steps after which to stop (ReduceBounded)
+	unfoldCache   map[*Expr]*Expr // the value of each constant term unfolded
 }
 
 // errLimit stops a reduction that ReduceBounded bounds.

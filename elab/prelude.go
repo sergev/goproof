@@ -3,6 +3,7 @@ package elab
 import (
 	"fmt"
 	"io/fs"
+	"maps"
 	"slices"
 	"strings"
 
@@ -12,9 +13,14 @@ import (
 	"goproof/syntax"
 )
 
-// lateFiles are the files of the prelude checked after quotients are
-// added: they use Quot.Sound.
-var lateFiles = map[string]bool{"prelude/funext.gp": true}
+// lateFiles are the files of the prelude checked after the others, once
+// quotients are added: Funext uses Quot.Sound, and the classes and the
+// reflection of ring use the whole prelude, tactics included.
+var lateFiles = map[string]bool{
+	"prelude/funext.gp":  true,
+	"prelude/algebra.gp": true,
+	"prelude/ring.gp":    true,
+}
 
 // LoadPrelude elaborates the prelude, std/prelude, into env, which must
 // be empty. It declares the kernel's built-in types first, and enables
@@ -80,6 +86,12 @@ func LoadPrelude(fset *syntax.FileSet, env *kernel.Env) (*Package, error) {
 		}
 		for name, o := range more.Scope {
 			pkg.Scope[name] = o
+		}
+		for t, ms := range more.Methods {
+			if pkg.Methods[t] == nil {
+				pkg.Methods[t] = map[string]*Object{}
+			}
+			maps.Copy(pkg.Methods[t], ms)
 		}
 		pkg.Simps = append(pkg.Simps, more.Simps...)
 		pkg.Instances = append(pkg.Instances, more.Instances...)

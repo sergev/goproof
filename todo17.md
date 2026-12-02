@@ -51,14 +51,6 @@ Design decisions, settled in the spec by T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T6. ring
-- [ ] The prelude: `CommSemiring[R]` and `CommRing[R]` over the operator classes, with their laws; instances for `Nat` and `Int`.
-- [ ] `std/prelude/ring.gp`: polynomials with sorted monomials, `Norm`, `Check`, and `CheckSound`, proved from the class laws.
-- [ ] `tactic_ring.go`: reify both sides over atoms, with numerals and `^` by literals; on `Nat`, subtraction is an atom. Apply `CheckSound`, which the kernel computes. On failure, show the two normal forms.
-- [ ] `std/algebra`: connect its `Semiring` and `Ring` with the prelude's classes, so that `ring` proves their goals.
-- [ ] Tests: the binomial square, `(a - b)*(a + b) == a*a - b*b` on `Int`, a goal over a user's instance of `CommRing`, and the failure message.
-- Done when: the tests pass, and a 50-term polynomial identity checks in under a second.
-
 ## T7. Rationals
 - [ ] `std/nat` and `std/prelude`: `Gcd` on `Int`, and the lemmas `Rat` needs: `GcdDvd` of quotients, coprimality of `a / g` and `b / g`.
 - [ ] `std/rat`: `Rat`, the constructor `rat.Frac(n, d)`, numerals and coercions from `Nat` and `Int`, decidable equality, `+`, `-`, `*`, `/`, `Inv`, `Abs`, `Floor`, `Ceil`, `<` and `<=` with decidable instances, and printing in `#eval` as `3/2`.
