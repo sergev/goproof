@@ -1276,7 +1276,7 @@ A *universe block* encloses all packages. It holds the declarations of the prelu
 | `Nonempty`, `Decidable` (class; constructors `IsFalse`, `IsTrue`) | inhabitedness and decidability |
 | `DecidableEq` (method `decEq`), `DecOfIff` | types with decidable equality, and decisions of equivalent propositions |
 | `Bool` (`false`, `true`), `and`, `or`, `not`, `decide` | Booleans |
-| `Nat` (`Zero`, `Succ`) | natural numbers |
+| `Nat` (`Zero`, `Succ`; methods `Max`, `Min`) | natural numbers |
 | `Int` (`OfNat`, `NegSucc`; methods `Neg`, `Add`, `Sub`, `Mul`), `NonNeg` | integers: `OfNat(n)` is `n`, `NegSucc(n)` is `-(n + 1)`. `a <= b` is `NonNeg(b - a)`, and `a < b` is `a + 1 <= b` |
 | `List` (`Nil`, `Cons`) | lists |
 | `Char` (`OfNat`, field `val`), `String` (field `data`, a `List[Char]`) | characters and strings |
@@ -1284,6 +1284,7 @@ A *universe block* encloses all packages. It holds the declarations of the prelu
 | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Pow`, `Neg`, `LT`, `LE`, `BitAnd`, `BitOr`, `BitXor`, `Complement`, `ShiftLeft`, `ShiftRight`, `OfNat` | the classes of operators and numerals (§5.7, §5.8) |
 | `Coe`, `Index`, `Trans`, `WellFoundedRelation` | the classes of coercions (§5.6), index notation, `calc` (§7.6), and measures (§6.9) |
 | `Ite`, `Dite`, `SorryAx` | the targets of `if` and `sorry` (§8.5) |
+| `IfPos`, `IfNeg`, `DitePos`, `DiteNeg`, `IteSame` (`@simp`), `IteCases` | the branches of `if`, for `simp` (§7.8) and by cases |
 | `Acc`, `WellFounded`, `InvImage`, `Lex`, `NatLtWf` | well-founded recursion, with no axioms, so it computes |
 
 **Instances.** The prelude has instances for:

@@ -39,6 +39,14 @@ theorem IfNeg[A Sort(u), c Prop](h Decidable[c], t, e A, hn Not(c)) Ite(c, h, t,
 	}
 }
 
+// A property of an if, from both branches.
+theorem IteCases[A Sort(u), c Prop](P func(A) Prop, h Decidable[c], t, e A, ht c -> P(t), he Not(c) -> P(e)) P(Ite(c, h, t, e)) {
+	cases h {
+	case IsFalse(n): exact he(n)
+	case IsTrue(y):  exact ht(y)
+	}
+}
+
 @simp
 theorem IteSame[A Sort(u), c Prop](h Decidable[c], t A) Ite(c, h, t, t) == t {
 	cases h

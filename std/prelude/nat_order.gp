@@ -131,3 +131,39 @@ theorem (n Nat) ExistsOfLe(m Nat, h n <= m) exists(k Nat) n + k == m {
 		}
 	}
 }
+
+theorem (a Nat) GeOfNotLe(b Nat, h Not(a <= b)) b <= a {
+	exact switch a.LeTotal(b) {
+	case Inl(x): switch h(x) {}
+	case Inr(y): y
+	}
+}
+
+// The larger and the smaller of two numbers.
+func (a Nat) Max(b Nat) Nat { if a <= b { b } else { a } }
+
+func (a Nat) Min(b Nat) Nat { if a <= b { a } else { b } }
+
+theorem (a Nat) LeMaxLeft(b Nat) a <= a.Max(b) {
+	exact IteCases(func(x Nat) { a <= x }, _, b, a, func(h a <= b) { h }, func(_ Not(a <= b)) { a.LeRefl() })
+}
+
+theorem (a Nat) LeMaxRight(b Nat) b <= a.Max(b) {
+	exact IteCases(func(x Nat) { b <= x }, _, b, a, func(_ a <= b) { b.LeRefl() }, func(h Not(a <= b)) { a.GeOfNotLe(b, h) })
+}
+
+theorem (a Nat) MaxLe(b, c Nat, h1 a <= c, h2 b <= c) a.Max(b) <= c {
+	exact IteCases(func(x Nat) { x <= c }, _, b, a, func(_ a <= b) { h2 }, func(_ Not(a <= b)) { h1 })
+}
+
+theorem (a Nat) MinLeLeft(b Nat) a.Min(b) <= a {
+	exact IteCases(func(x Nat) { x <= a }, _, a, b, func(_ a <= b) { a.LeRefl() }, func(h Not(a <= b)) { a.GeOfNotLe(b, h) })
+}
+
+theorem (a Nat) MinLeRight(b Nat) a.Min(b) <= b {
+	exact IteCases(func(x Nat) { x <= b }, _, a, b, func(h a <= b) { h }, func(_ Not(a <= b)) { b.LeRefl() })
+}
+
+theorem (a Nat) LeMin(b, c Nat, h1 c <= a, h2 c <= b) c <= a.Min(b) {
+	exact IteCases(func(x Nat) { c <= x }, _, a, b, func(_ a <= b) { h1 }, func(_ Not(a <= b)) { h2 })
+}
