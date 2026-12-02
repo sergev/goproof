@@ -13,6 +13,7 @@ goproof check examples/tpil/...
 | Package | Chapter |
 |:---|:---|
 | [props](props) | Propositions and Proofs, with all exercises |
+| [quant](quant) | Quantifiers and Equality, with all exercises |
 
 ## Gaps
 
@@ -23,3 +24,7 @@ These are the examples that are left out or written differently, because Goproof
 | `#check t1 p q` with section variables | `var` variables are not in scope in directives | `#check func(p, q Prop) { T1[p, q] }` | — |
 | `fun (h : (p ∧ q) ∨ (p ∧ r)) => …` | a parameter type that starts with `(` parses as a call: `h (a) \|\| b` is `h(a) \|\| b` | drop the parentheses: `h p && q \|\| p && r` | — |
 | `suffices` | a term or tactic form | `apply` a function literal, then `show` | — |
+| `calc a = b < b + 1 ≤ c + 1 < d` | **bug**: a `<` step followed by a `<=` step on `Nat` builds an ill-typed term, which the kernel rejects | the chain takes `<=` first | — |
+| `rw [Nat.add_mul]` on `x * x + y * x + (x + y) * y` | **bug**: `rewrite` stops at the first subterm with the rule's head (`x * x`) when its arguments do not unify, instead of trying the next one | explicit arguments: `Nat.RightDistrib(x, y, y)` | — |
+| `Nat.le_trans h1 h2` | receiver-style lemmas, such as `(i Nat) LeTrans(j, k Nat, …)`, take the numbers explicitly | `Nat.LeTrans(_, _, _, h1, h2)` | M15 |
+| `‹p›`, `infix " \| "` | user notation | `assumption`, a named `Divides` | long term |
