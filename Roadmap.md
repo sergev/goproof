@@ -35,21 +35,6 @@ These hold for every milestone below:
 
 These are ordered by importance. Each one makes the prover more usable on its own.
 
-### M13. Robustness and CI
-**Goal:** runaway proofs fail cleanly, and regressions are caught automatically.
-- **A memory guard.**
-  - The kernel's checker calls an interrupt function, set with `env.SetInterrupt`, every few thousand whnf and defeq steps, and fails the check when it returns an error. Long loops of the elaborator (`simp`, `auto`, unification) call it too.
-  - An interruption only makes checks fail, never succeed, so it does not weaken trust.
-  - `goproof check -maxmem`, with a generous default, sets a soft limit with `debug.SetMemoryLimit` and an interrupt that fails when the heap exceeds the limit, reporting which declaration, tactic, or directive was running.
-  - `#eval`, `#reduce`, `decide`, the ground evaluation of `simp`, and `omega`'s `Check` are all covered.
-- **CI with GitHub Actions**, under `ulimit`:
-  - `go vet`, the formatting check (`goproof fmt -l`), and `go test ./...`;
-  - `goproof check std/...` and the examples;
-  - the errorcheck tests;
-- **Benchmarks.** Time and peak memory of checking `std/...`, the examples, and a stress package of deep recursion and large `decide` and `omega` goals. CI reports regressions beyond a threshold.
-
-**Done when** a pathological `#eval` fails with a diagnostic within the default memory limit, without an external limit, and CI is green on `main`.
-
 ### M14. Everyday tactics and diagnostics
 **Goal:** the common proof steps are one tactic each, and failures say why.
 - **New tactics** (spec §7.4–7.5):
