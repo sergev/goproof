@@ -105,12 +105,41 @@ func (e *elab) addClassMembers(t *indType, lps []string, params []*kernel.Expr) 
 			continue
 		}
 		val := kernel.Proj(obj.KName, i, inst)
-		ty := e.inferType(m.Pos, val)
+		ty := e.foldMembers(e.inferType(m.Pos, val))
 		bs := append(implicit, inst)
 		bs = bs[:len(bs):len(bs)]
 		e.add(m.Pos, c.env.AddDefinition(m.KName, lps, kernel.PiOver(bs, ty), kernel.LamOver(bs, val)))
 		m.state = stateDone
 	}
+}
+
+// foldMembers replaces in t the projections of instances onto members of
+// classes, as inst.op, by the members, as Semigroup.op[M](inst), so that a
+// law states its members as users write them.
+func (e *elab) foldMembers(t *kernel.Expr) *kernel.Expr {
+	c := e.c
+	return mapExpr(t, map[*kernel.Expr]*kernel.Expr{}, func(s *kernel.Expr) *kernel.Expr {
+		if s.Kind() != kernel.KProj || s.Arg().HasLooseBVars() {
+			return nil
+		}
+		cls := c.object(s.ConstName())
+		if cls == nil || !cls.class {
+			return nil
+		}
+		d, _ := c.env.Lookup(cls.KName)
+		ii, _ := d.Inductive()
+		for _, m := range cls.memberObjs {
+			if e.fieldIndex(ii, m.Name) != s.Index() {
+				continue
+			}
+			if _, ok := c.env.Lookup(m.KName); !ok {
+				return nil
+			}
+			h, ps := kernel.AppArgs(e.whnf(syntax.NoPos, e.inferType(syntax.NoPos, s.Arg())))
+			return kernel.App(kernel.Const(m.KName, h.Levels()...), append(ps, s.Arg())...)
+		}
+		return nil
+	}, nil)
 }
 
 // instanceParams returns the locals of a bracket parameter name of type

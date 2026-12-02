@@ -1218,8 +1218,9 @@ Everything else in the standard library is imported explicitly, such as `std/log
 | `std/logic` | the axiom `Propext`, function extensionality (`Funext`), and the laws of the connectives, of `True`, `False`, and `exists` |
 | `std/nat` | the laws of `+` and `*`, the order, subtraction, division, remainder, and decidable equality on `Nat`, as methods such as `Nat.AddComm` |
 | `std/list` | `Length`, `Append`, `Map`, `Foldr`, `Foldl`, `Reverse`, `Filter`, `Get`, and the membership predicate `Mem`, with their laws |
-| `std/int` | the laws of a commutative ring for `Int` |
+| `std/int` | the laws of a commutative ring for `Int`, and its order, with `Trans` instances for `calc` |
 | `std/classical` | the axiom `Choice`, indefinite description, excluded middle (`Em`), double negation, and proof by contradiction |
+| `std/algebra` | the classes `Semigroup`, `Monoid`, `CommMonoid`, `Group`, `CommGroup`, `Semiring`, `Ring`, and `CommRing`, generic lemmas such as `UnitUnique` and `NpowAdd`, and instances for `Nat` and `Int` |
 
 Lemmas about a type of the prelude are methods on it (§6.5): importing `std/nat` makes `n.AddComm(m)` available.
 

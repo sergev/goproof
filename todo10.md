@@ -87,10 +87,10 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: rose trees' `size` is written with methods on `Tree.List`, mutually recursive with `Tree.size`.
 
 ## T10. The algebraic hierarchy
-- [ ] A package `std/algebra` declares:
+- [x] A package `std/algebra` declares:
   - the classes `Semigroup`, `Monoid`, `CommMonoid`, `Group`, `CommGroup`, `Semiring`, `Ring`, and `CommRing`, with their laws;
   - generic lemmas over them, such as the uniqueness of the unit and `npow`.
-- [ ] Instances for `Nat` and `Int` in `std/algebra`, from the laws of `std/nat` and `std/int`.
+- [x] Instances for `Nat` and `Int` in `std/algebra`, from the laws of `std/nat` and `std/int`.
 - Done when: the standard library test passes, and a test uses a generic lemma at `Int`.
 
 ## T11. Tests
