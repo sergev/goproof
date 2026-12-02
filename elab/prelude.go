@@ -17,9 +17,10 @@ import (
 // quotients are added: Funext uses Quot.Sound, and the classes and the
 // reflection of ring use the whole prelude, tactics included.
 var lateFiles = map[string]bool{
-	"prelude/funext.gp":  true,
-	"prelude/algebra.gp": true,
-	"prelude/ring.gp":    true,
+	"prelude/funext.gp":   true,
+	"prelude/algebra.gp":  true,
+	"prelude/ring.gp":     true,
+	"prelude/linarith.gp": true,
 }
 
 // LoadPrelude elaborates the prelude, std/prelude, into env, which must

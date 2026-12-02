@@ -1793,16 +1793,15 @@ theorem Rg2(a, b Int) (a - b)*(a+b) == a^2 - b^2 { ring }
 **`linarith`**: `linarith`, `linarith h1, h2`
 
 - **Effect.** Closes goals of linear arithmetic over an ordered field: a type with an instance of `LinearOrderedField`, as `Rat`.
-- **Facts.** The hypotheses, the listed terms, which are proofs, and the negation of the target, if it is a comparison: `<`, `<=`, `==`, and `!=` between sums of products by numerals. A quotient `e / k` by a numeral is a new atom `y` with the fact `k * y == e`. Other subterms are atoms.
-- **Method.** Fourier–Motzkin elimination, as `omega`'s, over the field, without tightening. Over a field it is complete: it fails only if the facts, with their atoms as variables, have a solution. A `!=` among the facts splits into `<` and `>`.
-- **Proof.** As `omega`'s: the facts are reflected with integer coefficients, and the prelude's `CheckSound` for ordered fields checks the certificate, a combination of the facts with non-negative coefficients that sums to a false comparison of constants.
+- **Facts.** The hypotheses, the listed terms, which are proofs, and the negation of the target, if it is a comparison: `<`, `<=`, `==`, and the negations of `<` and `<=`, between sums of products by numerals. A quotient `e / k` by a positive numeral is a new atom `y` with the fact `k * y == e`. Other subterms are atoms. A target `a == b` is proved from the refutations of `a < b` and `b < a`.
+- **Method.** Fourier–Motzkin elimination over the field, without tightening. Over a field it is complete: it fails only if the facts, with their atoms as variables, have a solution.
+- **Proof.** The elimination gives non-negative multiples of the facts whose sum is a constant that contradicts them. The prelude's lemmas (`linarith.gp`) prove the sum non-negative or positive, `ring` proves it equal to the constant, and a lemma refutes the constant. `LeOrLt`, a law of `LinearOrderedField`, turns the refutation of a negated target into the target, with no axiom.
 - **Fails if** the facts have a solution. The message lists them.
 
-<!-- fragment -->
 ```go
 import "std/rat"
 
-theorem La(x, y rat.Rat, h1 x < y, h2 2*y <= 3) x < 3/2 { linarith }
+theorem La(x, y rat.Rat, h1 x < y, h2 2 * y <= 3) x < 3 / 2 { linarith }
 ```
 
 **`auto`**: `auto`, `auto f, g`, `auto(depth: 8)`
@@ -2115,7 +2114,7 @@ The standard library is written in Goproof, and carried by the checker. Every pa
 - **Integers** (`int_rep.gp`, `int_ring.gp`, `int_order.gp`, `int_nat.gp`, `int_cast.gp`): the laws of a commutative ring and of the order on `Int`, and of the coercion from `Nat`.
 - **Recursion** (`wf.gp`): `Acc`, `WellFounded`, `InvImage`, `Lex`, and the well-foundedness of `<` on `Nat`.
 - **Algebra** (`algebra.gp`): the classes `CommSemiring`, `CommRing`, `Field`, and `LinearOrderedField`, with instances for `Nat` and `Int`, and `Int.Pow`.
-- **Automation** (`simp.gp`, `omega.gp`, `ring.gp`, `linarith.gp`): the congruence lemmas of `simp`, `Funext`, and the reflected arithmetic of `omega`, `ring`, and `linarith`. `funext.gp`, `algebra.gp`, and `ring.gp` are checked after the rest of the prelude, which they use, `Quot.Sound` included.
+- **Automation** (`simp.gp`, `omega.gp`, `ring.gp`, `linarith.gp`): the congruence lemmas of `simp`, `Funext`, and the reflected arithmetic of `omega`, `ring`, and `linarith`. `funext.gp`, `algebra.gp`, `ring.gp`, and `linarith.gp` are checked after the rest of the prelude, which they use, `Quot.Sound` included.
 
 Lemmas about a type are methods on it (§6.5). The prelude uses no axioms but `Quot.Sound`, in `Funext`. Divisibility has no operator, since `|` is bitwise or (§5.7): it is written `nat.Dvd(a, b)`. A set-builder is a literal of a function literal: `set.Set[Nat]{func(n Nat) { n > 2 }}`. [std/README.md](../std/README.md) is the guide to the library: what goes where, naming, and `@simp`.
 

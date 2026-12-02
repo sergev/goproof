@@ -287,11 +287,12 @@ M17 (T9) adds:
 
 ### 7.6 linarith
 
-`linarith` (M17, T8) refutes linear facts over an ordered field: a type with an instance of the prelude's `LinearOrderedField`.
+`linarith` (`tactic_linarith.go`) refutes linear facts over an ordered field: a type with an instance of the prelude's `LinearOrderedField`, found from the target or the first hypothesis that compares.
 
-- **Facts** are read as `omega` reads them, with strictness kept: `t > 0`, `t >= 0`, or `t == 0`, over `Lin`s with integer coefficients. A quotient `e / k` by a positive numeral is an atom `y` with the side fact `k * y == e`, and a rational numeral `p / q` is the atom of the quotient. A `!=` splits into `<` and `>`.
-- **Search.** The Fourier–Motzkin core of `omega`, without tightening, keeps for each fact the non-negative combination of the original facts it came from. A contradiction is a fact `c > 0` with `c <= 0`, or `c >= 0` with `c < 0`.
-- **Certificate.** Only that combination: a list of coefficients, one per fact, non-negative except on equalities. `Check` computes the combination and tests that its atoms cancel and its constant contradicts its strictness; `CheckSound`, proved from the field's laws, refutes facts that hold. The integers are mapped into the field by `IntCast`, through numerals and negation.
+- **Facts.** Each fact is `0 <= e` or `0 < e`, with its proof by a lemma of `linarith.gp`: `a <= b` gives `0 <= b - a` (`SubNonneg`), `a < b` gives `0 < b - a` (`SubPos`), `a == b` both `0 <= b - a` and `0 <= a - b`, and `!(a < b)` and `!(a <= b)` the comparisons `LeOfNotLt` and `LtOfNotLe` give. `e` is read as a linear form with integer coefficients over atoms, with `omega`'s `olin`: `+`, `-`, negation, products by numerals. A quotient `e / k` by a positive numeral is an atom `y`, with the facts of `k * y == e` (`NumMulDiv`). Atoms with the same head that are equal by definition are one.
+- **Target.** `a < b` is `LtByContra(a, b, λ(h: b <= a). …)`, `a <= b` `LeByContra`, `a == b` `EqByContra` with two refutations, and `False` a refutation. `LeOrLt(a, b)`, `a <= b || b < a`, a law of the class, makes this constructive.
+- **Search.** Fourier–Motzkin elimination without tightening, as `omega`'s, choosing the atom with the fewest new facts; each fact keeps its multipliers of the original ones, non-negative, and whether it is strict. It ends at a fact with no atoms whose constant `c` is negative, or zero if it is strict; it fails after 2,000 facts, or when no atom is left.
+- **Proof.** With multipliers `m_i`, the sum `S = m_1*e_1 + (m_2*e_2 + …)` is non-negative, or positive, by `NumMulNonneg`, `NumMulPos`, `AddNonneg`, `AddPosNonneg`, and `AddNonnegPos`; `ring` proves `S == c`; and `NotNonnegNeg`, `NotPosNeg`, or `LtIrrefl` refutes `0 <= c` or `0 < c`. So no reflection of the field's arithmetic is needed beyond `ring`'s.
 
 ## 8. Errors and messages
 

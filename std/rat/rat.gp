@@ -722,6 +722,11 @@ theorem (x Rat) MulPos(y Rat, hx 0 < x, hy 0 < y) 0 < x * y {
 
 theorem ZeroLtOne() Rat(0) < 1 { decide }
 
+theorem (x Rat) LeOrLt(y Rat) x <= y || y < x {
+	show x.Num * Int.OfNat(y.Den) <= y.Num * Int.OfNat(x.Den) || y.Num * Int.OfNat(x.Den) < x.Num * Int.OfNat(y.Den)
+	omega
+}
+
 instance RatLinearOrderedField LinearOrderedField[Rat] {
 	Field:      RatField,
 	LE:         RatLE,
@@ -734,6 +739,7 @@ instance RatLinearOrderedField LinearOrderedField[Rat] {
 	AddLeAdd:   Rat.AddLeAdd,
 	MulPos:     Rat.MulPos,
 	ZeroLtOne:  ZeroLtOne,
+	LeOrLt:     Rat.LeOrLt,
 }
 
 // The fraction n/d of integers, reduced; 0 if d is 0, as n / 0 == 0.

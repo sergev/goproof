@@ -179,7 +179,7 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 	case *syntax.Ring:
 		e.ringTactic(st, t.Pos())
 	case *syntax.Linarith:
-		e.tfail(st, t.Pos(), "linarith is not implemented yet")
+		e.linarithTactic(st, t)
 	case *syntax.Clear:
 		e.clearTactic(st, t)
 	case *syntax.Rename:

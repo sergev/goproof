@@ -35,3 +35,10 @@ theorem GeomSum(r rat.Rat, n Nat) (1 - r)*geomSum(r, n) == 1 - r^n {
 
 // Rationals are a commutative ring: ring proves their identities.
 theorem DiffSquaresRat(a, b rat.Rat) (a - b)*(a+b) == a^2 - b^2 { ring }
+
+// The mean of two rationals lies between them.
+theorem MeanBetween(x, y rat.Rat, h x < y) x < (x+y) / 2 && (x+y) / 2 < y {
+	constructor
+	linarith
+	linarith
+}

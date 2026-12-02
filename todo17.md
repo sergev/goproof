@@ -51,14 +51,6 @@ Design decisions, settled in the spec by T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T8. linarith
-- [ ] The prelude (`linarith.gp`): the reflected linear arithmetic over a `LinearOrderedField`, terms and linear combinations with integer coefficients, `Check` and `CheckSound`, proved from the field's laws.
-- [ ] Factor the Fourier–Motzkin core of `omega_search.go` so that it works over a field: without tightening and shadows, with strict facts.
-- [ ] `tactic_linarith.go`: read the hypotheses and the negated target as `omega` does, eliminate with the shared Fourier–Motzkin core, over the field, and apply `CheckSound`. Non-linear subterms are atoms.
-- [ ] The spec §7.8 and `doc/Tactics.md`; the grammar of `linarith`, with the AST and the VS Code grammar.
-- [ ] Tests: goals with strict and non-strict bounds, equalities, a goal that needs several hypotheses scaled, and a failure that lists the facts; `examples/exercises` uses it, with the exercise of T7 that is not done yet: the mean of two rationals lies between them.
-- Done when: the tests pass, and `linarith` proves the exercises of T7 that are linear.
-
 ## T9. auto
 - [ ] `auto(depth: n)`, with the depth checked to be from 1 to 20.
 - [ ] `@auto` on theorems and inductive types: the package's `auto` set, kept in views as `@simp` is, and used with those of the imports.

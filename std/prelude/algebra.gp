@@ -100,7 +100,7 @@ type Field[K Type] interface {
 
 // A linearly ordered field, as linarith needs it: a total order that
 // addition preserves, in which products of positive elements are
-// positive.
+// positive. LeOrLt decides between a <= b and b < a, constructively.
 type LinearOrderedField[K Type] interface {
 	Field[K]
 	LE[K]
@@ -110,6 +110,7 @@ type LinearOrderedField[K Type] interface {
 	LeAntisymm(a, b K, h1 a <= b, h2 b <= a) a == b
 	LeTotal(a, b K) a <= b || b <= a
 	LtIffLe(a, b K) a < b <-> a <= b && a != b
+	LeOrLt(a, b K) a <= b || b < a
 	AddLeAdd(a, b, c K, h a <= b) a + c <= b + c
 	MulPos(a, b K, ha 0 < a, hb 0 < b) 0 < a * b
 	ZeroLtOne() K(0) < 1

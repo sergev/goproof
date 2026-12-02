@@ -143,8 +143,8 @@ func (r *ringRun) reify(x *kernel.Expr) *rexpr {
 	}
 	switch n := len(args); {
 	case name == "OfNat.ofNat" && n == 3:
-		if v := r.e.instantiate(args[2]); v.Kind() == kernel.KNatLit {
-			return &rexpr{kind: "Num", n: new(big.Int).Set(v.Nat())}
+		if v := r.e.numeralValue(x); v != nil {
+			return &rexpr{kind: "Num", n: v}
 		}
 	case name == "Add.add" && n == 4:
 		return bin("Add", args[2], args[3])
