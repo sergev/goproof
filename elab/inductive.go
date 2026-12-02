@@ -26,7 +26,12 @@ type indType struct {
 func (c *checker) elabInductives(g *group) {
 	types := make([]*indType, len(g.decls))
 	for i, d := range g.decls {
-		types[i] = &indType{file: d.file, decl: d.decl.(*syntax.TypeDecl), obj: d.obj}
+		td := d.decl.(*syntax.TypeDecl)
+		if spec, ok := td.Spec.(*syntax.Interface); ok {
+			// An interface is elaborated as the structure it stands for.
+			td = &syntax.TypeDecl{DeclCommon: td.DeclCommon, Name: td.Name, Params: td.Params, Spec: interfaceStruct(spec)}
+		}
+		types[i] = &indType{file: d.file, decl: td, obj: d.obj}
 	}
 	first := types[0].decl
 	lps, _, ok := c.levelParams(first.Params)
@@ -345,6 +350,11 @@ func (e *elab) inductives(types []*indType, lps []string) []*auxType {
 			d, _ := c.env.Lookup(t.obj.KName)
 			ii, _ := d.Inductive()
 			declareFields(c.env, t.obj, ii)
+		}
+	}
+	for _, t := range types {
+		if t.obj.class {
+			e.addClassMembers(t, lps, params)
 		}
 	}
 	for _, a := range auxs {

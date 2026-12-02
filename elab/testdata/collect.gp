@@ -30,10 +30,6 @@ theorem S2() True { exact True.Intro }
 // Features of later milestones.
 
 
-type I interface { // ERROR "interfaces are not supported yet \(M10\)"
-	f Nat
-}
-
 instance J U {} // ERROR "instances are not supported yet \(M10\)"
 
 // Look-alike identifiers (§4.4.1).

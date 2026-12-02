@@ -1,0 +1,11 @@
+op[M Type, inst Semigroup[M]](a, b M) M
+Semigroup.opAssoc[M Type, inst Semigroup[M]](a, b, c M) inst.op(inst.op(a, b), c) == inst.op(a, inst.op(b, c))
+Monoid.unit[M Type, inst Monoid[M]]() M
+type Monoid[M Type]() Type {
+	Mk[M Type](Semigroup1 Semigroup[M], unit M, unitOp func(a M) Semigroup1.op(unit, a) == a) Monoid[M]
+}
+sq[M Type, s Semigroup[M]](x M) M
+sq2[M Type, x Semigroup[M]](x1 M) M
+true
+false
+idN[N Type, x Semigroup[N]](x1 N) N

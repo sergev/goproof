@@ -56,6 +56,9 @@ type Object struct {
 	Var     *variable          // for variables
 	parents []parentInfo       // for structures: the embedded ones
 
+	class      bool      // a structure that is an interface (§6.7.4)
+	memberObjs []*Object // its own members, in order
+
 	state     objState
 	recursive bool // compiled by recursion (§6.9)
 	noUnfold  bool // its case tree has a split that the equations cannot state
@@ -173,10 +176,7 @@ func (c *checker) collectType(d *syntax.TypeDecl) *Object {
 	case *syntax.Alias:
 		return c.declare(ObjAlias, d.Name)
 	case *syntax.Interface:
-		obj := c.declare(ObjInterface, d.Name)
-		c.unsupported(spec.Pos(), "interfaces are", "M10")
-		obj.state = stateFailed
-		return obj
+		return c.collectInterface(d, spec)
 	case *syntax.Inductive:
 		obj := c.declare(ObjInductive, d.Name)
 		for _, ct := range spec.Ctors {

@@ -24,12 +24,12 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files build and use the `Semigroup`/`Monoid`/`CommMonoid` shape as structures, and the clash of examples/errors/instances.gp is reported.
 
 ## T2. Interfaces as classes
-- [ ] Elaborate an interface into a structure marked as a class, with members:
+- [x] Elaborate an interface into a structure marked as a class, with members:
   - of the form `m(params) R` or `m T`;
   - that mention earlier members and embedded members.
-- [ ] Members are package-level names, and also `I.m`. Two interfaces of a package may not declare the same member (§6.7.4). Remove the M10 error for interfaces.
-- [ ] Instance-implicit parameters: `[x Monoid[M]]` when the type is a class, the shorthand `[M Monoid]` (§5.3), and `var [M Monoid]` (§6.4).
-- [ ] Inserting an instance-implicit argument creates a pending instance problem. Until T4 solves them, an argument given explicitly, keyed, is the only way.
+- [x] Members are package-level names, and also `I.m`. Two interfaces of a package may not declare the same member (§6.7.4). Remove the M10 error for interfaces.
+- [x] Instance-implicit parameters: `[x Monoid[M]]` when the type is a class, the shorthand `[M Monoid]` (§5.3), and `var [M Monoid]` (§6.4).
+- [x] Inserting an instance-implicit argument creates a pending instance problem. Until T4 solves them, an argument given explicitly, keyed, is the only way.
 - Done when: test files declare the hierarchy as interfaces and use members with explicit instances.
 
 ## T3. Instance declarations

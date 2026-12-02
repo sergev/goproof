@@ -376,6 +376,15 @@ func (e *elab) params(ps []*syntax.ParamDecl, bi kernel.BinderInfo, typeOf func(
 			if t == nil {
 				t = e.freshType(id.Pos(), "the type of "+id.Name)
 			}
+			if bi == kernel.BImplicit {
+				// Instance parameters (§5.3).
+				xs := e.instanceParams(id.Name, t, p.Type)
+				for _, x := range xs {
+					out = append(out, x)
+					e.push(x.Name(), x)
+				}
+				continue
+			}
 			x := kernel.NewLocal(id.Name, bi, t)
 			out = append(out, x)
 			e.push(id.Name, x)

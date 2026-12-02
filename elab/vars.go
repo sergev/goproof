@@ -65,10 +65,19 @@ func (e *elab) pushVars() {
 			continue
 		}
 		ty, _ := e.typ(v.typ)
-		ty = e.finish(ty)[0]
-		x := kernel.NewLocal(v.id.Name, v.bi, ty)
-		e.scope = append(e.scope, binding{name: v.id.Name, fvar: x, v: v})
-		e.varLocals = append(e.varLocals, x)
+		var xs []*kernel.Expr
+		if v.bi == kernel.BImplicit {
+			xs = e.instanceParams(v.id.Name, ty, v.typ)
+			if len(xs) == 1 {
+				xs[0] = kernel.NewLocal(xs[0].Name(), xs[0].Info(), e.finish(xs[0].Type())[0])
+			}
+		} else {
+			xs = []*kernel.Expr{kernel.NewLocal(v.id.Name, v.bi, e.finish(ty)[0])}
+		}
+		for _, x := range xs {
+			e.scope = append(e.scope, binding{name: x.Name(), fvar: x, v: v})
+			e.varLocals = append(e.varLocals, x)
+		}
 	}
 }
 
@@ -96,6 +105,12 @@ func (e *elab) include(sig *kernel.Expr) ([]*kernel.Expr, []string) {
 	for i := len(e.varLocals) - 1; i >= 0; i-- {
 		if x := e.varLocals[i]; need[x.ID()] {
 			mark(x.Type())
+		}
+	}
+	// An instance variable comes with the variables of its type.
+	for _, x := range e.varLocals {
+		if x.Info() == kernel.BInstImplicit && !need[x.ID()] && !mentionsOutside(x.Type(), need, e.varLocals) {
+			need[x.ID()] = true
 		}
 	}
 	var xs []*kernel.Expr
@@ -159,6 +174,9 @@ func (c *checker) elabVar(d *declInfo) bool {
 	return e.protect(func() {
 		e.pushVars()
 		ty, _ := e.typ(v.typ)
+		if v.bi == kernel.BImplicit {
+			e.instanceParams(v.id.Name, ty, v.typ) // the shorthand settles ty
+		}
 		e.finish(ty)
 	})
 }
