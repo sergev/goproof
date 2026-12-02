@@ -11,6 +11,7 @@ import (
 
 	"goproof/diag"
 	"goproof/elab"
+	gpformat "goproof/format"
 	"goproof/kernel"
 	"goproof/syntax"
 )
@@ -23,7 +24,8 @@ type specBlock struct {
 	line   int    // of the opening fence
 	mode   string // "", "fragment", "errors", or "continue"
 	src    string
-	offset int // lines added before the block's first line
+	offset int      // lines added before the block's first line
+	parts  []string // the fenced blocks it is made of
 }
 
 var blockMode = regexp.MustCompile(`^<!-- (fragment|errors|continue) -->$`)
@@ -61,9 +63,10 @@ func specBlocks(t *testing.T) []*specBlock {
 				t.Fatalf("%s:%d: continue with no block before it", specification, start+1)
 			}
 			last.src += src
+			last.parts = append(last.parts, src)
 			continue
 		}
-		b := &specBlock{line: start + 1, mode: mode, src: src}
+		b := &specBlock{line: start + 1, mode: mode, src: src, parts: []string{src}}
 		if !strings.HasPrefix(strings.TrimSpace(src), "package ") && !strings.Contains(src, "\npackage ") {
 			b.src = "package spec\n\n" + src
 			b.offset = 2
@@ -75,9 +78,9 @@ func specBlocks(t *testing.T) []*specBlock {
 }
 
 // TestSpecification checks the examples of the specification. A block
-// must check with no errors, and no warnings but about sorry; a block
-// marked errors must have, on each line with an ERROR or WARNING comment,
-// a matching diagnostic, and none on other lines.
+// must be formatted, and check with no errors, and no warnings but about
+// sorry. A block marked errors must have, on each line with an ERROR or
+// WARNING comment, a matching diagnostic, and none on other lines.
 func TestSpecification(t *testing.T) {
 	if _, err := os.Stat(specification); err != nil {
 		t.Skip(err)
@@ -91,6 +94,12 @@ func TestSpecification(t *testing.T) {
 			continue
 		}
 		where := fmt.Sprintf("%s:%d", specification, b.line)
+		for _, p := range b.parts {
+			src := "package spec\n\n" + p
+			if out, err := gpformat.Source("spec.gp", []byte(src)); err == nil && string(out) != src {
+				t.Errorf("%s: not formatted; want:\n%s", where, strings.TrimPrefix(string(out), "package spec\n\n"))
+			}
+		}
 		var fset *syntax.FileSet
 		list := (*diag.List)(nil)
 		file := "spec.gp"
