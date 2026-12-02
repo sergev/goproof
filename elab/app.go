@@ -220,16 +220,16 @@ func (e *elab) implicitArgs(hx syntax.Expr, f, fty *kernel.Expr, expected *kerne
 		if pi.Kind() != kernel.KPi || pi.Info() == kernel.BDefault {
 			return f, fty
 		}
-		m := e.implicitMeta(pi, hx.Pos())
+		m := e.implicitMeta(pi, hx.Pos(), f)
 		f, fty = apply(f, m), kernel.Instantiate(pi.Body(), m)
 	}
 }
 
 // implicitArg elaborates a bracket argument for the parameter pi: a hole
 // is a metavariable named after the parameter.
-func (e *elab) implicitArg(a syntax.Expr, pi *kernel.Expr) *kernel.Expr {
+func (e *elab) implicitArg(a syntax.Expr, pi, f *kernel.Expr) *kernel.Expr {
 	if _, ok := a.(*syntax.Hole); ok {
-		return e.implicitMeta(pi, a.Pos())
+		return e.implicitMeta(pi, a.Pos(), f)
 	}
 	return e.check(a, pi.Type())
 }
@@ -254,7 +254,7 @@ func (e *elab) bracketArgs(hx syntax.Expr, g argGroup, f, fty *kernel.Expr) (*ke
 			if pi.Kind() != kernel.KPi || pi.Info() == kernel.BDefault {
 				e.fail(a.Value.Pos(), "too many bracket arguments")
 			}
-			arg := e.implicitArg(a.Value, pi)
+			arg := e.implicitArg(a.Value, pi, f)
 			f, fty = apply(f, arg), kernel.Instantiate(pi.Body(), arg)
 		}
 		return f, fty
@@ -281,13 +281,13 @@ func (e *elab) bracketArgs(hx syntax.Expr, g argGroup, f, fty *kernel.Expr) (*ke
 		}
 		var arg *kernel.Expr
 		if idx < 0 {
-			arg = e.implicitMeta(pi, hx.Pos())
+			arg = e.implicitMeta(pi, hx.Pos(), f)
 		} else {
 			if used[idx] {
 				e.fail(g.bracket[idx].Key.Pos(), "duplicate argument %s", pi.Name())
 			}
 			used[idx] = true
-			arg = e.implicitArg(g.bracket[idx].Value, pi)
+			arg = e.implicitArg(g.bracket[idx].Value, pi, f)
 		}
 		f, fty = apply(f, arg), kernel.Instantiate(pi.Body(), arg)
 	}
@@ -428,7 +428,7 @@ func (e *elab) head(x syntax.Expr, expected *kernel.Expr, bracketFirst bool) *he
 			obj = e.ctorOf(expected, x.Name)
 		}
 		if obj == nil {
-			e.fail(x.Pos(), "undefined: %s", x.Name)
+			e.failUndefined(x.Pos(), x.Name, e.nameCandidates(), "", "undefined: %s", x.Name)
 		}
 		return e.constant(x, obj)
 	case *syntax.Select:
@@ -442,7 +442,7 @@ func (e *elab) head(x syntax.Expr, expected *kernel.Expr, bracketFirst bool) *he
 		if obj := e.namespace(x.X); obj != nil {
 			m := e.c.method(obj, x.Sel.Name)
 			if m == nil {
-				e.fail(x.Sel.Pos(), "undefined: %s.%s", obj.Name, x.Sel.Name)
+				e.failUndefined(x.Sel.Pos(), x.Sel.Name, e.memberCandidates(obj), obj.Name+".", "undefined: %s.%s", obj.Name, x.Sel.Name)
 			}
 			if !e.c.visible(m) {
 				e.fail(x.Sel.Pos(), "cannot refer to unexported name %s.%s", obj.Name, x.Sel.Name)
@@ -529,7 +529,13 @@ func (e *elab) selector(x *syntax.Select) *head {
 			}
 		}
 	}
-	e.fail(x.Sel.Pos(), "%s has no field or method %s", e.str(ty), x.Sel.Name)
+	var cands []string
+	if f.Kind() == kernel.KConst {
+		if t := e.c.object(f.ConstName()); t != nil {
+			cands = e.memberCandidates(t)
+		}
+	}
+	e.failUndefined(x.Sel.Pos(), x.Sel.Name, cands, "", "%s has no field or method %s", e.str(ty), x.Sel.Name)
 	return nil
 }
 

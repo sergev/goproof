@@ -24,3 +24,10 @@ func attr() Nat { 0 }
 
 @simp // ERROR "only to theorems"
 func notTheorem() Nat { 0 }
+
+// Appendix B: an unknown name close to a known one gets a suggestion.
+func double(n Nat) Nat { n + n }
+
+func misspelled(n Nat) Nat { dubble(n) } // ERROR "undefined: dubble"
+
+func misspelledCtor(n Nat) Nat { Nat.Sucs(n) } // ERROR "undefined: Nat.Sucs"

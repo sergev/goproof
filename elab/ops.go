@@ -118,7 +118,7 @@ func (e *elab) classCall(pos syntax.Pos, name string, result *kernel.Expr, args 
 		if pi.Kind() != kernel.KPi || pi.Info() == kernel.BDefault {
 			break
 		}
-		m := e.implicitMeta(pi, pos)
+		m := e.implicitMeta(pi, pos, f)
 		f, ty = kernel.App(f, m), kernel.Instantiate(pi.Body(), m)
 	}
 	for _, a := range args {
@@ -349,7 +349,8 @@ func (e *elab) literalType(x syntax.Expr) *kernel.Expr {
 		if pi.Kind() != kernel.KPi {
 			break
 		}
-		m := e.newMeta(pi.Type(), x.Pos(), pi.Name(), pi.Name())
+		h, _ := kernel.AppArgs(e.instantiate(t))
+		m := e.newMeta(pi.Type(), x.Pos(), pi.Name(), "the parameter "+pi.Name()+" of "+e.str(h))
 		t, ty = kernel.App(t, m), kernel.Instantiate(pi.Body(), m)
 	}
 	e.sortLevel(x, t, ty)
@@ -490,7 +491,7 @@ func (e *elab) fields(pos syntax.Pos, v, T *kernel.Expr, elems []*syntax.Element
 		var arg *kernel.Expr
 		switch {
 		case f.bi != kernel.BDefault:
-			arg = e.newMeta(pi.Type(), pos, f.name, f.name)
+			arg = e.newMeta(pi.Type(), pos, f.name, "the implicit field "+f.name+" of "+e.str(T))
 		case i == len(explicit)-1 && rest != nil:
 			arg, _ = e.construct(rest[0].Value.Pos(), pi.Type(), rest)
 			i++

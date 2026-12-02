@@ -40,13 +40,6 @@ Design decisions, to be confirmed in T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T8. Diagnostics
-- [ ] **Goals on every tactic failure.** An error raised inside a tactic, such as a type mismatch in `exact e`, gets the goal notes too: the tactic runner keeps the current proof state, and `errorf` adds its goals. A test checks every error at a tactic in `elab/testdata/*_errors.gp` for a `|-` note.
-- [ ] **Mismatches.** When the expected and found types print alike, or differ only deep inside, show the first differing subterms as a note, and unfold the heads of both, one step at a time, while they print alike and unfolding makes progress.
-- [ ] **Origins.** Every unsolved metavariable names its origin, as "the implicit argument A of Eq.Refl": audit the `newMeta` calls, and the messages in `elab/expr_test.go`.
-- [ ] **Suggestions.** "undefined: x" gets a note "did you mean y?" for a name in scope within a small edit distance: locals, package names, imports, the prelude, and members after a `.`.
-- Done when: the error files and golden outputs show each, and `examples/testdata/errors/names.gp` has a suggestion.
-
 ## T9. -v for automation
 - [ ] `goproof check -v`, passed as `Config.Verbose`.
 - [ ] `auto`: the steps tried at each depth. `simp`: the rewrites made, rule and result. `omega`: the case splits and the facts of each. Bounded, so that a failure prints at most about 50 notes.

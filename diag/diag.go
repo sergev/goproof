@@ -95,6 +95,10 @@ func (l *List) Len() int { return len(l.diags) }
 // in between: it sorts them.
 func (l *List) Truncate(n int) { l.diags = l.diags[:n] }
 
+// Since returns the diagnostics added after the first n, in the order
+// added. Diagnostics must not have been called in between.
+func (l *List) Since(n int) []*Diagnostic { return l.diags[n:] }
+
 // Diagnostics returns the diagnostics in source order.
 func (l *List) Diagnostics() []*Diagnostic {
 	l.sort()

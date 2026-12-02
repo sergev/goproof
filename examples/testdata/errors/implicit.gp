@@ -8,7 +8,7 @@ type Box[A Type] inductive {
 }
 
 // §5.6: an implicit argument that cannot be inferred.
-func emptyEq() Prop { Box.Empty == Box.Empty } // ERROR "cannot infer A"
+func emptyEq() Prop { Box.Empty == Box.Empty } // ERROR "cannot infer the implicit argument A of Box.Empty"
 
 // §5.1: an unsolved hole.
 func hole() Nat { _ } // ERROR "cannot infer|unsolved"

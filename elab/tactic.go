@@ -95,6 +95,7 @@ func (e *elab) tfail(st *proofState, pos syntax.Pos, format string, args ...any)
 // tactic runs one tactic on the proof state.
 func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 	defer e.c.at(t.Pos())()
+	defer e.noteTacticGoals(slices.Clone(st.goals), e.c.diags.Len())
 	g := st.goals[0]
 	switch t := t.(type) {
 	case *syntax.Exact:
@@ -235,6 +236,26 @@ func ruleNames(rules []syntax.Expr) map[string]bool {
 		}
 	}
 	return skip
+}
+
+// noteTacticGoals adds the goals that a tactic ran on to the errors it
+// reported since the diagnostic n that do not show goals yet, such as a
+// type mismatch in exact e (Appendix B). An inner tactic has added its
+// own goals first.
+func (e *elab) noteTacticGoals(goals []*goal, n int) {
+	if len(goals) == 0 {
+		return
+	}
+	for _, d := range e.c.diags.Since(n) {
+		if d.Severity == diag.Error && !showsGoals(d) {
+			e.noteGoals(d, d.Pos, goals)
+		}
+	}
+}
+
+// showsGoals reports whether d has the notes of goals.
+func showsGoals(d *diag.Diagnostic) bool {
+	return slices.ContainsFunc(d.Notes, func(n *diag.Diagnostic) bool { return strings.HasPrefix(n.Msg, "|- ") })
 }
 
 // trace reports the proof state as a note (§7.4).

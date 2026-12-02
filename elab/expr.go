@@ -250,7 +250,76 @@ func (e *elab) mismatch(pos syntax.Pos, msg string, expected, found *kernel.Expr
 	exp, fnd := e.distinct(expected, found)
 	d.Notef(pos, "expected %s", exp)
 	d.Notef(pos, "found    %s", fnd)
+	fuel := 16
+	if x, y := e.firstDiff(expected, found, &fuel); x != expected || y != found {
+		xs, ys := e.distinct(x, y)
+		d.Notef(pos, "first difference: expected %s, found %s", xs, ys)
+	}
 	e.failDiag(d)
+}
+
+// firstDiff returns the first subterms of a and b that differ, for a
+// mismatch (Appendix B): the arguments of the same function that are not
+// definitionally equal, in order. Definitions at the heads are unfolded,
+// up to fuel steps, until the heads are the same.
+func (e *elab) firstDiff(a, b *kernel.Expr, fuel *int) (*kernel.Expr, *kernel.Expr) {
+	same := func(x, y *kernel.Expr) bool {
+		ts, _, _ := e.refresh(x, y)
+		ok, err := e.tc.IsDefEq(ts[0], ts[1])
+		return err == nil && ok
+	}
+	fa, as := kernel.AppArgs(a)
+	fb, bs := kernel.AppArgs(b)
+	if fa.Kind() == kernel.KConst && fb.Kind() == kernel.KConst && fa.ConstName() == fb.ConstName() && len(as) == len(bs) {
+		for i := range as {
+			if !same(as[i], bs[i]) {
+				return e.firstDiff(as[i], bs[i], fuel)
+			}
+		}
+		return a, b
+	}
+	if *fuel <= 0 {
+		return a, b
+	}
+	*fuel--
+	// Unfold the side whose head is the higher definition.
+	unfold := func(t *kernel.Expr) *kernel.Expr {
+		if w, err := e.tc.WHNFCore(t); err == nil && w != t {
+			return w
+		}
+		if u, err := e.tc.Unfold(t); err == nil && u != nil {
+			return u
+		}
+		return nil
+	}
+	if e.height(fa) >= e.height(fb) {
+		if u := unfold(a); u != nil {
+			return e.firstDiff(u, b, fuel)
+		}
+		if u := unfold(b); u != nil {
+			return e.firstDiff(a, u, fuel)
+		}
+	} else {
+		if u := unfold(b); u != nil {
+			return e.firstDiff(a, u, fuel)
+		}
+		if u := unfold(a); u != nil {
+			return e.firstDiff(u, b, fuel)
+		}
+	}
+	return a, b
+}
+
+// height returns the definitional height of a constant, or 0.
+func (e *elab) height(f *kernel.Expr) int {
+	if f.Kind() != kernel.KConst {
+		return 0
+	}
+	d, ok := e.c.env.Lookup(f.ConstName())
+	if !ok {
+		return 0
+	}
+	return d.Height()
 }
 
 // distinct prints a and b so that they differ, if they do: with implicit

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -190,6 +191,45 @@ type Sigma[u, v Level, A Sort(u), B func(A) Sort(v)] struct { fst A; snd B(fst) 
 		}
 		if got := p.String(d.Type()); got != want {
 			t.Errorf("%s: got %s, want %s", name, got, want)
+		}
+	}
+}
+
+// TestTacticErrorGoals checks that every error inside a tactic block of
+// the error files of testdata shows the goals (Appendix B), but for "no
+// goals" and termination.
+func TestTacticErrorGoals(t *testing.T) {
+	paths, _ := filepath.Glob("testdata/*_errors.gp")
+	for _, path := range paths {
+		fset, _, _ := sharedPrelude(t)
+		diags := checkSource(t, fset, io.Discard, path)
+		src, _ := os.ReadFile(path)
+		fset2 := syntax.NewFileSet()
+		f, _ := syntax.ParseFile(fset2, path, src)
+		var blocks [][2]int // byte offsets
+		syntax.Inspect(f, func(n syntax.Node) bool {
+			if b, ok := n.(*syntax.TacticBlock); ok {
+				blocks = append(blocks, [2]int{fset2.Position(b.Pos()).Offset, fset2.Position(b.End()).Offset})
+			}
+			return true
+		})
+		inBlock := func(p syntax.Position) bool {
+			for _, b := range blocks {
+				if p.Offset >= b[0] && p.Offset < b[1] {
+					return true
+				}
+			}
+			return false
+		}
+		for _, d := range diags.Diagnostics() {
+			p := fset.Position(d.Pos)
+			// Termination is checked after elaboration, not by a tactic.
+			if d.Severity != diag.Error || d.Msg == "no goals" || strings.HasPrefix(d.Msg, "cannot prove termination") || !inBlock(p) {
+				continue
+			}
+			if !slices.ContainsFunc(d.Notes, func(n *diag.Diagnostic) bool { return strings.HasPrefix(n.Msg, "|- ") }) {
+				t.Errorf("%s:%d:%d: %s: no goals shown", path, p.Line, p.Column, d.Msg)
+			}
 		}
 	}
 }

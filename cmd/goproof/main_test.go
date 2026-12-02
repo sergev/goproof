@@ -46,6 +46,13 @@ func TestCheck(t *testing.T) {
 	if code != 0 || stderr != wantTrace {
 		t.Errorf("check trace.gp: exit %d\n%s", code, stderr)
 	}
+	// Unknown names get suggestions.
+	_, _, stderr = runCmd(t, "", "check", "-cache=false", "-color=never", "../../examples/testdata/errors/names.gp")
+	for _, want := range []string{"note: did you mean double?\n", "note: did you mean Nat.Succ?\n"} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("check names.gp: no %q in\n%s", want, stderr)
+		}
+	}
 	if code, _, _ := runCmd(t, "", "check", "-color=sometimes"); code != 2 {
 		t.Errorf("bad flag: exit %d", code)
 	}

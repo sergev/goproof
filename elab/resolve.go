@@ -22,10 +22,22 @@ type instProblem struct {
 	scope []binding
 }
 
-// implicitMeta returns a metavariable for the implicit parameter pi, with
-// an instance problem if it is instance-implicit.
-func (e *elab) implicitMeta(pi *kernel.Expr, pos syntax.Pos) *kernel.Expr {
-	m := e.newMeta(pi.Type(), pos, pi.Name(), pi.Name())
+// implicitMeta returns a metavariable for the implicit parameter pi of
+// the function f, with an instance problem if it is instance-implicit.
+// Its origin names both, for errors (Appendix B).
+func (e *elab) implicitMeta(pi *kernel.Expr, pos syntax.Pos, f *kernel.Expr) *kernel.Expr {
+	what := "the implicit argument " + pi.Name()
+	switch pi.Info() {
+	case kernel.BInstImplicit:
+		what = "the instance argument " + pi.Name()
+	case kernel.BDefault:
+		what = "the argument " + pi.Name()
+	}
+	if f != nil {
+		h, _ := kernel.AppArgs(e.instantiate(f))
+		what += " of " + e.str(h)
+	}
+	m := e.newMeta(pi.Type(), pos, pi.Name(), what)
 	if pi.Info() == kernel.BInstImplicit {
 		e.instProblems = append(e.instProblems, instProblem{m, pos, slices.Clone(e.scope)})
 	}

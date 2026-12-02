@@ -1298,7 +1298,7 @@ Each call makes `{m, n}` smaller in the lexicographic order: either `m` decrease
 
 An unknown term the elaborator must find: an *implicit argument*, a *hole*, an instance, a *goal*. Printed as `?A`.
 
-When the elaborator meets `List.Cons(1, Nil)`, it does not yet know the element type, so it creates a metavariable `?A`, and continues. Checking `1 : ?A` assigns `?A := Nat`, by *unification*. Each metavariable records its type, its context, and where it came from, for error messages. Goals of a tactic proof are metavariables that only tactics may assign. Before a declaration goes to the kernel, every metavariable must be assigned and replaced by its value; one that is not gives an error such as "cannot infer A".
+When the elaborator meets `List.Cons(1, Nil)`, it does not yet know the element type, so it creates a metavariable `?A`, and continues. Checking `1 : ?A` assigns `?A := Nat`, by *unification*. Each metavariable records its type, its context, and where it came from, for error messages. Goals of a tactic proof are metavariables that only tactics may assign. Before a declaration goes to the kernel, every metavariable must be assigned and replaced by its value; one that is not gives an error such as "cannot infer the implicit argument A of List.Nil".
 
 **See also:** [Unification](#unification), [Hole](#hole), [Goal](#goal), [Delayed assignment](#delayed-assignment).
 

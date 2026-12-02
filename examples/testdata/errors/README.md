@@ -22,7 +22,7 @@ Most rejection rules of the spec ([doc/Language_Specification.md](../../../doc/L
 | [lexical.gp](lexical.gp) | letters outside the allowed scripts, letter after a prime, reserved and unknown characters, legacy octal, floating-point literals | M3 |
 | [syntax.gp](syntax.gp) | keyword as identifier, chained comparisons, `if` without `else`, mixed named and unnamed parameters, mixed positional and keyed bracket arguments, `goto`, `fallthrough`, brace on the next line, misplaced `Level` | M3 |
 | [lookalike.gp](lookalike.gp) | warnings for mixed scripts and confusable identifiers | M4 |
-| [names.gp](names.gp) | auto-bound implicit, unqualified constructor without expected type, redeclaration, unknown or misplaced attribute | M4 |
+| [names.gp](names.gp) | auto-bound implicit, unqualified constructor without expected type, redeclaration, unknown or misplaced attribute; misspelled names, with suggestions | M4, M14 |
 | [types.gp](types.gp) | wrong proof term, `func` returning a proof, `theorem` with a non-proposition statement, logical operator on a non-proposition, conversion without coercion or with two arguments | M4 |
 | [universe.gp](universe.gp) | `Type : Type`, explicit level that does not fit, field in a larger universe | M4 |
 | [inductive.gp](inductive.gp) | non-positive occurrence, unsupported nested occurrence, missing constructor result type, mutual types with different parameters, cycle mixing types and functions | M4 |

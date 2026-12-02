@@ -164,7 +164,7 @@ func (e *elab) applyExpr(st *proofState, f, ty *kernel.Expr, pos syntax.Pos) {
 		}
 		var a *kernel.Expr
 		e.inGoal(g, func() {
-			a = e.implicitMeta(ty, x.Pos())
+			a = e.implicitMeta(ty, x.Pos(), f)
 		})
 		args, infos = append(args, a), append(infos, ty.Info())
 		f = kernel.App(f, a)

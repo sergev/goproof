@@ -150,7 +150,7 @@ func (e *elab) instanceTypeOf(obj *Object, flex bool) *kernel.Expr {
 	for t.Kind() == kernel.KPi {
 		var m *kernel.Expr
 		if flex {
-			m = e.newMeta(t.Type(), obj.Pos, t.Name(), t.Name())
+			m = e.newMeta(t.Type(), obj.Pos, t.Name(), "the parameter "+t.Name()+" of "+obj.Name)
 		} else {
 			m = kernel.NewLocal(t.Name(), t.Info(), t.Type())
 			e.push(t.Name(), m) // in the context of later metavariables
