@@ -53,6 +53,7 @@ type omegaRun struct {
 	atoms   []*kernel.Expr // Int-valued
 	sides   map[int][]ohyp // side facts of atoms, as of Nat subtraction
 	touched []int          // atoms met since the last read
+	path    []string       // the case splits that led to the current case
 }
 
 func bigInt(n int64) *big.Int { return big.NewInt(n) }
@@ -336,12 +337,24 @@ func (o *omegaRun) refute(b ocase) func(xs *kernel.Expr) *kernel.Expr {
 		for _, f := range b.facts {
 			fs = append(fs, o.show(f.t.linear()))
 		}
-		o.fail("omega could not prove the goal from the facts: %s", strings.Join(fs, ", "))
+		var notes []string
+		if e.c.conf.Verbose {
+			notes = append(notes, o.path...)
+			for _, f := range fs {
+				notes = append(notes, "fact: "+f)
+			}
+			if len(notes) > maxVerboseNotes {
+				notes = append(notes[:maxVerboseNotes], fmt.Sprintf("… and %d more", len(notes)-maxVerboseNotes))
+			}
+		}
+		o.failNotes(notes, "omega could not prove the goal from the facts: %s", strings.Join(fs, ", "))
 	}
 	d := b.splits[0]
 	b.splits = b.splits[1:]
 	_, args := kernel.AppArgs(e.instantiate(d.prop))
-	cases := func(prop *kernel.Expr) (*kernel.Expr, func(xs *kernel.Expr) *kernel.Expr) {
+	cases := func(prop *kernel.Expr, which string) (*kernel.Expr, func(xs *kernel.Expr) *kernel.Expr) {
+		o.path = append(o.path, fmt.Sprintf("case %s of %s: %s", which, e.str(e.instantiate(d.prop)), e.str(e.instantiate(prop))))
+		defer func() { o.path = o.path[:len(o.path)-1] }()
 		x := kernel.NewLocal("h", kernel.BDefault, prop)
 		nb := ocase{facts: append([]ofact{}, b.facts...), splits: append([]ohyp{}, b.splits...), sided: map[int]bool{}}
 		for a := range b.sided {
@@ -350,8 +363,8 @@ func (o *omegaRun) refute(b ocase) func(xs *kernel.Expr) *kernel.Expr {
 		nb.pending = []ohyp{{prop, func(*kernel.Expr) *kernel.Expr { return x }}}
 		return x, o.refute(nb)
 	}
-	xa, pa := cases(args[0])
-	xb, pb := cases(args[1])
+	xa, pa := cases(args[0], "left")
+	xb, pb := cases(args[1], "right")
 	return func(xs *kernel.Expr) *kernel.Expr {
 		f := kernel.LamOver([]*kernel.Expr{xa}, pa(xs))
 		g := kernel.LamOver([]*kernel.Expr{xb}, pb(xs))
@@ -723,10 +736,15 @@ type omegaFailed struct{}
 // fail reports a failure: to the proof state, or by panicking with
 // omegaFailed, for omegaProve.
 func (o *omegaRun) fail(format string, args ...any) {
+	o.failNotes(nil, format, args...)
+}
+
+// failNotes is fail with notes, as -v adds them.
+func (o *omegaRun) failNotes(notes []string, format string, args ...any) {
 	if o.st == nil {
 		panic(omegaFailed{})
 	}
-	o.e.tfail(o.st, o.pos, format, args...)
+	o.e.tfailNotes(o.st, o.pos, notes, format, args...)
 }
 
 // omegaTactic runs omega.

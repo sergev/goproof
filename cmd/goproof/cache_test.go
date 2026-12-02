@@ -41,7 +41,7 @@ func checkCached(t *testing.T, dir string, paths ...string) (string, string, int
 	diags := diag.NewList(fset)
 	var out bytes.Buffer
 	hits := cacheHits
-	if err := checkPaths(fset, paths, dir, nil, nil, &out, diags); err != nil {
+	if err := checkPaths(fset, paths, checkOptions{cacheDir: dir}, &out, diags); err != nil {
 		t.Fatal(err)
 	}
 	var errs strings.Builder

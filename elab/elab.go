@@ -34,6 +34,9 @@ type Config struct {
 	// Time, if set, receives the time taken by each group of
 	// declarations, named by its first, and by each directive.
 	Time func(pos syntax.Pos, name string, d time.Duration)
+	// Verbose makes the failures of auto, simp, and omega show what they
+	// tried (§7.8).
+	Verbose bool
 
 	builtins []kernel.Name // kernel declarations in the package block
 }

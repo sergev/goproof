@@ -238,6 +238,19 @@ func ruleNames(rules []syntax.Expr) map[string]bool {
 	return skip
 }
 
+// tfailNotes is tfail with notes before the goals, as -v adds them.
+func (e *elab) tfailNotes(st *proofState, pos syntax.Pos, notes []string, format string, args ...any) {
+	d := e.c.errorf(pos, format, args...)
+	for _, n := range notes {
+		d.Notef(pos, "%s", n)
+	}
+	e.noteGoals(d, pos, st.goals)
+	panic(bailout{})
+}
+
+// maxVerboseNotes bounds the notes of -v for one failure.
+const maxVerboseNotes = 50
+
 // noteTacticGoals adds the goals that a tactic ran on to the errors it
 // reported since the diagnostic n that do not show goals yet, such as a
 // type mismatch in exact e (Appendix B). An inner tactic has added its

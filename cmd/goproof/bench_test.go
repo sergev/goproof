@@ -24,7 +24,7 @@ func benchCheck(b *testing.B, path string) {
 		fset := syntax.NewFileSet()
 		list := diag.NewList(fset)
 		guard := newMemGuard(defaultMaxMem)
-		if err := checkPaths(fset, []string{path}, "", guard, nil, io.Discard, list); err != nil {
+		if err := checkPaths(fset, []string{path}, checkOptions{guard: guard}, io.Discard, list); err != nil {
 			b.Fatal(err)
 		}
 		if list.ErrorCount() > 0 {

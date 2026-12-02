@@ -53,6 +53,30 @@ func TestCheck(t *testing.T) {
 			t.Errorf("check names.gp: no %q in\n%s", want, stderr)
 		}
 	}
+	// -v shows what auto, simp, and omega tried.
+	verboseNotes := []string{
+		"verbose.gp:4:2: note: depth 5: |- a -> c: tried assumption, rfl, contradiction, intro\n",
+		"verbose.gp:4:2: note:   depth 4: |- c: tried assumption, rfl, contradiction, omega, apply f\n",
+		"verbose.gp:8:2: note: h1: a ~> b\n",
+		"verbose.gp:8:2: note: … 4981 more rewrites …\n",
+		"verbose.gp:12:2: note: case right of x < y || y < x: y < x\n",
+		"verbose.gp:12:2: note: fact: -1*x + y + 1 >= 0\n",
+	}
+	for _, v := range []bool{false, true} {
+		args := []string{"check", "-cache=false", "-color=never", "testdata/verbose.gp"}
+		if v {
+			args = append(args[:1], append([]string{"-v"}, args[1:]...)...)
+		}
+		code, _, stderr := runCmd(t, "", args...)
+		if code != 1 {
+			t.Errorf("check -v=%v verbose.gp: exit %d", v, code)
+		}
+		for _, n := range verboseNotes {
+			if strings.Contains(stderr, n) != v {
+				t.Errorf("check -v=%v verbose.gp: %q present: %v\n%s", v, n, !v, stderr)
+			}
+		}
+	}
 	if code, _, _ := runCmd(t, "", "check", "-color=sometimes"); code != 2 {
 		t.Errorf("bad flag: exit %d", code)
 	}

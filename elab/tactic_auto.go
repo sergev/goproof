@@ -1,6 +1,9 @@
 package elab
 
 import (
+	"fmt"
+	"strings"
+
 	"goproof/kernel"
 	"goproof/syntax"
 )
@@ -24,6 +27,8 @@ type autoRun struct {
 	pos    syntax.Pos
 	lemmas []autoLemma
 	split  map[uint64]bool // hypotheses destructured already
+	log    []string        // with -v: the steps tried, at each depth
+	more   int             // the lines past maxVerboseNotes
 }
 
 // autoTactic runs auto.
@@ -40,7 +45,11 @@ func (e *elab) autoTactic(st *proofState, t *syntax.Auto) {
 		a.lemmas = append(a.lemmas, autoLemma{term: e.instantiate(h)})
 	}
 	if !a.solve(maxAutoDepth) {
-		e.tfail(st, t.Pos(), "auto could not prove the goal (depth %d)", maxAutoDepth)
+		notes := a.log
+		if a.more > 0 {
+			notes = append(notes, fmt.Sprintf("… and %d more", a.more))
+		}
+		e.tfailNotes(st, t.Pos(), notes, "auto could not prove the goal (depth %d)", maxAutoDepth)
 	}
 }
 
@@ -54,9 +63,24 @@ func (a *autoRun) solve(depth int) bool {
 	}
 	g := st.goals[0]
 	target := e.target(g)
+	// With -v, a line of the steps tried, filled in when they are known.
+	var tried []string
+	if e.c.conf.Verbose {
+		if len(a.log) < maxVerboseNotes {
+			i := len(a.log)
+			a.log = append(a.log, "")
+			indent := strings.Repeat("  ", maxAutoDepth-depth)
+			defer func() {
+				a.log[i] = fmt.Sprintf("%sdepth %d: |- %s: tried %s", indent, depth, e.str(target), strings.Join(tried, ", "))
+			}()
+		} else {
+			a.more++
+		}
+	}
 	// step runs f, then closes the goals it left in place of the main
 	// one, each at a smaller depth.
-	step := func(f func()) bool {
+	step := func(name string, f func()) bool {
+		tried = append(tried, name)
 		n := len(st.goals)
 		return e.attempt(st, func() {
 			f()
@@ -68,34 +92,35 @@ func (a *autoRun) solve(depth int) bool {
 		})
 	}
 	// Steps that close the goal.
-	closes := func(f func() bool) bool {
+	closes := func(name string, f func() bool) bool {
+		tried = append(tried, name)
 		return e.attempt(st, func() {
 			if !f() {
 				panic(bailout{})
 			}
 		})
 	}
-	if closes(func() bool { return e.assumption(st, a.pos) }) || closes(func() bool { return e.rfl(st, a.pos) }) ||
-		closes(func() bool { return e.contradiction(st, a.pos) }) {
+	if closes("assumption", func() bool { return e.assumption(st, a.pos) }) || closes("rfl", func() bool { return e.rfl(st, a.pos) }) ||
+		closes("contradiction", func() bool { return e.contradiction(st, a.pos) }) {
 		return true
 	}
 	if target.Kind() == kernel.KPi {
-		return step(func() { e.introOne(st, "", a.pos) })
+		return step("intro", func() { e.introOne(st, "", a.pos) })
 	}
-	if !target.HasFVar() && closes(func() bool { e.decideTactic(st, a.pos); return true }) {
+	if !target.HasFVar() && closes("decide", func() bool { e.decideTactic(st, a.pos); return true }) {
 		return true
 	}
-	if closes(func() bool { e.omegaTactic(st, a.pos); return true }) {
+	if closes("omega", func() bool { e.omegaTactic(st, a.pos); return true }) {
 		return true
 	}
 	f, _ := kernel.AppArgs(e.whnf(a.pos, target))
 	switch {
 	case isPrelude(f, "And"), isPrelude(f, "Iff"), isPrelude(f, "True"):
-		if step(func() { e.constructor(st, a.pos) }) {
+		if step("constructor", func() { e.constructor(st, a.pos) }) {
 			return true
 		}
 	case isPrelude(f, "Or"):
-		if step(func() { e.leftRight(st, 0, a.pos) }) || step(func() { e.leftRight(st, 1, a.pos) }) {
+		if step("left", func() { e.leftRight(st, 0, a.pos) }) || step("right", func() { e.leftRight(st, 1, a.pos) }) {
 			return true
 		}
 	}
@@ -111,7 +136,7 @@ func (a *autoRun) solve(depth int) bool {
 		}
 		a.split[h.ID()] = true
 		name := g.scope[i].name
-		ok := step(func() {
+		ok := step("cases "+name, func() {
 			e.casesTactic(st, &syntax.Cases{Span: syntax.Span{From: a.pos, To: a.pos}, E: &syntax.Name{Span: syntax.Span{From: a.pos, To: a.pos}, Name: name}})
 		})
 		delete(a.split, h.ID())
@@ -128,12 +153,18 @@ func (a *autoRun) solve(depth int) bool {
 		if ty := e.whnf(a.pos, e.instantiate(h.Type())); ty.Kind() != kernel.KPi {
 			continue
 		}
-		if step(func() { e.applyExpr(st, h, e.instantiate(h.Type()), a.pos) }) {
+		if step("apply "+g.scope[i].name, func() { e.applyExpr(st, h, e.instantiate(h.Type()), a.pos) }) {
 			return true
 		}
 	}
 	for _, l := range a.lemmas {
-		if step(func() {
+		lname := "a lemma"
+		if l.obj != nil {
+			lname = l.obj.Name
+		} else if l.term != nil {
+			lname = e.str(l.term)
+		}
+		if step("apply "+lname, func() {
 			f, ty := l.term, (*kernel.Expr)(nil)
 			if l.obj != nil {
 				d, _ := e.c.env.Lookup(l.obj.KName)

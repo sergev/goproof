@@ -29,10 +29,11 @@ func check(args []string, stdout, stderr io.Writer) int {
 	fs.Var(&color, "color", "colorize diagnostics: auto, always, or never")
 	useCache := fs.Bool("cache", true, "reuse the packages checked before, from $GOPROOFCACHE or the user cache directory")
 	showStats := fs.Bool("stats", false, "print the time and memory of each package, and the slowest declarations")
+	verbose := fs.Bool("v", false, "show what auto, simp, and omega tried when they fail")
 	maxMem := defaultLimit()
 	fs.Var(&maxMem, "maxmem", "fail a check whose heap exceeds this size: bytes, KiB, MiB, or GiB")
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "usage: goproof check [-color=auto|always|never] [-maxmem=size] [-stats] [files, directories, or dir/...]")
+		fmt.Fprintln(stderr, "usage: goproof check [-color=auto|always|never] [-maxmem=size] [-stats] [-v] [files, directories, or dir/...]")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -58,7 +59,7 @@ func check(args []string, stdout, stderr io.Writer) int {
 	if *showStats {
 		st = &stats{}
 	}
-	if err := checkPaths(fset, paths, cacheDir, guard, st, stdout, diags); err != nil {
+	if err := checkPaths(fset, paths, checkOptions{cacheDir: cacheDir, guard: guard, stats: st, verbose: *verbose}, stdout, diags); err != nil {
 		fmt.Fprintf(stderr, "goproof: %v\n", err)
 		code = 1
 	}
@@ -78,11 +79,21 @@ func check(args []string, stdout, stderr io.Writer) int {
 	return code
 }
 
+// checkOptions are the settings of a check: the cache directory, or ""
+// for none; the memory guard and the statistics, or nil; and -v.
+type checkOptions struct {
+	cacheDir string
+	guard    *memGuard
+	stats    *stats
+	verbose  bool
+}
+
 // checkPaths checks the packages that paths name: directories, trees as
 // dir/..., or files, which form one package. The packages they import are
 // checked first, in the same environment (spec §6.1). Only the packages
 // named print the output of their directives.
-func checkPaths(fset *syntax.FileSet, paths []string, cacheDir string, guard *memGuard, st *stats, stdout io.Writer, diags *diag.List) error {
+func checkPaths(fset *syntax.FileSet, paths []string, opts checkOptions, stdout io.Writer, diags *diag.List) error {
+	cacheDir, guard, st := opts.cacheDir, opts.guard, opts.stats
 	var dirs, files []string
 	for _, p := range paths {
 		if tree, ok := strings.CutSuffix(p, "..."); ok {
@@ -178,7 +189,7 @@ func checkPaths(fset *syntax.FileSet, paths []string, cacheDir string, guard *me
 		}
 		var buf bytes.Buffer
 		start, errs := len(env.Records()), diags.Len()
-		pkg := elab.Check(fset, p.Files, env, &elab.Config{Path: p.Path, Universe: prelude, Imports: imports, Out: &buf, Interrupt: interrupt, Time: timeDecl}, diags)
+		pkg := elab.Check(fset, p.Files, env, &elab.Config{Path: p.Path, Universe: prelude, Imports: imports, Out: &buf, Interrupt: interrupt, Time: timeDecl, Verbose: opts.verbose}, diags)
 		out.Write(buf.Bytes())
 		if p.Path != "" {
 			checked[p.Path] = pkg

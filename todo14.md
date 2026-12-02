@@ -40,11 +40,6 @@ Design decisions, to be confirmed in T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T9. -v for automation
-- [ ] `goproof check -v`, passed as `Config.Verbose`.
-- [ ] `auto`: the steps tried at each depth. `simp`: the rewrites made, rule and result. `omega`: the case splits and the facts of each. Bounded, so that a failure prints at most about 50 notes.
-- Done when: a test in `cmd/goproof` runs a failing `auto`, `simp`, and `omega` with and without `-v`.
-
 ## T10. Use the tactics
 - [ ] `examples/`, including the TPiL ports: replace the workarounds that a new tactic does better, as `injection` in `tpil/indtypes/tactics.gp` and `funext` for `apply logic.Funext` in `tpil/axioms/axioms.gp`. Look for others.
 - [ ] `doc/Tutorial.md`: introduce `subst`, `specialize`, and `trace` where they help. `doc/Tactics.md`: the new tactics. `doc/Terminology.md`: new words, if any.

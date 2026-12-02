@@ -1,6 +1,7 @@
 package elab
 
 import (
+	"fmt"
 	"slices"
 
 	"goproof/kernel"
@@ -32,6 +33,13 @@ type simpRun struct {
 	steps int
 	depth int // of discharging the hypotheses of conditional rules
 	memo  map[*kernel.Expr]simpResult
+	log   []simpStep // with -v: the rewrites made
+}
+
+// simpStep is a rewrite of simp, for -v.
+type simpStep struct {
+	rule     string
+	from, to *kernel.Expr
 }
 
 // maxSimpDepth bounds the nesting of discharges of hypotheses.
@@ -122,11 +130,49 @@ func simpLHSOpen(ty *kernel.Expr) *kernel.Expr {
 	return ty
 }
 
-func (s *simpRun) step() {
+// step counts a rewrite of from to to by rule, and records it with -v.
+func (s *simpRun) step(rule string, from, to *kernel.Expr) {
 	s.steps++
-	if s.steps > maxSimpSteps {
-		s.e.tfail(s.st, s.pos, "simp: more than %d rewrites: a rule may loop", maxSimpSteps)
+	if s.e.c.conf.Verbose {
+		s.log = append(s.log, simpStep{rule, from, to})
 	}
+	if s.steps > maxSimpSteps {
+		s.e.tfailNotes(s.st, s.pos, s.notes(), "simp: more than %d rewrites: a rule may loop", maxSimpSteps)
+	}
+}
+
+// notes shows the rewrites made, the first and the last ones.
+func (s *simpRun) notes() []string {
+	var out []string
+	show := func(st simpStep) {
+		out = append(out, fmt.Sprintf("%s: %s ~> %s", st.rule, s.e.str(s.e.instantiate(st.from)), s.e.str(s.e.instantiate(st.to))))
+	}
+	const half = 10
+	if len(s.log) <= 2*half {
+		for _, st := range s.log {
+			show(st)
+		}
+		return out
+	}
+	for _, st := range s.log[:half] {
+		show(st)
+	}
+	out = append(out, fmt.Sprintf("… %d more rewrites …", len(s.log)-2*half))
+	for _, st := range s.log[len(s.log)-half:] {
+		show(st)
+	}
+	return out
+}
+
+// ruleName names a rule, for -v.
+func (s *simpRun) ruleName(r simpRule) string {
+	switch {
+	case r.isDef != nil:
+		return "unfold " + r.isDef.Name
+	case r.term != nil:
+		return s.e.str(r.term)
+	}
+	return r.name.Last()
 }
 
 // The proofs are built with explicit arguments: inferring them from
@@ -249,7 +295,7 @@ func (s *simpRun) rewriteTop(t *kernel.Expr, prop bool) (*kernel.Expr, *kernel.E
 			if u == nil || kernel.Equal(u, t) {
 				continue
 			}
-			s.step()
+			s.step(s.ruleName(r), t, u)
 			A := e.inferType(s.pos, t)
 			proof := kernel.App(preludeConst("Eq.Refl", e.sortOfType(s.pos, A)), A, t)
 			if prop {
@@ -286,7 +332,7 @@ func (s *simpRun) rewriteTop(t *kernel.Expr, prop bool) (*kernel.Expr, *kernel.E
 			e.undo(mk)
 			continue
 		}
-		s.step()
+		s.step(s.ruleName(r), t, rhs)
 		switch kind {
 		case "Eq":
 			if prop {
@@ -314,7 +360,7 @@ func (s *simpRun) prop(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 			if u, h = s.ctorEq(cur); h == nil {
 				break
 			}
-			s.step()
+			s.step("constructors", cur, u)
 		}
 		proof = iffTrans(p, cur, u, proof, h)
 		v, q := s.propCongr(u)
@@ -418,7 +464,7 @@ func (s *simpRun) ground(t, A *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	if w.Kind() != kernel.KNatLit {
 		return t, nil
 	}
-	s.step()
+	s.step("arithmetic", t, w)
 	return w, kernel.App(preludeConst("Eq.Refl", kernel.LNum(1)), natType, t)
 }
 
@@ -442,10 +488,10 @@ func (s *simpRun) decided(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	}
 	switch {
 	case isPrelude(w, "Bool.true"):
-		s.step()
+		s.step("decide", p, preludeConst("True"))
 		return preludeConst("True"), kernel.App(preludeConst("IffTrueIntro"), p, kernel.App(preludeConst("OfDecideEqTrue"), p, inst, refl("true")))
 	case isPrelude(w, "Bool.false"):
-		s.step()
+		s.step("decide", p, preludeConst("False"))
 		return preludeConst("False"), kernel.App(preludeConst("IffFalseIntro"), p, kernel.App(preludeConst("OfDecideEqFalse"), p, inst, refl("false")))
 	}
 	e.undo(mk)
