@@ -238,6 +238,10 @@ func (e *elab) bracketArgs(hx syntax.Expr, g argGroup, f, fty *kernel.Expr) (*ke
 		}
 	}
 	if !keyed {
+		if pi := e.whnf(g.pos, fty); len(g.bracket) == 1 && (pi.Kind() != kernel.KPi || pi.Info() == kernel.BDefault) {
+			// No implicit parameters: index notation.
+			return e.index(g.pos, f, fty, g.bracket[0].Value)
+		}
 		for _, a := range g.bracket {
 			pi := e.whnf(a.Value.Pos(), fty)
 			if pi.Kind() != kernel.KPi || pi.Info() == kernel.BDefault {
@@ -347,36 +351,60 @@ func (e *elab) conversion(hx syntax.Expr, f, fty *kernel.Expr, g argGroup) (*ker
 // or nil.
 func (e *elab) coerce(pos syntax.Pos, t, ty, T *kernel.Expr) *kernel.Expr {
 	ty, T = e.instantiate(ty), e.instantiate(T)
-	d, ok := e.c.env.Lookup(kernel.MkName(preludePath, "Coe", "coe"))
-	if !ok || e.hasMeta(ty) || e.hasMeta(T) {
+	if e.hasMeta(ty) || e.hasMeta(T) {
 		return nil
 	}
 	mk := e.mark()
-	var ls []*kernel.Level
-	for _, p := range d.LevelParams() {
-		ls = append(ls, e.newLevelMeta(pos, p, "a level of Coe"))
-	}
-	f := kernel.Const(d.Name(), ls...)
-	fty := kernel.InstantiateLevelParams(d.Type(), d.LevelParams(), ls)
-	for _, x := range []*kernel.Expr{ty, T} {
-		pi := e.whnf(pos, fty)
-		if !e.unify(pos, pi.Type(), e.inferType(pos, x)) {
-			e.undo(mk)
-			return nil
-		}
-		f, fty = kernel.App(f, x), kernel.Instantiate(pi.Body(), x)
-	}
-	pi := e.whnf(pos, fty)
-	r := &resolver{e: e, scope: e.scope, pos: pos}
-	inst := r.resolve(e.instantiate(pi.Type()), 0)
-	if r.ambiguous != "" {
-		e.fail(pos, "%s", r.ambiguous)
-	}
+	ls, inst, _ := e.resolveNow(pos, "Coe", ty, T)
 	if inst == nil {
 		e.undo(mk)
 		return nil
 	}
-	return e.instantiate(kernel.App(f, inst, t))
+	return e.instantiate(kernel.App(preludeConst("Coe.coe", ls...), ty, T, inst, t))
+}
+
+// resolveNow resolves an instance of the prelude's class name applied to
+// args, at once: metavariables among args are outputs. It returns the
+// class's levels, the instance or nil, and the goal.
+func (e *elab) resolveNow(pos syntax.Pos, name string, args ...*kernel.Expr) ([]*kernel.Level, *kernel.Expr, *kernel.Expr) {
+	d, ok := e.c.env.Lookup(kernel.MkName(preludePath, name))
+	if !ok {
+		return nil, nil, nil
+	}
+	var ls []*kernel.Level
+	for _, p := range d.LevelParams() {
+		ls = append(ls, e.newLevelMeta(pos, p, "a level of "+name))
+	}
+	goal := kernel.Const(d.Name(), ls...)
+	ty := kernel.InstantiateLevelParams(d.Type(), d.LevelParams(), ls)
+	for _, x := range args {
+		pi := e.whnf(pos, ty)
+		if pi.Kind() != kernel.KPi || !e.unify(pos, pi.Type(), e.inferType(pos, x)) {
+			return ls, nil, goal
+		}
+		goal, ty = kernel.App(goal, x), kernel.Instantiate(pi.Body(), x)
+	}
+	r := &resolver{e: e, scope: e.scope, pos: pos}
+	inst := r.resolve(e.instantiate(goal), 0)
+	if r.ambiguous != "" {
+		e.fail(pos, "%s", r.ambiguous)
+	}
+	return ls, inst, e.instantiate(goal)
+}
+
+// index elaborates c[i], index notation, through an instance of
+// Index[C, I, E], which determines E (§5.6).
+func (e *elab) index(pos syntax.Pos, c, C *kernel.Expr, x syntax.Expr) (*kernel.Expr, *kernel.Expr) {
+	e.requirePrelude(pos, "Index")
+	i, I := e.elab(x, nil)
+	i, I, C = e.instantiate(i), e.instantiate(I), e.instantiate(C)
+	E := e.freshType(pos, "the element type of "+e.str(C))
+	ls, inst, goal := e.resolveNow(pos, "Index", C, I, E)
+	if inst == nil {
+		e.fail(pos, "cannot index %s: no instance of %s", e.str(c), e.str(goal))
+	}
+	E = e.instantiate(E)
+	return e.instantiate(kernel.App(preludeConst("Index.index", ls...), C, I, E, inst, c, i)), E
 }
 
 // head elaborates the head of an application: a local, a constant, a

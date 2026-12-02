@@ -342,6 +342,12 @@ func (p *Printer) app(b *strings.Builder, e *kernel.Expr, prec int) {
 		p.expr(b, args[0], precFunc)
 		b.WriteByte(')')
 		return
+	case name == "Index.index" && len(args) == 6:
+		p.expr(b, args[4], precAtom)
+		b.WriteByte('[')
+		p.expr(b, args[5], precFunc)
+		b.WriteByte(']')
+		return
 	case name == "Coe.coe" && len(args) == 4:
 		p.expr(b, args[1], precAtom)
 		b.WriteByte('(')

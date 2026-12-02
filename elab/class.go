@@ -93,8 +93,9 @@ func (e *elab) addClassMembers(t *indType, lps []string, params []*kernel.Expr) 
 	d, _ := c.env.Lookup(obj.KName)
 	ii, _ := d.Inductive()
 	var implicit []*kernel.Expr
-	for _, p := range params {
-		implicit = append(implicit, kernel.NewLocal(p.Name(), kernel.BImplicit, p.Type()))
+	for i, p := range params {
+		ty := kernel.Instantiate(kernel.Abstract(p.Type(), params[:i]...), implicit...)
+		implicit = append(implicit, kernel.NewLocal(p.Name(), kernel.BImplicit, ty))
 	}
 	inst := kernel.NewLocal("inst", kernel.BInstImplicit, kernel.App(kernel.Const(obj.KName, ls...), implicit...))
 	_ = ii

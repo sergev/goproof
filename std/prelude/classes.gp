@@ -4,7 +4,7 @@ package prelude
 // the operators are the built-in functions directly; these instances
 // are defined as them, so the two agree.
 
-var [u, v Level]
+var [u, v, w Level]
 
 type Add[A Type(u)] interface {
 	add(a, b A) A
@@ -94,3 +94,54 @@ type Coe[A Type(u), B Type(v)] interface {
 }
 
 instance NatToInt Coe[Nat, Int] {coe: Int.OfNat}
+
+// The chaining of relations in calc (§7.6): a step r(a, b) followed by
+// s(b, c) gives t(a, c).
+type Trans[A Sort(u), r, s, t func(a, b A) Prop] interface {
+	trans(a, b, c A, h1 r(a, b), h2 s(b, c)) t(a, c)
+}
+
+// == chains with any relation, on either side.
+instance EqTrans[A Sort(u), r func(a, b A) Prop] Trans[A, func(a, b A) { a == b }, r, r] {
+	trans: func(a, b, c A, h1 a == b, h2 r(b, c)) { Cast(CongrArg(func(x A) { r(x, c) }, h1.Symm()), h2) },
+}
+
+@priority(90)
+instance TransEq[A Sort(u), r func(a, b A) Prop] Trans[A, r, func(a, b A) { a == b }, r] {
+	trans: func(a, b, c A, h1 r(a, b), h2 b == c) { Cast(CongrArg(func(x A) { r(a, x) }, h2), h1) },
+}
+
+// The order of Nat.
+instance NatLeLe Trans[Nat, func(a, b Nat) { a <= b }, func(a, b Nat) { a <= b }, func(a, b Nat) { a <= b }] {
+	trans: func(a, b, c Nat, h1 a <= b, h2 b <= c) { a.LeTrans(b, c, h1, h2) },
+}
+
+instance NatLtLe Trans[Nat, func(a, b Nat) { a < b }, func(a, b Nat) { a <= b }, func(a, b Nat) { a < b }] {
+	trans: func(a, b, c Nat, h1 a < b, h2 b <= c) { (a + 1).LeTrans(b, c, h1, h2) },
+}
+
+instance NatLeLt Trans[Nat, func(a, b Nat) { a <= b }, func(a, b Nat) { a < b }, func(a, b Nat) { a < b }] {
+	trans: func(a, b, c Nat, h1 a <= b, h2 b < c) { (a + 1).LeTrans(b+1, c, h1, h2) },
+}
+
+instance NatLtLt Trans[Nat, func(a, b Nat) { a < b }, func(a, b Nat) { a < b }, func(a, b Nat) { a < b }] {
+	trans: func(a, b, c Nat, h1 a < b, h2 b < c) { (a + 1).LeTrans(b+1, c, (a + 1).LeStep(b, h1), h2) },
+}
+
+// Index notation c[i] (§5.6).
+type Index[C Type(u), I Type(v), E Type(w)] interface {
+	index(c C, i I) E
+}
+
+// The orders of decreasing measures (§6.9).
+type WellFoundedRelation[A Sort(u)] interface {
+	rel(a, b A) Prop
+	wf WellFounded[A, rel]
+}
+
+instance NatWfRel WellFoundedRelation[Nat] {rel: Nat.Lt, wf: NatLtWf}
+
+instance ProdWfRel[A Type(u), B Type(v), ha WellFoundedRelation[A], hb WellFoundedRelation[B]] WellFoundedRelation[Prod[A, B]] {
+	rel: Lex[A, B, ha.rel, hb.rel],
+	wf:  LexWf(ha.wf, hb.wf),
+}

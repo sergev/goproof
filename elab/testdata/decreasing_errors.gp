@@ -20,8 +20,8 @@ func same(n Nat) Nat decreasing n {
 	same(n) // ERROR "every call passes its parameters unchanged"
 }
 
-// A measure must be a natural number or a tuple of them.
-func f(b Bool) Nat decreasing b { // ERROR "a measure must be a natural number"
+// A measure must have a well-founded order.
+func f(b Bool) Nat decreasing b { // ERROR "a measure must have a well-founded order: no instance of WellFoundedRelation\[Bool\]"
 	f(not(b))
 }
 

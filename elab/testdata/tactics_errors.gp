@@ -146,11 +146,11 @@ theorem calcMismatch(a, b, c Nat, h1 a == b, h2 b == c) a == c {
 	}
 }
 
-// Chains that need the Trans interface.
+// A chain without a Trans instance.
 theorem calcIff(h P <-> Q, h2 Q <-> P) P <-> P {
 	calc {
 		P <-> Q : h
-		_ <-> P : h2 // ERROR "M10"
+		_ <-> P : h2 // ERROR "calc: cannot chain Iff with Iff: no instance of Trans"
 	}
 }
 

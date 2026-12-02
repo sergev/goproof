@@ -76,9 +76,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: functions with `if` evaluate, proofs about them check by `cases` on the decision, and the error is reported.
 
 ## T8. Index notation, `calc`, and measures
-- [ ] Index notation `e[i]` through the class `Index` (§5.6), when `e` has no implicit parameters.
-- [ ] `calc` chains steps through `Trans` instances (§7.6). The chains of M7 become instances: `==` with any relation, and `<=` and `<` on `Nat` and `Int`. Remove the M10 error of `calc`.
-- [ ] `decreasing` measures of any type with a `WellFoundedRelation` instance (§6.9). `Nat` and tuples become instances.
+- [x] Index notation `e[i]` through the class `Index` (§5.6), when `e` has no implicit parameters.
+- [x] `calc` chains steps through `Trans` instances (§7.6). The chains of M7 become instances: `==` with any relation, and `<=` and `<` on `Nat` and `Int`. Remove the M10 error of `calc`.
+- [x] `decreasing` measures of any type with a `WellFoundedRelation` instance (§6.9). `Nat` and tuples become instances.
 - Done when: a `calc` mixes `<=` and `<` on `Int`, and a `decreasing` clause uses a measure of a user type with an instance.
 
 ## T9. Methods on auxiliary types

@@ -306,6 +306,12 @@ func (c *checker) unfoldHeadTheorem(e *Expr) (*Expr, bool) {
 		if s, ok := c.unfoldHeadTheorem(e.arg); ok {
 			return Proj(e.cname, e.idx, s), true
 		}
+		// A field of a definition, as of an instance, may be a theorem.
+		if w := c.whnf(e.arg); w != e.arg {
+			if s, ok := c.unfoldHeadTheorem(w); ok {
+				return Proj(e.cname, e.idx, s), true
+			}
+		}
 	}
 	return e, false
 }

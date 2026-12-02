@@ -60,8 +60,8 @@ func (e *elab) typeLevel(x syntax.Node, ty *kernel.Expr) *kernel.Level {
 }
 
 // order returns the well-founded order of the measure type ty, and the
-// proof that it is well-founded: < for Nat, and the lexicographic order
-// for pairs of measures.
+// proof that it is well-founded: < for Nat, the lexicographic order for
+// pairs of measures, and the instance of WellFoundedRelation otherwise.
 func (e *elab) order(pos syntax.Pos, ty *kernel.Expr) (rel, wf *kernel.Expr) {
 	t := e.whnf(pos, ty)
 	f, args := kernel.AppArgs(t)
@@ -78,8 +78,15 @@ func (e *elab) order(pos syntax.Pos, ty *kernel.Expr) (rel, wf *kernel.Expr) {
 			return rel, wf
 		}
 	}
-	e.fail(pos, "a measure must be a natural number, or a tuple {…} of measures, not %s (other orders need instances, M10)", e.str(ty))
-	return nil, nil
+	// Other types, through their instance. Nat and pairs, above, are the
+	// instances NatWfRel and ProdWfRel unfolded.
+	ls, inst, goal := e.resolveNow(pos, "WellFoundedRelation", ty)
+	if inst == nil {
+		e.fail(pos, "a measure must have a well-founded order: no instance of %s", e.str(goal))
+	}
+	rel = kernel.App(preludeConst("WellFoundedRelation.rel", ls...), ty, inst)
+	wf = kernel.App(preludeConst("WellFoundedRelation.wf", ls...), ty, inst)
+	return e.instantiate(rel), e.instantiate(wf)
 }
 
 // lt returns the proposition a < b in the order of the measure type ty, as

@@ -119,3 +119,22 @@ theorem AckStep(i, j Nat) ack(i+1, j+1) == ack(i, ack(i+1, j)) { exact ack.Eq3 }
 #axioms ack.Unfold
 
 theorem HalfOne() half(1) == 0 { exact half.Unfold(1) }
+
+// A measure of a type with a WellFoundedRelation instance (§6.9).
+type Fuel struct {
+	n Nat
+}
+
+instance FuelWf WellFoundedRelation[Fuel] {
+	rel: InvImage(Nat.Lt, func(f Fuel) { f.n }),
+	wf:  InvImageWf(Nat.Lt, func(f Fuel) { f.n }, NatLtWf),
+}
+
+func burn(f Fuel) Nat decreasing f proof { exact Nat.LtSuccSelf(_) } {
+	switch f {
+	case Mk(Zero):    0
+	case Mk(Succ(k)): burn(Fuel{k}) + 1
+	}
+}
+
+#eval burn(Fuel{5})

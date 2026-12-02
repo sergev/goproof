@@ -16,14 +16,18 @@ type group struct {
 // order computes the groups of the package's declarations, each after the
 // groups it uses. Tarjan's algorithm emits them in that order, and
 // visiting in source order keeps it otherwise: a group comes right after
-// the groups that its first declaration needs.
+// the groups that its first declaration needs. Instances are visited
+// first, so that resolution finds them in the declarations that do not
+// precede them by use (§6.8).
 func (c *checker) order() []*group {
 	var infos []*declInfo
 	index := map[*Object]int{}
-	for _, d := range c.decls {
-		if d.obj != nil {
-			index[d.obj] = len(infos)
-			infos = append(infos, d)
+	for _, inst := range []bool{true, false} {
+		for _, d := range c.decls {
+			if d.obj != nil && (d.obj.Kind == ObjInstance) == inst {
+				index[d.obj] = len(infos)
+				infos = append(infos, d)
+			}
 		}
 	}
 	n := len(infos)

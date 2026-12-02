@@ -5,9 +5,7 @@ import (
 	"goproof/syntax"
 )
 
-// calc (§7.6). Until interfaces (M10), the steps chain == with any
-// relation, through Eq.Rec, and <= and < on Nat with each other, through
-// Nat.LeTrans.
+// calc (§7.6). Consecutive steps chain through instances of Trans.
 
 // relation is a relation a R b, as elaborated.
 type relation struct {
@@ -85,51 +83,33 @@ func (e *elab) calcTactic(st *proofState, t *syntax.Calc) {
 	e.close(st, e.instantiate(proof))
 }
 
-// chain combines p1 : a R1 b and p2 : b R2 c into a proof of a R c.
+// chain combines p1 : a R1 b and p2 : b R2 c into a proof of a R c, by
+// an instance of Trans[A, R1, R2, R], which determines R.
 func (e *elab) chain(st *proofState, pos syntax.Pos, r1 relation, p1 *kernel.Expr, r2 relation, p2 *kernel.Expr) (relation, *kernel.Expr) {
+	e.requirePrelude(pos, "Trans")
 	a, b, c := e.instantiate(r1.a), e.instantiate(r1.b), e.instantiate(r2.b)
-	eqParts := func(r relation) (A *kernel.Expr, ls []*kernel.Level) {
-		f, args := kernel.AppArgs(e.instantiate(r.at(r.a, r.b)))
-		return args[0], f.Levels()
+	A := e.instantiate(e.inferType(pos, a))
+	rel := func(r relation) *kernel.Expr {
+		x, y := kernel.NewLocal("a", kernel.BDefault, A), kernel.NewLocal("b", kernel.BDefault, A)
+		return kernel.LamOver([]*kernel.Expr{x, y}, e.instantiate(r.at(x, y)))
 	}
-	switch {
-	case r1.kind == "==" && r2.kind == "==":
-		A, ls := eqParts(r1)
-		return relation{"==", a, c, r1.at}, kernel.App(preludeConst("Eq.Trans", ls...), A, a, b, c, p1, p2)
-	case r1.kind == "==":
-		// From b R c to a R c, by b == a.
-		A, ls := eqParts(r1)
-		sym := kernel.App(preludeConst("Eq.Symm", ls...), A, a, b, p1)
-		x := kernel.NewLocal("x", kernel.BDefault, A)
-		motive := kernel.LamOver([]*kernel.Expr{x}, r2.at(x, c))
-		q := eqRule{A: A, ls: ls}
-		return relation{r2.kind, a, c, r2.at}, e.transport(q, motive, p2, b, a, sym, pos)
-	case r2.kind == "==":
-		// From a R b to a R c, by b == c.
-		A, ls := eqParts(r2)
-		x := kernel.NewLocal("x", kernel.BDefault, A)
-		motive := kernel.LamOver([]*kernel.Expr{x}, r1.at(a, x))
-		q := eqRule{A: A, ls: ls}
-		return relation{r1.kind, a, c, r1.at}, e.transport(q, motive, p1, b, c, p2, pos)
-	case (r1.kind == "<=" || r1.kind == "<") && (r2.kind == "<=" || r2.kind == "<"):
-		leTrans := func(i, j, k, h1, h2 *kernel.Expr) *kernel.Expr {
-			return kernel.App(preludeConst("Nat.LeTrans"), i, j, k, h1, h2)
-		}
-		switch {
-		case r1.kind == "<=" && r2.kind == "<=":
-			return relation{"<=", a, c, r1.at}, leTrans(a, b, c, p1, p2)
-		case r1.kind == "<" && r2.kind == "<=":
-			// a + 1 <= b <= c.
-			return relation{"<", a, c, r1.at}, leTrans(succ(a), b, c, p1, p2)
-		case r1.kind == "<=" && r2.kind == "<":
-			// a + 1 <= b + 1 <= c, the first by computation.
-			return relation{"<", a, c, r2.at}, leTrans(succ(a), succ(b), c, p1, p2)
-		default:
-			// a + 1 <= b <= b + 1 <= c.
-			step := kernel.App(preludeConst("Nat.LeStep"), succ(a), b, p1)
-			return relation{"<", a, c, r1.at}, leTrans(succ(a), succ(b), c, step, p2)
-		}
+	R1, R2 := rel(r1), rel(r2)
+	l := e.sortOfType(pos, A)
+	R := e.newMeta(kernel.Pi("a", kernel.BDefault, A, kernel.Pi("b", kernel.BDefault, A, propType)), pos, "t", "the relation of the chain")
+	goal := kernel.App(preludeConst("Trans", l), A, R1, R2, R)
+	r := &resolver{e: e, scope: e.scope, pos: pos}
+	inst := r.resolve(goal, 0)
+	if r.ambiguous != "" {
+		e.tfail(st, pos, "calc: %s", r.ambiguous)
 	}
-	e.c.unsupported(pos, "chaining "+r1.kind+" with "+r2.kind+" in calc, which needs the Trans interface, is", "M10")
-	panic(bailout{})
+	if inst == nil {
+		e.tfail(st, pos, "calc: cannot chain %s with %s: no instance of Trans for them", r1.kind, r2.kind)
+	}
+	R = e.instantiate(R)
+	proof := kernel.App(preludeConst("Trans.trans", l), A, R1, R2, R, inst, a, b, c, p1, p2)
+	res, ok := e.relationOf(betaAll(kernel.App(R, a, c)))
+	if !ok {
+		e.tfail(st, pos, "calc: the chain gives %s, which is not a relation", e.str(R))
+	}
+	return res, proof
 }

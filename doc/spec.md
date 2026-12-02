@@ -489,7 +489,7 @@ fold[B: Nat](f, z, xs)  // give only the parameter B
 ULift[v: 2](A)          // explicit universe level
 ```
 
-As in Go, `e[…]` after an expression is parsed as one syntactic form. The elaborator decides between two meanings. If `e` has implicit parameters, it is explicit instantiation. Otherwise it is index notation, resolved through an interface in the standard library (M10).
+As in Go, `e[…]` after an expression is parsed as one syntactic form. The elaborator decides between two meanings. If `e` has implicit parameters, it is explicit instantiation. Otherwise it is index notation: `c[i]` is `Index.index(c, i)`, through an instance of `Index[C, I, E]` for the types `C` of `c` and `I` of `i`, which determines the type `E` of the result.
 
 **Conversion.** If `T` is a type, not a function, then `T(e)` is a *conversion*, as in Go. It elaborates `e` with expected type `T` and inserts a coercion if needed. It is how a type annotation is written:
 
@@ -1076,7 +1076,7 @@ InstanceDecl = "instance" identifier [ TypeParams ] Expr LiteralValue .
 - **Classes with several constructors.** An inductive type marked `@class` (§6.10) is a class too, though not a structure. The literal of its instance has one element, the instance's value: `instance NatDecEq[n, m Nat] Decidable[n == m] { DecOfBool(…)(…) }`.
 - **Name.** The name is required. Without it, `instance X[A] …` could be an instance named `X` with parameter `A`, or an unnamed instance of type `X[A]`. An instance can also be used directly by its name, for example as a keyed bracket argument (§5.6).
 - **Parameters.** An instance has bracket parameters only. Instance parameters among them, as in `[A Monoid]`, are resolved recursively.
-- **Candidates.** The candidates for resolution are the instances of the current package and of all packages it imports, directly or indirectly.
+- **Candidates.** The candidates for resolution are the instances of the current package and of all packages it imports, directly or indirectly. The instances of the current package are checked before the declarations that they do not depend on, so a declaration may use an instance declared after it.
 - **Derived instances.** Instances obtained by projection through embedding (§6.7.4) are candidates too.
 
 **Order of candidates.** When several candidates match, the first one in the following order is used. The order never depends on the position of declarations (§6.2):
@@ -1103,7 +1103,7 @@ Every function and theorem must terminate. There are no partial functions. A rec
 - **Recursion on proofs.** An inductive predicate has no `BRecOn`: its `Below` would be a proposition computed by recursion on a proof, which needs elimination into `Type`. A theorem may still recurse on a proof of a predicate, or of a mutual group of them, through `T.Rec` directly: each case of its `switch` on the proof becomes a minor premise, and a recursive call on a recursive field of the case becomes that field's induction hypothesis. So only these immediate subproofs may be recursed on: a call on a deeper one, as `a` in `case Node(Node(a, _), _)`, is an error. Two theorems of a group may not recurse on proofs of the same type.
 - **Mutual groups.** In a mutual group, every member recurses on a type of the same inductive group, and the members share their universe levels.
 
-**Well-founded recursion.** A `decreasing` clause after the result type gives a *measure*: an expression over the parameters whose type has a well-founded order, such as `Nat`. Lexicographic orders are written as an anonymous constructor. As a measure, `{a, b, …}` needs no expected type: it denotes nested pairs (`Prod`), ordered lexicographically. Since the measure is a header context (§5.12), the constructor must be parenthesized: `decreasing ({m, n})`. Every recursive call must make the measure smaller:
+**Well-founded recursion.** A `decreasing` clause after the result type gives a *measure*: an expression over the parameters whose type has a well-founded order: `Nat`, pairs of measures, or a type with an instance of `WellFoundedRelation`, whose relation and proof of well-foundedness give the order. Lexicographic orders are written as an anonymous constructor. As a measure, `{a, b, …}` needs no expected type: it denotes nested pairs (`Prod`), ordered lexicographically. Since the measure is a header context (§5.12), the constructor must be parenthesized: `decreasing ({m, n})`. Every recursive call must make the measure smaller:
 
 ```go
 func gcd(a, b Nat) Nat decreasing b {
@@ -1412,7 +1412,7 @@ CalcStep   = Expr ":" Expr .
 ```
 
 - **Steps.** Each step is a relation, a colon, and a proof of the relation. The proof is a term, or `proof { … }`. In every step after the first, `_` stands for the right-hand side of the previous step.
-- **Chaining.** Consecutive steps are combined by transitivity. The combination is defined by an interface of the standard library: for example, `==` with `<` gives `<`, and `<=` with `<` gives `<`. Until interfaces (M10), `==` chains with any relation, by substitution, and `<=` and `<` on `Nat` chain with each other, through `Nat.LeTrans`; other chains are an error.
+- **Chaining.** Consecutive steps `r(a, b)` and `s(b, c)` are combined by an instance of `Trans[A, r, s, t]`, which gives `t(a, c)`. The prelude chains `==` with any relation, on either side, and `<=` and `<` on `Nat` with each other; `std/int` does the same on `Int`. For example, `==` with `<` gives `<`, and `<=` with `<` gives `<`.
 - **Result.** The chain proves the first left-hand side related to the last right-hand side, and `calc` closes the main goal with it.
 - **Fails if** a step's proof has the wrong type, two relations cannot be chained, or the result is not definitionally equal to the target.
 

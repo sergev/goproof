@@ -270,6 +270,18 @@ func TestAccUnfoldsTheorems(t *testing.T) {
 	if ctorValue(got) != 1 {
 		t.Errorf("Acc.Rec on a theorem = %s", got)
 	}
+	// Through a theorem that is a field of a definition, as WellFounded is
+	// of an instance: W.f(Box.w(box)), with box := Box.Mk(wAll) and
+	// the theorem wAll := W.Mk(accAll).
+	must(t, env.AddInductive(nil, 0, []IndType{{nm("W"), prop, []Ctor{{nm("W", "Mk"), arrow(accTy, cn("W"))}}}}))
+	must(t, env.AddTheorem(nm("wAll"), nil, cn("W"), app(cn("W.Mk"), cn("accAll"))))
+	must(t, env.AddInductive(nil, 0, []IndType{{nm("Box"), typ, []Ctor{{nm("Box", "Mk"), arrow(cn("W"), cn("Box"))}}}}))
+	must(t, env.AddDefinition(nm("box"), nil, cn("Box"), app(cn("Box.Mk"), cn("wAll"))))
+	got, err = env.Reduce(rec(Proj(nm("W"), 0, Proj(nm("Box"), 0, cn("box")))))
+	must(t, err)
+	if ctorValue(got) != 1 {
+		t.Errorf("Acc.Rec on a field of a definition = %s", got)
+	}
 	got, err = env.Reduce(rec(cn("accAx")))
 	must(t, err)
 	if f, _ := appArgs(got); f.kind != KConst || f.cname != nm("Acc", "Rec") {

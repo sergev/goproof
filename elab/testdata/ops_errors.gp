@@ -49,3 +49,6 @@ func notProp(n Nat) Nat {
 }
 
 func decideNat(n Nat) Bool { decide(n) } // ERROR "decide takes a proposition"
+
+// Index notation without an instance.
+func noIndex(n Nat) Nat { n[0] } // ERROR "cannot index n: no instance of Index\[Nat, Nat, \?"
