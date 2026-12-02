@@ -347,7 +347,9 @@ func (p *printer) decl(d syntax.Decl) {
 			break
 		}
 		p.write("(")
-		p.mark(d.Specs[0].Pos() - 1)
+		if len(d.Specs) > 0 {
+			p.mark(d.Specs[0].Pos() - 1)
+		}
 		p.indent++
 		for i, s := range d.Specs {
 			p.linebreak(s.Pos(), i == 0)
