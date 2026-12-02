@@ -17,6 +17,13 @@ type View struct {
 	Scope      []ObjectView
 	Methods    []MethodsView
 	Nested     []NestedView
+	Instances  []InstanceView
+}
+
+// InstanceView is a declared instance (§6.8).
+type InstanceView struct {
+	Name, Class kernel.Name
+	Priority    int
 }
 
 // ObjectView is an object, with its namespace.
@@ -67,6 +74,9 @@ func (pkg *Package) View() View {
 		}
 		v.Methods = append(v.Methods, mv)
 	}
+	for _, in := range pkg.Instances {
+		v.Instances = append(v.Instances, InstanceView{in.Obj.KName, in.Class, in.Priority})
+	}
 	for _, n := range slices.SortedFunc(maps.Keys(pkg.Nested), func(a, b kernel.Name) int {
 		return compareStrings(a.String(), b.String())
 	}) {
@@ -109,6 +119,13 @@ func Restore(v View, universe *Package, imports []*Package) (*Package, bool) {
 	}
 	for _, nv := range v.Nested {
 		pkg.Nested[nv.Name] = nv.Occ
+	}
+	for _, iv := range v.Instances {
+		obj := findObject([]*Package{pkg}, iv.Name)
+		if obj == nil {
+			return nil, false
+		}
+		pkg.Instances = append(pkg.Instances, &Instance{Obj: obj, Class: iv.Class, Priority: iv.Priority})
 	}
 	pkgs := append([]*Package{pkg, universe}, imports...)
 	for _, mv := range v.Methods {

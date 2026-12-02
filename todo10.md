@@ -33,10 +33,10 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files declare the hierarchy as interfaces and use members with explicit instances.
 
 ## T3. Instance declarations
-- [ ] `instance Name[params] Type {…}` (§6.8): a definition whose type is a class applied to arguments. Its members are given as in a composite literal. An instance is usable by its name. Remove the M10 error for instances.
-- [ ] Register instances in the package. Carry them through imports, and through the cache's view.
-- [ ] Report a type that is not a class, and two declared instances of one package that overlap with equal priority, at the later one (§6.8).
-- [ ] `@priority(n)`.
+- [x] `instance Name[params] Type {…}` (§6.8): a definition whose type is a class applied to arguments. Its members are given as in a composite literal. An instance is usable by its name. Remove the M10 error for instances.
+- [x] Register instances in the package. Carry them through imports, and through the cache's view.
+- [x] Report a type that is not a class, and two declared instances of one package that overlap with equal priority, at the later one (§6.8).
+- [x] `@priority(n)`.
 - Done when: the instances of examples/monoid.gp check, and the overlap is reported.
 
 ## T4. Instance resolution

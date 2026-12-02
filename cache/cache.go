@@ -16,7 +16,7 @@ import (
 
 // Version changes whenever the format of entries, or what the elaborator
 // stores in a view, changes: entries of another version are not used.
-const Version = "goproof-cache-2"
+const Version = "goproof-cache-3"
 
 // Entry is a checked package: its kernel declarations, the elaborator's
 // view of it, and the output of its directives.
@@ -103,15 +103,21 @@ type encMethods struct {
 }
 
 type encEntry struct {
-	Version string
-	Key     string
-	Records []byte // with the auxiliary types' occurrences after them
-	Name    string
-	Path    string
-	Scope   []encObject
-	Methods []encMethods
-	Nested  []encName
-	Output  []byte
+	Version   string
+	Key       string
+	Records   []byte // with the auxiliary types' occurrences after them
+	Name      string
+	Path      string
+	Scope     []encObject
+	Methods   []encMethods
+	Nested    []encName
+	Instances []encInstance
+	Output    []byte
+}
+
+type encInstance struct {
+	Name, Class encName
+	Priority    int
 }
 
 func nameOf(n kernel.Name) encName { return encName{n.Pkg(), n.Parts()} }
@@ -143,6 +149,9 @@ func Store(dir, path string, e *Entry) error {
 	ee.Records = recs
 	for _, o := range e.View.Scope {
 		ee.Scope = append(ee.Scope, objectOf(o))
+	}
+	for _, in := range e.View.Instances {
+		ee.Instances = append(ee.Instances, encInstance{nameOf(in.Name), nameOf(in.Class), in.Priority})
 	}
 	for _, m := range e.View.Methods {
 		em := encMethods{Type: nameOf(m.Type)}
@@ -211,6 +220,9 @@ func decodeEntry(data []byte) (e *Entry, err error) {
 	}
 	for _, o := range ee.Scope {
 		e.View.Scope = append(e.View.Scope, viewOf(o))
+	}
+	for _, in := range ee.Instances {
+		e.View.Instances = append(e.View.Instances, elab.InstanceView{Name: kernel.MkName(in.Name.Pkg, in.Name.Parts...), Class: kernel.MkName(in.Class.Pkg, in.Class.Parts...), Priority: in.Priority})
 	}
 	for _, m := range ee.Methods {
 		mv := elab.MethodsView{Type: kernel.MkName(m.Type.Pkg, m.Type.Parts...)}

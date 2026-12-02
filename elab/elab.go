@@ -42,6 +42,9 @@ type Package struct {
 	// package or the ones it uses, to the occurrence it stands for, as a
 	// function of the group's parameters (§6.7.2).
 	Nested map[kernel.Name]*kernel.Expr
+
+	// Instances are the declared instances of the package (§6.8).
+	Instances []*Instance
 }
 
 // checker checks one package.
@@ -114,6 +117,7 @@ func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, co
 	for _, g := range c.order() {
 		c.checkGroup(g)
 	}
+	c.checkOverlaps()
 	c.directives()
 	c.unusedImports()
 	return c.pkg

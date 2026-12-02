@@ -160,8 +160,6 @@ func (c *checker) collectDecl(f *syntax.SourceFile, d syntax.Decl, vars []*varia
 		obj = c.declare(ObjAxiom, d.Name)
 	case *syntax.InstanceDecl:
 		obj = c.declare(ObjInstance, d.Name)
-		c.unsupported(d.Pos(), "instances are", "M10")
-		obj.state = stateFailed
 	case *syntax.TypeDecl:
 		obj = c.collectType(d)
 	}

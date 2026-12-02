@@ -26,6 +26,8 @@ func (c *checker) elabGroup(g *group) {
 		ok = c.elabVar(d)
 	case *syntax.AxiomDecl:
 		ok = c.elabAxiom(d)
+	case *syntax.InstanceDecl:
+		ok = c.elabInstance(d)
 	case *syntax.TypeDecl:
 		ok = c.elabAlias(d)
 	}
