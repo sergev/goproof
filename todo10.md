@@ -82,8 +82,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: a `calc` mixes `<=` and `<` on `Int`, and a `decreasing` clause uses a measure of a user type with an instance.
 
 ## T9. Methods on auxiliary types
-- [ ] Bind a receiver whose type is an auxiliary type of a nested inductive type of the package, as `func (cs Tree.List[A]) size() Nat`, once its group is checked (§6.7.2).
-- [ ] Remove the limitation from §6.7.2.
+- [x] Bind a receiver whose type is an auxiliary type of a nested inductive type of the package, as `func (cs Tree.List[A]) size() Nat`, once its group is checked (§6.7.2).
+- [x] Remove the limitation from §6.7.2.
 - Done when: rose trees' `size` is written with methods on `Tree.List`, mutually recursive with `Tree.size`.
 
 ## T10. The algebraic hierarchy

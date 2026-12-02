@@ -215,6 +215,12 @@ func (c *checker) declareAux(first *Object, auxs []*auxType) []*Object {
 	for _, a := range auxs {
 		id := &syntax.Ident{NamePos: first.Pos, Name: a.name}
 		obj := c.member(first, ObjInductive, id)
+		if p := c.auxPending[obj.KName]; p != nil {
+			// Receivers named it already: adopt their object.
+			first.Members[a.name] = p
+			obj = p
+			delete(c.auxPending, obj.KName)
+		}
 		obj.state = stateDone
 		for _, ct := range a.ctors {
 			m := c.member(obj, ObjCtor, &syntax.Ident{NamePos: first.Pos, Name: ct.Name.Last()})
@@ -222,6 +228,12 @@ func (c *checker) declareAux(first *Object, auxs []*auxType) []*Object {
 		}
 		c.member(obj, ObjRec, &syntax.Ident{NamePos: first.Pos, Name: "Rec"}).state = stateDone
 		c.reserveDerived(obj)
+		for n, m := range c.pkg.Methods[obj] {
+			if obj.Members[n] != nil {
+				c.errorf(m.Pos, "%s redeclared in %s: it is a member of the auxiliary type", n, first.Name+"."+obj.Name)
+				m.state = stateFailed
+			}
+		}
 		c.pkg.Nested[a.kname] = a.occTerm
 		objs = append(objs, obj)
 	}

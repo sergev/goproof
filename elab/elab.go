@@ -66,6 +66,9 @@ type checker struct {
 	groupLocals map[*Object]*kernel.Expr
 
 	later []func() // collection steps that need all declarations
+	// auxPending are the auxiliary types that receivers name before their
+	// groups are checked (§6.7.2), by kernel name.
+	auxPending map[kernel.Name]*Object
 
 	// recOccs are the uses of the members of the recursive group being
 	// elaborated (structural.go).

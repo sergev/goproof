@@ -108,6 +108,9 @@ func (c *checker) declareMethod(kind ObjKind, recv *syntax.Receiver, id *syntax.
 func (c *checker) bindMethod(obj *Object, recv *syntax.Receiver, id *syntax.Ident) {
 	t := c.typeObject(typeHeadName(recv.Type))
 	if t == nil {
+		t = c.auxReceiver(typeHeadName(recv.Type))
+	}
+	if t == nil {
 		c.errorf(recv.Type.Pos(), "invalid receiver type %s: not a type of this package or the prelude", typeHeadName(recv.Type))
 		obj.state = stateFailed
 		return
@@ -266,4 +269,28 @@ func (e *elab) receiverSignature(recv *syntax.Receiver, implicit, explicit []*sy
 	xs = append(xs, e.params(implicit, kernel.BImplicit, nil)...)
 	xs = append(xs, e.params([]*syntax.ParamDecl{{Names: []*syntax.Ident{recv.Name}, Type: recv.Type}}, kernel.BDefault, nil)...)
 	return append(xs, e.params(explicit, kernel.BDefault, nil)...)
+}
+
+// auxReceiver returns the object of T.X, an auxiliary type that a nested
+// inductive type T of this package will have once its group is checked
+// (§6.7.2), or nil. declareAux adopts it.
+func (c *checker) auxReceiver(n string) *Object {
+	tn, x, ok := strings.Cut(n, ".")
+	if !ok || strings.Contains(x, ".") {
+		return nil
+	}
+	t := c.typeObject(tn)
+	if t == nil || t.Kind != ObjInductive || t.KName.Pkg() != c.pkg.Path || t.Members[x] != nil {
+		return nil
+	}
+	kn := t.KName.Append(x)
+	if c.auxPending == nil {
+		c.auxPending = map[kernel.Name]*Object{}
+	}
+	if a := c.auxPending[kn]; a != nil {
+		return a
+	}
+	a := &Object{Kind: ObjInductive, Name: x, KName: kn, Pos: t.Pos, Parent: t}
+	c.auxPending[kn] = a
+	return a
 }

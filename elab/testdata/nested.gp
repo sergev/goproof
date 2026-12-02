@@ -63,18 +63,19 @@ type LTree inductive {
 #eval LTree.List.ToList(LTree.List.OfList(List.Cons(List.Cons(LTree.Node(LTree.List.Nil), List.Nil), List.Nil)))
 
 // Recursion over a tree and its children is mutual structural recursion.
+// An auxiliary type may be a receiver (§6.7.2).
 var [A Type]
 
 func (t Tree[A]) size() Nat {
 	switch t {
-	case Node(_, cs): sizeAll(cs) + 1
+	case Node(_, cs): cs.size() + 1
 	}
 }
 
-func sizeAll(cs Tree.List[A]) Nat {
+func (cs Tree.List[A]) size() Nat {
 	switch cs {
 	case Nil:        0
-	case Cons(t, r): t.size() + sizeAll(r)
+	case Cons(t, r): t.size() + r.size()
 	}
 }
 
@@ -133,11 +134,17 @@ func three() Tree[Nat] { Node(1, Cons(two(), Cons(leaf(4), Nil))) }
 #eval three().degree()
 
 #check Tree.size.Eq1
-#check sizeAll.Eq2
+#check Tree.List.size.Eq2
 #check flattenAll.Eq2
 #check Tree.mirror.Eq1
 #check mirrorAll.Eq2
 #check mirrorAll.Unfold
+
+theorem sizePos(t Tree[A]) 0 < t.size() {
+	cases t {
+	case Node(_, cs): rfl
+	}
+}
 
 theorem MirrorNode(a A, cs Tree.List[A]) Tree.Node(a, cs).mirror() == Tree.Node(a, mirrorAll(cs, Nil)) { exact Tree.mirror.Eq1 }
 
