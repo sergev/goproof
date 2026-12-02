@@ -87,11 +87,6 @@ Trust boundary: only `kernel/` is trusted. Everything else produces core terms, 
 
 ## 3. Milestones
 
-- **M11. Automation.**
-  - `simp` with `@simp` lemma sets and `decide`.
-  - Linear arithmetic over Nat/Int (`omega`), which completes the default proof of `decreasing` obligations.
-  - A basic `auto`/search tactic.
-  - The examples in `examples/` check as one package: they use automation.
 - **M12. IDE.** An LSP that shows goals at the cursor, hover types, and diagnostics, plus a VS Code extension.
 - **M13. Optional hardening.**
   - An export format and an independent second checker.
