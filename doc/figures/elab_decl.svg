@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="330" viewBox="0 0 940 330">
+<rect width="940" height="330" fill="white"/>
+<rect x="20" y="40" width="160" height="70" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="100" y="70.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">signature</text>
+<text x="100" y="91.15" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">parameters, result</text>
+<rect x="200" y="40" width="160" height="70" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="280" y="70.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">body</text>
+<text x="280" y="91.15" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">block or tactics</text>
+<rect x="380" y="40" width="160" height="70" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="460" y="70.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">finish</text>
+<text x="460" y="91.15" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">instances, constraints</text>
+<rect x="560" y="40" width="160" height="70" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.2" rx="3"/>
+<text x="640" y="70.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">compile recursion</text>
+<text x="640" y="91.15" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">BRecOn or Fix</text>
+<rect x="740" y="40" width="160" height="70" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="820" y="70.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">kernel Add</text>
+<text x="820" y="91.15" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">then equations</text>
+<line x1="180" y1="75" x2="192.5" y2="75" stroke="#333333" stroke-width="1.2"/>
+<polygon points="198,75 191.55,77.73 191.55,72.27" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="360" y1="75" x2="372.5" y2="75" stroke="#333333" stroke-width="1.2"/>
+<polygon points="378,75 371.55,77.73 371.55,72.27" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="540" y1="75" x2="552.5" y2="75" stroke="#333333" stroke-width="1.2"/>
+<polygon points="558,75 551.55,77.73 551.55,72.27" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="720" y1="75" x2="732.5" y2="75" stroke="#333333" stroke-width="1.2"/>
+<polygon points="738,75 731.55,77.73 731.55,72.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="290" y="150" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="middle">terms with metavariables</text>
+<line x1="30" y1="130" x2="540" y2="130" stroke="#808080" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="730" y="150" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="middle">closed core terms</text>
+<line x1="560" y1="130" x2="900" y2="130" stroke="#808080" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="200" y="190" width="340" height="100" fill="#f5f5f5" stroke="#999999" stroke-width="1.2" rx="3"/>
+<text x="370" y="215" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="middle">check / elab / typ: expected types flow down</text>
+<text x="370" y="235.19" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="middle">unify: assign metavariables, or postpone</text>
+<text x="370" y="255.38" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="middle">resolve: instance problems</text>
+<text x="370" y="275.56" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="middle">pending: wait for the expected type</text>
+<line x1="250" y1="110" x2="250" y2="188" stroke="#333333" stroke-width="1" stroke-dasharray="4,3"/>
+<line x1="490" y1="110" x2="490" y2="188" stroke="#333333" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="740" y="215" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#d62728" text-anchor="middle">an error: bailout;</text>
+<text x="740" y="235" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#d62728" text-anchor="middle">check recovers with an error term,</text>
+<text x="740" y="255" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#d62728" text-anchor="middle">protect abandons the declaration</text>
+</svg>

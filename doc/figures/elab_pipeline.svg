@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="330" viewBox="0 0 940 330">
+<rect width="940" height="330" fill="white"/>
+<rect x="20" y="30" width="140" height="60" fill="#f5f5f5" stroke="#999999" stroke-width="1.2" rx="3"/>
+<text x="90" y="55.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">AST</text>
+<text x="90" y="76.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">of the files</text>
+<rect x="200" y="30" width="120" height="60" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="260" y="55.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">collect</text>
+<text x="260" y="76.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">objects</text>
+<rect x="350" y="30" width="120" height="60" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="410" y="55.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">imports,</text>
+<text x="410" y="76.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">look-alikes</text>
+<rect x="500" y="30" width="120" height="60" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="560" y="55.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">order</text>
+<text x="560" y="76.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">groups</text>
+<line x1="160" y1="60" x2="192.5" y2="60" stroke="#333333" stroke-width="1.2"/>
+<polygon points="198,60 191.55,62.73 191.55,57.27" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="320" y1="60" x2="342.5" y2="60" stroke="#333333" stroke-width="1.2"/>
+<polygon points="348,60 341.55,62.73 341.55,57.27" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="470" y1="60" x2="492.5" y2="60" stroke="#333333" stroke-width="1.2"/>
+<polygon points="498,60 491.55,62.73 491.55,57.27" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="660" y="20" width="260" height="160" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="790" y="42" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle" font-weight="bold">for each group</text>
+<rect x="680" y="55" width="220" height="32" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="790" y="76.95" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">classify</text>
+<rect x="680" y="95" width="220" height="32" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="790" y="116.95" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">elabGroup → kernel Add</text>
+<rect x="680" y="135" width="220" height="32" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="790" y="156.95" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle">registerSimps</text>
+<line x1="620" y1="60" x2="652.5" y2="60" stroke="#333333" stroke-width="1.2"/>
+<polygon points="658,60 651.55,62.73 651.55,57.27" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="660" y="220" width="120" height="60" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="720" y="245.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">overlaps,</text>
+<text x="720" y="266.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">directives</text>
+<rect x="800" y="220" width="120" height="60" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="860" y="245.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">unused</text>
+<text x="860" y="266.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">imports</text>
+<line x1="720" y1="180" x2="720" y2="212.5" stroke="#333333" stroke-width="1.2"/>
+<polygon points="720,218 717.27,211.55 722.73,211.55" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="780" y1="250" x2="792.5" y2="250" stroke="#333333" stroke-width="1.2"/>
+<polygon points="798,250 791.55,252.73 791.55,247.27" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="240" y="220" width="320" height="60" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="400" y="245.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">Package + env declarations</text>
+<text x="400" y="266.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">+ diagnostics + output</text>
+<line x1="658" y1="250" x2="567.5" y2="250" stroke="#333333" stroke-width="1.2"/>
+<polygon points="562,250 568.45,247.27 568.45,252.73" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="130" y="140" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="middle">a group that uses a failed</text>
+<text x="130" y="160" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="middle">declaration is skipped</text>
+</svg>
