@@ -11,9 +11,9 @@ def main():
     f.box(20, 90, 150, 60, GRAY, "goal\nMonoid[List[Nat]]", 10)
     stages = [
         (BLUE, "1. priority", "@priority(n),", "higher first"),
-        (GREEN, "2. specificity", "Monoid[List[Nat]] before", "[A] Monoid[List[A]]"),
-        (YELLOW, "3. downstream", "this package before", "the packages it imports"),
-        (PURPLE, "4. declared", "declared before derived", "by embedding"),
+        (PURPLE, "2. declared", "declared before derived", "by embedding"),
+        (GREEN, "3. specificity", "Monoid[List[Nat]] before", "[A] Monoid[List[A]]"),
+        (YELLOW, "4. downstream", "this package before", "the packages it imports"),
     ]
     x = 200
     for colour, name, l1, l2 in stages:

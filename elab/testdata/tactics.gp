@@ -76,6 +76,13 @@ theorem ApplyGoals(hp P, hq Q) P && Q {
 	exact hq
 }
 
+// Holes in the term follow, in order.
+theorem ApplyHoles(hp P, hq Q, hr R) (P && Q) && R {
+	apply And.Mk(And.Mk(_, hq), _)
+	exact hp
+	exact hr
+}
+
 // exfalso, assumption
 theorem Exfalso(h False) P {
 	exfalso

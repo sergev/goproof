@@ -137,14 +137,25 @@ func ctxOf(scope []binding) []*kernel.Expr {
 }
 
 // applyTerm runs apply (§7.4): f's type, after some arguments, matches
-// the target. The explicit arguments that unification leaves become goals.
+// the target. The explicit arguments that unification leaves become goals,
+// then the holes _ of x that it leaves.
 func (e *elab) applyTerm(st *proofState, x syntax.Expr) {
 	g := st.goals[0]
+	n := len(e.mctx.order)
 	var f, ty *kernel.Expr
 	e.inGoal(g, func() {
 		f, ty = e.elab(x, nil)
 	})
+	rest := len(st.goals) - 1
 	e.applyExpr(st, f, ty, x.Pos())
+	var holes []*goal
+	for _, m := range e.mctx.order[n:] {
+		if m.what == "the hole" && !m.goal && e.metaValue(m) == nil {
+			m.goal = true
+			holes = append(holes, &goal{mv: m.fvar, scope: slices.Clone(g.scope)})
+		}
+	}
+	st.goals = slices.Insert(st.goals, len(st.goals)-rest, holes...)
 }
 
 // applyExpr is apply with the term f of type ty.

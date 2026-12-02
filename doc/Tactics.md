@@ -66,7 +66,7 @@ Each tactic is listed with the term it assigns. `?g` is the main goal, and `?n` 
 |:---|:---|:---|
 | `exact e` | `e`, elaborated at the target | none |
 | `intro x` | `λ(x). ?n`, delayed | the body, with `x` in context |
-| `apply f` | `f(?a1, …, ?ak)`, after unifying the result | the explicit `?ai` left open |
+| `apply f` | `f(?a1, …, ?ak)`, after unifying the result | the explicit `?ai` left open, then the holes `_` of `f` |
 | `rfl` | `Eq.Refl(a)`, or `IffRefl(a)` | none |
 | `assumption` | a hypothesis `h` | none |
 | `exfalso` | `False.Rec(?n)` | `False` |

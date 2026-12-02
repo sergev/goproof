@@ -42,12 +42,6 @@ Design decisions, in the spec since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T4. Order
-- [ ] `std/order`: `Preorder`, `PartialOrder`, and `LinearOrder`, as interfaces with laws over the prelude's `LE` and `LT`, embedded as the algebra hierarchy is (§6.7.3).
-- [ ] Instances for `Nat`, `Int`, and `Bool`. `Min` and `Max` for a `LinearOrder`, with their lemmas; on `Nat` and `Int`, equal to the prelude's.
-- [ ] `Trans` instances so that `calc` chains `<=`, `<`, and `==` on any `Preorder`.
-- Done when: generic lemmas, as `LeTrans` and `MaxComm`, are used at `Nat`, `Int`, and a user type in a test, and a `calc` chain on a user order checks.
-
 ## T5. Arithmetic
 - [ ] `std/nat`: `Dvd`, its decidable instance, and its laws (reflexive, transitive, antisymmetric, `DvdAdd`, `DvdMul`, `DvdSub`).
 - [ ] `Gcd` and `Lcm`, moved from `examples/gcd.gp` and generalized: `GcdDvdLeft`, `GcdDvdRight`, `DvdGcd`, `GcdComm`, `GcdMulLcm`. The examples then import them.

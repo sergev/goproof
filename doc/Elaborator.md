@@ -145,10 +145,10 @@ A problem that cannot be decided yet, such as `?m(a) =?= f(b)` outside the patte
 **Resolution** (`resolve.go`). An instance-implicit argument is a metavariable with an *instance problem*. `synthInstances` solves the problems whose goals have no metavariables left; at the end of the declaration, all of them. The search is depth-first with backtracking, to a depth of 32:
 
 1. the instance parameters in scope, from the innermost;
-2. the declared instances, ordered by priority, specificity, package dependency, and declared before derived (spec §6.8);
-3. the instances derived from those by embedding.
+2. the declared instances, ordered by priority, specificity, and package dependency (spec §6.8);
+3. the instances derived from those by embedding, after all the declared ones of their priority.
 
-A candidate whose type unifies with the goal is applied, and its own instance parameters are resolved recursively. Solutions of closed goals are cached per declaration.
+A candidate whose type unifies with the goal is applied, and its own instance parameters are resolved recursively. If a class argument does not unify, the instance parameters that the earlier arguments determined are resolved first and the argument is tried again (`unifyPending`): `PreorderTrans[A, p Preorder[A]]`'s `Preorder.LE(?p)` unfolds to `TaskLE` once `?p` is found. Solutions of closed goals are cached per declaration.
 
 **Resolution at once.** For notation whose result type depends on the instance, the elaborator cannot wait. `resolveNow` solves at once, treating the metavariables in the goal as outputs: `Coe[S, ?T]`, `Index[C, I, ?E]`, `Trans[…, ?t]`, and `WellFoundedRelation[?A]`.
 

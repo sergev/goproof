@@ -1115,9 +1115,9 @@ theorem NatOp() op(2, 3) == 6 { rfl } // resolves Magma[Nat] through NatMul
 **Order.** Of several matching candidates, the first in this order is used, independent of source order:
 
 1. **Priority**, from `@priority(n)` (§6.10). Higher first; the default is 100.
-2. **Specificity.** An instance whose type is a strict special case of another's comes first: `Monoid[List[Nat]]` before `[A Monoid] Monoid[List[A]]`.
-3. **Downstream first.** An instance of the package comes before an imported one, and one of a package before one of a package it imports.
-4. **Declared before derived.** A declared instance before one obtained by embedding.
+2. **Declared before derived.** Every declared instance of a priority before one obtained from it by embedding, so a package that declares `Preorder[Int]`, embedding `LE[Int]`, still resolves `LE[Int]` to the prelude's instance.
+3. **Specificity.** An instance whose type is a strict special case of another's comes first: `Monoid[List[Nat]]` before `[A Monoid] Monoid[List[A]]`.
+4. **Downstream first.** An instance of the package comes before an imported one, and one of a package before one of a package it imports.
 
 ![The order of instance resolution.](figures/resolution.svg)
 
@@ -1393,7 +1393,7 @@ theorem I1(a, b Prop) a && b -> b && a {
 
 **`apply`**: `apply e`
 
-- **Effect.** The type of `e` is a function type whose final result matches the target. `apply` unifies them, and the explicit arguments that unification leaves open become new goals, in order.
+- **Effect.** The type of `e` is a function type whose final result matches the target. `apply` unifies them, and the explicit arguments that unification leaves open become new goals, in order, followed by the holes `_` written in `e` that it leaves open: `apply f(a, _, h)`.
 - **Fails if** no number of arguments makes the result match, or an implicit argument stays undetermined.
 
 ```go

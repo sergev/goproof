@@ -78,3 +78,38 @@ func withLocal(p Pointed[Nat]) Nat { point[Nat] }
 theorem Coherent[M Type, c CommMonoid[M]](a, b M) op[inst: c.Monoid.Semigroup](a, b) == op[inst: c.CommSemigroup.Semigroup](a, b) {
 	rfl
 }
+
+// Declared before derived, across packages: the prelude's LE[Int], not the
+// one embedded in an instance of this package.
+type Reversed[A Type] interface {
+	LE[A]
+}
+
+instance IntReversed Reversed[Int] {LE: LE[Int]{le: func(a, b Int) { b <= a }}}
+
+#eval decide(Int(2) <= Int(3))
+
+// Instance parameters that the earlier class arguments determine are
+// resolved during unification, so that their members unfold: calc finds
+// PreTrans for box, though box's <= is BoxLE, not Pre.LE(?p).
+type Pre[A Type] interface {
+	LE[A]
+	trans(a, b, c A, h1 a <= b, h2 b <= c) a <= c
+}
+
+instance PreTrans[A Type, p Pre[A]] Trans[A, func(a, b A) { a <= b }, func(a, b A) { a <= b }, func(a, b A) { a <= b }] {trans: trans}
+
+type box struct {
+	v Nat
+}
+
+instance BoxLE LE[box] {le: func(a, b box) { a.v <= b.v }}
+
+instance BoxPre Pre[box] {LE: BoxLE, trans: func(a, b, c box, h1 a <= b, h2 b <= c) { a.v.LeTrans(b.v, c.v, h1, h2) }}
+
+theorem BoxChain(a, b, c box, h1 a <= b, h2 b <= c) a <= c {
+	calc {
+		a <= b : h1
+		_ <= c : h2
+	}
+}

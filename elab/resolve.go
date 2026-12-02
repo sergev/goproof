@@ -247,12 +247,12 @@ func (r *resolver) resolve(goal *kernel.Expr, depth int) *kernel.Expr {
 		return nil
 	}
 	cands := r.candidates()
-	// Declared before derived (§6.8, rule 4): among candidates that the
-	// other rules do not order, matches of the candidates themselves
-	// first, then of the structures they embed.
+	// Declared before derived (§6.8, rule 2): among candidates of a
+	// priority, matches of the candidates themselves first, then of the
+	// structures they embed.
 	for i := 0; i < len(cands); {
 		j := i + 1
-		for j < len(cands) && cands[j].priority == cands[i].priority && cands[j].generic == cands[i].generic && cands[j].rank == cands[i].rank {
+		for j < len(cands) && cands[j].priority == cands[i].priority {
 			j++
 		}
 		for _, derived := range []bool{false, true} {
@@ -279,11 +279,14 @@ func (r *resolver) try(c candidate, goal *kernel.Expr, depth int, derived bool) 
 		alts = e.ancestors(r.pos, ty, t)
 	}
 	for _, a := range alts {
-		if !e.keysMatch(a.typ, goal) || !e.unify(r.pos, a.typ, goal) {
+		if !e.keysMatch(a.typ, goal) || !r.unifyPending(a.typ, goal, subs, depth) {
 			continue
 		}
 		ok := true
 		for _, s := range subs {
+			if m := e.metaOf(s); m != nil && e.metaValue(m) != nil {
+				continue
+			}
 			sg := e.instantiate(s.Type())
 			st := r.resolve(sg, depth+1)
 			if st == nil || !e.unify(r.pos, s, st) {
@@ -298,6 +301,52 @@ func (r *resolver) try(c candidate, goal *kernel.Expr, depth int, derived bool) 
 	}
 	e.undo(mk)
 	return nil
+}
+
+// unifyPending unifies the class application a with goal. Where an
+// argument does not unify, as Preorder.LE(?p) with TaskLE, it first
+// resolves the instance parameters subs that the earlier arguments have
+// determined, so that their members unfold, and tries the argument again.
+func (r *resolver) unifyPending(a, goal *kernel.Expr, subs []*kernel.Expr, depth int) bool {
+	e := r.e
+	mk := e.mark()
+	if e.unify(r.pos, a, goal) {
+		return true
+	}
+	e.undo(mk)
+	if len(subs) == 0 {
+		return false
+	}
+	fa, as := kernel.AppArgs(e.instantiate(a))
+	fb, bs := kernel.AppArgs(e.instantiate(goal))
+	if len(as) != len(bs) || !e.unify(r.pos, fa, fb) {
+		return false
+	}
+	for i := range as {
+		if e.unify(r.pos, as[i], bs[i]) {
+			continue
+		}
+		progress := false
+		for _, s := range subs {
+			m := e.metaOf(s)
+			if m == nil || e.metaValue(m) != nil {
+				continue
+			}
+			sg := e.instantiate(s.Type())
+			if e.hasMeta(sg) {
+				continue
+			}
+			st := r.resolve(sg, depth+1)
+			if st == nil || !e.unify(r.pos, s, st) {
+				return false
+			}
+			progress = true
+		}
+		if !progress || !e.unify(r.pos, as[i], bs[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 // checkAmbiguity reports, as r.ambiguous, a later candidate that the rules
