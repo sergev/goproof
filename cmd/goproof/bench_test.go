@@ -1,6 +1,7 @@
 package main
 
 import (
+	"goproof/limit"
 	"io"
 	"runtime"
 	"testing"
@@ -23,14 +24,14 @@ func benchCheck(b *testing.B, path string) {
 		runtime.GC()
 		fset := syntax.NewFileSet()
 		list := diag.NewList(fset)
-		guard := newMemGuard(defaultMaxMem)
+		guard := limit.New(defaultMaxMem)
 		if err := checkPaths(fset, []string{path}, checkOptions{guard: guard}, io.Discard, list); err != nil {
 			b.Fatal(err)
 		}
 		if list.ErrorCount() > 0 {
 			b.Fatalf("%s: %d errors", path, list.ErrorCount())
 		}
-		peak = max(peak, guard.peak, guard.heap())
+		peak = max(peak, guard.Peak, guard.Heap())
 	}
 	b.ReportMetric(float64(peak), "peak-B")
 }

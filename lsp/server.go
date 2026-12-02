@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"path/filepath"
 	"slices"
 	"sync"
 	"time"
@@ -14,10 +15,11 @@ import (
 
 // Options configure a server.
 type Options struct {
-	MaxMem  int64         // the memory limit of a check, in bytes; 0 for none
-	Timeout time.Duration // the time limit of a declaration; 0 for none
-	Log     io.Writer     // a log of messages and checks, or nil
-	Version string        // the server's version, for initialize
+	MaxMem   int64         // the memory limit of a check, in bytes; 0 for none
+	Timeout  time.Duration // the time limit of a declaration; 0 for none
+	Log      io.Writer     // a log of messages and checks, or nil
+	Version  string        // the server's version, for initialize
+	CacheDir string        // the .gpo cache, or "" for none
 }
 
 // Server states.
@@ -38,6 +40,7 @@ type Server struct {
 	state    int
 	encoding string               // the position encoding agreed on
 	docs     map[string]*Document // by URI
+	ws       *workspace           // from initialize on
 }
 
 // handler answers a request, or handles a notification (its result is
@@ -49,15 +52,16 @@ var handlers map[string]handler
 
 func init() {
 	handlers = map[string]handler{
-		"initialize":             (*Server).initialize,
-		"initialized":            func(*Server, json.RawMessage) (any, error) { return nil, nil },
-		"shutdown":               (*Server).shutdown,
-		"$/cancelRequest":        func(*Server, json.RawMessage) (any, error) { return nil, nil },
-		"$/setTrace":             func(*Server, json.RawMessage) (any, error) { return nil, nil },
-		"textDocument/didOpen":   (*Server).didOpen,
-		"textDocument/didChange": (*Server).didChange,
-		"textDocument/didClose":  (*Server).didClose,
-		"textDocument/didSave":   func(*Server, json.RawMessage) (any, error) { return nil, nil },
+		"initialize":                      (*Server).initialize,
+		"initialized":                     func(*Server, json.RawMessage) (any, error) { return nil, nil },
+		"shutdown":                        (*Server).shutdown,
+		"$/cancelRequest":                 func(*Server, json.RawMessage) (any, error) { return nil, nil },
+		"$/setTrace":                      func(*Server, json.RawMessage) (any, error) { return nil, nil },
+		"textDocument/didOpen":            (*Server).didOpen,
+		"textDocument/didChange":          (*Server).didChange,
+		"textDocument/didClose":           (*Server).didClose,
+		"textDocument/didSave":            (*Server).didSave,
+		"workspace/didChangeWatchedFiles": (*Server).didChangeWatchedFiles,
 	}
 }
 
@@ -99,6 +103,13 @@ func (s *Server) Run() int {
 }
 
 func (s *Server) exitCode() int {
+	s.mu.Lock()
+	ws := s.ws
+	s.ws = nil
+	s.mu.Unlock()
+	if ws != nil {
+		ws.stop()
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.state == stateShutdown {
@@ -252,6 +263,7 @@ func (s *Server) initialize(params json.RawMessage) (any, error) {
 		s.encoding = encUTF8
 	}
 	s.state = stateRunning
+	s.ws = newWorkspace(s)
 	return map[string]any{
 		"capabilities": map[string]any{
 			"positionEncoding": s.encoding,
@@ -267,9 +279,42 @@ func (s *Server) initialize(params json.RawMessage) (any, error) {
 
 func (s *Server) shutdown(json.RawMessage) (any, error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	s.state = stateShutdown
+	ws := s.ws
+	s.ws = nil
+	s.mu.Unlock()
+	if ws != nil {
+		ws.stop()
+	}
 	return nil, nil
+}
+
+// schedule asks the workspace to check the packages of the paths.
+func (s *Server) schedule(paths ...string) {
+	s.mu.Lock()
+	ws := s.ws
+	s.mu.Unlock()
+	if ws != nil {
+		ws.schedule(paths...)
+	}
+}
+
+// openDocuments returns copies of the open documents.
+func (s *Server) openDocuments() []Document {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var docs []Document
+	for _, d := range s.docs {
+		docs = append(docs, Document{URI: d.URI, Path: d.Path, Version: d.Version, Text: d.Text})
+	}
+	return docs
+}
+
+// positionEncoding returns the position encoding agreed on.
+func (s *Server) positionEncoding() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.encoding
 }
 
 type textDocumentItem struct {
@@ -296,9 +341,11 @@ func (s *Server) didOpen(params json.RawMessage) (any, error) {
 		return nil, err
 	}
 	td := p.TextDocument
+	d := newDocument(td.URI, td.Version, td.Text)
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.docs[td.URI] = newDocument(td.URI, td.Version, td.Text)
+	s.docs[td.URI] = d
+	s.mu.Unlock()
+	s.schedule(d.Path)
 	return nil, nil
 }
 
@@ -311,15 +358,18 @@ func (s *Server) didChange(params json.RawMessage) (any, error) {
 		return nil, err
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	d := s.docs[p.TextDocument.URI]
 	if d == nil {
+		s.mu.Unlock()
 		return nil, fmt.Errorf("change of a document that is not open: %s", p.TextDocument.URI)
 	}
 	for _, c := range p.ContentChanges {
 		d.apply(c.Range, c.Text, s.encoding)
 	}
 	d.Version = p.TextDocument.Version
+	path := d.Path
+	s.mu.Unlock()
+	s.schedule(path)
 	return nil, nil
 }
 
@@ -331,8 +381,42 @@ func (s *Server) didClose(params json.RawMessage) (any, error) {
 		return nil, err
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	delete(s.docs, p.TextDocument.URI)
+	s.mu.Unlock()
+	// The package now reads the file on disk.
+	s.schedule(uriPath(p.TextDocument.URI))
+	return nil, nil
+}
+
+func (s *Server) didSave(params json.RawMessage) (any, error) {
+	var p struct {
+		TextDocument versionedTextDocument `json:"textDocument"`
+	}
+	if err := decode(params, &p); err != nil {
+		return nil, err
+	}
+	s.schedule(uriPath(p.TextDocument.URI))
+	return nil, nil
+}
+
+// didChangeWatchedFiles checks again the packages of .gp files that
+// changed on disk.
+func (s *Server) didChangeWatchedFiles(params json.RawMessage) (any, error) {
+	var p struct {
+		Changes []struct {
+			URI string `json:"uri"`
+		} `json:"changes"`
+	}
+	if err := decode(params, &p); err != nil {
+		return nil, err
+	}
+	var paths []string
+	for _, c := range p.Changes {
+		if path := uriPath(c.URI); filepath.Ext(path) == ".gp" {
+			paths = append(paths, path)
+		}
+	}
+	s.schedule(paths...)
 	return nil, nil
 }
 

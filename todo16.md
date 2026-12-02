@@ -37,14 +37,6 @@ Design decisions, in `doc/Editor.md` since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T3. Diagnostics
-- [ ] An overlay in `module.Loader`: the contents of open documents replace the files on disk. Test it in `module/`.
-- [ ] On open and change, after a short debounce: find the module and the package of the document, check its imports (kept in memory, from the cache), check the package, and publish the diagnostics of each of its files. Notes become `relatedInformation`; warnings and errors keep their severity. Files whose diagnostics went away get an empty list.
-- [ ] Cancellation: a new change interrupts the check in progress. Limits: the memory guard of `check -maxmem` and a per-declaration time limit, both reported as diagnostics at the running declaration.
-- [ ] Changes to imported packages: on save, or on a change to an open document of another package, the packages that import it are checked again.
-- [ ] Tests: diagnostics after open, after an edit that fixes the error, after an edit in an imported package, and for a reduction that runs past the time limit, as `#eval ack(4, 2)`.
-- Done when: the errors of `examples/testdata/errors/*.gp`, opened in the server, are those that `errorcheck_test.go` expects, at the same positions.
-
 ## T4. Incremental checking
 - [ ] `elab/`: an API to check a package again from a previous result. It keeps the groups of the longest unchanged prefix of the order, by the keys above, and their objects, instances, `@simp` sets, methods, and namespaces, and truncates the environment after them. A check from a previous result must give the same package as a fresh check.
 - [ ] Directives: their output is regenerated for every check, since it is cheap and depends on the whole package.
@@ -82,6 +74,8 @@ Do the tasks in order. Each one ends with something tested.
 ## T9. Responsiveness
 - [ ] Measure the time from a change to the diagnostics and to the goals at the cursor, on `examples/` and on a copy of `std/prelude/nat_order.gp` as a package, from a log of a scripted session.
 - [ ] Fix what the profile shows: the debounce, work done again on every change (parsing, collecting, loading imports), and publishing.
+- [ ] Publish the diagnostics of each group as it is done (doc/Editor.md §6), so the declaration being edited shows its errors before the rest of the file is checked.
+- [ ] Bound the session's memory: the file set grows with every check, since each parses the package again; start a new one when it is large, with the environment.
 - Done when: the goals at the cursor are shown under 200 ms after each keystroke on files of the size of `std/prelude/nat_order.gp`, measured by a test with a margin for CI.
 
 ## T10. Review

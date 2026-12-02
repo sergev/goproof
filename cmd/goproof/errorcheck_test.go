@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"goproof/limit"
 	"io"
 	"os"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"testing"
+	"time"
 
 	"goproof/diag"
 	"goproof/syntax"
@@ -36,6 +38,7 @@ var errorFiles = []string{
 	"tactics.gp",
 	"syntax.gp",
 	"termination.gp",
+	"timeout.gp",
 	"types.gp",
 	"universe.gp",
 }
@@ -88,12 +91,19 @@ type fileLine struct {
 func errorCheck(t *testing.T, path string, files []string) {
 	fset := syntax.NewFileSet()
 	list := diag.NewList(fset)
-	var guard *memGuard
-	if limit := errorcheckFlags(t, files[0]); limit > 0 {
+	var guard *limit.Guard
+	maxMem, timeout := errorcheckFlags(t, files[0])
+	if maxMem > 0 {
 		// The heap left by other tests is not this check's.
 		runtime.GC()
-		defer debug.SetMemoryLimit(debug.SetMemoryLimit(int64(limit)))
-		guard = newMemGuard(int64(limit))
+		defer debug.SetMemoryLimit(debug.SetMemoryLimit(int64(maxMem)))
+		guard = limit.New(int64(maxMem))
+	}
+	if timeout > 0 {
+		if guard == nil {
+			guard = limit.New(0)
+		}
+		guard.Timeout = timeout
 	}
 	if err := checkPaths(fset, []string{path}, checkOptions{guard: guard}, io.Discard, list); err != nil {
 		t.Fatalf("%s: %v", path, err)
@@ -146,29 +156,34 @@ func errorCheck(t *testing.T, path string, files []string) {
 	}
 }
 
-// errorcheckFlags returns the -maxmem option of the first line of file,
-// "// errorcheck -maxmem=size", or 0.
-func errorcheckFlags(t *testing.T, file string) memSize {
+// errorcheckFlags returns the options of the first line of file,
+// "// errorcheck -maxmem=size -timeout=duration", or zeros.
+func errorcheckFlags(t *testing.T, file string) (memSize, time.Duration) {
 	src, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
 	}
 	first, _, _ := strings.Cut(string(src), "\n")
 	opts, ok := strings.CutPrefix(first, "// errorcheck")
-	var limit memSize
+	var maxMem memSize
+	var timeout time.Duration
 	if !ok {
-		return 0
+		return 0, 0
 	}
 	for _, f := range strings.Fields(opts) {
-		v, ok := strings.CutPrefix(f, "-maxmem=")
-		if !ok {
+		if v, ok := strings.CutPrefix(f, "-maxmem="); ok {
+			if err := maxMem.Set(v); err != nil {
+				t.Fatalf("%s: %v", file, err)
+			}
+		} else if v, ok := strings.CutPrefix(f, "-timeout="); ok {
+			if timeout, err = time.ParseDuration(v); err != nil {
+				t.Fatalf("%s: %v", file, err)
+			}
+		} else {
 			t.Fatalf("%s: unknown errorcheck option %s", file, f)
 		}
-		if err := limit.Set(v); err != nil {
-			t.Fatalf("%s: %v", file, err)
-		}
 	}
-	return limit
+	return maxMem, timeout
 }
 
 func describe(ds []*diag.Diagnostic) string {

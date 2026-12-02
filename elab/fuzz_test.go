@@ -26,8 +26,9 @@ func FuzzCheck(f *testing.F) {
 		names = append(names, more...)
 	}
 	for _, name := range names {
-		// Files that need the memory guard, which the fuzzer has not.
-		if src, err := os.ReadFile(name); err == nil && !bytes.HasPrefix(src, []byte("// errorcheck -maxmem")) {
+		// Files that need the memory or time guard, which the fuzzer has
+		// not.
+		if src, err := os.ReadFile(name); err == nil && !bytes.HasPrefix(src, []byte("// errorcheck -")) {
 			f.Add(src)
 		}
 	}

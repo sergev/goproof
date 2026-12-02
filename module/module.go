@@ -105,6 +105,13 @@ type Loader struct {
 	Diags  *diag.List
 	Module *Module // nil outside a module: only the standard library is importable
 	Std    fs.FS   // the standard library, a directory per package
+	// Overlay holds the contents of files by absolute path, read instead
+	// of the files on disk: the open documents of an editor. A file in
+	// it need not exist on disk.
+	Overlay map[string][]byte
+	// StdDir is the directory of Std if it is on disk, or "": the
+	// overlay applies to the standard library only there.
+	StdDir string
 
 	pkgs  map[string]*Package
 	state map[string]int // 1 while its imports load, 2 once ordered
@@ -174,15 +181,14 @@ func (l *Loader) LoadDir(dir string) *Package {
 	if p := l.pkgs[key]; p != nil {
 		return p
 	}
-	names, err := filepath.Glob(filepath.Join(dir, "*.gp"))
-	if err != nil || len(names) == 0 {
+	names := l.glob(dir)
+	if len(names) == 0 {
 		l.Diags.Errorf(syntax.NoPos, "no Goproof files in %s", dir)
 		return nil
 	}
-	slices.Sort(names)
 	p := &Package{Path: ip, Dir: dir}
 	for _, name := range names {
-		src, err := os.ReadFile(name)
+		src, err := l.readFile(name)
 		if err != nil {
 			l.Diags.Errorf(syntax.NoPos, "%v", err)
 			return nil
@@ -198,7 +204,7 @@ func (l *Loader) LoadFiles(names []string) *Package {
 	l.init()
 	p := &Package{Dir: "."}
 	for _, name := range names {
-		src, err := os.ReadFile(name)
+		src, err := l.readFile(name)
 		if err != nil {
 			l.Diags.Errorf(syntax.NoPos, "%v", err)
 			return nil
@@ -206,6 +212,38 @@ func (l *Loader) LoadFiles(names []string) *Package {
 		l.parse(p, name, src)
 	}
 	return l.finish("files:"+strings.Join(names, ","), p)
+}
+
+// readFile reads a file, from the overlay if it is there.
+func (l *Loader) readFile(name string) ([]byte, error) {
+	if l.Overlay != nil {
+		if abs, err := filepath.Abs(name); err == nil {
+			if src, ok := l.Overlay[abs]; ok {
+				return src, nil
+			}
+		}
+	}
+	return os.ReadFile(name)
+}
+
+// glob returns the .gp files of dir, on disk or in the overlay, sorted.
+func (l *Loader) glob(dir string) []string {
+	names, _ := filepath.Glob(filepath.Join(dir, "*.gp"))
+	if len(l.Overlay) > 0 {
+		abs, err := filepath.Abs(dir)
+		if err == nil {
+			for name := range l.Overlay {
+				if filepath.Dir(name) == abs && filepath.Ext(name) == ".gp" {
+					rel := filepath.Join(dir, filepath.Base(name))
+					if !slices.Contains(names, rel) {
+						names = append(names, rel)
+					}
+				}
+			}
+		}
+	}
+	slices.Sort(names)
+	return names
 }
 
 func (l *Loader) parse(p *Package, name string, src []byte) {
@@ -256,15 +294,27 @@ func (l *Loader) load(imp Import, by *Package) {
 	switch {
 	case strings.HasPrefix(imp.Path, StdPrefix):
 		dir := strings.TrimPrefix(imp.Path, StdPrefix)
-		names, _ := fs.Glob(l.Std, path.Join(dir, "*.gp"))
+		var names []string
+		read := func(name string) ([]byte, error) { return fs.ReadFile(l.Std, name) }
+		if l.StdDir != "" {
+			for _, name := range l.glob(filepath.Join(l.StdDir, filepath.FromSlash(dir))) {
+				rel, _ := filepath.Rel(l.StdDir, name)
+				names = append(names, filepath.ToSlash(rel))
+			}
+			read = func(name string) ([]byte, error) {
+				return l.readFile(filepath.Join(l.StdDir, filepath.FromSlash(name)))
+			}
+		} else {
+			names, _ = fs.Glob(l.Std, path.Join(dir, "*.gp"))
+			slices.Sort(names)
+		}
 		if len(names) == 0 {
 			l.Diags.Errorf(imp.Pos, "cannot find package %q in the standard library", imp.Path)
 			return
 		}
-		slices.Sort(names)
 		p.Dir = imp.Path
 		for _, name := range names {
-			src, err := fs.ReadFile(l.Std, name)
+			src, err := read(name)
 			if err != nil {
 				l.Diags.Errorf(imp.Pos, "%v", err)
 				return
@@ -274,15 +324,14 @@ func (l *Loader) load(imp Import, by *Package) {
 	case l.Module != nil && (imp.Path == l.Module.Path || strings.HasPrefix(imp.Path, l.Module.Path+"/")):
 		rel := strings.TrimPrefix(strings.TrimPrefix(imp.Path, l.Module.Path), "/")
 		dir := filepath.Join(l.Module.Root, filepath.FromSlash(rel))
-		names, _ := filepath.Glob(filepath.Join(dir, "*.gp"))
+		names := l.glob(dir)
 		if len(names) == 0 {
 			l.Diags.Errorf(imp.Pos, "cannot find package %q: no Goproof files in %s", imp.Path, dir)
 			return
 		}
-		slices.Sort(names)
 		p.Dir = dir
 		for _, name := range names {
-			src, err := os.ReadFile(name)
+			src, err := l.readFile(name)
 			if err != nil {
 				l.Diags.Errorf(imp.Pos, "%v", err)
 				return

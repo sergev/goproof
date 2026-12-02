@@ -63,7 +63,7 @@ Things to notice:
 
 - **`Nat`** is the type of natural numbers: 0, 1, 2, and so on, without limit. There are no negative numbers in `Nat`, and `3 - 5` is `0`. For negative numbers there is `Int`.
 - **A function body is an expression.** There is no `return`: the body `{ n * n }` is the result. `if` is an expression too, and needs an `else`.
-- **Directives** start with `#`. `#eval` computes a value, `#check` prints a type, and `#reduce` simplifies a term as far as possible. They print when the package is checked. A computation can be too large for the machine: when the checker's memory nears its limit, 4GiB unless `goproof check -maxmem=size` says otherwise, the check stops with an error, `memory limit exceeded`.
+- **Directives** start with `#`. `#eval` computes a value, `#check` prints a type, and `#reduce` simplifies a term as far as possible. They print when the package is checked. A computation can be too large for the machine: when the checker's memory nears its limit, 4GiB unless `goproof check -maxmem=size` says otherwise, the check stops with an error, `memory limit exceeded`. A computation that only runs long is stopped by `goproof check -timeout=10s`, with an error `time limit exceeded`.
 
 ## 4. Example 1: doubling
 

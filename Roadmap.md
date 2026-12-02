@@ -17,7 +17,6 @@ A cold check of `std/...` and `examples` takes well under a second.
 
 The main gaps are these:
 - **No editor support.** Proof states are only visible through error messages and `trace`.
-- **Runaway reduction that does not allocate.** The memory limit stops a reduction that grows, but one that only runs long, as `#eval ack(4, 2)`, needs an external `timeout`.
 - **A first library.** Lists, numbers, orders, and sets have their basic laws, but there are no rationals, reals, finite sets, or big operators.
 - **Automation with known limits.** `simp` does not rewrite under binders, `omega` is incomplete, and there is no `ring` or `linarith` (§4 lists the gaps that M15 found).
 
@@ -152,7 +151,7 @@ These have no fixed order, and are picked up when they serve a concrete need.
 ## 5. Risks
 
 - **Kernel correctness.** Every addition to `kernel/` is the riskiest change in the project. Keep it rare, small, fuzzed, and paired with must-reject tests. The second checker is the long-term answer.
-- **Resource exhaustion.** Kernel reduction is unbounded by nature. `goproof check` stops at its memory limit (M13), but not a reduction that runs long without allocating, so tests and scripts still run checks under `timeout`, and `ulimit` where they bypass the limit, as the fuzzers do.
+- **Resource exhaustion.** Kernel reduction is unbounded by nature. `goproof check` stops at its memory limit (M13), and at a time limit per declaration with `-timeout` (M16), but tests and fuzzers bypass them, so they still run under `timeout` and `ulimit`.
 - **The prelude's growth.** Tactics need their library in the prelude, so the prelude grows with automation (`omega`, then `ring`). Keep it to what tactics need, and put everything else in `std/<name>`.
 - **Responsiveness of the editor** depends on incremental checking. If whole-file re-elaboration is too slow, M16 needs the per-declaration cache from the long-term list.
 - **The library's size versus a single maintainer.** Breadth comes only from conventions and automation that make each lemma cheap. M15 and M17 should land before a large library push.

@@ -261,3 +261,30 @@ func viewOf(o encObject) elab.ObjectView {
 }
 
 func readFile(name string) ([]byte, error) { return os.ReadFile(name) }
+
+// Use adds the package path from the cache in dir to env, through the
+// kernel, which checks its declarations again, and returns it with the
+// output of its directives. It returns nil if there is no usable entry,
+// and env is then as it was. An interrupted replay is an error.
+func Use(env *kernel.Env, prelude *elab.Package, imports []*elab.Package, dir, path, key string) (*elab.Package, []byte, error) {
+	e := Load(dir, path, key)
+	if e == nil {
+		return nil, nil, nil
+	}
+	start := len(env.Records())
+	for _, r := range e.Records {
+		if err := env.Replay(r); err != nil {
+			env.Truncate(start)
+			if ke, ok := err.(*kernel.Error); ok && ke.Cause != nil {
+				return nil, nil, ke.Cause
+			}
+			return nil, nil, nil
+		}
+	}
+	pkg, ok := elab.Restore(e.View, prelude, imports)
+	if !ok {
+		env.Truncate(start)
+		return nil, nil, nil
+	}
+	return pkg, e.Output, nil
+}

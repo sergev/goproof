@@ -111,3 +111,43 @@ func TestOutsideModule(t *testing.T) {
 		t.Errorf("got %v", ds)
 	}
 }
+
+func TestOverlay(t *testing.T) {
+	l, diags := loader(t)
+	abs := func(p string) string {
+		a, err := filepath.Abs(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	stdDir := abs("../std")
+	l.StdDir = stdDir
+	l.Overlay = map[string][]byte{
+		// An open document replaces a.gp: it imports c, not b.
+		abs("testdata/m/a/a.gp"): []byte("package a\n\nimport (\n\t\"example.com/m/c\"\n\t\"std/eq\"\n)\n"),
+		// A new document, not on disk, joins the package c.
+		abs("testdata/m/c/new.gp"): []byte("package c\n\nfunc New() Nat { 1 }\n"),
+		// A document of the standard library on disk.
+		filepath.Join(stdDir, "eq", "eq.gp"): []byte("package eq\n"),
+	}
+	p := l.LoadDir("testdata/m/a")
+	for _, d := range diags.Diagnostics() {
+		t.Error(d.Msg)
+	}
+	var paths []string
+	for _, q := range l.Order() {
+		paths = append(paths, q.Path)
+	}
+	if got := strings.Join(paths, " "); got != "example.com/m/c std/eq example.com/m/a" || p == nil {
+		t.Errorf("order with an overlay: %s", got)
+	}
+	c := l.Package("example.com/m/c")
+	if c == nil || len(c.Files) != 2 || filepath.Base(c.Files[1].Filename) != "new.gp" {
+		t.Errorf("package c with a new document: %+v", c)
+	}
+	eq := l.Package("std/eq")
+	if eq == nil || len(eq.Files) != 1 || len(eq.Files[0].Decls) != 0 || eq.Files[0].Filename != "std/eq/eq.gp" {
+		t.Errorf("std/eq with an overlay: %+v", eq)
+	}
+}

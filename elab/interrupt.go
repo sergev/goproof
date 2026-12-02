@@ -24,9 +24,12 @@ func (c *checker) at(pos syntax.Pos) func() {
 	return func() { c.active = old }
 }
 
-// timed starts timing a declaration or directive for Config.Time, and
-// returns a function that stops it.
+// timed starts timing a declaration or directive for Config.Begin and
+// Config.Time, and returns a function that stops it.
 func (c *checker) timed(pos syntax.Pos, name string) func() {
+	if c.conf.Begin != nil {
+		c.conf.Begin()
+	}
 	if c.conf.Time == nil {
 		return func() {}
 	}

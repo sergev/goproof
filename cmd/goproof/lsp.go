@@ -8,6 +8,7 @@ import (
 	"runtime/debug"
 	"time"
 
+	"goproof/cache"
 	"goproof/lsp"
 )
 
@@ -19,8 +20,9 @@ func serve(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fs.Var(&maxMem, "maxmem", "fail a check whose heap exceeds this size: bytes, KiB, MiB, or GiB")
 	timeout := fs.Duration("timeout", 10*time.Second, "fail a declaration or directive that takes longer")
 	logFile := fs.String("log", "", "write a log of messages and checks to this file")
+	useCache := fs.Bool("cache", true, "reuse the packages checked before, from $GOPROOFCACHE or the user cache directory")
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "usage: goproof lsp [-log=file] [-maxmem=size] [-timeout=duration]")
+		fmt.Fprintln(stderr, "usage: goproof lsp [-cache=false] [-log=file] [-maxmem=size] [-timeout=duration]")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -31,6 +33,11 @@ func serve(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 2
 	}
 	opts := lsp.Options{MaxMem: int64(maxMem), Timeout: *timeout, Version: version()}
+	if *useCache {
+		if d, err := cache.Dir(); err == nil {
+			opts.CacheDir = d
+		}
+	}
 	if *logFile != "" {
 		f, err := os.OpenFile(*logFile, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 		if err != nil {

@@ -31,6 +31,9 @@ type Config struct {
 	// package, with one error. It should be the function given to the
 	// kernel's Env.SetInterrupt, and keep failing once it has failed.
 	Interrupt func() error
+	// Begin, if set, is called as each group of declarations and each
+	// directive starts: a time limit per declaration restarts its clock.
+	Begin func()
 	// Time, if set, receives the time taken by each group of
 	// declarations, named by its first, and by each directive.
 	Time func(pos syntax.Pos, name string, d time.Duration)
