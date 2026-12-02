@@ -133,6 +133,13 @@ func (e *elab) app1(x syntax.Expr, expected *kernel.Expr, prop bool) (*kernel.Ex
 		}
 		f, fty = apply(f, h.recv), kernel.Instantiate(pi.Body(), h.recv)
 	}
+	if h.recv == nil {
+		// T[args](e) is a conversion too, when T[args] is a type (§5.6).
+		for len(groups) > 1 && !groups[0].isParen {
+			f, fty = e.bracketArgs(hx, groups[0], f, fty)
+			groups = groups[1:]
+		}
+	}
 	if len(groups) > 0 && groups[0].isParen && h.recv == nil {
 		if r, rty, ok := e.conversion(hx, f, fty, groups[0]); ok {
 			if len(groups) > 1 {
