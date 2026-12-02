@@ -763,6 +763,10 @@ Packages and imports work as in Go:
 - **Imports only for instances.** With `_` as the name, the package is imported only for its instances (§6.8).
 - **Errors.** Import cycles are errors, reported at the import that closes the cycle, as are an unused import and an import of a package that does not exist.
 
+**Checking.** `goproof check` checks packages: a directory, every package in a tree with `dir/...`, as `goproof check ./...`, or files named on the command line, which form one package. The packages they import are checked first, in the same environment, and only the packages named print the output of their directives. A package of the standard library on disk, as `goproof check std/...`, imports the standard library on disk too; otherwise the checker's own copy is used.
+
+**The cache.** A package that checks without any diagnostic is cached, in `$GOPROOFCACHE` or else `goproof` in the user's cache directory. Its entry holds the kernel declarations it added, the elaborator's names and namespaces for it, and the output of its directives, under a key that hashes its files and the keys of its imports. A later check that finds the key adds the declarations through the kernel again, which checks them (§8), so the cache is not trusted: an entry that does not check, or does not decode, is ignored, and the package is elaborated again. `-cache=false` turns the cache off.
+
 ### 6.2 Scope and declaration order
 
 As in Go, the top-level names of all files of a package form one *package block*. Imports are scoped to their file. A name may be declared only once in the package block. There is no overloading.

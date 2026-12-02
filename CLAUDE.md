@@ -33,7 +33,7 @@ doc/spec.md is the source of truth for the language, and Roadmap.md for mileston
 
 ## Architecture: the trust boundary
 
-Only `kernel/` is trusted. The parser (`syntax/`) and the elaborator (`elab/`), with its tactics, all produce core terms. The kernel re-checks every declaration before adding it to the environment. Two consequences:
+Only `kernel/` is trusted. The parser (`syntax/`) and the elaborator (`elab/`), with its tactics, all produce core terms, and the cache (`cache/`) only replays them through the kernel. The kernel re-checks every declaration before adding it to the environment. Two consequences:
 
 - Never add shortcuts that let the elaborator or tactics put declarations into the environment without kernel checking.
 - Keep the kernel small. Unification, type class resolution, `switch` compilation, and termination checking belong in `elab/`, not in the kernel.
@@ -43,6 +43,7 @@ Kernel tests must include cases the kernel has to reject: non-positive inductive
 The kernel (`kernel/`, about 3k lines) follows the Lean 4 kernel:
 - **Terms and levels.** `expr.go` and `level.go` define terms and universe levels. Free variables carry their own type.
 - **Environment.** `env.go` holds the environment; the `Add*` methods are the only way in.
+- **Records.** `record.go`: the environment records the arguments of each `Add` call, in order; `Replay` adds a record again, checked as before, and `Truncate` undoes the records from a point on. The cache relies on them.
 - **Checking.** A `checker` per declaration does type inference (`check.go`), reduction (`reduce.go`), and definitional equality (`defeq.go`). Internal failures `panic(*Error)` and are recovered at the API boundary. Theorems unfold in one place only: ι-reduction unfolds a proof being eliminated until it is a constructor (`unfoldProof` in `rec.go`), so that well-founded recursion computes (spec §8.3).
 - **Inductive types.** `inductive.go` checks inductive groups, and `rec.go` generates their eliminators.
 - **Built-ins.** `nat.go` builds Nat, Bool, and literal arithmetic; `str.go` handles string literals; `quot.go` adds quotients.
@@ -64,8 +65,11 @@ The frontend follows Go's `go/scanner`, `go/parser`, and `go/printer`:
   - **Metavariables** (`meta.go`) are free variables owned by the elaborator, with a per-declaration assignment table; level metavariables are level parameters named `?…`. Abstracting a local raises the metavariables that may depend on it. `refresh` gives the kernel copies of locals whose types have assignments, since free variables keep the types they were created with. No metavariable may reach an `Add` method: `finish` settles a declaration's terms, and `closed` checks.
   - **Unification** (`unify.go`) handles metavariables itself (patterns, lazy δ by height, η, proof irrelevance, offsets on `Nat`, levels), defers to the kernel's `IsDefEq` for terms without them, and postpones the rest. Terms that need a known expected type wait in `postpone.go`.
   - **Errors** `panic(bailout{})`. `check` and `typ` recover with an error term (a metavariable) so that independent errors in one declaration are all reported; `protect` recovers per declaration.
-- **`std/`.** The standard library in Goproof: the prelude (`std/prelude`, embedded by `std.go`) and the packages `std/<name>`, each checked on its own until imports (M9). `goproof check std/nat` checks a package under its import path `"std/nat"`, and `std/std_test.go` checks them all: no errors, no `sorry`, and no axioms but those the package allows.
-- **`cmd/goproof/`.** `goproof check` and `goproof fmt`. `errorcheck_test.go` checks `examples/errors/` against its `// ERROR` comments; add a file to its list when its milestone is done.
+- **`std/`.** The standard library in Goproof: the prelude (`std/prelude`) and the packages `std/<name>`, all embedded by `std.go`. They import each other. `std/std_test.go` checks each with its imports: no errors, no `sorry`, and no axioms but those the package allows.
+- **`module/`.** The loader: `goproof.mod` and the module root, import paths resolved to directories of the module or to the standard library, and packages ordered by their imports, with cycles reported.
+- **Imports in `elab/`** (`imports.go`): file scopes with import names and dot imports, `pkg.Name` for exported names only, `pkg.T.f` for a method of another package, unused imports. Methods that imported packages declare on a type are visible on it (`methods.go`); two of a name are ambiguous. `view.go` exports a package's names and namespaces as a `View`, and `Restore` rebuilds them.
+- **`cache/`.** Untrusted. It encodes kernel records and views as `.gpo` entries, keyed by a hash of the sources and of the imports' keys; `goproof check` replays them through the kernel, and elaborates again if that fails.
+- **`cmd/goproof/`.** `goproof check` (packages, `dir/...` trees, or files, through `module/` and the cache) and `goproof fmt`. `errorcheck_test.go` checks `examples/errors/` against its `// ERROR` comments; add a file to its list when its milestone is done.
 
 ## Commands
 
@@ -96,4 +100,4 @@ Fuzz only with CPU and memory limits; an unbounded run can exhaust the machine:
 
 The same limits apply to `-fuzz=FuzzParse ./syntax/`, `-fuzz=FuzzFormat ./format/`, and `-fuzz=FuzzCheck ./elab/`.
 
-Parser and formatter tests include golden tests over `syntax/testdata/*.gp` and `format/testdata/*.gp`, and the elaborator's tests check `elab/testdata/*.gp`, with the output of directives in `.out` files; regenerate them with `go test ./syntax ./format ./elab -update` and review the diff. The examples must be formatted: `go run ./cmd/goproof fmt -l examples` prints nothing. The examples in `examples/` must check as one package. The negative examples in `examples/errors/` are checked file by file against their `// ERROR "regexp"` comments, following the Go compiler's test convention (see `examples/errors/README.md`). The end-to-end check is planned as `goproof check ./std/...`, which must pass with no `sorry`.
+Parser and formatter tests include golden tests over `syntax/testdata/*.gp` and `format/testdata/*.gp`, and the elaborator's tests check `elab/testdata/*.gp`, with the output of directives in `.out` files; regenerate them with `go test ./syntax ./format ./elab -update` and review the diff. The examples must be formatted: `go run ./cmd/goproof fmt -l examples` prints nothing. The examples in `examples/` must check as one package. The negative examples in `examples/errors/` are checked file by file against their `// ERROR "regexp"` comments, following the Go compiler's test convention (see `examples/errors/README.md`). The end-to-end check is `goproof check std/...`, which must pass with no `sorry`. Multi-package tests use modules in `elab/testdata/mods` and `examples/errors/multi`.

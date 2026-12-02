@@ -76,9 +76,9 @@ Do the tasks in order. Each one ends with something tested.
   - a limited fuzz run (CLAUDE.md) finds nothing.
 
 ## T9. Review
-- [ ] Review `module/`, `elab/`, and `kernel/` against spec §5.1, §6.1–§6.3, §6.5, and §8.9.
-- [ ] Record in `doc/spec.md` the module file, the cache, and the commands.
-- [ ] Update `Roadmap.md` if M9 moved anything. Update `CLAUDE.md` for `module/`, the cache, and the kernel's record.
+- [x] Review `module/`, `elab/`, and `kernel/` against spec §5.1, §6.1–§6.3, §6.5, and §8.9.
+- [x] Record in `doc/spec.md` the module file, the cache, and the commands.
+- [x] Update `Roadmap.md` if M9 moved anything. Update `CLAUDE.md` for `module/`, the cache, and the kernel's record.
 - Done when:
   - `go vet ./...` and `go test ./...` pass;
   - the documents agree with the code.
