@@ -124,3 +124,6 @@ func last2(xs List[Nat]) Nat {
 #check last2.Eq2
 
 theorem FTwo(x, y Nat) f({x, y}) == x + y { rfl }
+
+// The output of #eval, pasted back.
+theorem PasteBack() Poly.Mk("tri", {Point.Mk(0, 0), Point.Mk(1, 0)}) == (Poly{"tri", {{0, 0}, {1, 0}}}) { rfl }

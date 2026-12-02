@@ -271,7 +271,7 @@ func (e *elab) value(t *kernel.Expr) string {
 		for {
 			g, xs := kernel.AppArgs(t)
 			if shortName(g) == "List.Nil" {
-				return "[" + strings.Join(elems, ", ") + "]"
+				return "{" + strings.Join(elems, ", ") + "}"
 			}
 			if shortName(g) != "List.Cons" || len(xs) != 3 {
 				break
@@ -280,7 +280,42 @@ func (e *elab) value(t *kernel.Expr) string {
 			t = xs[2]
 		}
 	}
+	if v, ok := e.ctorValue(f, args); ok {
+		return v
+	}
 	return e.str(t)
+}
+
+// ctorValue prints a constructor application with its explicit fields as
+// values, so that the lists inside are printed as literals.
+func (e *elab) ctorValue(f *kernel.Expr, args []*kernel.Expr) (string, bool) {
+	if f.Kind() != kernel.KConst {
+		return "", false
+	}
+	d, ok := e.c.env.Lookup(f.ConstName())
+	if !ok {
+		return "", false
+	}
+	ci, ok := d.Ctor()
+	if !ok || len(args) != ci.NumParams+ci.NumFields {
+		return "", false
+	}
+	var fields []string
+	t := d.Type()
+	for i, a := range args {
+		if t.Kind() != kernel.KPi {
+			return "", false
+		}
+		if i >= ci.NumParams && t.Info() == kernel.BDefault {
+			fields = append(fields, e.value(a))
+		}
+		t = t.Body()
+	}
+	head := e.str(kernel.App(f, args[:ci.NumParams]...))
+	if len(fields) == 0 {
+		return head, true
+	}
+	return head + "(" + strings.Join(fields, ", ") + ")", true
 }
 
 // stringValue decodes a list of characters.

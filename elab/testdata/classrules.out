@@ -3,7 +3,7 @@ Mapper.twice(3) : Mapper.f(Mapper.f(3)) == Mapper.f(Mapper.f(3))
 true
 false
 2
-[7]
-[]
-[Prod.Mk(2, 2)]
+{7}
+{}
+{Prod.Mk(2, 2)}
 5

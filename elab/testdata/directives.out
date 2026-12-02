@@ -17,7 +17,7 @@ func(x Nat) { Nat.Rec(x, func(k, ih Nat) { Nat.Succ(ih) }, x) }
 "héllo"
 'λ'
 true
-[1, 2]
+{1, 2}
 Point.Mk(1, 2)
 func double(n Nat) Nat { n + n }
 theorem Twice(n Nat) double(n) == n + n

@@ -1,4 +1,4 @@
 BoolAndMonoid() Monoid[Bool]
 ListMonoid[B Type]() Monoid[List[B]]
 false
-[1, 2]
+{1, 2}

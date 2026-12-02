@@ -445,8 +445,8 @@ func run(c Code, env Env, s Stack) Stack {
 }
 
 #eval Expr.Plus(Num(2), Times(Var(1), Num(3))).compile()
-// [Instr.Push(2), Instr.Load(1), Instr.Push(3), Instr.IMul, Instr.IAdd]
-#eval run(Expr.Plus(Num(2), Times(Var(1), Num(3))).compile(), env0, Nil) // [35]
+// {Instr.Push(2), Instr.Load(1), Instr.Push(3), Instr.IMul, Instr.IAdd}
+#eval run(Expr.Plus(Num(2), Times(Var(1), Num(3))).compile(), env0, Nil) // {35}
 ```
 
 ![Running the compiled code of 2 + x₁ * 3 with x₁ = 11. The result is the value of the expression.](figures/tut_stack.svg)
@@ -560,7 +560,7 @@ func evens(n Nat) List[Nat] {
 	}
 }
 
-#eval evens(4).Reverse() // [0, 2, 4, 6]
+#eval evens(4).Reverse() // {0, 2, 4, 6}
 
 theorem EvensRevRev(n Nat) evens(n).Reverse().Reverse() == evens(n) {
 	exact evens(n).ReverseReverse()

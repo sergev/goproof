@@ -58,8 +58,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files cover patterns of length 0 to 3, nesting, the missing-case and redundant-case errors, and the equations of a function defined by list patterns.
 
 ## T5. Output
-- [ ] `#eval` (`elab/directive.go`) prints lists as `{a, b, c}`, and the empty list as `{}`.
-- [ ] Regenerate the `.out` files (`go test ./elab -update`) and review the diff. Update the expected outputs in the spec, `doc/Tutorial.md`, and `examples/`.
+- [x] `#eval` (`elab/directive.go`) prints lists as `{a, b, c}`, and the empty list as `{}`.
+- [x] Regenerate the `.out` files (`go test ./elab -update`) and review the diff. Update the expected outputs in the spec, `doc/Tutorial.md`, and `examples/`.
 - Done when: every `#eval` of a list in the repository prints the new form, and its output, pasted back with the expected type, checks.
 
 ## T6. Use the literals
