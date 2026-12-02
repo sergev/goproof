@@ -87,6 +87,56 @@ theorem RevertDemo(n Nat, h n == 0) add(n, 0) == 0 {
 	rewrite h'
 }
 
+// clear, rename
+theorem ClearDemo(hp P, hq Q) P {
+	clear hq
+	rename hp as h
+	exact h
+}
+
+// specialize: a hypothesis replaced by an application of it
+theorem SpecializeDemo(p func(Nat) Prop, h forall(n Nat) p(n)) p(3) {
+	specialize h(3)
+	exact h
+}
+
+// generalize: a term of the target becomes a variable
+theorem GeneralizeDemo(p func(Nat) Prop, h forall(n Nat) p(n), a Nat) p(add(a, a)) {
+	generalize add(a, a) == m
+	exact h(m)
+}
+
+// subst: a variable replaced by its value
+theorem SubstDemo(a, b Nat, h a == add(b, 1), hb b == 2) a == 3 {
+	subst h
+	subst hb
+	rfl
+}
+
+// injection: equal constructor applications have equal fields
+theorem InjectionDemo(m, n Nat, h Nat.Succ(m) == Nat.Succ(n)) n == m {
+	injection h as hmn
+	exact hmn.Symm()
+}
+
+// funext: functions that agree everywhere (needs std/logic, which
+// std/classical imports)
+theorem FunextDemo() (func(n Nat) { add(n, 0) }) == (func(n Nat) { n }) {
+	funext n
+	rfl
+}
+
+// induction using an eliminator of one's own: strong induction
+theorem StrongRec[motive func(n Nat) Prop](step forall(n Nat) (forall(m Nat) m < n -> motive(m)) -> motive(n), n Nat) motive(n) {
+	exact WellFounded.Fix[C: motive](NatLtWf(), step, n)
+}
+
+theorem InductionUsingDemo(n Nat) n == 0 || n >= 1 {
+	induction n using StrongRec {
+	case step(n, ih): omega
+	}
+}
+
 // calc
 theorem CalcDemo(a, b Nat, h a == b) add(a, 0) == add(0, b) {
 	calc {
@@ -123,6 +173,12 @@ theorem DefaultDemo(b Bool) and(b, true) == b {
 	case true: rfl
 	default:   rfl
 	}
+}
+
+// simp at every hypothesis and the target
+theorem SimpAtAllDemo(a, b Nat, h add(Zero, a) == b) add(Zero, b) == add(Zero, a) {
+	simp only ZeroAdd at *
+	exact h.Symm()
 }
 
 // simp only, at a hypothesis

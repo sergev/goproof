@@ -280,7 +280,8 @@ func (e *elab) funext(st *proofState, t *syntax.Funext) {
 		Bx := kernel.Instantiate(pi.Body(), x)
 		u, v := e.sortOfType(pos, A), e.sortOfType(pos, Bx)
 		B := kernel.LamOver([]*kernel.Expr{x}, Bx)
-		nt := kernel.PiOver([]*kernel.Expr{x}, e.eq(pos, Bx, kernel.App(f, x), kernel.App(g, x)))
+		xs := []*kernel.Expr{x}
+		nt := kernel.PiOver(xs, e.eq(pos, Bx, headBeta(f, xs), headBeta(g, xs)))
 		g0 := st.goals[0]
 		ng := e.newGoal(nt, g0.scope, pos)
 		e.assign(e.goalMeta(g0), kernel.App(kernel.Const(fe, u, v), A, B, f, g, ng.mv))

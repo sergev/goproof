@@ -162,7 +162,7 @@ first.gp:13:20: note: ih double(k) == k + k
 first.gp:13:20: note: |- double(Nat.Succ(k)) == Nat.Succ(k) + Nat.Succ(k)
 ```
 
-A forgotten case is reported too ("missing case Succ"). And when you do not know a proof yet, write `sorry`: it closes any goal, and Goproof warns "declaration uses sorry", so the hole is not forgotten.
+To see the goals at any point of a proof that works, write `trace` there: it prints them in the same form, as a note, and changes nothing. A forgotten case is reported too ("missing case Succ"). And when you do not know a proof yet, write `sorry`: it closes any goal, and Goproof warns "declaration uses sorry", so the hole is not forgotten.
 
 ### 4.5 Letting the machine work
 
@@ -190,9 +190,9 @@ Equations are only one kind of proposition. Others are built with operators that
 | `P \|\| Q` | at least one | `left` or `right` | `cases h` |
 | `P -> Q` | if `P` then `Q` | `intro hp`, then prove `Q` | `h(hp)`, or `apply h` |
 | `!P` | not `P` | `intro hp`, then prove `False` | `h(hp)` is `False` |
-| `forall(x T) P` | for every `x` | `intro x` | `h(a)` |
+| `forall(x T) P` | for every `x` | `intro x` | `h(a)`, or `specialize h(a)` |
 | `exists(x T) P` | for some `x` | `exists a` | `cases h` |
-| `a == b` | equal | `rfl`, `rewrite`, `omega`, … | `rewrite h` |
+| `a == b` | equal | `rfl`, `rewrite`, `omega`, … | `rewrite h`, or `subst h` if a side is a variable |
 
 A proof of `P -> Q` is a function from proofs of `P` to proofs of `Q`, so using it is a function call. Parameters of a theorem are hypotheses: `(h P && Q)` reads "given a proof `h` of `P && Q`".
 
@@ -598,6 +598,8 @@ theorem Search[P, Q Prop](hp P, hq Q) Q && P {
 | `omega` | linear arithmetic over `Nat` and `Int`, using the hypotheses |
 | `simp` | goals that become trivial after rewriting with known equations |
 | `auto` | goals reachable by a short search over the basic tactics |
+
+When one of them fails, `goproof check -v` shows what it tried: the steps of `auto`, the rewrites of `simp`, and the cases of `omega`.
 
 `simp` also knows that different constructors are never equal, and that equal constructors have equal fields. With `at h`, it simplifies a hypothesis instead of the goal:
 

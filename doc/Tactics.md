@@ -76,7 +76,15 @@ Each tactic is listed with the term it assigns. `?g` is the main goal, and `?n` 
 | `exists w` | `Exists.Intro(w, ?n)` | the body at `w` |
 | `contradiction` | `False.Rec(p)`, or `T.NoConfusion(h)` | none |
 | `revert x` | `?n(x)` | `Π(x). target` |
+| `clear h` | `?n`, whose context does not show `h` | the goal |
+| `rename x as y` | as `revert x` then `intro y` | the goal, with `y` for `x` |
+| `specialize h(a)` | `(λ(h'). ?n)(h(a))` | the goal, with `h` replaced |
+| `generalize e == x as h` | `(λ(x, h). ?n)(e, Eq.Refl(e))` | the target with `x` for `e` |
+| `subst h` | `Eq.Rec(motive, λ(deps). ?n, x, h)(deps)` | the goal with `e` for `x` |
+| `injection h` | `T.NoConfusion(target, a, b, h, ?n)` | `a1 == b1 -> … -> target`, introduced |
+| `funext x` | `Funext(f, g, λ(x). ?n)` | `f(x) == g(x)` |
 | `x := e` | `(λ(x). ?n)(e)`, or a `let` | the goal, with `x` in context |
+| `trace` | nothing | none |
 | `sorry` | `SorryAx(target)` | none |
 
 Notes:
@@ -85,7 +93,14 @@ Notes:
 - **`apply`** adds arguments one by one, as metavariables, until the type of `f(?a1, …)` unifies with the target. Implicit arguments it cannot determine are an error; explicit ones become goals, in order.
 - **`constructor`** tries each constructor of the target's type, with `attempt`, and takes the first that applies.
 - **`contradiction`** looks through the hypotheses, last first, for `False`; a `!P` with a proof of `P` in context; `a != a`; or an equation of two different constructors, which `T.NoConfusion` refutes. A numeral counts as `Zero` or `Succ`.
-- **Local definitions** of proofs add a hypothesis whose value is forgotten; other terms add a `let`. Several names with one value destructure it, as `cases` does.
+- **Local definitions** of proofs add a hypothesis whose value is forgotten; other terms add a `let`. Several names with one value destructure it, as `cases` does; a local of the context is destructured in place, and leaves it.
+- **`clear`** only hides: the goal's metavariable keeps the locals in its context, and nothing in the context or the target may mention them (`tactic_context.go`). `specialize` hides the old hypothesis the same way, through `replaceHyp`.
+- **`rename`** reverts the local and what depends on it (`revertLocals`), then introduces them again, so that terms show the new name.
+- **`generalize`** replaces the occurrences of `e` in the target that are equal to it as terms (`replaceTerm`), and checks the result with the kernel.
+- **`subst`** (`tactic_equations.go`) follows the case tree's solution of equations (Elaborator.md §10.2). For `h : e == x`, the motive is `λ(b, h'). Π(deps). target`, with `b` for `x` and `h'` for `h`, where `deps` are the hypotheses that depend on `x` or `h`; for `h : x == e`, it is `λ(b). R(b) -> R(x)`, started from the identity, and the goal may not mention `h`.
+- **`injection`** applies `T.NoConfusion` to the target. For the same constructor, its type unfolds to `(a1 == b1 -> … -> target) -> target`, so the new goal is the function's domain, and the equations are introduced from it; trivial ones are hidden. For different constructors, it is the target itself, which closes the goal.
+- **`funext`** needs `std/logic`'s `Funext` in the environment, and β-reduces `f(x)` and `g(x)` when `f` or `g` is a function literal.
+- **`trace`** adds a note with the goals (`diag.List.Notef`); with no goals, it is the one tactic that may still run.
 
 ## 4. Rewriting and unfolding
 
@@ -100,6 +115,10 @@ Notes:
 5. **rfl.** At the end, `rewrite` tries `rfl` on the new goal.
 
 At a hypothesis `h2`, the transport goes the other way: a new hypothesis of the same name, `motive(b)`, is proved from `h2` and replaces it.
+
+### 4.3 Locations
+
+`rewrite`, `unfold`, and `simp` run at their locations through `atLocations` (`tactic.go`): the target without `at`, the named hypotheses and `|-` in order, failing at the first that fails. `at *` tries every visible hypothesis, but those named as rules, then the target, each with `attempt`, keeps those that succeed, and fails only if none did.
 
 ### 4.2 unfold
 
@@ -120,6 +139,8 @@ At a hypothesis `h2`, the transport goes the other way: a new hypothesis of the 
 4. **Term.** The old goal is assigned `T.Rec(motive, minor₁, …, indices, x)` applied to the reverted locals, where each minor premise is the λ of its case's goal.
 
 For a mutual group, the motives of the other types are trivial: `PUnit`, or `True` in `Prop`.
+
+**induction using** (`inductionUsing`). `induction x using r` elaborates `r`, opens the parameters left in its type as metavariables, and requires the result to be `?motive(?x)`: `?motive` an unassigned metavariable, which may be an implicit argument that elaborating `r` inserted, and `?x` one of the opened parameters. It assigns `?x := x` and unifies `?motive` with `λ(x). Π(reverted). target`. The other explicit parameters are the cases, named after them; their types, β-reduced, are the goals, through the same code as `induction`'s cases (`inductionCases`).
 
 **Case blocks.** With a case block, each clause names its constructor and its new locals, and its tactics must close its goal. Without one, the goals are left in constructor order.
 
@@ -232,13 +253,15 @@ A step that leaves goals succeeds only if each of them is solved at a smaller de
 
 - **Failing tactics** report the goals at the failure as notes, one hypothesis per line, then the target after `|-` (spec §7.1). Several goals are numbered.
 - **Unsolved goals** are reported at the closing `}` of the block.
-- **Automation** says what it tried: `simp made no progress`; `decide: … is false`, or why it does not evaluate; `omega could not prove the goal from the facts: …`, with the linear facts over the atoms; `auto could not prove the goal (depth 5)`.
+- **Every error inside a tactic**, as a type mismatch in `exact e`, shows the goals the tactic ran on: `tactic` adds them, when it ends, to its errors that have none (`noteTacticGoals`). Inner tactics come first, so the innermost goals are shown.
+- **Automation** says what it tried: `simp made no progress`; `decide: … is false`, or why it does not evaluate; `omega could not prove the goal from the facts: …`, with the linear facts over the atoms; `auto could not prove the goal (depth 5)`. With `-v` (`Config.Verbose`), the failures of `auto`, `simp`, and `omega` have notes (`tfailNotes`): `auto`'s steps at each depth, `simp`'s rewrites, the first and last ten, and `omega`'s case splits and facts, at most 50.
 - **Backtracking** discards the errors of failed attempts: `attempt` truncates the diagnostics to the snapshot.
 
 ## 9. Testing
 
 - **Golden tests** in `elab/testdata`: a file per tactic or group of tactics, such as `simp.gp`, `omega.gp`, `auto.gp`, and files of expected errors, as `simp_errors.gp` and `omega_errors.gp`, with `// ERROR` comments.
 - **`omegacheck.gp`** tests the prelude's reflection library directly, with hand-written certificates passed to `CheckSound`.
-- **Examples.** `examples/tactics.gp` uses every tactic and combinator, and `examples/testdata/errors/tactics.gp` and `automation.gp` their errors.
+- **Examples.** `examples/tactics.gp` uses every tactic and combinator, and `examples/testdata/errors/tactics.gp` and `automation.gp` their errors. `trace` is tested by `elab/testdata/trace.gp`, with `// NOTE` comments, and `-v` by `cmd/goproof`'s `TestCheck`.
+- **Goals in errors.** `TestTacticErrorGoals` checks that every error inside a tactic block of `elab/testdata/*_errors.gp` shows its goals.
 - **Specification.** The tactic examples in the specification are checked by `TestSpecification`.
 - **The library.** `std/...` and the prelude's own proofs exercise the tactics on real proofs, and the kernel checks every term they build.

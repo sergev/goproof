@@ -55,6 +55,14 @@ theorem CasesTerm(p func(Nat) Prop, hz p(0), hs forall(n Nat) p(Nat.Succ(n)), m,
 	apply hs
 }
 
+// The same with generalize, then cases on the new variable.
+theorem GeneralizeTerm(p func(Nat) Prop, hz p(0), hs forall(n Nat) p(Nat.Succ(n)), m, k Nat) p(m + 3*k) {
+	generalize m + 3*k == n
+	cases n
+	exact hz
+	apply hs
+}
+
 theorem CasesOr(p Prop, m, n Nat, h1 m < n -> p, h2 m >= n -> p) p {
 	cases m.LtOrGe(n) {
 	case Inl(hlt): exact h1(hlt)
@@ -82,10 +90,9 @@ theorem IntroPattern(p, q, r, s Prop) s && q && r -> p && r -> q && p {
 	exact {hq, hp}
 }
 
-// The book uses injection; here SuccInj and destructuring do it.
 theorem Injection(m, n, k Nat, h Nat.Succ(Nat.Succ(m)) == Nat.Succ(Nat.Succ(n))) n + k == m + k {
-	h1 := Nat.SuccInj(_, _, h)
-	h2 := Nat.SuccInj(_, _, h1)
+	injection h as h1
+	injection h1 as h2
 	rewrite h2
 }
 

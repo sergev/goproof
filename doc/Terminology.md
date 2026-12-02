@@ -885,6 +885,8 @@ theorem F() (func(n Nat) { 0 + n }) == (func(n Nat) { n }) {
 }
 ```
 
+In a tactic proof, `funext n` does the same step: it leaves the goal `0 + n == n` for a new variable `n` (§7.4).
+
 **See also:** [η (eta)](#η-eta), [Quotient](#quotient-quot), [Axiom](#axiom).
 
 ## G
@@ -1155,6 +1157,21 @@ An inductive type is like a tagged union whose variants may contain the type its
 The kernel accepts a declaration only if the type occurs *strictly positively* in its constructors, and the fields fit in its universe. Variants are *inductive families* (with indices), *mutual inductive types*, and *nested inductive types*.
 
 **See also:** [Constructor](#constructor), [Eliminator](#eliminator), [Positivity](#positivity), [Structure](#structure), [Inductive family](#inductive-family).
+
+### Injectivity of constructors, injection
+
+The fact that a constructor gives equal values only from equal fields: `Succ(m) == Succ(n)` implies `m == n`.
+
+Values of an *inductive type* built differently are different, and the same constructor keeps its fields apart. Both facts come from `T.NoConfusion`. The tactic `injection h` turns a hypothesis `h` that equates two applications of one constructor into equations of their fields, and closes the goal if the constructors differ (§7.4).
+
+```go
+theorem SuccInj(m, n Nat, h Nat.Succ(m) == Nat.Succ(n)) m == n {
+	injection h as hmn
+	exact hmn
+}
+```
+
+**See also:** [NoConfusion](#noconfusion), [Constructor](#constructor), [Substitution, subst](#substitution-subst).
 
 ### Instance
 
@@ -1920,6 +1937,21 @@ theorem SwapSwap(p Point) p.swap().swap() == p { rfl }
 ```
 
 **See also:** [Field](#field), [Projection](#projection), [Embedding](#embedding), [Inductive type](#inductive-type).
+
+### Substitution, subst
+
+Replacing a variable by a term everywhere: from `x == e`, every `x` in the goal becomes `e`.
+
+`rewrite h` replaces occurrences in the target, but `subst h`, when one side of `h` is a variable that the other side does not mention, eliminates the variable altogether: in the target and in every hypothesis, which then no longer mention it (§7.4). The proof is an `Eq.Rec`, as `rewrite`'s.
+
+```go
+theorem Sub(a, b Nat, h a == b + 1, ha a < 5) b < 4 {
+	subst h // ha becomes b + 1 < 5
+	omega
+}
+```
+
+**See also:** [rewrite](#rewrite), [Propositional equality](#propositional-equality), [Injectivity of constructors, injection](#injectivity-of-constructors-injection).
 
 ### Subterm
 

@@ -40,11 +40,6 @@ Design decisions, to be confirmed in T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T10. Use the tactics
-- [ ] `examples/`, including the TPiL ports: replace the workarounds that a new tactic does better, as `injection` in `tpil/indtypes/tactics.gp` and `funext` for `apply logic.Funext` in `tpil/axioms/axioms.gp`. Look for others.
-- [ ] `doc/Tutorial.md`: introduce `subst`, `specialize`, and `trace` where they help. `doc/Tactics.md`: the new tactics. `doc/Terminology.md`: new words, if any.
-- Done when: `goproof check std/...` and the examples pass with no `sorry`, and `goproof fmt -l examples std` prints nothing.
-
 ## T11. Review
 - [ ] Re-read §7 of the spec against the implementation.
 - [ ] Fuzz `FuzzParse` (`./syntax/`) and `FuzzFormat` (`./format/`) for 3 minutes each, with the new tactics in the seed corpus, under the usual limits (CLAUDE.md).

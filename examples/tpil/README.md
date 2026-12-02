@@ -34,6 +34,7 @@ These are the examples that are left out or written differently. The bugs that t
 | `def double := x + x` with `variable (x : Nat)` | a `var` used only in a body is an error (spec §6.4) | `Double(x Nat)` |
 | `funext fun a => …`, a function literal in a statement | a function literal in a header context is parenthesized (spec §5.12) | `(func(x A) { … }) == …` |
 | `default` as a member name | `default` is a keyword | `Default` |
+| `intros`, `rename_i`, `unhygienic` | `intro` without names keeps the target's names, so no hypothesis is inaccessible | named in `intro`, or `rename x as y` |
 | `simp [even]` to unfold one step and close the goal | `unfold` does not try `rfl`, as in Lean | `simp Even` |
 | `Nat.le_trans h1 h2` | the laws of `Nat` are methods that take the numbers | `Nat.LeTrans(_, _, _, h1, h2)` |
 | `cases d <;> rfl`; `first \| t1 \| t2`, `any_goals`, `repeat` | Goproof's combinators | `cases d; all { rfl }`; `try { t1 } else { t2 }`, `all`, `for` |
@@ -44,9 +45,7 @@ These are the examples that are left out or written differently. The bugs that t
 
 | Example | Missing | Written as | Milestone |
 |:---|:---|:---|:---|
-| `injection h with h'` | `injection` | `Nat.SuccInj`, or `NoConfusion` | M14 |
-| `intros`, `rename_i`, `unhygienic` | names for hypotheses introduced without names | named in `intro` | M14 |
-| `generalize`, `split`, `funext`, `simp at *`, `simp [-h]`, `simp +arith`, `+contextual` | tactics and options | `cases` on the term, `omega` | M14, M17 |
+| `split`, `simp [-h]`, `simp +arith`, `+contextual` | tactics and options | `cases` on the term, `omega` | M17 |
 | `Tuple`, `swap_sum` (`Subtype`, `Sum`) | library | left out, or defined locally | M15 |
 | `suffices` | a term or tactic form | `apply` a function literal, then `show` | — |
 | `‹p›`, `infix " \| "` | user notation | `assumption`, a named `Divides` | long term |

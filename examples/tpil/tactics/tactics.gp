@@ -250,6 +250,11 @@ theorem SimpAt(x, y, z Nat, P func(Nat) Prop, h P((x + 0) * (0 + y*1 + z*0))) P(
 	assumption
 }
 
+theorem SimpAtAll(x, x', y, y' Nat, h1 x + 0 == x', h2 y + 0 == y') x + y + 0 == x' + y' {
+	simp at *
+	simp h1, h2
+}
+
 theorem SimpReverse(xs List[Nat]) xs.Append({1, 2, 3}).Reverse() == List[Nat]{3, 2, 1}.Append(xs.Reverse()) {
 	simp List.ReverseAppend
 }

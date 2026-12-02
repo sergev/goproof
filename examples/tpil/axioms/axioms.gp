@@ -248,8 +248,7 @@ theorem Em(q Prop) q || !q {
 	var pImpliesUv q -> u == v = proof {
 		intro hp
 		var hpred func(x Prop) { x == True || q } == func(x Prop) { x == False || q } = proof {
-			apply logic.Funext
-			intro x
+			funext x
 			exact logic.Propext(Iff{func(_ x == True || q) { Or.Inr(hp) }, func(_ x == False || q) { Or.Inr(hp) }})
 		}
 		exact ChooseEq(hpred, exU, exV)
@@ -283,8 +282,7 @@ func Linv[B Type, _ Inhabited[A]](f func(A) B, y B) A {
 }
 
 theorem LinvCompSelf[B Type, _ Inhabited[A]](f func(A) B, inj forall[x, y A]() f(x) == f(y) -> x == y) (func(x A) { Linv(f, f(x)) }) == (func(x A) { x }) {
-	apply logic.Funext
-	intro x
+	funext x
 	var ex exists(x1 A) f(x1) == f(x) = {x, Eq.Refl}
 	unfold Linv
 	rewrite DitePos(_, _, _, ex)
