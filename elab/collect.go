@@ -143,7 +143,7 @@ func (c *checker) collectDecl(f *syntax.SourceFile, d syntax.Decl, vars []*varia
 	case *syntax.BadDecl:
 		return
 	case *syntax.Directive:
-		c.decls = append(c.decls, &declInfo{decl: d, file: f})
+		c.decls = append(c.decls, &declInfo{decl: d, file: f, vars: vars})
 		return
 	case *syntax.FuncDecl:
 		if d.Recv != nil {

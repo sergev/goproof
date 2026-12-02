@@ -780,7 +780,7 @@ theorem AppendNil() xs.Append(Nil) == xs {
 The theorem above is `AppendNil[A Type](xs List[A])`. It does not mention `ys`, so it does not get it.
 
 - **Kinds.** `var x T` declares an explicit variable, `var [A Type]` an implicit one, and `var [M Monoid]` an instance-implicit one (§5.3). `var ( … )` groups specifications.
-- **Scope.** A variable is in scope from its declaration to the end of its file. It is not visible in other files, and never exported. Its type may use earlier variables.
+- **Scope.** A variable is in scope from its declaration to the end of its file. It is not visible in other files, and never exported. Its type may use earlier variables. A directive (§6.11) sees the variables it mentions as local names: with `var [p, q Prop]`, `#check AndSwap[p, q]` prints `AndSwap : p && q <-> q && p`.
 - **Inclusion.** A declaration gets a variable as a parameter if the variable occurs in its signature, or in the type of another included variable, or if it is an instance variable whose type mentions only included variables. Included variables come first, in declaration order, with their kinds.
 - **Type declarations.** For a type, the whole declaration is the signature, constructors included. Included variables become the type's first parameters.
 - **Body-only use** of a variable is an error, so a statement never depends on its proof.

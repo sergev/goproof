@@ -16,9 +16,17 @@ import (
 func (c *checker) directives() {
 	for _, d := range c.decls {
 		if dir, ok := d.decl.(*syntax.Directive); ok {
+			// The variables it mentions are in scope (§6.4).
+			d.refs = c.refs(d)
 			c.file = d.file
-			e := c.newElab(nil)
-			e.protect(func() { e.directive(dir) })
+			e, ok := c.varElab(varsOf(d), d.vars, nil, dir.Pos())
+			if !ok {
+				continue
+			}
+			e.protect(func() {
+				e.pushVars()
+				e.directive(dir)
+			})
 		}
 	}
 }

@@ -207,6 +207,10 @@ func (c *checker) refs(di *declInfo) []*Object {
 			w.expr(e.Value)
 		}
 		w.pop(n)
+	case *syntax.Directive:
+		if d.Arg != nil {
+			w.expr(d.Arg)
+		}
 	}
 	return w.out
 }
