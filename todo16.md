@@ -14,7 +14,7 @@ no goals
 
 Hovering over a name shows its type and doc comment. Go to definition jumps into the package, its imports, or `std/` and the prelude. Errors appear as you type.
 
-Design decisions, to be confirmed in T1:
+Design decisions, in `doc/Editor.md` since T1:
 - **The server** is a package `lsp/` and the command `goproof lsp`. It talks LSP 3.17 over stdio and uses only the standard library: framing by `Content-Length` and JSON-RPC 2.0 by hand, messages with `encoding/json`. It implements only what the editor features below need. Documents are synced in full, since files are small.
 - **Positions.** The checker counts bytes; LSP counts UTF-16 code units by default. The server offers `utf-8` when the client accepts it (`general.positionEncodings`), and converts per line otherwise. Diagnostics have a position, not a range, so the range is the token at the position.
 - **Unsaved buffers.** `module.Loader` takes an overlay of open documents by path, so the edited package and the packages that import it see the buffers.
@@ -36,11 +36,6 @@ Design decisions, to be confirmed in T1:
   npm is needed only to build the extension, not to build or test the checker. `make vscode` installs the dependency and packages a `.vsix` with `vsce`. Other editors use the server directly.
 
 Do the tasks in order. Each one ends with something tested.
-
-## T1. Design document
-- [ ] `doc/Editor.md`: the server's capabilities, the request `goproof/goals` and its result, position encoding, unsaved buffers, what is checked on a change and what is kept, cancellation and limits, and where `std/` is written. Add it to `doc/Makefile`.
-- [ ] Roadmap.md: the decisions above, where they change M16. CLAUDE.md: `lsp/` in the architecture, once T2 lands.
-- Done when: the document is written and reviewed against the code it describes: `module.Loader`, `elab.Config`, `kernel.Env.Truncate`, and the interrupt in `cmd/goproof/memory.go`.
 
 ## T2. Protocol
 - [ ] `lsp/`: reading and writing framed messages, JSON-RPC requests, responses, notifications, errors, and `$/cancelRequest`; a dispatcher by method; `initialize` with the capabilities, `initialized`, `shutdown`, and `exit`.

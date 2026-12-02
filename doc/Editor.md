@@ -1,0 +1,159 @@
+# The Goproof Language Server
+
+This document describes `goproof lsp`, the language server of Goproof, and the VS Code extension that uses it. It says what the server offers an editor, how it keeps the checker's results up to date as a file is edited, and how it shows the proof state. The language itself is defined in [Language_Specification.md](Language_Specification.md), cited here as "spec"; the elaborator is described in [Elaborator.md](Elaborator.md), and the kernel in [Kernel.md](Kernel.md).
+
+## 1. Purpose
+
+A proof is written against a proof state that the source does not show: the goals and hypotheses between tactics. Without an editor, the only views of it are error messages and `trace` (spec §7.9). The server shows the state at the cursor while the proof is being written, and reports errors as the user types.
+
+The server is part of the checker, not a separate program. It uses the same packages: `module/` to load, `elab/` to elaborate, and `kernel/` to check. It changes nothing about trust: every declaration it shows as checked was added to the environment by the kernel, as with `goproof check`.
+
+| Package | Contents |
+|:---|:---|
+| `lsp/` | the protocol, the document store, the checking of packages, and the requests |
+| `cmd/goproof` | the command `goproof lsp` |
+| `elab/` | incremental checking (`Config.Prev`) and the info records (`Config.Info`) |
+| `module/` | the overlay of open documents |
+| `editors/vscode/` | the VS Code extension |
+
+## 2. Running the server
+
+`goproof lsp` talks the Language Server Protocol 3.17 over its standard input and output. The editor starts it, one per workspace. Its options:
+
+| Option | Meaning |
+|:---|:---|
+| `-maxmem size` | the memory limit, as for `goproof check` (4GiB by default) |
+| `-timeout d` | the time limit of one declaration or directive (10s by default) |
+| `-log file` | a log of the messages and of the time each check takes; standard output carries the protocol |
+
+The server uses only Go's standard library. Messages are framed by a `Content-Length` header and coded with `encoding/json`. It implements JSON-RPC 2.0 requests, responses, notifications, and errors, and `$/cancelRequest`.
+
+## 3. Capabilities
+
+The server implements only what the editor features need:
+
+| Method | What it does |
+|:---|:---|
+| `initialize`, `initialized`, `shutdown`, `exit` | the life cycle |
+| `textDocument/didOpen`, `didChange`, `didClose`, `didSave` | the document store; documents are synced in full |
+| `textDocument/publishDiagnostics` | errors, warnings, and notes, sent by the server (§6) |
+| `goproof/goals` | the proof state at a position (§7) |
+| `textDocument/hover` | the type and doc comment of a name, or the type of a subterm (§8) |
+| `textDocument/definition` | where a name is declared, also in `std/` (§8) |
+| `textDocument/completion` | names in scope, fields and methods, keywords, and tactics (§8) |
+| `textDocument/formatting` | the formatter of `goproof fmt` |
+| `workspace/didChangeWatchedFiles` | changes to `.gp` files on disk |
+
+A request that comes before `initialize` or after `shutdown` gets an error. A malformed message gets an error response if it has an id, and is dropped otherwise. The server never stops on bad input.
+
+### 3.1 Positions
+
+The checker counts positions in bytes (`syntax.Pos`), and LSP in lines and characters. LSP counts characters in UTF-16 code units, unless client and server agree on another encoding (`general.positionEncodings`). The server offers `utf-8` when the client accepts it, and otherwise converts each position within its line. A character outside the Basic Multilingual Plane is two UTF-16 units and four bytes.
+
+A diagnostic of the checker has a position, not a range (spec Appendix B). Its range in LSP is the token that starts at the position, or the rest of the line if no token does.
+
+## 4. Documents and packages
+
+### 4.1 Unsaved buffers
+
+The document store holds the text of each open document by its path. The module loader (`module.Loader`) takes them as an overlay: when it reads a file that is open, it reads the document instead. So the package of the edited file, and the packages that import it, see the buffers, saved or not. A document outside a module is checked as a package of one file, as `goproof check file.gp` does.
+
+### 4.2 What is checked
+
+On a change to a document, the server checks the package that contains it, on top of the packages it imports.
+
+- **Imports** are checked once per session, from the `.gpo` cache when it is up to date, and kept in memory: their `elab.Package` and their records in the environment. Replaying from the cache runs the kernel again, which can take as long as elaborating, so it is not done per change.
+- **The edited package** is elaborated on top of its imports, after `env.Truncate` to the record count of the imports, and with the elaborator's state kept from the previous check (§5).
+- **A change to an imported package**, in a buffer or on disk, invalidates it and every package that imports it, in the order of the loader. They are checked again before the package that was being edited.
+
+There is one environment per session. It holds the prelude, loaded once, then the packages in the order they were first checked. Invalidating a package truncates the environment from its first record; the packages after it are checked again when a document needs them.
+
+### 4.3 The standard library
+
+The standard library is embedded in the checker (`std.go`), and its files have names like `std/list/perm.gp` that are not paths on disk. To point into it, the server writes the embedded files once to `<cache>/std/<hash>/`, read-only, where `<cache>` is the directory of the `.gpo` cache and `<hash>` the hash of the files. Locations in `std/` name files there. When the workspace is itself in a standard library on disk, the server reads that one instead, as `goproof check` does (`stdFS`).
+
+## 5. Incremental checking
+
+The elaborator checks a package's declarations in groups (`order.go`): the strongly connected sets of their dependency graph, with the instances first, then the `@simp` theorems, then the rest in source order as far as dependencies allow (Elaborator.md §4). This order is not the order of the file. So the unit of reuse is a group, and the order is that of the groups.
+
+Each group has a key: a hash of the source of its declarations, of the keys of the groups it refers to, and of the keys of the package's imports. The source of a declaration includes its doc comment and attributes, and excludes its position, so that inserting a line above it changes nothing.
+
+After each group, the elaborator records what it needs to resume there: the environment's record count, and its own state, the package's objects, instances, `@simp` sets, methods, and namespaces as of that group. On the next check, the server passes the previous result (`Config.Prev`). The elaborator collects and orders the declarations again, which is cheap, finds the longest prefix of the new order whose keys match the old one, truncates the environment after it, restores its state, and elaborates the groups after it. Positions in the restored objects are moved to the new source.
+
+Directives are elaborated again on every check, since they are cheap and depend on the whole package.
+
+A check from a previous result gives the same package, records, and diagnostics as a fresh check. The tests compare the two after each edit of a sequence (§10).
+
+An edit to a group early in the order makes all later groups be elaborated again, even those that do not depend on it. If this is too slow on files of the size of `std/prelude/nat_order.gp`, the alternative is a cache per declaration, from the long-term list of the Roadmap: keep every group whose key is unchanged, wherever it is in the order. It needs a way to remove declarations from the middle of the environment, which the kernel does not have.
+
+## 6. Diagnostics, cancellation, and limits
+
+A change starts a check after a short pause (50 ms), so that fast typing does not start a check per keystroke. A new change cancels the check in progress: the server sets an interrupt (`Config.Interrupt`, `Env.SetInterrupt`), which the kernel calls every 4096 steps and the elaborator in its long loops. The canceled check stops at once, and its results are dropped, except those of the groups it finished, which the next check reuses.
+
+The same interrupt enforces the limits:
+- the memory limit, with the guard of `goproof check -maxmem` (`cmd/goproof/memory.go`, moved where both commands use it);
+- a time limit per declaration or directive, so that a reduction that runs long without allocating, as `#eval ack(4, 2)`, stops.
+
+A limit stops the package with one error at the running tactic, directive, or declaration (`elab/interrupt.go`), as in `goproof check`.
+
+Diagnostics are published per file, after the check of the package. A note becomes `relatedInformation` of its diagnostic. A file whose diagnostics went away gets an empty list. Results are also published group by group as the check goes on: diagnostics of a group are sent when the group is done, so the declaration being edited shows its errors before the rest of the file is checked.
+
+## 7. The proof state
+
+### 7.1 Info records
+
+With `Config.Info` set, the elaborator records, for each declaration it elaborates:
+- each tactic, by its span, with the goals before and after it;
+- each name, by its span, with the object it denotes;
+- each elaborated subterm, by its span, with its type.
+
+The goals of a tactic are printed when it is recorded, since the tactics after it assign their metavariables. Each goal is printed as the notes of a tactic error print it (`noteTacticGoals`): its locals and its target. Types of names and subterms are printed when asked for, after the declaration is finished, when the metavariables in them are assigned.
+
+With `Config.Info` nil, nothing is recorded or printed, and the check costs what it did before.
+
+### 7.2 Goals at a position
+
+The request `goproof/goals` takes a document and a position, and returns:
+
+```json
+{"before": ["n m : Nat\nh : n < m\n⊢ n + 1 <= m"], "after": [], "range": {...}}
+```
+
+`before` and `after` are the goals before and after the tactic at the position, one string per goal; `range` is the tactic's span. The tactic at a position is the innermost one whose span contains it. Between two tactics, it is the one that ends before the position, with its goals after. A block `{ … }`, `for`, `try`, and `if` count as tactics, so a position inside a block that has no tactic yet shows the block's goals. Outside a proof, the result is `null`.
+
+A declaration with an error still has records for the tactics that ran. A tactic that failed has goals before it, and its error.
+
+## 8. Hover, definition, and completion
+
+**Hover** over a name shows its kind, its full name, its type as `elab/print.go` prints it, and its doc comment. Over another subterm, it shows the subterm's type. Over a tactic, it shows its goals, as in §7.2.
+
+**Definition** of a name gives the position of its declaration: in the package, in an imported package, or in `std/` and the prelude (§4.3). Fields, methods, constructors, and `var` parameters have positions too. Objects of a package loaded from the `.gpo` cache carry their file and position in its view.
+
+**Completion** offers, at the position:
+- the locals and hypotheses of the goal, inside a proof;
+- the package's names, those of the prelude, and imported names after `pkg.`;
+- fields and methods after `x.`, by the type of `x`, from the info records;
+- keywords, and tactic names at the start of a tactic.
+
+Each item has its kind and its type.
+
+**Formatting** replaces the document with the output of `format/`. A document that is formatted gets no edit, and one with a syntax error gets none either.
+
+## 9. The VS Code extension
+
+The extension is in `editors/vscode/`. It is plain JavaScript, with no build step, and one dependency, `vscode-languageclient`, installed with npm. npm is needed to build the extension, not to build or test the checker. It has:
+- a language configuration (comments, brackets, indentation) and a TextMate grammar for keywords, tactics, attributes, directives, comments, strings, and numbers;
+- the client, which starts `goproof lsp` (the path is a setting, `goproof` on `PATH` by default), and turns on formatting on save;
+- the goal panel, a webview beside the editor, which asks for `goproof/goals` when the cursor or the document changes.
+
+`make vscode` runs `npm ci` and packages a `.vsix` with `vsce`. Other editors use the server directly.
+
+## 10. Testing
+
+- **Protocol:** sessions over in-memory pipes, from `initialize` to `exit`, with malformed headers and bodies, unknown methods, and requests after `shutdown`; the fuzz target `FuzzLSP` on the reader and the dispatcher.
+- **Positions:** conversions in both encodings on lines with non-ASCII characters, and with characters outside the Basic Multilingual Plane.
+- **Diagnostics:** the files of `examples/testdata/errors/`, opened in the server, have the errors that `errorcheck_test.go` expects, at the same positions.
+- **Incremental checking:** sequences of edits on `examples/`, `examples/exercises/`, and packages of `std/` give, after each edit, the same diagnostics, records, and view as a fresh check.
+- **Proof state:** golden files of the goals at each tactic of `elab/testdata/tactics.gp`, and requests at positions inside, between, and after tactics.
+- **Responsiveness:** `BenchmarkEdit` measures an edit to a theorem at the end, one in the middle, and one to a definition that others use. A test checks that the goals at the cursor come within 200 ms of an edit, on a package of the size of `std/prelude/nat_order.gp`, with a margin for CI.
+- **Extension:** a Go test that the grammar is valid JSON, and that its keywords and tactics are those of `syntax/`. The rest is checked by hand, as `editors/vscode/README.md` describes.

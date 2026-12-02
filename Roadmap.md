@@ -43,8 +43,9 @@ These are ordered by importance. Each one makes the prover more usable on its ow
   - **go to definition**, including into `std/` and the prelude;
   - **formatting**, through `format/`;
   - **completion** of names, fields, and methods.
-- **Incremental checking.** A file's declarations are re-elaborated from the first change on, with the environment truncated by `env.Truncate`, and imported packages come from the cache.
-- **A VS Code extension** (`editors/vscode/`), with syntax highlighting (a TextMate grammar), the LSP client, and a goal panel. Other editors use the server directly.
+- **Incremental checking.** A package's groups of declarations are re-elaborated from the first one whose source or dependencies changed, in the elaborator's order, with the environment truncated by `env.Truncate`. Imported packages are checked once per session, from the cache, and kept in memory. A new edit cancels the check in progress, through the interrupt of `-maxmem`, which also enforces a time limit per declaration.
+- **A VS Code extension** (`editors/vscode/`), with syntax highlighting (a TextMate grammar), the client (`vscode-languageclient`, so npm is needed to build the extension, not the checker), and a goal panel. Other editors use the server directly.
+- The design is in `doc/Editor.md`.
 
 **Done when** editing `examples/` in VS Code shows goals at the cursor, with a response under 200 ms after each keystroke on files of the size of `std/prelude/nat_order.gp`.
 
