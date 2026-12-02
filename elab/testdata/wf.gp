@@ -81,3 +81,13 @@ func count2(n Nat) Nat {
 #eval count2(3)
 #eval ack(2, 3)
 #eval countFst({3, 4})
+
+// Evaluation takes a step per level of the accessibility proof (§8.3).
+func countDown(n Nat) Nat decreasing n {
+	switch n {
+	case Zero:    0
+	case Succ(k): countDown(k) + 1
+	}
+}
+
+#eval countDown(1000)

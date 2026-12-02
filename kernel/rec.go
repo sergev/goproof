@@ -235,16 +235,19 @@ func (c *checker) reduceRec(d *Decl, f *Expr, args []*Expr) *Expr {
 	if len(args) <= mi {
 		return nil
 	}
-	major := c.whnf(args[mi])
+	// K-like: the major's type decides, as in Lean, so the proof itself
+	// is neither reduced nor unfolded.
+	major := args[mi]
+	if ri.k {
+		major = c.toCtorWhenK(ri, major)
+	}
+	major = c.whnf(major)
 	major = c.unfoldProof(ri, major)
 	if major.kind == KNatLit && c.env.natReady {
 		major = natLitToCtor(major)
 	}
 	if major.kind == KStrLit && c.env.strReady {
 		major = strLitToCtor(major)
-	}
-	if ri.k {
-		major = c.toCtorWhenK(ri, major)
 	}
 	major = c.toCtorWhenStruct(ri, major)
 	mf, margs := appArgs(major)

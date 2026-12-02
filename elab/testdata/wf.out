@@ -22,3 +22,4 @@ WellFounded.FixEq[u, v Level, A Sort(u), r A -> A -> Prop, C A -> Sort(v)](hwf W
 7
 9
 7
+1000

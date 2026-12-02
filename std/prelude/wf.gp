@@ -175,15 +175,12 @@ theorem (i Nat) CongrSucc(j Nat, e i == j) i + 1 == j + 1 {
 	}
 }
 
+// By the decision of i < j, which computes at once on literals, so that
+// evaluation through AccLt takes a step per level (§8.3).
 theorem (i Nat) LtSuccCases(j Nat, h i < j + 1) i < j || j == i {
-	exact switch i, j {
-	case Zero, Zero:       Or.Inr(Eq.Refl)
-	case Zero, Succ(_):    Or.Inl(Eq.Refl)
-	case Succ(_), Zero:    Bool.NoConfusion(h)
-	case Succ(a), Succ(b): switch a.LtSuccCases(b, h) {
-		case Inl(l): Or.Inl(l)
-		case Inr(e): Or.Inr(b.CongrSucc(a, e))
-		}
+	exact switch BoolDec[Nat.Ble(i+1, j)] {
+	case IsTrue(l):  Or.Inl(l)
+	case IsFalse(n): Or.Inr(j.LeAntisymm(i, j.LeOfSuccLeSucc(i, (i+1).NatLtOfNotLe(j, n)), i.LeOfSuccLeSucc(j, h)))
 	}
 }
 

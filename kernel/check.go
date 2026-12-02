@@ -25,6 +25,22 @@ func newChecker(env *Env, decl Name, lparams []string) *checker {
 	}
 }
 
+// maxCache bounds the entries of a checker's caches. They are keyed by
+// terms, which reduction makes afresh at each step, so past this they are
+// cleared rather than keep every intermediate term alive.
+const maxCache = 1 << 16
+
+// boundCaches clears the caches when they are full.
+func (c *checker) boundCaches() {
+	if len(c.whnfCache)+len(c.whnfCoreCache)+len(c.inferCache[0])+len(c.inferCache[1])+len(c.eqCache) < maxCache {
+		return
+	}
+	c.inferCache = [2]map[*Expr]*Expr{{}, {}}
+	c.whnfCoreCache = map[*Expr]*Expr{}
+	c.whnfCache = map[*Expr]*Expr{}
+	c.eqCache = map[eqKey]bool{}
+}
+
 // infer returns the type of e, checking that e is well-typed.
 func (c *checker) infer(e *Expr) *Expr { return c.inferType(e, true) }
 

@@ -57,6 +57,7 @@ func (c *checker) whnfCore(e *Expr) *Expr {
 // whnf reduces e to weak head normal form, unfolding definitions and
 // computing on natural number literals.
 func (c *checker) whnf(e *Expr) *Expr {
+	c.boundCaches()
 	if r, ok := c.whnfCache[e]; ok {
 		return r
 	}

@@ -108,6 +108,7 @@ type wfMember struct {
 	packed *kernel.Expr // the type of its packed parameters
 	pl     *kernel.Expr // a local of that type
 	vary   []*kernel.Expr
+	nproof int // auxiliary theorems of obligations
 }
 
 // wfGroup is a recursive part compiled by well-founded recursion. The
@@ -442,7 +443,7 @@ func (w *wfMember) call(rw *rewriter, o recOcc, args []*kernel.Expr, sc rscope) 
 	m1 := headBeta(t.measure, append(slices.Clone(fixedArgs), vals...))
 	m0 := headBeta(w.measure, append(slices.Clone(fixedArgs), sc.cur...))
 	goal := e.lt(o.pos, w.mty, m1, m0)
-	proof := w.obligation(o, goal, sc)
+	proof := w.abstractProof(goal, w.obligation(o, goal, sc), sc)
 	out := kernel.App(ih, g.inj(t.i, g.c.pack(e, t.vary, vals)), proof)
 	for _, a := range args[len(t.bs):] {
 		out = kernel.App(out, rw.rewrite(a, sc))
@@ -558,4 +559,57 @@ func (w *wfMember) prove(pos syntax.Pos, ty, goal *kernel.Expr, sc rscope) *kern
 		}
 	}
 	return nil
+}
+
+// abstractProof states a large proof of an obligation as an auxiliary
+// theorem f._decreasingN, over the locals it mentions, and returns that
+// applied to them. Evaluation then copies a constant, not the proof, at
+// each step, as Lean abstracts nested proofs.
+func (w *wfMember) abstractProof(goal, p *kernel.Expr, sc rscope) *kernel.Expr {
+	e := w.e
+	p, goal = e.instantiate(p), e.instantiate(goal)
+	if termSize(p) < 64 || e.hasMeta(p) || e.hasMeta(goal) {
+		return p
+	}
+	order := append(slices.Clone(w.bs), sc.ctx...)
+	need := map[uint64]bool{}
+	mark := func(t *kernel.Expr) {
+		forEachExpr(t, func(x *kernel.Expr) bool {
+			if x.Kind() == kernel.KFVar {
+				need[x.ID()] = true
+			}
+			return x.HasFVar()
+		})
+	}
+	mark(goal)
+	mark(p)
+	for i := len(order) - 1; i >= 0; i-- {
+		if need[order[i].ID()] {
+			mark(order[i].Type())
+		}
+	}
+	var xs []*kernel.Expr
+	found := map[uint64]bool{}
+	for _, x := range order {
+		if need[x.ID()] && !found[x.ID()] {
+			if x.Value() != nil {
+				return p
+			}
+			xs = append(xs, x)
+			found[x.ID()] = true
+		}
+	}
+	if len(found) != len(need) {
+		return p
+	}
+	w.nproof++
+	name := w.di.obj.KName.Append(fmt.Sprintf("_decreasing%d", w.nproof))
+	if err := e.c.env.AddTheorem(name, w.lps, kernel.PiOver(xs, goal), kernel.LamOver(xs, p)); err != nil {
+		return p
+	}
+	var ls []*kernel.Level
+	for _, l := range w.lps {
+		ls = append(ls, kernel.LParam(l))
+	}
+	return kernel.App(kernel.Const(name, ls...), xs...)
 }
