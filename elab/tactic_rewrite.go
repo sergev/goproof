@@ -10,12 +10,13 @@ import (
 // rewrite runs rewrite (§7.4): each rule in order, on the target or on
 // the hypotheses named after at, then rfl if it closes the goal.
 func (e *elab) rewrite(st *proofState, t *syntax.Rewrite) {
+	e.unsupportedLocation(t.At)
 	for _, r := range t.Rules {
-		if len(t.At) == 0 {
+		if t.At == nil {
 			e.rewriteTarget(st, r)
 			continue
 		}
-		for _, id := range t.At {
+		for _, id := range t.At.Hyps() {
 			e.rewriteHyp(st, r, id)
 		}
 	}

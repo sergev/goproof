@@ -1,4 +1,4 @@
-SourceFile @1:1-38:1
+SourceFile @1:1-56:1
   Filename: "testdata/tactics.gp"
   Package: 1:1
   Name: tactics @1:9
@@ -67,21 +67,27 @@ SourceFile @1:1-38:1
                       Reverse: true
                       Rule: Name @7:15-7:17
                         Name: "h2"
-                At:
-                  - h3 @7:21
+                At: Location @7:18-7:23
+                  Items:
+                    - LocationItem @7:21-7:23
+                        Name: h3 @7:21
             - Unfold @8:2-8:28
                 Names:
                   - f
                   - List.append
-                At:
-                  - h @8:27
+                At: Location @8:24-8:28
+                  Items:
+                    - LocationItem @8:27-8:28
+                        Name: h @8:27
             - Simp @9:2-9:20
                 Only: true
                 Lemmas:
                   - Name @9:12-9:15
                       Name: "add"
-                At:
-                  - h @9:19
+                At: Location @9:16-9:20
+                  Items:
+                    - LocationItem @9:19-9:20
+                        Name: h @9:19
             - Decide @9:22-9:28
             - Omega @9:30-9:35
             - Auto @9:37-9:41
@@ -253,8 +259,119 @@ SourceFile @1:1-38:1
                 E: Name @36:8-36:9
                   Name: "h"
                 Block: CaseBlock @36:10-36:12
+    - TheoremDecl @40:1-55:2
+        Doc: CommentGroup @39:1-39:57
+          List:
+            - Comment @39:1-39:57
+                Text: "// The tactics of M14 (§7.4, §7.5) and locations (§7.8)."
+        Name: m14 @40:9
+        Sig: Signature
+          Rbrack: 0:0
+          Explicit:
+            - ParamDecl
+                Names:
+                  - x @40:13
+                Type: Name @40:15-40:18
+                  Name: "Nat"
+          Rparen: 40:18
+        Statement: Name @40:20-40:21
+          Name: "P"
+        Body: TacticBlock @40:22-55:2
+          Tactics:
+            - Clear @41:2-41:14
+                Names:
+                  - h1 @41:8
+                  - h2 @41:12
+            - Rename @42:2-42:15
+                Old: x @42:9
+                New: y @42:14
+            - Specialize @43:2-43:20
+                App: Call @43:13-43:20
+                  Fun: Name @43:13-43:14
+                    Name: "h"
+                  Lparen: 43:14
+                  Args:
+                    - IntLit @43:15-43:16
+                        Text: "3"
+                        Value: 3
+                    - Name @43:18-43:19
+                        Name: "y"
+            - Generalize @44:2-44:32
+                E: Binary @44:13-44:21
+                  Op: +
+                  OpPos: 44:18
+                  X: Call @44:13-44:17
+                    Fun: Name @44:13-44:14
+                      Name: "f"
+                    Lparen: 44:14
+                    Args:
+                      - Name @44:15-44:16
+                          Name: "y"
+                  Y: IntLit @44:20-44:21
+                    Text: "1"
+                    Value: 1
+                Var: z @44:25
+                Hyp: hz @44:30
+            - Subst @45:2-45:10
+                Name: hz @45:8
+            - Injection @46:2-46:23
+                Hyp: h @46:12
+                Names:
+                  - h1 @46:17
+                  - h2 @46:21
+            - Funext @47:2-47:13
+                Names:
+                  - a @47:9
+                  - b @47:12
+            - Trace @48:2-48:7
+            - Simp @49:2-49:11
+                At: Location @49:7-49:11
+                  All: true
+            - Rewrite @50:2-50:21
+                Rules:
+                  - RewriteRule @50:10-50:11
+                      Rule: Name @50:10-50:11
+                        Name: "h"
+                At: Location @50:12-50:21
+                  Items:
+                    - LocationItem @50:15-50:17
+                        Name: h2 @50:15
+                    - LocationItem @50:19-50:21
+            - Unfold @51:2-51:16
+                Names:
+                  - f
+                At: Location @51:11-51:16
+                  Items:
+                    - LocationItem @51:14-51:16
+            - Induction @52:2-54:3
+                Var: n @52:12
+                Using: Bracket @52:20-52:40
+                  X: Name @52:20-52:29
+                    Name: "StrongRec"
+                  Lbrack: 52:29
+                  Args:
+                    - TypeArg
+                        Key: motive @52:30
+                        Value: Name @52:38-52:39
+                          Name: "P"
+                Generalizing:
+                  - m @52:54
+                Block: CaseBlock @52:56-54:3
+                  Cases:
+                    - CtorCase @53:2-53:25
+                        Ctor: step @53:7
+                        Names:
+                          - n @53:12
+                          - ih @53:15
+                        Colon: 53:18
+                        Body:
+                          - Omega @53:20-53:25
   Comments:
     - CommentGroup @29:1-29:49
         List:
           - Comment @29:1-29:49
               Text: "// Composite literals in the scrutinee of cases."
+    - CommentGroup @39:1-39:57
+        List:
+          - Comment @39:1-39:57
+              Text: "// The tactics of M14 (§7.4, §7.5) and locations (§7.8)."

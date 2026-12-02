@@ -203,7 +203,7 @@ module AST {
            | Exact(Expr e)
            | Apply(Expr e)
            | Rfl
-           | Rewrite(RewriteRule* rules, Ident* at) -- rewrite h, <-g at h2
+           | Rewrite(RewriteRule* rules, Location? at)  -- rewrite h, <-g at h2
            | Show(Expr e)
            | Constructor
            | Left
@@ -212,17 +212,26 @@ module AST {
            | Assumption
            | Contradiction
            | Exfalso
-           | Unfold(Path* names, Ident* at)         -- unfold f, List.append
+           | Unfold(Path* names, Location? at)      -- unfold f, List.append
            | Revert(Ident* names)
+           | Clear(Ident* names)
+           | Rename(Ident old, Ident new)           -- rename x as y
+           | Specialize(Expr app)                   -- specialize h(a, b)
+           | Generalize(Expr e, Ident var, Ident? hyp)  -- generalize e == x as h
+           | Subst(Ident name)                      -- subst h, subst x
+           | Injection(Ident hyp, Ident* names)     -- injection h as h1, h2
+           | Funext(Ident* names)                   -- funext x, y
+           | Trace
            | SorryTactic
            | Cases(Expr e, CaseBlock? block)        -- §7.5
-           | Induction(Ident var, Ident* generalizing, CaseBlock? block)
+           | Induction(Ident var, Expr? using, Ident* generalizing,
+                       CaseBlock? block)
            | Calc(CalcStep* steps)                  -- §7.6
            | Focus(TacticBlock block)               -- { … } (§7.7)
            | Try(TacticBlock block, Tactic? orElse) -- orElse is Try or Focus
            | For(TacticBlock block)
            | All(TacticBlock block)
-           | Simp(bool only, Expr* lemmas, Ident* at)   -- §7.8
+           | Simp(bool only, Expr* lemmas, Location? at)  -- §7.8
            | Decide
            | Omega
            | Auto(Expr* lemmas)                     -- auto, auto f, g
@@ -230,6 +239,13 @@ module AST {
 
     RewriteRule = (bool reverse, Expr rule)         -- h, or <-h
                   attributes (Pos pos, Pos end)
+
+    -- at *, or at h1, |- (§7.8)
+    Location = (bool all, LocationItem* items)
+               attributes (Pos pos, Pos end)
+
+    LocationItem = (Ident? name)                    -- nil name: |-, the target
+                   attributes (Pos pos, Pos end)
 
     CaseBlock = (TacticCase* cases)
                 attributes (Pos pos, Pos end)

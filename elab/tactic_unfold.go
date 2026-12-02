@@ -10,15 +10,16 @@ import (
 // unfold runs unfold (§7.4): each name in order, on the target or on the
 // hypotheses after at.
 func (e *elab) unfold(st *proofState, t *syntax.Unfold) {
+	e.unsupportedLocation(t.At)
 	for _, p := range t.Names {
 		obj := e.resolvePath(st, p)
-		if len(t.At) == 0 {
+		if t.At == nil {
 			if !e.unfoldTarget(st, obj, p.Pos()) {
 				e.tfail(st, p.Pos(), "unfold: %s does not occur in the target", pathString(p))
 			}
 			continue
 		}
-		for _, id := range t.At {
+		for _, id := range t.At.Hyps() {
 			if !e.unfoldHyp(st, obj, id, p.Pos()) {
 				e.tfail(st, p.Pos(), "unfold: %s does not occur in %s", pathString(p), id.Name)
 			}

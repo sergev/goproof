@@ -15,11 +15,22 @@ func tstr(ts []Tactic) string {
 	return strings.Join(out, "; ")
 }
 
-func at(ids []*Ident) string {
-	if ids == nil {
+func at(l *Location) string {
+	switch {
+	case l == nil:
 		return ""
+	case l.All:
+		return " at *"
 	}
-	return " at " + idents(ids)
+	var items []string
+	for _, it := range l.Items {
+		if it.Name == nil {
+			items = append(items, "|-")
+		} else {
+			items = append(items, it.Name.Name)
+		}
+	}
+	return " at " + strings.Join(items, ", ")
 }
 
 func caseBlockStr(b *CaseBlock) string {
@@ -74,10 +85,35 @@ func tacStr(t Tactic) string {
 		return "unfold " + strings.Join(ns, ", ") + at(t.At)
 	case *Revert:
 		return "revert " + idents(t.Names)
+	case *Clear:
+		return "clear " + idents(t.Names)
+	case *Rename:
+		return "rename " + t.Old.Name + " as " + t.New.Name
+	case *Specialize:
+		return "specialize " + str(t.App)
+	case *Generalize:
+		s := "generalize " + str(t.E) + " == " + t.Var.Name
+		if t.Hyp != nil {
+			s += " as " + t.Hyp.Name
+		}
+		return s
+	case *Subst:
+		return "subst " + t.Name.Name
+	case *Injection:
+		s := "injection " + t.Hyp.Name
+		if t.Names != nil {
+			s += " as " + idents(t.Names)
+		}
+		return s
+	case *Funext:
+		return strings.TrimSpace("funext " + idents(t.Names))
 	case *Cases:
 		return "cases " + str(t.E) + caseBlockStr(t.Block)
 	case *Induction:
 		s := "induction " + t.Var.Name
+		if t.Using != nil {
+			s += " using " + str(t.Using)
+		}
 		if t.Generalizing != nil {
 			s += " generalizing " + idents(t.Generalizing)
 		}
@@ -160,6 +196,23 @@ func TestTactics(t *testing.T) {
 		{"simp only f at h", "simp only f at h"},
 		{"auto", "auto"},
 		{"auto f, h", "auto f, h"},
+		// Locations (§7.8).
+		{"simp at *", "simp at *"},
+		{"simp at h, |-", "simp at h, |-"},
+		{"rewrite h at |-, h2", "rewrite h at |-, h2"},
+		{"unfold f at *", "unfold f at *"},
+		// Context and equation tactics (§7.4).
+		{"clear h1, h2", "clear h1, h2"},
+		{"rename x as y", "rename x as y"},
+		{"specialize h(3, x)", "specialize h(3, x)"},
+		{"generalize f(x) + 1 == y", "generalize (f(x) + 1) == y"},
+		{"generalize f(x) == y as hy", "generalize f(x) == y as hy"},
+		{"subst h", "subst h"},
+		{"injection h", "injection h"},
+		{"injection h as h1, h2", "injection h as h1, h2"},
+		{"funext", "funext"},
+		{"funext x, y", "funext x, y"},
+		{"trace", "trace"},
 		// Local definitions (§7.3), even when a name is a tactic name.
 		{"h := LeTrans(h1, h2)", "local h := LeTrans(h1, h2)"},
 		{"var h a <= c = LeTrans(h1, h2)", "local var h (a <= c) = LeTrans(h1, h2)"},
@@ -173,6 +226,9 @@ func TestTactics(t *testing.T) {
 		{"cases f(x) {\ndefault: rfl\n}", "cases f(x) {default: rfl}"},
 		{"induction n generalizing m {\ncase Zero:        rfl\ncase Succ(k, ih):\n\tunfold add\n\trewrite ih\n}",
 			"induction n generalizing m {case Zero(): rfl | case Succ(k, ih): unfold add; rewrite ih}"},
+		{"induction n using StrongRec {\ncase step(n, ih): omega\n}",
+			"induction n using StrongRec {case step(n, ih): omega}"},
+		{"induction n using Rec[motive: P] generalizing m", "induction n using Rec[motive: P] generalizing m"},
 		{"induction xs {\ncase Cons(_, t, ih): rfl\ncase Nil(): rfl\n}",
 			"induction xs {case Cons(_, t, ih): rfl | case Nil(): rfl}"},
 		// Calculations (§7.6).
@@ -210,6 +266,12 @@ func TestTacticErrors(t *testing.T) {
 		{"cases h { case : rfl }", "1:16: unexpected :, expected name"},
 		{"calc { a == b }", "1:15: unexpected }, expected :"},
 		{"h, := e", "1:4: unexpected :=, expected name"},
+		{"simp at | -", "1:11: unexpected -, expected |- or a hypothesis"},
+		{"simp at h,", "2:1: unexpected }, expected name"},
+		{"rename x y", "1:10: unexpected name y, expected as"},
+		{"generalize f(x)", "1:12: generalize needs e == x, with a new name x"},
+		{"generalize x == f(y)", "1:12: generalize needs e == x, with a new name x"},
+		{"injection h as", "1:15: unexpected newline, expected name"},
 	}
 	for _, tt := range tests {
 		_, errs := parseTactics(tt.src)

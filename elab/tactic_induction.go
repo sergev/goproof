@@ -12,6 +12,10 @@ import (
 // field. The indices of x's type must be variables; they, the hypotheses
 // that depend on x, and the names after generalizing are generalized.
 func (e *elab) induction(st *proofState, t *syntax.Induction) {
+	if t.Using != nil {
+		e.c.unsupported(t.Using.Pos(), "induction using", "M14")
+		panic(bailout{})
+	}
 	g := st.goals[0]
 	pos := t.Var.Pos()
 	x := lookupScope(g.scope, t.Var.Name)

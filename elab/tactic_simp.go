@@ -497,8 +497,9 @@ func (s *simpRun) propCongr(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 
 // simpTactic runs simp on the target.
 func (e *elab) simpTactic(st *proofState, t *syntax.Simp) {
-	if len(t.At) > 0 {
-		for _, id := range t.At {
+	e.unsupportedLocation(t.At)
+	if t.At != nil {
+		for _, id := range t.At.Hyps() {
 			e.simpHyp(st, t, id)
 		}
 		return

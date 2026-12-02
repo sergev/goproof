@@ -35,3 +35,21 @@ theorem litCases(x Nat) P {
 	cases Point{x, x}
 	cases h {}
 }
+
+// The tactics of M14 (§7.4, §7.5) and locations (§7.8).
+theorem m14(x Nat) P {
+	clear h1, h2
+	rename x as y
+	specialize h(3, y)
+	generalize f(y) + 1 == z as hz
+	subst hz
+	injection h as h1, h2
+	funext a, b
+	trace
+	simp at *
+	rewrite h at h2, |-
+	unfold f at |-
+	induction n using StrongRec[motive: P] generalizing m {
+	case step(n, ih): omega
+	}
+}

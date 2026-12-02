@@ -159,8 +159,21 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		e.omegaTactic(st, t.Pos())
 	case *syntax.Auto:
 		e.autoTactic(st, t)
+	case *syntax.Clear, *syntax.Rename, *syntax.Specialize, *syntax.Generalize,
+		*syntax.Subst, *syntax.Injection, *syntax.Funext, *syntax.Trace:
+		name := strings.ToLower(strings.TrimPrefix(fmt.Sprintf("%T", t), "*syntax."))
+		e.c.unsupported(t.Pos(), name, "M14")
+		panic(bailout{})
 	default:
 		e.fail(t.Pos(), "internal error: unknown tactic")
+		panic(bailout{})
+	}
+}
+
+// unsupportedLocation reports at * and |-, until M14 implements them.
+func (e *elab) unsupportedLocation(l *syntax.Location) {
+	if l != nil && (l.All || l.Target()) {
+		e.c.unsupported(l.Pos(), "at * and |-", "M14")
 		panic(bailout{})
 	}
 }

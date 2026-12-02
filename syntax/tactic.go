@@ -127,6 +127,53 @@ func (p *parser) tactic() Tactic {
 		return t
 	case "revert":
 		return &Revert{Names: p.identList(), Span: p.span(pos)}
+	case "clear":
+		return &Clear{Names: p.identList(), Span: p.span(pos)}
+	case "rename":
+		t := &Rename{Old: p.ident()}
+		p.expectWord("as")
+		t.New = p.ident()
+		t.Span = p.span(pos)
+		return t
+	case "specialize":
+		return &Specialize{App: p.expr(), Span: p.span(pos)}
+	case "generalize":
+		// e == x is parsed as one equation, then split.
+		e := p.expr()
+		b, ok := e.(*Binary)
+		x, isName := (*Name)(nil), false
+		if ok && b.Op == Eq {
+			x, isName = b.Y.(*Name)
+		}
+		if !isName {
+			p.errorf(e.Pos(), "generalize needs e == x, with a new name x")
+		}
+		t := &Generalize{E: b.X, Var: &Ident{x.Pos(), x.Name}}
+		if p.word("as") {
+			p.next()
+			t.Hyp = p.ident()
+		}
+		t.Span = p.span(pos)
+		return t
+	case "subst":
+		return &Subst{Name: p.ident(), Span: p.span(pos)}
+	case "injection":
+		t := &Injection{Hyp: p.ident()}
+		if p.word("as") {
+			p.next()
+			t.Names = p.identList()
+		}
+		t.Span = p.span(pos)
+		return t
+	case "funext":
+		t := &Funext{}
+		if !p.atTacticEnd() {
+			t.Names = p.identList()
+		}
+		t.Span = p.span(pos)
+		return t
+	case "trace":
+		return &Trace{p.span(pos)}
 	case "simp":
 		t := &Simp{}
 		if p.word("only") {
@@ -149,6 +196,10 @@ func (p *parser) tactic() Tactic {
 		return t
 	case "induction":
 		t := &Induction{Var: p.ident()}
+		if p.word("using") {
+			p.next()
+			p.litHeader(casesLits, func() { t.Using = p.expr() })
+		}
 		if p.word("generalizing") {
 			p.next()
 			t.Generalizing = p.identList()
@@ -200,13 +251,56 @@ func (p *parser) rewriteRule() *RewriteRule {
 	return r
 }
 
-// location parses an optional "at h1, h2".
-func (p *parser) location() []*Ident {
+// expectWord consumes the word w, recognized by position (§7.2).
+func (p *parser) expectWord(w string) {
+	if !p.word(w) {
+		p.unexpected(w)
+	}
+	p.next()
+}
+
+// endsLine makes a newline after the current token end the tactic, as
+// after a name: * and - do not end lines in Go.
+func (p *parser) endsLine() { p.scanner.insertSemi = true }
+
+// location parses an optional "at *" or "at h1, |-, h2" (§7.8).
+func (p *parser) location() *Location {
 	if !p.word("at") {
 		return nil
 	}
+	pos := p.pos
 	p.next()
-	return p.identList()
+	l := &Location{}
+	if p.tok == MUL {
+		p.endsLine()
+		p.next()
+		l.All = true
+	} else {
+		l.Items = []*LocationItem{p.locationItem()}
+		for p.got(COMMA) {
+			l.Items = append(l.Items, p.locationItem())
+		}
+	}
+	l.Span = p.span(pos)
+	return l
+}
+
+// locationItem parses a hypothesis, or |- for the target, written
+// without a space.
+func (p *parser) locationItem() *LocationItem {
+	pos := p.pos
+	if p.tok != OR {
+		id := p.ident()
+		return &LocationItem{Span{id.Pos(), id.End()}, id}
+	}
+	end := p.tokEnd
+	p.next()
+	if p.tok != SUB || p.pos != end {
+		p.unexpected("|- or a hypothesis")
+	}
+	p.endsLine()
+	p.next()
+	return &LocationItem{Span: p.span(pos)}
 }
 
 // caseBlock parses "{ case …: tactics … }" (§7.5).

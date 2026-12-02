@@ -796,7 +796,7 @@ type (
 	Rewrite struct {
 		Span
 		Rules []*RewriteRule
-		At    []*Ident
+		At    *Location // or nil
 	}
 	Show struct {
 		Span
@@ -815,12 +815,49 @@ type (
 	Unfold        struct {
 		Span
 		Names []*Path
-		At    []*Ident
+		At    *Location // or nil
 	}
 	Revert struct {
 		Span
 		Names []*Ident
 	}
+	Clear struct {
+		Span
+		Names []*Ident
+	}
+	// Rename is "rename Old as New".
+	Rename struct {
+		Span
+		Old, New *Ident
+	}
+	// Specialize is "specialize h(a, b)": App is the application.
+	Specialize struct {
+		Span
+		App Expr
+	}
+	// Generalize is "generalize E == Var" or "… as Hyp".
+	Generalize struct {
+		Span
+		E   Expr
+		Var *Ident
+		Hyp *Ident // or nil
+	}
+	// Subst is "subst h" or "subst x".
+	Subst struct {
+		Span
+		Name *Ident
+	}
+	// Injection is "injection Hyp" or "… as names".
+	Injection struct {
+		Span
+		Hyp   *Ident
+		Names []*Ident
+	}
+	Funext struct {
+		Span
+		Names []*Ident
+	}
+	Trace       struct{ Span }
 	SorryTactic struct{ Span }
 	Cases       struct {
 		Span
@@ -830,6 +867,7 @@ type (
 	Induction struct {
 		Span
 		Var          *Ident
+		Using        Expr // the eliminator, or nil
 		Generalizing []*Ident
 		Block        *CaseBlock // or nil
 	}
@@ -861,7 +899,7 @@ type (
 		Span
 		Only   bool
 		Lemmas []Expr
-		At     []*Ident
+		At     *Location // or nil
 	}
 	Decide struct{ Span }
 	Omega  struct{ Span }
@@ -888,6 +926,14 @@ func (*Contradiction) tactic() {}
 func (*Exfalso) tactic()       {}
 func (*Unfold) tactic()        {}
 func (*Revert) tactic()        {}
+func (*Clear) tactic()         {}
+func (*Rename) tactic()        {}
+func (*Specialize) tactic()    {}
+func (*Generalize) tactic()    {}
+func (*Subst) tactic()         {}
+func (*Injection) tactic()     {}
+func (*Funext) tactic()        {}
+func (*Trace) tactic()         {}
 func (*SorryTactic) tactic()   {}
 func (*Cases) tactic()         {}
 func (*Induction) tactic()     {}
@@ -902,6 +948,46 @@ func (*Omega) tactic()         {}
 func (*Auto) tactic()          {}
 
 // RewriteRule is "rule" or "<-rule".
+// A Location is "at *", or "at" a list of hypotheses and |- (§7.8).
+type Location struct {
+	Span
+	All   bool // at *
+	Items []*LocationItem
+}
+
+// A LocationItem is a hypothesis, or the target, |-, when Name is nil.
+type LocationItem struct {
+	Span
+	Name *Ident
+}
+
+// Hyps returns the names of the hypotheses of a location.
+func (l *Location) Hyps() []*Ident {
+	var hs []*Ident
+	if l != nil {
+		for _, it := range l.Items {
+			if it.Name != nil {
+				hs = append(hs, it.Name)
+			}
+		}
+	}
+	return hs
+}
+
+// Target reports whether a location names the target: no location, at *,
+// or |- among its items.
+func (l *Location) Target() bool {
+	if l == nil || l.All {
+		return true
+	}
+	for _, it := range l.Items {
+		if it.Name == nil {
+			return true
+		}
+	}
+	return false
+}
+
 type RewriteRule struct {
 	Span
 	Reverse bool

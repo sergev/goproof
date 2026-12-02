@@ -631,6 +631,34 @@ func (p *printer) tactic(t syntax.Tactic) {
 		p.location(t.At)
 	case *syntax.Revert:
 		p.write("revert " + idents(t.Names))
+	case *syntax.Clear:
+		p.write("clear " + idents(t.Names))
+	case *syntax.Rename:
+		p.write("rename " + t.Old.Name + " as " + t.New.Name)
+	case *syntax.Specialize:
+		p.write("specialize ")
+		p.expr(t.App)
+	case *syntax.Generalize:
+		p.write("generalize ")
+		p.expr(t.E)
+		p.write(" == " + t.Var.Name)
+		if t.Hyp != nil {
+			p.write(" as " + t.Hyp.Name)
+		}
+	case *syntax.Subst:
+		p.write("subst " + t.Name.Name)
+	case *syntax.Injection:
+		p.write("injection " + t.Hyp.Name)
+		if t.Names != nil {
+			p.write(" as " + idents(t.Names))
+		}
+	case *syntax.Funext:
+		p.write("funext")
+		if t.Names != nil {
+			p.write(" " + idents(t.Names))
+		}
+	case *syntax.Trace:
+		p.write("trace")
 	case *syntax.Simp:
 		p.write("simp")
 		if t.Only {
@@ -647,6 +675,10 @@ func (p *printer) tactic(t syntax.Tactic) {
 		p.caseBlock(t.Block)
 	case *syntax.Induction:
 		p.write("induction " + t.Var.Name)
+		if t.Using != nil {
+			p.write(" using ")
+			p.expr(t.Using)
+		}
 		if t.Generalizing != nil {
 			p.write(" generalizing " + idents(t.Generalizing))
 		}
@@ -682,9 +714,24 @@ func (p *printer) tactic(t syntax.Tactic) {
 	}
 }
 
-func (p *printer) location(at []*syntax.Ident) {
-	if at != nil {
-		p.write(" at " + idents(at))
+func (p *printer) location(at *syntax.Location) {
+	switch {
+	case at == nil:
+		return
+	case at.All:
+		p.write(" at *")
+		return
+	}
+	p.write(" at ")
+	for i, it := range at.Items {
+		if i > 0 {
+			p.write(", ")
+		}
+		if it.Name == nil {
+			p.write("|-")
+		} else {
+			p.write(it.Name.Name)
+		}
 	}
 }
 

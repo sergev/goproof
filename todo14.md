@@ -40,11 +40,6 @@ Design decisions, to be confirmed in T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T2. Syntax
-- [ ] AST nodes for the new tactics, `using`, `as`, and the new locations (`syntax/ast.go`, `doc/ast.asdl`); the parser (`syntax/tactic.go`) and the formatter.
-- [ ] The elaborator reports the new tactics as "not supported yet (M14)" until their tasks are done.
-- Done when: golden tests in `syntax/testdata` and `format/testdata` cover each form, and `make asdl` passes.
-
 ## T3. Context tactics
 - [ ] `clear`, `rename`, and `specialize`, as operations on the main goal's context (`elab/tactic_*.go`), with the delayed abstraction of `intro` and `revert`.
 - [ ] `generalize e == x [as h]`, through the generalization that `cases` uses on terms.
