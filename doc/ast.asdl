@@ -6,7 +6,8 @@
 -- Mapping to Go: a sum is an interface, a constructor or product a struct
 -- pointer; a sum of constructors without fields is an int enumeration.
 -- Attributes pos and end are an embedded Span. T? may be nil, T* is a
--- slice. Pos is syntax.Pos, bigint is *big.Int.
+-- slice. Pos is syntax.Pos, bigint is *big.Int. rbrack and rparen locate
+-- the closers of parameter lists; they are invalid if the list is absent.
 
 module AST {
 
@@ -39,9 +40,10 @@ module AST {
                        Expr statement, Decreasing? decreasing,
                        TacticBlock body)                              -- §6.6
          | AxiomDecl(Ident name, Signature sig, Expr type)
-         | TypeDecl(Ident name, ParamDecl* params, TypeSpec spec)     -- §6.7
-         | InstanceDecl(Ident name, ParamDecl* params, Expr type,
-                        Pos lbrace, Element* members)                 -- §6.8
+         | TypeDecl(Ident name, ParamDecl* params, Pos rbrack,
+                    TypeSpec spec)                                    -- §6.7
+         | InstanceDecl(Ident name, ParamDecl* params, Pos rbrack,
+                        Expr type, Pos lbrace, Element* members)      -- §6.8
          | Directive(Ident name, Expr? arg)         -- #check e (§6.11); arg nil if missing
          | BadDecl                                  -- skipped after an error
          attributes (Pos pos, Pos end, CommentGroup? doc, Attribute* attrs)
@@ -62,7 +64,8 @@ module AST {
     Path = (Ident* parts)                           -- List.append
 
     -- [A Type](x, y Nat): bracket parameters are implicit (§5.3).
-    Signature = (ParamDecl* implicit, ParamDecl* explicit)
+    Signature = (ParamDecl* implicit, Pos rbrack, ParamDecl* explicit,
+                 Pos rparen)
 
     -- x, y Nat: names and a type. Nat: a type only. x: a name only, in
     -- quantifiers and function literals. u, v Level in brackets: level
@@ -81,15 +84,15 @@ module AST {
                  attributes (Pos pos, Pos end)
 
     TypeSpec = Alias(Expr type)                                     -- §6.7.1
-             | Inductive(ParamDecl* indices, Expr? universe,
+             | Inductive(ParamDecl* indices, Pos rparen, Expr? universe,
                          Ctor* ctors)                               -- §6.7.2
              | Struct(Expr? universe, Field* fields)                -- §6.7.3
              | Interface(Expr? universe, Member* members)           -- §6.7.4
              attributes (Pos pos, Pos end)
 
     -- Cons[k Nat](x A, xs Vec[A](k)) : Vec[A](k + 1)
-    Ctor = (CommentGroup? doc, Ident name, ParamDecl* implicit,
-            ParamDecl* fields, Expr? result)
+    Ctor = (CommentGroup? doc, Ident name, ParamDecl* implicit, Pos rbrack,
+            ParamDecl* fields, Pos rparen, Expr? result)
            attributes (Pos pos, Pos end)
 
     Field = NamedField(Ident* names, Expr type)     -- x, y Int
@@ -121,7 +124,7 @@ module AST {
          | Binary(BinaryOp op, Pos opPos, Expr x, Expr y)
          | FuncType(Signature sig, Expr result)     -- func(n Nat) P(n) (§5.3)
          | Forall(Signature sig, Expr body)         -- §5.4
-         | Exists(ParamDecl* params, Expr body)
+         | Exists(ParamDecl* params, Pos rparen, Expr body)
          | FuncLit(Signature sig, Expr? result, Block body)     -- §5.5
          | If(Ident? name, Expr cond, Block then, Pos elsePos,
               Else else)                            -- §5.11

@@ -6,12 +6,14 @@ SourceFile @1:1-38:1
     - TheoremDecl @3:1-27:2
         Name: T @3:9
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
                   - n @3:11
                 Type: Name @3:13-3:16
                   Name: "Nat"
+          Rparen: 3:16
         Statement: Call @3:18-3:22
           Fun: Name @3:18-3:19
             Name: "P"
@@ -194,12 +196,14 @@ SourceFile @1:1-38:1
                 Text: "// Composite literals in the scrutinee of cases."
         Name: litCases @30:9
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
                   - x @30:18
                 Type: Name @30:20-30:23
                   Name: "Nat"
+          Rparen: 30:23
         Statement: Name @30:25-30:26
           Name: "P"
         Body: TacticBlock @30:27-37:2

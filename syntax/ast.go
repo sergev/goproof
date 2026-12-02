@@ -130,6 +130,7 @@ type (
 		DeclCommon
 		Name   *Ident
 		Params []*ParamDecl // bracket parameters
+		Rbrack Pos          // if Params is given
 		Spec   TypeSpec
 	}
 
@@ -137,6 +138,7 @@ type (
 		DeclCommon
 		Name    *Ident
 		Params  []*ParamDecl // bracket parameters
+		Rbrack  Pos          // if Params is given
 		Type    Expr
 		Lbrace  Pos
 		Members []*Element
@@ -198,7 +200,9 @@ func (p *Path) End() Pos { return p.Parts[len(p.Parts)-1].End() }
 // A Signature is "[implicit](explicit)" (§5.3).
 type Signature struct {
 	Implicit []*ParamDecl
+	Rbrack   Pos // of the implicit parameters, if any
 	Explicit []*ParamDecl
+	Rparen   Pos
 }
 
 // A ParamDecl is "x, y Nat" (names and a type), "Nat" (a type only), or
@@ -260,6 +264,7 @@ type (
 	Inductive struct {
 		Span
 		Indices  []*ParamDecl
+		Rparen   Pos  // if Indices is given
 		Universe Expr // or nil
 		Ctors    []*Ctor
 	}
@@ -286,7 +291,9 @@ type Ctor struct {
 	Doc      *CommentGroup
 	Name     *Ident
 	Implicit []*ParamDecl
+	Rbrack   Pos // if Implicit is given
 	Fields   []*ParamDecl
+	Rparen   Pos  // if Fields is given
 	Result   Expr // or nil
 }
 
@@ -439,6 +446,7 @@ type (
 	Exists struct {
 		Span
 		Params []*ParamDecl
+		Rparen Pos
 		Body   Expr
 	}
 	FuncLit struct {

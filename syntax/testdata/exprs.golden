@@ -6,6 +6,8 @@ SourceFile @1:1-43:1
     - FuncDecl @3:1-3:55
         Name: ops @3:6
         Sig: Signature
+          Rbrack: 0:0
+          Rparen: 3:10
         Result: Prop @3:12-3:16
         Body: Block @3:17-3:55
           Value: Binary @3:19-3:53
@@ -50,6 +52,8 @@ SourceFile @1:1-43:1
     - FuncDecl @5:1-5:26
         Name: pow @5:6
         Sig: Signature
+          Rbrack: 0:0
+          Rparen: 5:10
         Result: Name @5:12-5:15
           Name: "Nat"
         Body: Block @5:16-5:26
@@ -76,18 +80,21 @@ SourceFile @1:1-43:1
                 Names:
                   - u @7:12
                 Level: true
+          Rbrack: 7:19
           Explicit:
             - ParamDecl
                 Names:
                   - f @7:21
                 Type: FuncType @7:23-7:44
                   Sig: Signature
+                    Rbrack: 0:0
                     Explicit:
                       - ParamDecl
                           Names:
                             - n @7:28
                           Type: Name @7:30-7:33
                             Name: "Nat"
+                    Rparen: 7:33
                   Result: Call @7:35-7:44
                     Fun: Bracket @7:35-7:41
                       X: Name @7:35-7:38
@@ -101,6 +108,7 @@ SourceFile @1:1-43:1
                     Args:
                       - Name @7:42-7:43
                           Name: "n"
+          Rparen: 7:44
         Result: Sort @7:46-7:65
           Level: LevelAdd @7:51-7:64
             Base: LevelMax @7:51-7:60
@@ -117,6 +125,8 @@ SourceFile @1:1-43:1
     - FuncDecl @9:1-9:65
         Name: quants @9:6
         Sig: Signature
+          Rbrack: 0:0
+          Rparen: 9:13
         Result: Prop @9:15-9:19
         Body: Block @9:20-9:65
           Value: Forall @9:22-9:63
@@ -126,12 +136,14 @@ SourceFile @1:1-43:1
                     Names:
                       - A @9:29
                     Type: Type @9:31-9:35
+              Rbrack: 9:35
               Explicit:
                 - ParamDecl
                     Names:
                       - x @9:37
                     Type: Name @9:39-9:40
                       Name: "A"
+              Rparen: 9:40
             Body: Exists @9:42-9:63
               Params:
                 - ParamDecl
@@ -140,6 +152,7 @@ SourceFile @1:1-43:1
                       - z @9:52
                     Type: Name @9:54-9:55
                       Name: "A"
+              Rparen: 9:55
               Body: Binary @9:57-9:63
                 Op: ==
                 OpPos: 9:59
@@ -150,6 +163,8 @@ SourceFile @1:1-43:1
     - FuncDecl @11:1-11:53
         Name: lits @11:6
         Sig: Signature
+          Rbrack: 0:0
+          Rparen: 11:11
         Result: Name @11:13-11:16
           Name: "Nat"
         Body: Block @11:17-11:53
@@ -175,6 +190,8 @@ SourceFile @1:1-43:1
     - FuncDecl @13:1-13:45
         Name: comp @13:6
         Sig: Signature
+          Rbrack: 0:0
+          Rparen: 13:11
         Result: Name @13:13-13:18
           Name: "Point"
         Body: Block @13:19-13:45
@@ -204,16 +221,20 @@ SourceFile @1:1-43:1
     - FuncDecl @15:1-15:51
         Name: lam @15:6
         Sig: Signature
+          Rbrack: 0:0
+          Rparen: 15:10
         Result: Name @15:12-15:15
           Name: "Nat"
         Body: Block @15:16-15:51
           Value: Call @15:18-15:49
             Fun: FuncLit @15:18-15:31
               Sig: Signature
+                Rbrack: 0:0
                 Explicit:
                   - ParamDecl
                       Names:
                         - x @15:23
+                Rparen: 15:24
               Body: Block @15:26-15:31
                 Value: Name @15:28-15:29
                   Name: "x"
@@ -234,12 +255,14 @@ SourceFile @1:1-43:1
     - FuncDecl @17:1-21:2
         Name: blocks @17:6
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
                   - n @17:13
                 Type: Name @17:15-17:18
                   Name: "Nat"
+          Rparen: 17:18
         Result: Name @17:20-17:23
           Name: "Nat"
         Body: Block @17:24-21:2
@@ -299,12 +322,14 @@ SourceFile @1:1-43:1
     - FuncDecl @23:1-29:2
         Name: sw @23:6
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
                   - n @23:9
                 Type: Name @23:11-23:14
                   Name: "Nat"
+          Rparen: 23:14
         Result: Name @23:16-23:19
           Name: "Nat"
         Body: Block @23:20-29:2
@@ -375,12 +400,14 @@ SourceFile @1:1-43:1
                 Text: "// Composite literals in if and switch headers."
         Name: litIf @32:6
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
                   - p @32:12
                 Type: Name @32:14-32:19
                   Name: "Point"
+          Rparen: 32:19
         Result: Name @32:21-32:24
           Name: "Nat"
         Body: Block @32:25-32:65
@@ -416,6 +443,7 @@ SourceFile @1:1-43:1
     - FuncDecl @34:1-34:70
         Name: litIfAnon @34:6
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
@@ -428,6 +456,7 @@ SourceFile @1:1-43:1
                     - TypeArg
                         Value: Name @34:24-34:27
                           Name: "Nat"
+          Rparen: 34:28
         Result: Name @34:30-34:33
           Name: "Nat"
         Body: Block @34:34-34:70
@@ -458,12 +487,14 @@ SourceFile @1:1-43:1
     - FuncDecl @36:1-40:2
         Name: litSwitch @36:6
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
                   - n @36:16
                 Type: Name @36:18-36:21
                   Name: "Nat"
+          Rparen: 36:21
         Result: Name @36:23-36:26
           Name: "Nat"
         Body: Block @36:27-40:2
@@ -510,12 +541,14 @@ SourceFile @1:1-43:1
     - FuncDecl @42:1-42:43
         Name: litEmpty @42:6
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
                   - h @42:15
                 Type: Name @42:17-42:22
                   Name: "False"
+          Rparen: 42:22
         Result: Name @42:24-42:27
           Name: "Nat"
         Body: Block @42:28-42:43

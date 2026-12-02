@@ -83,6 +83,7 @@ SourceFile @1:1-70:1
               Name: simp @19:2
         Name: add @20:6
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
@@ -90,6 +91,7 @@ SourceFile @1:1-70:1
                   - n @20:13
                 Type: Name @20:15-20:18
                   Name: "Nat"
+          Rparen: 20:18
         Result: Name @20:20-20:23
           Name: "Nat"
         Decreasing: Decreasing @20:24-20:36
@@ -111,6 +113,8 @@ SourceFile @1:1-70:1
                     Name: "A"
         Name: length @24:19
         Sig: Signature
+          Rbrack: 0:0
+          Rparen: 24:26
         Result: Name @24:28-24:31
           Name: "Nat"
         Body: Block @24:32-24:37
@@ -129,6 +133,8 @@ SourceFile @1:1-70:1
               Name: "b"
         Name: Symm @26:20
         Sig: Signature
+          Rbrack: 0:0
+          Rparen: 26:25
         Statement: Binary @26:27-26:33
           Op: ==
           OpPos: 26:29
@@ -149,6 +155,7 @@ SourceFile @1:1-70:1
                 Type: Sort @28:16-28:23
                   Level: LevelParam @28:21-28:22
                     Name: "u"
+          Rbrack: 28:23
           Explicit:
             - ParamDecl
                 Names:
@@ -160,6 +167,7 @@ SourceFile @1:1-70:1
                   Args:
                     - Name @28:36-28:37
                         Name: "A"
+          Rparen: 28:38
         Type: Name @28:40-28:41
           Name: "A"
     - TypeDecl @30:1-30:32
@@ -169,13 +177,16 @@ SourceFile @1:1-70:1
               Names:
                 - A @30:10
               Type: Type @30:12-30:16
+        Rbrack: 30:16
         Spec: Alias @30:18-30:32
           Type: FuncType @30:20-30:32
             Sig: Signature
+              Rbrack: 0:0
               Explicit:
                 - ParamDecl
                     Type: Name @30:25-30:26
                       Name: "A"
+              Rparen: 30:26
             Result: Prop @30:28-30:32
     - TypeDecl @32:1-35:2
         Name: Vec @32:6
@@ -184,6 +195,7 @@ SourceFile @1:1-70:1
               Names:
                 - A @32:10
               Type: Type @32:12-32:16
+        Rbrack: 32:16
         Spec: Inductive @32:18-35:2
           Indices:
             - ParamDecl
@@ -191,9 +203,12 @@ SourceFile @1:1-70:1
                   - n @32:28
                 Type: Name @32:30-32:33
                   Name: "Nat"
+          Rparen: 32:33
           Ctors:
             - Ctor @33:2-33:37
                 Name: Nil @33:2
+                Rbrack: 0:0
+                Rparen: 0:0
                 Result: Call @33:28-33:37
                   Fun: Bracket @33:28-33:34
                     X: Name @33:28-33:31
@@ -210,6 +225,7 @@ SourceFile @1:1-70:1
                         Value: 0
             - Ctor @34:2-34:41
                 Name: Cons @34:2
+                Rbrack: 0:0
                 Fields:
                   - ParamDecl
                       Names:
@@ -232,6 +248,7 @@ SourceFile @1:1-70:1
                         Args:
                           - Name @34:22-34:23
                               Name: "n"
+                Rparen: 34:24
                 Result: Call @34:28-34:41
                   Fun: Bracket @34:28-34:34
                     X: Name @34:28-34:31
@@ -253,6 +270,7 @@ SourceFile @1:1-70:1
                           Value: 1
     - TypeDecl @37:1-40:2
         Name: Pos @37:6
+        Rbrack: 0:0
         Spec: Struct @37:10-40:2
           Fields:
             - NamedField @38:2-38:7
@@ -278,6 +296,7 @@ SourceFile @1:1-70:1
               Names:
                 - M @42:13
               Type: Type @42:15-42:19
+        Rbrack: 42:19
         Spec: Interface @42:21-46:2
           Members:
             - FieldMember @43:2-43:14
@@ -299,12 +318,14 @@ SourceFile @1:1-70:1
             - Method @45:2-45:30
                 Name: mulOne @45:2
                 Sig: Signature
+                  Rbrack: 0:0
                   Explicit:
                     - ParamDecl
                         Names:
                           - a @45:9
                         Type: Name @45:11-45:12
                           Name: "M"
+                  Rparen: 45:12
                 Result: Binary @45:14-45:30
                   Op: ==
                   OpPos: 45:26
@@ -333,6 +354,7 @@ SourceFile @1:1-70:1
               Names:
                 - A @49:21
               Type: Type @49:23-49:27
+        Rbrack: 49:27
         Type: Bracket @49:29-49:44
           X: Name @49:29-49:35
             Name: "Monoid"
@@ -368,12 +390,14 @@ SourceFile @1:1-70:1
                 Text: "// Composite literals in theorem statements."
         Name: LitStart @57:9
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
                   - x @57:18
                 Type: Name @57:20-57:23
                   Name: "Nat"
+          Rparen: 57:23
         Statement: Binary @57:25-57:43
           Op: !=
           OpPos: 57:38
@@ -399,6 +423,8 @@ SourceFile @1:1-70:1
     - TheoremDecl @59:1-59:44
         Name: LitSel @59:9
         Sig: Signature
+          Rbrack: 0:0
+          Rparen: 59:16
         Statement: Binary @59:18-59:36
           Op: ==
           OpPos: 59:32
@@ -426,12 +452,14 @@ SourceFile @1:1-70:1
     - TheoremDecl @61:1-61:76
         Name: LitEnd @61:9
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
                   - p @61:16
                 Type: Name @61:18-61:23
                   Name: "Point"
+          Rparen: 61:23
         Statement: Binary @61:25-61:53
           Op: ->
           OpPos: 61:42
@@ -477,6 +505,7 @@ SourceFile @1:1-70:1
     - TheoremDecl @63:1-63:60
         Name: LitAnon @63:9
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
@@ -489,6 +518,7 @@ SourceFile @1:1-70:1
                     - TypeArg
                         Value: Name @63:25-63:28
                           Name: "Nat"
+          Rparen: 63:29
         Statement: Binary @63:31-63:51
           Op: ||
           OpPos: 63:40
@@ -512,12 +542,14 @@ SourceFile @1:1-70:1
     - TheoremDecl @65:1-65:44
         Name: LitBody @65:9
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
                   - p @65:17
                 Type: Name @65:19-65:24
                   Name: "Point"
+          Rparen: 65:24
         Statement: Binary @65:26-65:36
           Op: ==
           OpPos: 65:30
@@ -535,6 +567,7 @@ SourceFile @1:1-70:1
     - FuncDecl @67:1-67:54
         Name: litMeasure @67:6
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
@@ -542,6 +575,7 @@ SourceFile @1:1-70:1
                   - n @67:20
                 Type: Name @67:22-67:25
                   Name: "Nat"
+          Rparen: 67:25
         Result: Name @67:27-67:30
           Name: "Nat"
         Decreasing: Decreasing @67:31-67:48
@@ -561,6 +595,7 @@ SourceFile @1:1-70:1
     - FuncDecl @69:1-69:79
         Name: litMeasureProof @69:6
         Sig: Signature
+          Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
@@ -568,6 +603,7 @@ SourceFile @1:1-70:1
                   - n @69:25
                 Type: Name @69:27-69:30
                   Name: "Nat"
+          Rparen: 69:30
         Result: Name @69:32-69:35
           Name: "Nat"
         Decreasing: Decreasing @69:36-69:73

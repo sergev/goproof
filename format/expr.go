@@ -87,7 +87,7 @@ func (p *printer) expr1(x syntax.Expr, depth int) {
 		p.expr1(x.Body, depth)
 	case *syntax.Exists:
 		p.write("exists")
-		p.params("(", x.Params, ")")
+		p.params("(", x.Params, ")", x.Rparen)
 		p.write(" ")
 		p.expr1(x.Body, depth)
 	case *syntax.FuncLit:

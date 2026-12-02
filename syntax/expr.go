@@ -286,9 +286,10 @@ func (p *parser) operand() Expr {
 		if p.tok != LPAREN {
 			p.unexpected("( after exists")
 		}
-		params := asNames(p.params(RPAREN, false))
+		params, rparen := p.params(RPAREN, false)
+		params = asNames(params)
 		body := p.expr()
-		return &Exists{Span: Span{pos, body.End()}, Params: params, Body: body}
+		return &Exists{Span: Span{pos, body.End()}, Params: params, Rparen: rparen, Body: body}
 	case IF:
 		return p.ifExpr()
 	case SWITCH:
@@ -335,19 +336,19 @@ func (p *parser) funcTypeOrLit() Expr {
 func (p *parser) signature() *Signature {
 	sig := &Signature{}
 	if p.tok == LBRACK {
-		sig.Implicit = p.params(RBRACK, true)
+		sig.Implicit, sig.Rbrack = p.params(RBRACK, true)
 	}
 	if p.tok != LPAREN {
 		p.unexpected("(")
 	}
-	sig.Explicit = p.params(RPAREN, false)
+	sig.Explicit, sig.Rparen = p.params(RPAREN, false)
 	return sig
 }
 
 // params parses a parameter list in brackets or parentheses, ending with
-// closing (§5.3). Within one list, either every parameter is named or none
+// closing, and the position of closing (§5.3). Within one list, either every parameter is named or none
 // is. Bracket parameters must be named.
-func (p *parser) params(closing Token, named bool) []*ParamDecl {
+func (p *parser) params(closing Token, named bool) (_ []*ParamDecl, end Pos) {
 	type item struct {
 		name  *Ident
 		typ   Expr
@@ -381,7 +382,7 @@ func (p *parser) params(closing Token, named bool) []*ParamDecl {
 		if closing == RBRACK && len(items) == 0 {
 			p.errorf(p.pos, "empty bracket parameters")
 		}
-		p.expectClosing(closing, "parameter list")
+		end = p.expectClosing(closing, "parameter list")
 	})
 
 	// Named: "a, b Nat" groups bare names with the next type.
@@ -397,7 +398,7 @@ func (p *parser) params(closing Token, named bool) []*ParamDecl {
 		for _, it := range items {
 			list = append(list, &ParamDecl{Type: it.typ})
 		}
-		return list
+		return list, end
 	}
 	var list []*ParamDecl
 	var names []*Ident
@@ -421,7 +422,7 @@ func (p *parser) params(closing Token, named bool) []*ParamDecl {
 			p.errorf(d.Names[0].Pos(), "level parameters must come first in brackets")
 		}
 	}
-	return list
+	return list, end
 }
 
 func asIdent(x Expr) *Ident {

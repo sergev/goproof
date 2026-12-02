@@ -228,7 +228,7 @@ func (p *parser) varDecl() *VarDecl {
 func (p *parser) varSpec() VarSpec {
 	pos, doc := p.pos, p.leadComment
 	if p.tok == LBRACK {
-		params := p.params(RBRACK, true)
+		params, _ := p.params(RBRACK, true) // at End() - 1
 		return &ImplicitVar{Span: p.span(pos), Doc: doc, Params: params}
 	}
 	names := p.identList()
@@ -324,7 +324,7 @@ func (p *parser) typeDecl() *TypeDecl {
 	p.expect(TYPE)
 	d := &TypeDecl{Name: p.ident()}
 	if p.tok == LBRACK {
-		d.Params = p.params(RBRACK, true)
+		d.Params, d.Rbrack = p.params(RBRACK, true)
 	}
 	pos := p.pos
 	switch p.tok {
@@ -335,7 +335,7 @@ func (p *parser) typeDecl() *TypeDecl {
 		p.next()
 		spec := &Inductive{}
 		if p.tok == LPAREN {
-			spec.Indices = p.params(RPAREN, false)
+			spec.Indices, spec.Rparen = p.params(RPAREN, false)
 		}
 		spec.Universe = p.universe()
 		p.body("constructor", func() {
@@ -409,10 +409,10 @@ func (p *parser) ctor() *Ctor {
 	pos, doc := p.pos, p.leadComment // before p.ident() clears it
 	c := &Ctor{Doc: doc, Name: p.ident()}
 	if p.tok == LBRACK {
-		c.Implicit = p.params(RBRACK, true)
+		c.Implicit, c.Rbrack = p.params(RBRACK, true)
 	}
 	if p.tok == LPAREN {
-		c.Fields = p.params(RPAREN, false)
+		c.Fields, c.Rparen = p.params(RPAREN, false)
 	}
 	if p.got(COLON) {
 		c.Result = p.expr()
@@ -549,7 +549,7 @@ func (p *parser) instanceDecl() *InstanceDecl {
 	p.expect(INSTANCE)
 	d := &InstanceDecl{Name: p.ident()}
 	if p.tok == LBRACK {
-		d.Params = p.params(RBRACK, true)
+		d.Params, d.Rbrack = p.params(RBRACK, true)
 	}
 	d.Type = p.headerExpr()
 	if p.tok != LBRACE {

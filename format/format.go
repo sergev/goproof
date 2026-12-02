@@ -384,14 +384,14 @@ func (p *printer) decl(d syntax.Decl) {
 	case *syntax.TypeDecl:
 		p.write("type " + d.Name.Name)
 		if d.Params != nil {
-			p.params("[", d.Params, "]")
+			p.params("[", d.Params, "]", d.Rbrack)
 		}
 		p.write(" ")
 		p.typeSpec(d.Spec)
 	case *syntax.InstanceDecl:
 		p.write("instance " + d.Name.Name)
 		if d.Params != nil {
-			p.params("[", d.Params, "]")
+			p.params("[", d.Params, "]", d.Rbrack)
 		}
 		p.write(" ")
 		p.expr(d.Type)
@@ -463,7 +463,7 @@ func (p *printer) varSpec(s syntax.VarSpec, grouped bool) {
 		}
 		p.expr(s.Type)
 	case *syntax.ImplicitVar:
-		p.params("[", s.Params, "]")
+		p.params("[", s.Params, "]", s.End()-1)
 	}
 	p.mark(s.End())
 }
@@ -476,7 +476,7 @@ func (p *printer) typeSpec(s syntax.TypeSpec) {
 	case *syntax.Inductive:
 		p.write("inductive")
 		if s.Indices != nil {
-			p.params("(", s.Indices, ")")
+			p.params("(", s.Indices, ")", s.Rparen)
 		}
 		p.universe(s.Universe)
 		p.write(" {")
@@ -485,10 +485,10 @@ func (p *printer) typeSpec(s syntax.TypeSpec) {
 			p.linebreak(c.Pos(), i == 0)
 			p.write(c.Name.Name)
 			if c.Implicit != nil {
-				p.params("[", c.Implicit, "]")
+				p.params("[", c.Implicit, "]", c.Rbrack)
 			}
 			if c.Fields != nil {
-				p.params("(", c.Fields, ")")
+				p.params("(", c.Fields, ")", c.Rparen)
 			}
 			if c.Result != nil {
 				p.cell()
@@ -559,27 +559,58 @@ func idents(ids []*syntax.Ident) string {
 
 func (p *printer) signature(sig *syntax.Signature) {
 	if sig.Implicit != nil {
-		p.params("[", sig.Implicit, "]")
+		p.params("[", sig.Implicit, "]", sig.Rbrack)
 	}
-	p.params("(", sig.Explicit, ")")
+	p.params("(", sig.Explicit, ")", sig.Rparen)
 }
 
-func (p *printer) params(open string, list []*syntax.ParamDecl, close string) {
+// params writes a parameter list, whose closer is at end. Comments in it
+// stay in it; a line comment before the closer needs a comma before it, or
+// the newline after it would end the last parameter.
+func (p *printer) params(open string, list []*syntax.ParamDecl, close string, end syntax.Pos) {
 	p.write(open)
 	for i, d := range list {
 		if i > 0 {
-			p.write(", ")
+			p.write(",")
 		}
-		p.write(idents(d.Names))
+		for j, id := range d.Names {
+			if j > 0 {
+				p.write(",")
+			}
+			p.at(id.Pos())
+			if i > 0 || j > 0 {
+				p.write(" ")
+			}
+			p.write(id.Name)
+		}
 		if d.Level {
 			p.write(" Level")
 		}
 		if d.Type != nil {
-			if d.Names != nil {
+			if d.Names != nil || i > 0 {
 				p.write(" ")
 			}
 			p.expr(d.Type)
 		}
 	}
+	if len(list) > 0 && p.lineCommentBefore(end) {
+		p.write(",")
+	}
+	p.flush(end)
 	p.write(close)
+	p.mark(end)
+}
+
+// lineCommentBefore reports whether a line comment is still to be written
+// before pos.
+func (p *printer) lineCommentBefore(pos syntax.Pos) bool {
+	for _, c := range p.comments[p.next:] {
+		if c.Pos() >= pos {
+			break
+		}
+		if strings.HasPrefix(c.Text, "//") {
+			return true
+		}
+	}
+	return false
 }
