@@ -1107,7 +1107,7 @@ theorem NatOp() op(2, 3) == 6 { rfl } // resolves Magma[Nat] through NatMul
 - **Classes with several constructors.** An inductive type marked `@class` (§6.10), such as `Decidable`, is a class too. An instance of it has a literal of one element, the value: `instance DecTrue Decidable[True] { IsTrue(True.Intro) }`.
 - **Name.** The name is required; without it, `instance X[A] …` would be ambiguous. An instance can be used by name, as a value or as a keyed bracket argument.
 - **Parameters.** An instance has bracket parameters only. Instance parameters among them, as `[A Monoid]`, are resolved recursively.
-- **Candidates.** Resolution considers the instances of the package and of every package it imports, directly or not, and the instances derived from them by embedding. Instances are checked before the declarations that do not depend on them, so an instance may be used before it is declared.
+- **Candidates.** Resolution considers the instances of the package and of every package it imports, directly or not, and the instances derived from them by embedding. Instances are checked before the declarations that do not depend on them, so an instance may be used before it is declared. Among themselves, instances are checked in source order, except that one whose declarations use the class of another instance of the package, as through an operator, is checked after it, unless that makes a cycle.
 - **Search.** Resolution is a depth-first search with backtracking, to a depth of 32. Instance parameters in scope come before declared instances. A problem waits until the class's arguments are known, at the latest until the end of the declaration.
 
 **Order.** Of several matching candidates, the first in this order is used, independent of source order:

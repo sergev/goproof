@@ -1,6 +1,7 @@
 package elab
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -20,25 +21,31 @@ type group struct {
 // first, so that resolution finds them in the declarations that do not
 // precede them by use (§6.8).
 func (c *checker) order() []*group {
+	core := c.coreObjects()
+	for _, d := range c.decls {
+		if d.obj != nil {
+			d.refs = c.refs(d)
+			if isInductive(d.obj) && core != nil && !slices.Contains(core, d.obj) {
+				d.refs = append(d.refs, core...)
+			}
+		}
+	}
 	var infos []*declInfo
 	index := map[*Object]int{}
-	for _, inst := range []bool{true, false} {
-		for _, d := range c.decls {
-			if d.obj != nil && (d.obj.Kind == ObjInstance) == inst {
-				index[d.obj] = len(infos)
-				infos = append(infos, d)
-			}
+	for _, d := range c.instanceOrder() {
+		index[d.obj] = len(infos)
+		infos = append(infos, d)
+	}
+	for _, d := range c.decls {
+		if d.obj != nil && d.obj.Kind != ObjInstance {
+			index[d.obj] = len(infos)
+			infos = append(infos, d)
 		}
 	}
 	n := len(infos)
 	edges := make([][]int, n)
 	self := make([]bool, n)
-	core := c.coreObjects()
 	for i, d := range infos {
-		d.refs = c.refs(d)
-		if isInductive(d.obj) && core != nil && !slices.Contains(core, d.obj) {
-			d.refs = append(d.refs, core...)
-		}
 		for _, obj := range d.refs {
 			if j, ok := index[obj]; ok {
 				edges[i] = append(edges[i], j)
@@ -62,6 +69,101 @@ func (c *checker) order() []*group {
 		g.recursive = g.recursive || self[i] || len(g.decls) > 1
 	}
 	return groups
+}
+
+// instanceOrder returns the instances of the package, the roots that
+// order visits first: in source order, except that an instance whose
+// declarations use the class of another instance comes after it, where
+// that makes no cycle. The use may be resolution, as of + in the function
+// that an instance names, which the references do not show (§6.8).
+func (c *checker) instanceOrder() []*declInfo {
+	var insts []*declInfo
+	byObj := map[*Object]*declInfo{}
+	for _, d := range c.decls {
+		if d.obj != nil {
+			byObj[d.obj] = d
+			if d.obj.Kind == ObjInstance {
+				insts = append(insts, d)
+			}
+		}
+	}
+	// uses[i]: the classes used by instance i and the declarations of
+	// the package it needs, transitively.
+	uses := make([]map[*Object]bool, len(insts))
+	for i, d := range insts {
+		uses[i] = map[*Object]bool{}
+		seen := map[*declInfo]bool{}
+		var visit func(d *declInfo)
+		visit = func(d *declInfo) {
+			if seen[d] {
+				return
+			}
+			seen[d] = true
+			for _, cl := range d.classes {
+				uses[i][cl] = true
+			}
+			for _, r := range d.refs {
+				if rd := byObj[r]; rd != nil && (rd == insts[i] || rd.obj.Kind != ObjInstance) {
+					visit(rd)
+				}
+			}
+		}
+		visit(d)
+	}
+	before := make([][]int, len(insts)) // before[i]: instances to visit first
+	for i := range insts {
+		for j, dj := range insts {
+			if cl := c.instanceClass(dj); i != j && cl != nil && uses[i][cl] {
+				if cli := c.instanceClass(insts[i]); cli == nil || !uses[j][cli] {
+					before[i] = append(before[i], j)
+				}
+			}
+		}
+	}
+	var out []*declInfo
+	done := make([]bool, len(insts))
+	onPath := make([]bool, len(insts))
+	var emit func(i int)
+	emit = func(i int) {
+		if done[i] || onPath[i] {
+			return
+		}
+		onPath[i] = true
+		for _, j := range before[i] {
+			emit(j)
+		}
+		onPath[i] = false
+		done[i] = true
+		out = append(out, insts[i])
+	}
+	for i := range insts {
+		emit(i)
+	}
+	return out
+}
+
+// instanceClass returns the class of an instance declaration, or nil.
+func (c *checker) instanceClass(d *declInfo) *Object {
+	id, ok := d.decl.(*syntax.InstanceDecl)
+	if !ok {
+		return nil
+	}
+	x := id.Type
+	for {
+		switch y := x.(type) {
+		case *syntax.Bracket:
+			x = y.X
+			continue
+		case *syntax.Paren:
+			x = y.X
+			continue
+		case *syntax.Name:
+			if o := c.lookup(y.Name); o != nil && o.class {
+				return o
+			}
+		}
+		return nil
+	}
 }
 
 // tarjan returns the strongly connected component of each node, numbered
@@ -146,7 +248,8 @@ func (c *checker) classify(g *group) bool {
 // refers to, in its signature and its body.
 func (c *checker) refs(di *declInfo) []*Object {
 	c.file = di.file
-	w := &refWalker{c: c, locals: map[string]int{}, seen: map[*Object]bool{}, vars: map[string]*variable{}}
+	w := &refWalker{c: c, locals: map[string]int{}, seen: map[*Object]bool{}, vars: map[string]*variable{}, ops: map[string]bool{}}
+	defer func() { di.classes = w.classes() }()
 	for _, v := range di.vars {
 		w.vars[v.id.Name] = v
 	}
@@ -215,6 +318,33 @@ func (c *checker) refs(di *declInfo) []*Object {
 	return w.out
 }
 
+// opClasses are the classes of the prelude behind operators (§5.7).
+var opClasses = map[syntax.BinaryOp]string{
+	syntax.Add: "Add", syntax.Sub: "Sub", syntax.Mul: "Mul", syntax.Div: "Div", syntax.Mod: "Mod", syntax.Pow: "Pow",
+	syntax.Lt: "LT", syntax.Gt: "LT", syntax.Le: "LE", syntax.Ge: "LE",
+}
+
+// classes returns the classes that the declaration walked uses: through
+// operators, their members, or by name.
+func (w *refWalker) classes() []*Object {
+	var out []*Object
+	seen := map[*Object]bool{}
+	add := func(o *Object) {
+		if o != nil && o.class && !seen[o] {
+			seen[o] = true
+			out = append(out, o)
+		}
+	}
+	for _, cl := range slices.Sorted(maps.Keys(w.ops)) {
+		add(w.c.universe[cl])
+	}
+	for _, o := range w.out {
+		add(o)
+		add(o.Parent)
+	}
+	return out
+}
+
 // refWalker finds references to package objects, skipping local names.
 type refWalker struct {
 	c      *checker
@@ -224,6 +354,7 @@ type refWalker struct {
 	out    []*Object
 	vars   map[string]*variable
 	types  map[string][]string // the head type names of locals, innermost last
+	ops    map[string]bool     // the classes of the operators used
 }
 
 func (w *refWalker) ref(obj *Object) {
@@ -428,8 +559,14 @@ func (w *refWalker) expr(e syntax.Expr) {
 			w.expr(el.Value)
 		}
 	case *syntax.Unary:
+		if e.Op == syntax.Neg {
+			w.ops["Neg"] = true
+		}
 		w.expr(e.X)
 	case *syntax.Binary:
+		if cl := opClasses[e.Op]; cl != "" {
+			w.ops[cl] = true
+		}
 		w.expr(e.X)
 		w.expr(e.Y)
 	case *syntax.FuncType:

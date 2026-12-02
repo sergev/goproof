@@ -94,6 +94,9 @@ type declInfo struct {
 	obj  *Object     // nil for directives
 	refs []*Object   // the package objects it refers to
 	vars []*variable // the variables in scope
+	// classes are the classes it uses, by operators, members, or names:
+	// it is checked after the package's instances of them, if it can be.
+	classes []*Object
 }
 
 // Check elaborates the files of one package, in order of their names, and
