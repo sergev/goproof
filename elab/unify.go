@@ -120,9 +120,10 @@ func (e *elab) constraintNotes(d *diag.Diagnostic, c constraint) {
 
 // unifier is one unification problem in progress.
 type unifier struct {
-	e      *elab
-	pos    syntax.Pos
-	approx bool // approximate instead of postponing
+	e         *elab
+	pos       syntax.Pos
+	approx    bool // approximate instead of postponing
+	reducible bool // unfold only class members at known instances
 }
 
 func (u *unifier) postpone(a, b *kernel.Expr) bool {
@@ -526,6 +527,9 @@ func (u *unifier) height(t *kernel.Expr) int {
 // kernel does, and then tries η for structures, proof irrelevance, and
 // postponement.
 func (u *unifier) lazyDelta(a, b *kernel.Expr) bool {
+	if u.reducible {
+		return u.reducibleDelta(a, b)
+	}
 	ha, hb := u.height(a), u.height(b)
 	var a2, b2 *kernel.Expr
 	switch {
@@ -561,6 +565,103 @@ func (u *unifier) lazyDelta(a, b *kernel.Expr) bool {
 			return false
 		}
 		return u.postpone(a, b)
+	}
+	return false
+}
+
+// reducibleDelta is lazyDelta for matching: definitions do not unfold,
+// except class members at known instances, and nothing is postponed.
+func (u *unifier) reducibleDelta(a, b *kernel.Expr) bool {
+	if a2 := u.e.unfoldMember(a); a2 != nil {
+		return u.unify(a2, b)
+	}
+	if b2 := u.e.unfoldMember(b); b2 != nil {
+		return u.unify(a, b2)
+	}
+	if b2 := u.equationStep(b); b2 != nil {
+		return u.unify(a, b2)
+	}
+	if a2 := u.equationStep(a); a2 != nil {
+		return u.unify(a2, b)
+	}
+	if ok, done := u.etaStruct(a, b); done {
+		return ok
+	}
+	if ok, done := u.etaStruct(b, a); done {
+		return ok
+	}
+	return u.proofIrrel(a, b)
+}
+
+// equationStep unfolds t, a term without metavariables, by one leaf
+// equation of a structurally recursive function, if its arguments select
+// one (§7.4): the result is the equation's right side, which is t by
+// computation. Otherwise nil.
+func (u *unifier) equationStep(t *kernel.Expr) *kernel.Expr {
+	f, _ := kernel.AppArgs(t)
+	if f.Kind() != kernel.KConst || u.e.hasMeta(t) {
+		return nil // a pattern is not unfolded: that would choose a case
+	}
+	obj := u.e.c.object(f.ConstName())
+	if obj == nil || obj.Kind != ObjFunc || !obj.recursive || obj.wf || u.e.eqStep {
+		return nil
+	}
+	u.e.eqStep = true
+	defer func() { u.e.eqStep = false }()
+	for _, eq := range u.e.unfoldEquations(obj) {
+		if eq.Name == "Unfold" {
+			continue
+		}
+		d, ok := u.e.c.env.Lookup(eq.KName)
+		if !ok {
+			continue
+		}
+		mk := u.e.mark()
+		ctx := u.e.matchContext(t)
+		var ls []*kernel.Level
+		for range d.LevelParams() {
+			ls = append(ls, u.e.newLevelMeta(u.pos, "u", "a universe level of "+eq.Name))
+		}
+		ty := kernel.InstantiateLevelParams(d.Type(), d.LevelParams(), ls)
+		for ty.Kind() == kernel.KPi {
+			ty = kernel.Instantiate(ty.Body(), u.e.addMeta(ty.Type(), ctx, u.pos, ty.Name(), "the argument "+ty.Name()+" of "+eq.Name))
+		}
+		_, args := kernel.AppArgs(ty)
+		if len(args) == 3 && selects(u.e, args[1]) && u.e.match(u.pos, args[1], t) {
+			return u.e.instantiate(args[2])
+		}
+		u.e.undo(mk)
+	}
+	return nil
+}
+
+// matchContext returns the context for metavariables that match t: the
+// scope, and the free variables of t outside it.
+func (e *elab) matchContext(t *kernel.Expr) []*kernel.Expr {
+	var ctx []*kernel.Expr
+	in := map[uint64]bool{}
+	for _, b := range e.scope {
+		ctx = append(ctx, b.fvar)
+		in[b.fvar.ID()] = true
+	}
+	forEachExpr(t, func(x *kernel.Expr) bool {
+		if x.Kind() == kernel.KFVar && e.metaOf(x) == nil && !in[x.ID()] {
+			in[x.ID()] = true
+			ctx = append(ctx, x)
+		}
+		return true
+	})
+	return ctx
+}
+
+// selects reports whether some argument of an equation's left side is a
+// pattern other than a variable: a constructor or a literal.
+func selects(e *elab, lhs *kernel.Expr) bool {
+	_, args := kernel.AppArgs(lhs)
+	for _, a := range args {
+		if f, _ := kernel.AppArgs(a); e.metaOf(f) == nil {
+			return true
+		}
 	}
 	return false
 }

@@ -723,6 +723,7 @@ func (c *checker) leafEquations(ms []*member, wf bool) {
 		if m.thm {
 			continue
 		}
+		m.di.obj.wf = wf
 		q := &eqns{c: c, e: m.e, obj: m.di.obj, lps: m.lps, wf: wf, tc: c.env.NewTypeChecker(m.lps)}
 		for _, p := range m.lps {
 			q.ls = append(q.ls, kernel.LParam(p))

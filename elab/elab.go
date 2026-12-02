@@ -201,9 +201,17 @@ func (c *checker) object(n kernel.Name) *Object {
 	obj := scope[parts[0]]
 	for _, p := range parts[1:] {
 		if obj == nil {
-			return nil
+			break
 		}
 		obj = obj.Members[p]
+	}
+	if obj == nil && len(parts) > 1 {
+		// A method, declared on a type possibly of another package.
+		for _, ms := range pkg.Methods {
+			if m := ms[parts[len(parts)-1]]; m != nil && m.KName == n {
+				return m
+			}
+		}
 	}
 	return obj
 }

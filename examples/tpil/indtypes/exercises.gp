@@ -50,6 +50,7 @@ theorem ZeroMul(n MyNat) MyNat.Zero * n == MyNat.Zero {
 }
 
 theorem MulOne(m MyNat) m * One == m {
+	unfold One
 	rewrite MulSucc, MulZero, ZeroAdd
 }
 

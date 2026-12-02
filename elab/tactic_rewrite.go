@@ -124,7 +124,9 @@ func (e *elab) abstractRule(st *proofState, q *eqRule, t *kernel.Expr, pos synta
 }
 
 // matchKeyed unifies a pattern with a term of the same head: argument by
-// argument, so that the head is not unfolded to make them match.
+// argument, so that the head is not unfolded to make them match. Like
+// Lean's kabstract, it unfolds no definitions but class members, and a
+// match that leaves a problem postponed is no match.
 func (e *elab) matchKeyed(pos syntax.Pos, p, t *kernel.Expr) bool {
 	f, as := kernel.AppArgs(p)
 	g, bs := kernel.AppArgs(t)
@@ -137,17 +139,40 @@ func (e *elab) matchKeyed(pos syntax.Pos, p, t *kernel.Expr) bool {
 		if u := e.unfoldMember(t); u != nil {
 			return e.matchKeyed(pos, p, u)
 		}
-		return e.unify(pos, p, t)
+		return e.match(pos, p, t)
 	}
-	if e.metaOf(f) != nil || len(as) != len(bs) {
-		return e.unify(pos, p, t)
+	if e.metaOf(f) != nil {
+		return e.match(pos, p, t)
+	}
+	if len(as) != len(bs) {
+		return false
 	}
 	mk := e.mark()
-	for i := range as {
-		if !e.unify(pos, as[i], bs[i]) {
-			e.undo(mk)
-			return false
-		}
+	ok := true
+	switch f.Kind() {
+	case kernel.KProj:
+		ok = e.match(pos, f.Arg(), g.Arg())
+	case kernel.KConst:
+		u := unifier{e: e, pos: pos, reducible: true}
+		ok = u.levels(f.Levels(), g.Levels()) && len(e.mctx.postponed) == len(mk.postponed)
+	}
+	for i := 0; ok && i < len(as); i++ {
+		ok = e.match(pos, as[i], bs[i])
+	}
+	if !ok {
+		e.undo(mk)
+	}
+	return ok
+}
+
+// match unifies a and b for matching: in reducible mode, with nothing
+// postponed.
+func (e *elab) match(pos syntax.Pos, a, b *kernel.Expr) bool {
+	mk := e.mark()
+	u := unifier{e: e, pos: pos, reducible: true}
+	if !u.unify(e.instantiate(a), e.instantiate(b)) || len(e.mctx.postponed) > len(mk.postponed) {
+		e.undo(mk)
+		return false
 	}
 	return true
 }

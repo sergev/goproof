@@ -14,6 +14,7 @@ type elab struct {
 	scope   []binding
 	mctx    metaCtx
 	pending []pending // postponed elaboration
+	eqStep  bool      // matching an equation's left side (equationStep)
 	// resuming is set while pending elaboration resumes, and final at the
 	// end of the declaration, when nothing waits any more.
 	resuming, final bool

@@ -1396,7 +1396,7 @@ theorem Ap(a, b, c Prop, f a -> b, g b -> c, ha a) c {
 **`rewrite`**: `rewrite h1, <-h2` and `rewrite h at h3, h4`
 
 - **Effect.** Each rule is an equation `a == b`, an equivalence `a <-> b`, or a lemma ending in one, whose parameters are filled in by the first match. The rule replaces every occurrence of `a` with `b`, or of `b` with `a` with `<-`. Rules apply in order, to the target, or with `at` to the named hypotheses. Then `rewrite` tries `rfl`.
-- **Matching.** The first match is found among the subterms, outermost first. A subterm matches if it has the head of `a` and its arguments unify with `a`'s, without unfolding the head. All its occurrences are replaced.
+- **Matching.** The first match is found among the subterms, outermost first. A subterm matches if it has the head of `a`, with as many arguments, and its arguments unify with `a`'s without unfolding definitions, as Lean's `rw` does. Two exceptions unfold: a class member at a known instance, as `a + b` on `Int` is `Int.Add(a, b)`; and a call of a structurally recursive function whose arguments select one of its equations (§8.6), which takes that step, as `compile(Plus(a, b), c)` is `compile(a, compile(b, c))`. A projection `p.f` matches only the same projection of a value that matches `p`. A candidate that unifies only by postponing a problem is no match. All occurrences of the match are replaced. `simp` matches its rules the same way.
 - **Equivalences** are turned into equations by the axiom `Propext` of `std/logic` (§8.7), which must be in the environment: import `std/logic`, or `_ "std/logic"` if nothing else of it is used.
 - **Fails if** the left side does not occur, or replacing it makes the goal ill-typed.
 

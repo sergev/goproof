@@ -61,6 +61,7 @@ type Object struct {
 
 	state     objState
 	recursive bool // compiled by recursion (§6.9)
+	wf        bool // by well-founded recursion
 	noUnfold  bool // its case tree has a split that the equations cannot state
 }
 

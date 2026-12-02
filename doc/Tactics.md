@@ -94,7 +94,7 @@ Notes:
 `rewrite h` replaces the left side of an equation `a == b` by its right side, in the target or in hypotheses (`tactic_rewrite.go`).
 
 1. **The rule.** The term `h` is elaborated, and its parameters become metavariables, so that a lemma like `AddComm(m, n)` can be used without arguments. An equivalence `p <-> q` becomes the equation `p == q` through the axiom `Propext`, which must be in the environment. With `<-`, the equation is reversed.
-2. **The match** (`abstractRule`). The subterms of the target are searched, outermost first, for one with the head of `a` whose arguments unify with `a`'s (`matchKeyed`). The head is not unfolded, so `rewrite` does not find matches hidden behind definitions. The first match fills in the rule's parameters.
+2. **The match** (`abstractRule`). The subterms of the target are searched, outermost first, for one with the head of `a`, the same number of arguments, and arguments that unify with `a`'s (`matchKeyed`). Matching unifies in reducible mode (`match`, `unifier.reducible`): definitions do not unfold, except class members at known instances (`unfoldMember`) and one leaf equation of a structurally recursive function applied to a term without metavariables whose arguments select it (`equationStep`). A projection's value is matched too. A candidate that would leave a problem postponed is rejected, and the search goes on. The first match fills in the rule's parameters.
 3. **The motive.** Every occurrence of the matched `a` is replaced by a new variable `x`, giving the motive `λ(x). target[a := x]`.
 4. **The proof.** The new goal is `motive(b)`. The old goal is assigned the *transport* `Eq.Rec(motive', ?n, Eq.Symm(h))`, which turns a proof of `motive(b)` into a proof of `motive(a)`.
 5. **rfl.** At the end, `rewrite` tries `rfl` on the new goal.
@@ -168,7 +168,7 @@ If it reduces to `false`, `P` is false. If it does not reduce, the message says 
 **Applying a rule** (`rewriteTop`):
 
 1. Instantiate the rule with fresh metavariables for its parameters.
-2. Match its left side against the term, head first, without unfolding the head (`matchKeyed`).
+2. Match its left side against the term, head first, in reducible mode, as `rewrite` does (`matchKeyed`).
 3. **Discharge** the hypotheses that the match left open: by a hypothesis in scope, or by `simp` itself, to a depth of 2.
 4. **Permutations.** If the rule only permutes its parameters, as `AddComm`, apply it only when the result is smaller in a fixed order of terms (`termLess`: by size, then by printing). This keeps `simp` from looping on commutativity.
 5. Skip the rule if a metavariable remains or nothing changes; otherwise count a step. After 5,000 steps, `simp` fails.
