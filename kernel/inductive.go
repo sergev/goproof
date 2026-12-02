@@ -67,6 +67,7 @@ func (env *Env) AddInductive(lparams []string, nparams int, types []IndType) (er
 	ic.checkTypes()
 	ic.checkCtors()
 	ic.addRecursors()
+	env.record(Record{Kind: RecInductive, Name: types[0].Name, LevelParams: lparams, NumParams: nparams, Types: slices.Clone(types)})
 	return nil
 }
 

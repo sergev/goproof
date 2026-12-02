@@ -49,6 +49,7 @@ type Env struct {
 	decls    map[Name]*Decl
 	natReady bool // InitNat has run
 	strReady bool // InitString has run
+	records  []Record
 }
 
 // NewEnv returns an empty environment.
@@ -127,6 +128,7 @@ func (env *Env) AddAxiom(n Name, lparams []string, ty *Expr) (err error) {
 	defer catch(&err)
 	env.checkHeader(n, lparams, ty)
 	env.decls[n] = &Decl{kind: DAxiom, name: n, lparams: lparams, ty: ty}
+	env.record(Record{Kind: RecAxiom, Name: n, LevelParams: lparams, Type: ty})
 	return nil
 }
 
@@ -137,6 +139,7 @@ func (env *Env) AddDefinition(n Name, lparams []string, ty, val *Expr) (err erro
 	c := env.checkHeader(n, lparams, ty)
 	c.checkValue(ty, val)
 	env.decls[n] = &Decl{kind: DDef, name: n, lparams: lparams, ty: ty, val: val, height: env.height(val)}
+	env.record(Record{Kind: RecDefinition, Name: n, LevelParams: lparams, Type: ty, Value: val})
 	return nil
 }
 
@@ -149,6 +152,7 @@ func (env *Env) AddTheorem(n Name, lparams []string, ty, val *Expr) (err error) 
 	}
 	c.checkValue(ty, val)
 	env.decls[n] = &Decl{kind: DThm, name: n, lparams: lparams, ty: ty, val: val}
+	env.record(Record{Kind: RecTheorem, Name: n, LevelParams: lparams, Type: ty, Value: val})
 	return nil
 }
 

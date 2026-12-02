@@ -49,10 +49,10 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `#axioms Em` shows `Choice`, `Propext`, and `Quot.Sound`, and the test passes.
 
 ## T6. Recording and replaying declarations
-- [ ] The kernel records each declaration it adds, in order, with the arguments of its `Add` call (`AddAxiom`, `AddDefinition`, `AddTheorem`, `AddInductive`, and the built-ins).
-- [ ] Encode and decode such a record, with the terms and levels in it, using the standard library only (`encoding/gob` or a format of our own).
-- [ ] Replay a record into an environment through the `Add` methods, so that the kernel checks every declaration again.
-- [ ] Kernel tests:
+- [x] The kernel records each declaration it adds, in order, with the arguments of its `Add` call (`AddAxiom`, `AddDefinition`, `AddTheorem`, `AddInductive`, and the built-ins).
+- [x] Encode and decode such a record, with the terms and levels in it, using the standard library only (`encoding/gob` or a format of our own).
+- [x] Replay a record into an environment through the `Add` methods, so that the kernel checks every declaration again.
+- [x] Kernel tests:
   - replaying a package's record gives the same declarations;
   - a record changed to an ill-typed one is rejected.
 - Done when: the tests pass, and the kernel change is small.
