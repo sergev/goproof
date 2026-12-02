@@ -68,8 +68,8 @@ Do the tasks in order. Each one ends with something tested.
   - a corrupted `.gpo` is ignored.
 
 ## T8. Tests
-- [ ] Multi-package tests of the elaborator, with modules in `elab/testdata` or the loader's testdata.
-- [ ] A fuzz target, or seeds, for the decoder of `.gpo` files: it never panics, and what it accepts the kernel checks.
+- [x] Multi-package tests of the elaborator, with modules in `elab/testdata` or the loader's testdata.
+- [x] A fuzz target, or seeds, for the decoder of `.gpo` files: it never panics, and what it accepts the kernel checks.
 - Done when:
   - `go test ./...` passes;
   - the examples are formatted;

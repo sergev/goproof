@@ -223,3 +223,5 @@ func viewOf(o encObject) elab.ObjectView {
 	}
 	return v
 }
+
+func readFile(name string) ([]byte, error) { return os.ReadFile(name) }
