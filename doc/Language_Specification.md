@@ -696,7 +696,7 @@ Declaration   = VarDecl | FuncDecl | TheoremDecl | AxiomDecl | TypeDecl | Instan
 Packages and imports work as in Go:
 
 - **Packages.** A package is a directory of `.gp` files with the same package clause. Package names are lowercase by convention.
-- **Modules.** A *module* is a directory tree with a file `goproof.mod` at its root. The file holds one line, `module <path>`, possibly followed by `//` comments; the path must not start with `std`. A package's import path is the module path followed by the package's directory relative to the root: in module `example.com/proofs`, the directory `algebra/group` is the package `"example.com/proofs/algebra/group"`. There are no versions, and nothing is downloaded. Outside a module, a package may import only the standard library.
+- **Modules.** A *module* is a directory tree with a file `goproof.mod` at its root. The file holds one line, `module <path>`, possibly followed by `//` comments; the path must not start with `std`. A package's import path is the module path followed by the package's directory relative to the root: in module `example.com/proofs`, the directory `algebra/group` is the package `"example.com/proofs/algebra/group"`. There are no versions, and nothing is downloaded. Outside a module, a package may import only the standard library, and its import path is its name.
 - **Import paths.** Paths that start with `std/` name the standard library, which the checker carries with it (§9). Other paths name packages of the current module.
 - **Import names.** An import declares the package's name in the file's scope, or the given alias: `import l "std/list"`. With `.`, the exported names of the package are declared in the file's scope directly. With `_`, the package is imported only for its instances and methods.
 - **The prelude.** Every package sees the prelude, `std/prelude`, which cannot be imported (§6.13).
@@ -1244,7 +1244,7 @@ A *universe block* encloses all packages. It holds the declarations of the prelu
 | `Nonempty`, `Decidable` (class; constructors `IsFalse`, `IsTrue`) | inhabitedness and decidability |
 | `Bool` (`false`, `true`), `and`, `or`, `not`, `decide` | Booleans |
 | `Nat` (`Zero`, `Succ`) | natural numbers |
-| `Int` (`OfNat`, `NegSucc`) | integers: `OfNat(n)` is `n`, `NegSucc(n)` is `-(n + 1)` |
+| `Int` (`OfNat`, `NegSucc`; methods `Neg`, `Add`, `Sub`, `Mul`), `NonNeg` | integers: `OfNat(n)` is `n`, `NegSucc(n)` is `-(n + 1)`. `a <= b` is `NonNeg(b - a)`, and `a < b` is `a + 1 <= b` |
 | `List` (`Nil`, `Cons`) | lists |
 | `Char` (`OfNat`, field `val`), `String` (field `data`, a `List[Char]`) | characters and strings |
 | `Prod` (fields `fst`, `snd`), `Sigma`, `PSigma`, `PSum`, `ULift`, `PUnit`, `PProd`, `Quot` | pairs, dependent pairs, sums, universe lifting, units, quotients |

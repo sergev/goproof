@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Goproof is a proof assistant with Go-like syntax. It is based on dependent type theory, in the spirit of Lean 4. The language is specified in [doc/spec.md](doc/spec.md), with examples in `examples/`. Implementation follows [Roadmap.md](Roadmap.md). The current milestone's tasks are in `todoN.md`, with task IDs `T1`, `T2`, and so on.
+Goproof is a proof assistant with Go-like syntax. It is based on dependent type theory, in the spirit of Lean 4. The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md) ("the spec"; it replaces the draft `doc/spec.md`, with the same section numbers), with examples in `examples/`. Implementation follows [Roadmap.md](Roadmap.md). The current milestone's tasks are in `todoN.md`, with task IDs `T1`, `T2`, and so on.
 
-doc/spec.md is the source of truth for the language, and Roadmap.md for milestones (M1–M11 done; M12–M16 short-term, then long-term items). Refer to milestones by ID (for example "M2 kernel"). When a design decision changes, update the spec, and Roadmap.md if it affects the plan.
+The spec is the source of truth for the language, and Roadmap.md for milestones (M1–M11 done; M12–M16 short-term, then long-term items). Refer to milestones by ID (for example "M2 kernel"). When a design decision changes, update the spec, and Roadmap.md if it affects the plan.
 
 ## Fixed design decisions
 
@@ -89,7 +89,7 @@ go vet ./...
 
 The abstract syntax of the language is in `doc/grammar.asdl`, and the AST of the package `syntax/` in `doc/ast.asdl`. Keep both in sync with the implementation as it develops, in the same commit as the code change:
 - **`doc/ast.asdl`** changes with every change to the AST types in Go.
-- **`doc/grammar.asdl`** changes with every change to the syntax, together with the EBNF in `doc/spec.md`.
+- **`doc/grammar.asdl`** changes with every change to the syntax, together with the EBNF in the spec.
 
 After changing either, validate it (needs the Python package `pyasdl`):
 
@@ -105,4 +105,4 @@ Fuzz only with CPU and memory limits; an unbounded run can exhaust the machine:
 
 The same limits apply to `-fuzz=FuzzParse ./syntax/`, `-fuzz=FuzzFormat ./format/`, and `-fuzz=FuzzCheck ./elab/`.
 
-Parser and formatter tests include golden tests over `syntax/testdata/*.gp` and `format/testdata/*.gp`, and the elaborator's tests check `elab/testdata/*.gp`, with the output of directives in `.out` files; regenerate them with `go test ./syntax ./format ./elab -update` and review the diff. The examples must be formatted: `go run ./cmd/goproof fmt -l examples` prints nothing. The examples in `examples/` must check as one package. The negative examples in `examples/errors/` are checked file by file against their `// ERROR "regexp"` comments, following the Go compiler's test convention (see `examples/errors/README.md`). The end-to-end check is `goproof check std/...`, which must pass with no `sorry`; `cmd/goproof`'s `TestExamples` checks `examples/` as one package. Run checks that evaluate (`#eval`, the examples, `std/...`) under `ulimit -v` and a `timeout`, like fuzzing: kernel reduction can exhaust memory. Multi-package tests use modules in `elab/testdata/mods` and `examples/errors/multi`.
+Parser and formatter tests include golden tests over `syntax/testdata/*.gp` and `format/testdata/*.gp`, and the elaborator's tests check `elab/testdata/*.gp`, with the output of directives in `.out` files; regenerate them with `go test ./syntax ./format ./elab -update` and review the diff. The examples must be formatted: `go run ./cmd/goproof fmt -l examples` prints nothing. The examples in `examples/` must check as one package. The negative examples in `examples/errors/` are checked file by file against their `// ERROR "regexp"` comments, following the Go compiler's test convention (see `examples/errors/README.md`). The spec's ```go examples are checked and must be formatted (`TestSpecification` in `cmd/goproof`); mark a block with `<!-- fragment -->`, `<!-- errors -->`, or `<!-- continue -->` on the line before it. `make -C doc` builds the PDFs (pandoc and typst) and the SVG figures, drawn by `doc/figures/*.py`; commit the SVGs, not the PDFs. The end-to-end check is `goproof check std/...`, which must pass with no `sorry`; `cmd/goproof`'s `TestExamples` checks `examples/` as one package. Run checks that evaluate (`#eval`, the examples, `std/...`) under `ulimit -v` and a `timeout`, like fuzzing: kernel reduction can exhaust memory. Multi-package tests use modules in `elab/testdata/mods` and `examples/errors/multi`.
