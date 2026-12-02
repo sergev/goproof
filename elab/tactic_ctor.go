@@ -153,6 +153,12 @@ func (e *elab) noConfusion(eq []*kernel.Expr, h, target *kernel.Expr, u *kernel.
 	if ca == nil || cb == nil || *ca == *cb {
 		return nil
 	}
+	return e.noConfusionApp(eq, h, target, u, pos)
+}
+
+// noConfusionApp is T.NoConfusion(target, a, b, h), of type
+// T.NoConfusionType(target, a, b), for h: a == b, or nil.
+func (e *elab) noConfusionApp(eq []*kernel.Expr, h, target *kernel.Expr, u *kernel.Level, pos syntax.Pos) *kernel.Expr {
 	tf, targs := kernel.AppArgs(e.whnf(pos, eq[0]))
 	if tf.Kind() != kernel.KConst {
 		return nil

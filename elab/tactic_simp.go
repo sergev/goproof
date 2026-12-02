@@ -215,12 +215,7 @@ func (s *simpRun) congr(t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 		if p == nil {
 			continue
 		}
-		x := kernel.NewLocal("x", kernel.BDefault, aty)
-		ctx := append(append(append([]*kernel.Expr{}, cur[:i]...), x), cur[i+1:]...)
-		motive := kernel.LamOver([]*kernel.Expr{x}, kernel.App(f, ctx...))
-		cur[i] = a2
-		next := kernel.App(f, cur...)
-		step := kernel.App(preludeConst("CongrArg", e.sortOfType(s.pos, aty), lr), aty, resTy, a, a2, motive, p)
+		next, step := s.congrArg(f, cur, i, a2, p, aty, resTy, lr)
 		proof = eqTrans(resTy, lr, t, prev, next, proof, step)
 		prev = next
 	}
@@ -228,6 +223,18 @@ func (s *simpRun) congr(t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 		return t, nil
 	}
 	return prev, proof
+}
+
+// congrArg replaces cur[i], of type aty, by a2, given p: cur[i] == a2. It
+// returns f(cur...) after the change, and a proof of the equation.
+func (s *simpRun) congrArg(f *kernel.Expr, cur []*kernel.Expr, i int, a2, p, aty, resTy *kernel.Expr, lr *kernel.Level) (*kernel.Expr, *kernel.Expr) {
+	a := cur[i]
+	x := kernel.NewLocal("x", kernel.BDefault, aty)
+	ctx := append(append(append([]*kernel.Expr{}, cur[:i]...), x), cur[i+1:]...)
+	motive := kernel.LamOver([]*kernel.Expr{x}, kernel.App(f, ctx...))
+	cur[i] = a2
+	step := kernel.App(preludeConst("CongrArg", s.e.sortOfType(s.pos, aty), lr), aty, resTy, a, a2, motive, p)
+	return kernel.App(f, cur...), step
 }
 
 // rewriteTop rewrites t at its head by one rule: with an equation, or, if
@@ -302,7 +309,10 @@ func (s *simpRun) prop(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	for {
 		u, h := s.rewriteTop(cur, true)
 		if h == nil {
-			break
+			if u, h = s.ctorEq(cur); h == nil {
+				break
+			}
+			s.step()
 		}
 		proof = iffTrans(p, cur, u, proof, h)
 		v, q := s.propCongr(u)

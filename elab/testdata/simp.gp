@@ -88,3 +88,30 @@ theorem groundAt(n Nat, h n == 2 + 3) n == 5 {
 	simp at h
 	exact h
 }
+
+// Equations between constructors: different ones are False, the same
+// one is the equations of its fields.
+theorem ctorNe(xs List[Nat]) List.Cons(1, xs) != List.Nil && 0 + 5 == 5 { simp }
+
+theorem succNe(n Nat) n + 1 != 0 { simp }
+
+theorem ctorAt(xs List[Nat], h List.Cons(1, xs) == List.Nil) False { simp at h }
+
+theorem injAt(x, y Nat, s, t List[Nat], h List.Cons(x, s) == List.Cons(y, t)) x == y {
+	simp at h
+	exact h.left
+}
+
+theorem injField(xs List[Nat]) List.Cons(1, xs) != List.Cons(2, xs) { simp }
+
+theorem injIff(xs, ys List[Nat]) (List.Cons(1, xs) == List.Cons(1, ys)) <-> xs == ys { simp }
+
+type pair struct {
+	a Nat
+	b Bool
+}
+
+theorem injStruct(x, y Nat, h pair.Mk(x, true) == pair.Mk(y, true)) x == y {
+	simp at h
+	exact h
+}

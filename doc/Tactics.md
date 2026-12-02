@@ -23,7 +23,7 @@ The tactics are about 3,600 lines of Go, in `elab/tactic*.go`, and about 900 lin
 | `tactic_rewrite.go`, `tactic_unfold.go` | `rewrite`, `unfold` |
 | `tactic_cases.go`, `tactic_induction.go` | `cases`, destructuring, `induction` |
 | `tactic_calc.go` | `calc` |
-| `tactic_decide.go`, `tactic_simp.go`, `simpset.go` | `decide`, `simp` and its rule sets |
+| `tactic_decide.go`, `tactic_simp.go`, `simp_ctor.go`, `simpset.go` | `decide`, `simp` and its rule sets |
 | `tactic_omega.go`, `tactic_auto.go` | `omega`, `auto` |
 
 ## 2. The proof state
@@ -161,7 +161,7 @@ If it reduces to `false`, `P` is false. If it does not reduce, the message says 
 | `!p` | `p <-> False`, by `IffFalseIntro` |
 | `p`, another proposition | `p <-> True`, by `IffTrueIntro` |
 
-**Propositions** (`prop`). A proposition is simplified inside first (`propCongr`): the operands of `&&`, `||`, `!`, `->`, `<->`, each with its congruence lemma, and the two sides of `==`, as terms. Then its head is rewritten by an `<->` or `==` rule, as long as one applies, simplifying inside again after each step. Last, a closed decidable proposition is decided to `True` or `False` (`decided`).
+**Propositions** (`prop`). A proposition is simplified inside first (`propCongr`): the operands of `&&`, `||`, `!`, `->`, `<->`, each with its congruence lemma, and the two sides of `==`, as terms. Then its head is rewritten by an `<->` or `==` rule, as long as one applies, simplifying inside again after each step; an equation between constructors counts as a rule (`ctorEq`). Different constructors give `False`, by `IffFalseIntro` and `T.NoConfusion`. The same constructor gives the conjunction of its fields' equations, proofs skipped: `T.NoConfusion` proves one direction, and a chain of `CongrArg` steps the other. A field whose type depends on an earlier one would need `HEq`, so such a constructor is left alone. Last, a closed decidable proposition is decided to `True` or `False` (`decided`).
 
 **Terms** (`term`). A term is simplified bottom-up (`congr`): the arguments of an application that are not types, proofs, instance arguments, or arguments that later types depend on. Then closed arithmetic on `Nat` literals is computed (`ground`), and the head is rewritten by `==` rules to a fixed point. Results are memoized per term.
 

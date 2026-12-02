@@ -20,3 +20,13 @@ theorem loops(a, b Nat, h1 a == b, h2 b == a) a == b + 0 {
 theorem noProgressAt(n Nat, h n == n + 1) False {
 	simp at h // ERROR "simp made no progress at h"
 }
+
+// Injectivity needs HEq when a field's type depends on an earlier field.
+type vec[A Type] inductive(n Nat) {
+	Nil                     : vec[A](0)
+	Cons(x A, xs vec[A](n)) : vec[A](n + 1)
+}
+
+theorem vecInj(n, x, y Nat, s, t vec[Nat](n), h vec.Cons(x, s) == vec.Cons(y, t)) x == y {
+	simp at h // ERROR "simp made no progress at h"
+}

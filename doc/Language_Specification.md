@@ -1553,6 +1553,7 @@ Location   = "at" IdentifierList .
 - **Conditional rules.** A rule with hypotheses applies when they follow from hypotheses in scope or from `simp`, to a depth of 2.
 - **Permutations.** A rule that only permutes its parameters, as `AddComm`, applies only when it makes the term smaller in a fixed order, so it cannot loop.
 - **Computation.** Closed arithmetic on `Nat` literals is computed, and closed decidable propositions are decided.
+- **Constructors.** An equation between different constructors, as `Cons(x, s) == Nil` or `n + 1 == 0`, becomes `False`. One between the same constructor, as `Cons(x, s) == Cons(y, t)`, becomes the equations of its fields that are not proofs, `x == y && s == t`, unless a field's type depends on an earlier field. Both are proved by `T.NoConfusion` (§8.4).
 - **Fails if** nothing changes, or after 5000 rewrites.
 
 ```go
