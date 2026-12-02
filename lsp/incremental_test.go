@@ -75,6 +75,7 @@ func TestIncremental(t *testing.T) {
 	}
 	for _, name := range files {
 		t.Run(filepath.Base(filepath.Dir(name))+"/"+filepath.Base(name), func(t *testing.T) {
+			t.Parallel()
 			path, _ := filepath.Abs(name)
 			src, err := os.ReadFile(path)
 			if err != nil {

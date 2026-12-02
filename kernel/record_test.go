@@ -152,3 +152,58 @@ func TestTruncateAgain(t *testing.T) {
 		t.Error("Readd of B after an Add")
 	}
 }
+
+// FuzzReadd runs sequences of Add, Truncate, and Readd, with records seen
+// before or changed: whatever the sequence, the records of the environment
+// must replay, checked, into a fresh one, since Readd may only put back
+// what was checked in the same place.
+func FuzzReadd(f *testing.F) {
+	f.Add([]byte{0, 0, 0, 1, 1, 0, 2, 0, 2, 1})
+	f.Add([]byte{0, 0, 0, 1, 0, 2, 1, 0, 2, 2, 2, 0})
+	f.Add([]byte{0, 1, 3, 0, 1, 0, 2, 3, 1, 1, 2, 4})
+	f.Fuzz(func(t *testing.T, data []byte) {
+		env := preludeEnv(t)
+		base := len(env.Records())
+		idNat := lam("n", nat, func(x *Expr) *Expr { return x })
+		zero := lam("n", nat, func(*Expr) *Expr { return cn("Nat.Zero") })
+		vals := []*Expr{idNat, zero, nat} // nat is ill-typed as a value
+		names := []Name{nm("A"), nm("B"), nm("C")}
+		var seen []Record
+		for i := 0; i+1 < len(data) && i < 64; i += 2 {
+			op, arg := data[i]%4, int(data[i+1])
+			switch op {
+			case 0:
+				env.AddDefinition(names[arg%3], nil, arrow(nat, nat), vals[arg/3%3])
+			case 1:
+				env.Truncate(base + arg%(len(env.Records())-base+1))
+			case 2:
+				var r Record
+				if len(seen) > 0 && arg%4 != 3 {
+					r = seen[arg%len(seen)]
+				} else {
+					r = Record{Kind: RecDefinition, Name: names[arg%3], Type: arrow(nat, nat), Value: vals[arg/3%3]}
+				}
+				env.Readd(r)
+			case 3:
+				env.AddAxiom(names[arg%3], nil, prop)
+			}
+			seen = append(seen, env.Records()[base:]...)
+			if len(seen) > 32 {
+				seen = seen[len(seen)-32:]
+			}
+		}
+		fresh := preludeEnv(t)
+		for _, r := range env.Records()[base:] {
+			if err := fresh.Replay(r); err != nil {
+				t.Fatalf("record %s does not replay: %v", r.Name, err)
+			}
+		}
+		for _, r := range env.Records()[base:] {
+			a, _ := env.Lookup(r.Name)
+			b, _ := fresh.Lookup(r.Name)
+			if a == nil || b == nil || !Equal(a.Type(), b.Type()) {
+				t.Fatalf("%s differs after replay", r.Name)
+			}
+		}
+	})
+}

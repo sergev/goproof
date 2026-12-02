@@ -31,7 +31,7 @@ theorem ZeroAdd(n Nat) add(Zero, n) == n {
 
 ## Status
 
-The checker works. A small trusted kernel, the elaborator, and tactics are in place, including the automation `simp`, `decide`, `omega`, and `auto`. A standard library is in [std/](std/): lists, options, finite numbers, orders, divisibility and primes, and sets, with the laws to prove textbook facts about them, as the [exercises](examples/exercises/) do. To start, read the [tutorial](doc/Tutorial.md). The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md), with examples in [examples/](examples/). The trusted kernel is described in [doc/Kernel.md](doc/Kernel.md), the elaborator in [doc/Elaborator.md](doc/Elaborator.md), and the tactics in [doc/Tactics.md](doc/Tactics.md). Words that may be new to Go programmers are explained in [doc/Terminology.md](doc/Terminology.md). The next steps are in [Roadmap.md](Roadmap.md).
+The checker works. A small trusted kernel, the elaborator, and tactics are in place, including the automation `simp`, `decide`, `omega`, and `auto`. A standard library is in [std/](std/): lists, options, finite numbers, orders, divisibility and primes, and sets, with the laws to prove textbook facts about them, as the [exercises](examples/exercises/) do. To start, read the [tutorial](doc/Tutorial.md). The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md), with examples in [examples/](examples/). The trusted kernel is described in [doc/Kernel.md](doc/Kernel.md), the elaborator in [doc/Elaborator.md](doc/Elaborator.md), the tactics in [doc/Tactics.md](doc/Tactics.md), and the language server in [doc/Editor.md](doc/Editor.md). Words that may be new to Go programmers are explained in [doc/Terminology.md](doc/Terminology.md). The next steps are in [Roadmap.md](Roadmap.md).
 
 ## Building and installing
 
@@ -54,7 +54,12 @@ To check that everything works, `make test` runs the tests, and `make check` che
 goproof check file.gp       # check a single file
 goproof check examples      # check a package
 goproof fmt -w file.gp      # format
+goproof lsp                 # the language server, for editors
 ```
+
+## Editor support
+
+The [VS Code extension](editors/vscode/) shows the goals at the cursor in a panel beside the editor, reports errors as you type, and gives the type and documentation of a name on hover, go to definition, completion, and formatting. Build it with `make vscode`, which needs npm, and install it with `code --install-extension editors/vscode/goproof-*.vsix`. Other editors can use `goproof lsp`, a language server described in [doc/Editor.md](doc/Editor.md).
 
 ## License
 

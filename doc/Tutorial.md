@@ -42,6 +42,8 @@ goproof fmt -w .      # format the files, like gofmt
 
 `goproof check` prints nothing but the output of directives such as `#eval` when everything is correct. Otherwise it prints errors, like the Go compiler: file, line, column, and message. For an unfinished proof, it also shows what is left to prove (§4.4). A package that checks is cached, so the next check is fast.
 
+An editor makes proofs much easier to write, because it shows the goals at the cursor as you type. For VS Code, build the extension with `make vscode` in the source tree, which needs npm, and install it with `code --install-extension editors/vscode/goproof-*.vsix`. A panel beside the editor then shows the goals before and after the tactic at the cursor, errors appear as you type, and hovering over a name shows its type. Other editors can use the language server, `goproof lsp`, directly ([Editor.md](Editor.md)).
+
 ## 3. First steps
 
 Put this in `hello/first.gp`:
@@ -162,7 +164,7 @@ first.gp:13:20: note: ih double(k) == k + k
 first.gp:13:20: note: |- double(Nat.Succ(k)) == Nat.Succ(k) + Nat.Succ(k)
 ```
 
-To see the goals at any point of a proof that works, write `trace` there: it prints them in the same form, as a note, and changes nothing. A forgotten case is reported too ("missing case Succ"). And when you do not know a proof yet, write `sorry`: it closes any goal, and Goproof warns "declaration uses sorry", so the hole is not forgotten.
+In an editor with the extension, the goal panel shows the same goals as you move the cursor through the proof. Without one, to see the goals at any point of a proof that works, write `trace` there: it prints them in the same form, as a note, and changes nothing. A forgotten case is reported too ("missing case Succ"). And when you do not know a proof yet, write `sorry`: it closes any goal, and Goproof warns "declaration uses sorry", so the hole is not forgotten.
 
 ### 4.5 Letting the machine work
 

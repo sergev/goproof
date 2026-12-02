@@ -36,9 +36,3 @@ Design decisions, in `doc/Editor.md` since T1:
   npm is needed only to build the extension, not to build or test the checker. `make vscode` installs the dependency and packages a `.vsix` with `vsce`. Other editors use the server directly.
 
 Do the tasks in order. Each one ends with something tested.
-
-## T10. Review
-- [ ] README.md and `doc/Tutorial.md`: setting up the editor. CLAUDE.md: `lsp/`, `editors/`, `make vscode`, and the tests. Roadmap.md: §1, the table, and the gap "no editor support".
-- [ ] Fuzz `FuzzLSP` and `FuzzCheck` for 3 minutes each, under the usual limits (CLAUDE.md).
-- [ ] `go vet ./...`, `make lint`, `make test`, `make check`, `make asdl`, and `make -C doc`.
-- Done when: all pass, CI is green, and this file's tasks are checked.
