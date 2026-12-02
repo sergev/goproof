@@ -16,9 +16,13 @@ import (
 	"goproof/syntax"
 )
 
-const specification = "../../doc/Language_Specification.md"
+// The documents whose examples are checked.
+var documents = []string{
+	"../../doc/Language_Specification.md",
+	"../../doc/Tutorial.md",
+}
 
-// A specBlock is a ```go block of the specification, with the package
+// A specBlock is a ```go block of a document, with the package
 // clause added if it has none.
 type specBlock struct {
 	line   int    // of the opening fence
@@ -30,12 +34,12 @@ type specBlock struct {
 
 var blockMode = regexp.MustCompile(`^<!-- (fragment|errors|continue) -->$`)
 
-// specBlocks extracts the ```go blocks of the specification. The comment
+// specBlocks extracts the ```go blocks of a document. The comment
 // on the line before a block gives its mode: a fragment is not checked,
 // errors are matched against ERROR comments, and continue appends the
 // block to the previous one.
-func specBlocks(t *testing.T) []*specBlock {
-	data, err := os.ReadFile(specification)
+func specBlocks(t *testing.T, doc string) []*specBlock {
+	data, err := os.ReadFile(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +64,7 @@ func specBlocks(t *testing.T) []*specBlock {
 		src := strings.Join(body, "\n") + "\n"
 		if mode == "continue" {
 			if last == nil {
-				t.Fatalf("%s:%d: continue with no block before it", specification, start+1)
+				t.Fatalf("%s:%d: continue with no block before it", doc, start+1)
 			}
 			last.src += src
 			last.parts = append(last.parts, src)
@@ -77,23 +81,37 @@ func specBlocks(t *testing.T) []*specBlock {
 	return blocks
 }
 
-// TestSpecification checks the examples of the specification. A block
+// TestSpecification checks the examples of the documents. A block
 // must be formatted, and check with no errors, and no warnings but about
 // sorry. A block marked errors must have, on each line with an ERROR or
 // WARNING comment, a matching diagnostic, and none on other lines.
 func TestSpecification(t *testing.T) {
-	if _, err := os.Stat(specification); err != nil {
-		t.Skip(err)
+	pc := &preludeCache{}
+	for _, doc := range documents {
+		t.Run(filepath.Base(doc), func(t *testing.T) {
+			if _, err := os.Stat(doc); err != nil {
+				t.Skip(err)
+			}
+			checkDocument(t, doc, pc)
+		})
 	}
-	var env *kernel.Env
-	var fset0 *syntax.FileSet
-	var prelude *elab.Package
-	n := 0
-	for _, b := range specBlocks(t) {
+}
+
+// preludeCache holds the prelude, loaded once: the first n records of env.
+type preludeCache struct {
+	env     *kernel.Env
+	fset    *syntax.FileSet
+	prelude *elab.Package
+	n       int
+}
+
+// checkDocument checks the blocks of doc.
+func checkDocument(t *testing.T, doc string, pc *preludeCache) {
+	for _, b := range specBlocks(t, doc) {
 		if b.mode == "fragment" {
 			continue
 		}
-		where := fmt.Sprintf("%s:%d", specification, b.line)
+		where := fmt.Sprintf("%s:%d", doc, b.line)
 		for _, p := range b.parts {
 			src := "package spec\n\n" + p
 			if out, err := gpformat.Source("spec.gp", []byte(src)); err == nil && string(out) != src {
@@ -116,17 +134,18 @@ func TestSpecification(t *testing.T) {
 				continue
 			}
 		} else {
-			if env == nil {
-				fset0 = syntax.NewFileSet()
-				env = kernel.NewEnv()
+			if pc.env == nil {
+				pc.fset = syntax.NewFileSet()
+				pc.env = kernel.NewEnv()
 				var err error
-				if prelude, err = elab.LoadPrelude(fset0, env); err != nil {
+				if pc.prelude, err = elab.LoadPrelude(pc.fset, pc.env); err != nil {
 					t.Fatal(err)
 				}
-				n = len(env.Records())
+				pc.n = len(pc.env.Records())
 			}
-			env.Truncate(n)
-			fset = fset0.Clone()
+			env, prelude := pc.env, pc.prelude
+			env.Truncate(pc.n)
+			fset = pc.fset.Clone()
 			list = diag.NewList(fset)
 			f, errs := syntax.ParseFile(fset, file, []byte(b.src))
 			list.AddSyntax(errs)
@@ -163,12 +182,12 @@ func TestSpecification(t *testing.T) {
 				found = found || d.Severity == w.severity && w.re.MatchString(d.Msg)
 			}
 			if !found {
-				t.Errorf("%s:%d: no %s matching %q; got %s", specification, mdLine(line), w.severity, w.re, describe(got[line]))
+				t.Errorf("%s:%d: no %s matching %q; got %s", doc, mdLine(line), w.severity, w.re, describe(got[line]))
 			}
 		}
 		for line, ds := range got {
 			if _, ok := want[line]; !ok || len(ds) > 1 {
-				t.Errorf("%s:%d: unexpected %s", specification, mdLine(line), describe(ds))
+				t.Errorf("%s:%d: unexpected %s", doc, mdLine(line), describe(ds))
 			}
 		}
 	}
