@@ -477,7 +477,7 @@ func (p *parser) peek() Token {
 //   - in a theorem statement, the body ends a line, and a literal is
 //     followed by more of the statement;
 //   - in if, the block is followed by else;
-//   - in switch, the block holds clauses.
+//   - in switch and cases, the block holds clauses.
 func (p *parser) isLit() bool {
 	s := p.lookahead()
 	scan := func() Token {
@@ -488,8 +488,13 @@ func (p *parser) isLit() bool {
 		}
 	}
 	first := scan()
-	if p.lits == switchLits && (first == CASE || first == DEFAULT) {
-		return false
+	if p.lits == switchLits || p.lits == casesLits {
+		if first == CASE || first == DEFAULT {
+			return false
+		}
+		if first != RBRACE {
+			return true
+		}
 	}
 	for depth := 1; ; first = scan() {
 		if first == LBRACE {
@@ -505,7 +510,7 @@ func (p *parser) isLit() bool {
 	switch next := scan(); p.lits {
 	case ifLits:
 		return next != ELSE
-	default: // a theorem statement, or switch {}
+	default: // a theorem statement, or {} in switch or cases
 		switch next {
 		case PERIOD, LBRACK, LBRACE, COMMA, DECREASING:
 			return true

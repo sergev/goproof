@@ -1,4 +1,4 @@
-SourceFile @1:1-28:1
+SourceFile @1:1-38:1
   Filename: "testdata/tactics.gp"
   Package: 1:1
   Name: tactics @1:9
@@ -187,3 +187,70 @@ SourceFile @1:1-28:1
                     - Show @26:43-26:49
                         E: Name @26:48-26:49
                           Name: "P"
+    - TheoremDecl @30:1-37:2
+        Doc: CommentGroup @29:1-29:49
+          List:
+            - Comment @29:1-29:49
+                Text: "// Composite literals in the scrutinee of cases."
+        Name: litCases @30:9
+        Sig: Signature
+          Explicit:
+            - ParamDecl
+                Names:
+                  - x @30:18
+                Type: Name @30:20-30:23
+                  Name: "Nat"
+        Statement: Name @30:25-30:26
+          Name: "P"
+        Body: TacticBlock @30:27-37:2
+          Tactics:
+            - Cases @31:2-34:3
+                E: CompositeLit @31:8-31:20
+                  Type: Bracket @31:8-31:17
+                    X: Name @31:8-31:12
+                      Name: "List"
+                    Lbrack: 31:12
+                    Args:
+                      - TypeArg
+                          Value: Name @31:13-31:16
+                            Name: "Nat"
+                  Lbrace: 31:17
+                  Elems:
+                    - Element
+                        Value: Name @31:18-31:19
+                          Name: "x"
+                Block: CaseBlock @31:21-34:3
+                  Cases:
+                    - CtorCase @32:2-32:29
+                        Ctor: Cons @32:7
+                        Names:
+                          - y @32:12
+                          - t @32:15
+                        Colon: 32:17
+                        Body:
+                          - Assumption @32:19-32:29
+                    - DefaultCase @33:2-33:21
+                        Colon: 33:9
+                        Body:
+                          - Assumption @33:11-33:21
+            - Cases @35:2-35:19
+                E: CompositeLit @35:8-35:19
+                  Type: Name @35:8-35:13
+                    Name: "Point"
+                  Lbrace: 35:13
+                  Elems:
+                    - Element
+                        Value: Name @35:14-35:15
+                          Name: "x"
+                    - Element
+                        Value: Name @35:17-35:18
+                          Name: "x"
+            - Cases @36:2-36:12
+                E: Name @36:8-36:9
+                  Name: "h"
+                Block: CaseBlock @36:10-36:12
+  Comments:
+    - CommentGroup @29:1-29:49
+        List:
+          - Comment @29:1-29:49
+              Text: "// Composite literals in the scrutinee of cases."

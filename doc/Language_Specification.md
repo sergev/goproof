@@ -642,12 +642,12 @@ In some positions, a `{` starts the block that follows, not a literal. These are
 
 In a header context, outside parentheses, composite literals and function literals are not recognized, and `func(…) R` is a function type. Parenthesize a literal to use it there.
 
-Unlike Go, theorem statements, `if`, and `switch` recognize composite literals where the braces cannot be the block that follows:
+Unlike Go, theorem statements, `if`, `switch`, and `cases` recognize composite literals where the braces cannot be the block that follows:
 
 - **Theorem statements.** The body ends a line, so `T{…}` is a literal if its `}` is followed by more of the statement: an operator, `.`, `[`, `{`, or `decreasing`.
 - **`if`.** The block is followed by `else`, so `T{…}` is a literal if its `}` is not.
-- **`switch`.** The block holds `case` and `default` clauses, so `T{…}` is a literal if its braces do not start with one. Empty braces are a literal if more of the header follows, so `switch h {}` has no cases.
-- **Operands.** In these three, a `{` where an operand is expected starts a literal.
+- **`switch` and `cases`.** The block holds `case` and `default` clauses, so `T{…}` is a literal if its braces do not start with one. Empty braces are a literal if more of the header follows, so `switch h {}` has no cases.
+- **Operands.** In these four, a `{` where an operand is expected starts a literal.
 
 ```go
 theorem T0(p Point) p.x == p.x { rfl } // "p.x {" starts the body
@@ -2036,7 +2036,7 @@ Some rules are not in the EBNF:
 - **`Level`** is only the type of a bracket parameter, before the others (§5.2).
 - **Bracket parameters** are named.
 - **Comparisons** do not associate (§5.7).
-- **Header contexts** do not recognize composite literals and function literals outside parentheses, except composite literals in theorem statements, `if`, and `switch` where the braces cannot be the block (§5.12).
+- **Header contexts** do not recognize composite literals and function literals outside parentheses, except composite literals in theorem statements, `if`, `switch`, and `cases` where the braces cannot be the block (§5.12).
 - **Nesting** deeper than 1000 levels is an error.
 
 The abstract syntax is in `doc/grammar.asdl`, the checker's AST in `doc/ast.asdl`, and the core language of §8 in `doc/core.asdl`.

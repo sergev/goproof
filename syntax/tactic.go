@@ -140,7 +140,8 @@ func (p *parser) tactic() Tactic {
 		t.Span = p.span(pos)
 		return t
 	case "cases":
-		t := &Cases{E: p.headerExpr()}
+		t := &Cases{}
+		p.litHeader(casesLits, func() { t.E = p.expr() })
 		if p.tok == LBRACE {
 			t.Block = p.caseBlock()
 		}

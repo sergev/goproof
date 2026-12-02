@@ -237,6 +237,7 @@ const (
 	stmtLits             // a theorem statement
 	ifLits               // the condition of if
 	switchLits           // the scrutinees of switch
+	casesLits            // the scrutinee of cases
 )
 
 // litHeader runs f in a header context of kind k.

@@ -25,3 +25,13 @@ theorem T(n Nat) P(n) {
 	for { constructor }
 	all { left; right; exfalso; revert x, h; show P }
 }
+
+// Composite literals in the scrutinee of cases.
+theorem litCases(x Nat) P {
+	cases List[Nat]{x} {
+	case Cons(y, t): assumption
+	default: assumption
+	}
+	cases Point{x, x}
+	cases h {}
+}
