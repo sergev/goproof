@@ -1,0 +1,9 @@
+[1, 2, 3]
+[]
+[true, false]
+["a", "bc"]
+[Color.Green, Color.Red]
+[[1], []]
+[4, 5]
+List.Cons(1, List.Cons(2, List.Nil)) : List[Nat]
+10

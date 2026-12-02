@@ -317,7 +317,7 @@ func (e *elab) fieldIndex(ii kernel.InductiveInfo, name string) int {
 }
 
 // compositeLit elaborates T{…} or {…}: a value of a single-constructor
-// type (§5.9).
+// type, or a list (§5.9).
 func (e *elab) compositeLit(x *syntax.CompositeLit, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	var T *kernel.Expr
 	switch {
@@ -365,11 +365,31 @@ func (e *elab) construct(pos syntax.Pos, T *kernel.Expr, elems []*syntax.Element
 			ii, ok = d.Inductive()
 		}
 	}
+	if ok && f.ConstName() == kernel.MkName(preludePath, "List") && len(args) == 1 {
+		return e.listLit(f.Levels(), args[0], T, elems)
+	}
 	if !ok || len(ii.Ctors) != 1 || len(args) != ii.NumParams+ii.NumIndices {
 		e.fail(pos, "%s is not a type with one constructor", e.str(T))
 	}
 	v := kernel.App(kernel.Const(ii.Ctors[0], f.Levels()...), args[:ii.NumParams]...)
 	return e.fields(pos, v, T, elems)
+}
+
+// listLit builds Cons(e1, … Cons(en, Nil)) of type T = List[A].
+func (e *elab) listLit(ls []*kernel.Level, A, T *kernel.Expr, elems []*syntax.Element) (*kernel.Expr, *kernel.Expr) {
+	vals := make([]*kernel.Expr, len(elems))
+	for i, el := range elems {
+		if el.Key != nil {
+			e.fail(el.Key.Pos(), "a list literal has no keys")
+		}
+		vals[i] = e.check(el.Value, A)
+	}
+	v := kernel.App(kernel.Const(kernel.MkName(preludePath, "List", "Nil"), ls...), A)
+	cons := kernel.Const(kernel.MkName(preludePath, "List", "Cons"), ls...)
+	for i := len(vals) - 1; i >= 0; i-- {
+		v = kernel.App(cons, A, vals[i], v)
+	}
+	return e.instantiate(v), e.instantiate(T)
 }
 
 // fields applies the constructor application v to the fields given by

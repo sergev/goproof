@@ -22,6 +22,7 @@ var errorFiles = []string{
 	"inductive.gp",
 	"instances.gp",
 	"lexical.gp",
+	"listlit.gp",
 	"lookalike.gp",
 	"names.gp",
 	"sorry.gp",

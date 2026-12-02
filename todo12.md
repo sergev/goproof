@@ -36,12 +36,12 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `TestSpecification` passes, with the new examples marked `<!-- fragment -->` until the tasks that implement them are done.
 
 ## T2. Typed list literals
-- [ ] `compositeLit` (`elab/ops.go`): when the literal's type is `List[A]` after whnf, elaborate the elements against `A`, and build `Cons(e1, … Cons(en, Nil))` from the right, with the universe level of `A`. `List{…}`, with the parameter left out, infers `A` from the elements, through `literalType`.
-- [ ] Errors:
+- [x] `compositeLit` (`elab/ops.go`): when the literal's type is `List[A]` after whnf, elaborate the elements against `A`, and build `Cons(e1, … Cons(en, Nil))` from the right, with the universe level of `A`. `List{…}`, with the parameter left out, infers `A` from the elements, through `literalType`.
+- [x] Errors:
   - a keyed element;
   - an element of the wrong type, at the element;
   - `List{}` with no element and no expected type: the element type cannot be inferred.
-- [ ] Check the dependency walk (`order.go`) and termination (`wellfounded.go`): they treat `CompositeLit` already, so a recursive call inside a list literal is found.
+- [x] Check the dependency walk (`order.go`) and termination (`wellfounded.go`): they treat `CompositeLit` already, so a recursive call inside a list literal is found.
 - Done when: `elab/testdata/listlit.gp` checks literals of `Nat`, `Bool`, `String`, `Expr`-like inductive types, lists of lists, and a recursive call inside a literal. The errors are in `examples/testdata/errors/listlit.gp`, added to `errorcheck_test.go`.
 
 ## T3. Literals with the type left out
