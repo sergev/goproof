@@ -282,6 +282,8 @@ func (c *checker) checkAttrs(d syntax.Decl) {
 			} else if _, ok := a.Args[0].(*syntax.IntLit); !ok {
 				c.errorf(a.Args[0].Pos(), "@priority takes an integer literal")
 			}
+		case "derive":
+			c.checkDerive(a, d)
 		default:
 			c.errorf(a.Pos(), "unknown attribute @%s", a.Name.Name)
 		}

@@ -19,6 +19,7 @@ import (
 // file here once the milestone that checks it is done (see its README).
 var errorFiles = []string{
 	"automation.gp",
+	"derive.gp",
 	"elim.gp",
 	"implicit.gp",
 	"inductive.gp",

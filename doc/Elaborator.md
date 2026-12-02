@@ -140,6 +140,8 @@ A problem that cannot be decided yet, such as `?m(a) =?= f(b)` outside the patte
 
 **Instances** (`instance.go`). An instance is a definition whose type is a class applied to arguments, registered for resolution with its priority.
 
+**Deriving** (`derive.go`). After an inductive group is added, each `@derive(C)` of its types writes the source of the instance, and for `DecidableEq` of a method `T.DecEq`, from the kernel's view of the type: its parameters, printed, and the arity of each constructor, with its recursive and proof fields. The source is parsed as a file of its own and elaborated as the user's declarations, in the type's file scope, with its diagnostics captured: on failure the first one becomes a note of an error at the attribute, and the method is forgotten. `Inhabited` tries the constructors in order, each first without instances of the type parameters, then with them.
+
 **Decidable equality** (`deceq.go`). After a structure `S` is added, `S.DecidableEq` is derived, with priority 0, if its fields have decidable equality. The equation `a == b` is expanded by eta to `Mk(a.0, …) == Mk(b.0, …)`; simp's `ctorEq` proves it equivalent to the fields' equations, resolution decides those, and `DecOfIff` combines the two. A failure declares nothing and reports nothing. The prelude's own structures have instances written by hand.
 
 **Resolution** (`resolve.go`). An instance-implicit argument is a metavariable with an *instance problem*. `synthInstances` solves the problems whose goals have no metavariables left; at the end of the declaration, all of them. The search is depth-first with backtracking, to a depth of 32:

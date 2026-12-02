@@ -1,0 +1,8 @@
+Color.Red
+Color.DecEq(a, b Color) Decidable[a == b]
+Tree.DecidableEq[A Type, derived0 DecidableEq[A]]() DecidableEq[Tree[A]]
+Tree.Leaf
+Box.Inhabited[A Type, derived0 Inhabited[A]]() Inhabited[Box[A]]
+Box.Mk(0)
+Stream2.Done(false)
+Point.Mk(0, 0)

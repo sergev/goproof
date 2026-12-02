@@ -1203,14 +1203,18 @@ Attributes precede a declaration, on their own lines or on its line:
 
 - **`@simp` rules.** After its parameters and hypotheses, the statement of a `@simp` theorem is an equation `a == b`, an equivalence `p <-> q`, a negation `!p` (used as `p <-> False`), or another proposition `p` (used as `p <-> True`). Its left side is not a parameter. A package's set holds its own `@simp` theorems, those of the packages it imports, directly or not, and the prelude's.
 - **Deriving.** `@derive` takes the names of classes, and declares an instance `T.C` of each for the type `T`. The elaborator generates its definition as Goproof code and elaborates it as the user's, so the kernel checks it. A parameter `A` of `T`, and each field's type, must have an instance of the class, which the generated instance takes as an instance argument. The classes are:
-  - `DecidableEq`: a `switch` on both values, with a case per pair of constructors. Equal constructors compare their fields in order, and recursive fields call the instance itself, by structural recursion. Structures have it without `@derive` (§6.7.3).
-  - `Inhabited`: the first constructor whose fields all have an `Inhabited` instance, applied to their `Default` values.
+  - `DecidableEq`: a method `T.DecEq(a, b)`, a `switch` on both values with a case per pair of constructors, and the instance of it. Equal constructors compare their fields in order, except proofs, and recursive fields call `DecEq` itself, by structural recursion. Structures have an instance without `@derive` (§6.7.3); `@derive` replaces it.
+  - `Inhabited`: the first constructor whose fields all have a `Default`, applied to them. Instances of `Inhabited` for the type parameters are required only if that constructor needs them: `List[A]` is inhabited by `Nil` for every `A`.
+- **Limits.** Deriving fails, with an error at the class's name, for a type with indices, a field without the class (a function field has no decidable equality), a field whose type nests the type itself, as `List[T]`, and a type with no constructor whose fields have values.
 - An unknown attribute is an error, and so is an attribute on a declaration it does not apply to, and a class that `@derive` does not know.
 
-<!-- fragment -->
 ```go
 @derive(DecidableEq, Inhabited)
-type Color inductive { Red; Green; Blue }
+type Color inductive {
+	Red
+	Green
+	Blue
+}
 
 theorem Distinct() Color.Red != Color.Blue { decide }
 ```

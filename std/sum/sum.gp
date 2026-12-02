@@ -10,6 +10,7 @@ var (
 )
 
 // A value of A or of B, tagged with its side.
+@derive(DecidableEq)
 type Sum inductive {
 	Inl(a A)
 	Inr(b B)
@@ -83,18 +84,6 @@ theorem InrNeInl(a A, b B) Sum.Inr(b) != Sum.Inl(a) {
 	intro h
 	injection h
 }
-
-// Decidable equality, when both sides have it.
-func DecEqSum[dA DecidableEq[A], dB DecidableEq[B]](s, t Sum[A, B]) Decidable[s == t] {
-	switch s, t {
-	case Inl(a1), Inl(a2): DecOfIff[d: DecidableEq.decEq(a1, a2)](InlIff(a1, a2))
-	case Inl(a), Inr(b):   Decidable.IsFalse(InlNeInr(a, b))
-	case Inr(b), Inl(a):   Decidable.IsFalse(InrNeInl(a, b))
-	case Inr(b1), Inr(b2): DecOfIff[d: DecidableEq.decEq(b1, b2)](InrIff(b1, b2))
-	}
-}
-
-instance SumDecidableEq[dA DecidableEq[A], dB DecidableEq[B]] DecidableEq[Sum[A, B]] {decEq: DecEqSum}
 
 // Elim.
 @simp

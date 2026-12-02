@@ -73,6 +73,9 @@ func (c *checker) elabInductives(g *group) {
 		objs = append(objs, c.declareAux(types[0].obj, auxs)...)
 		c.deriveGroup(objs)
 		c.conversions(auxs)
+		for _, d := range g.decls {
+			c.derive(d)
+		}
 		for _, t := range types {
 			c.deriveDecEq(t.obj)
 		}

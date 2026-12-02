@@ -9,6 +9,7 @@ var (
 )
 
 // An optional value: None, or Some(a).
+@derive(DecidableEq, Inhabited)
 type Option inductive {
 	None
 	Some(val A)
@@ -81,18 +82,6 @@ theorem NoneNeSome(a A) Option.None != Option.Some(a) {
 	intro h
 	injection h
 }
-
-// Decidable equality, when the values have it.
-func DecEqOption[d DecidableEq[A]](o, p Option[A]) Decidable[o == p] {
-	switch o, p {
-	case None, None:       Decidable.IsTrue(Eq.Refl)
-	case None, Some(b):    Decidable.IsFalse(NoneNeSome(b))
-	case Some(a), None:    Decidable.IsFalse(SomeNeNone(a))
-	case Some(a), Some(b): DecOfIff[d: DecidableEq.decEq(a, b)](SomeIff(a, b))
-	}
-}
-
-instance OptionDecidableEq[d DecidableEq[A]] DecidableEq[Option[A]] {decEq: DecEqOption}
 
 // Map.
 @simp

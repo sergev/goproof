@@ -20,7 +20,11 @@ theorem DvdSum(a, b, c Nat, h1 nat.Dvd(a, b), h2 nat.Dvd(a, c)) nat.Dvd(a, b + c
 theorem Infinite(n Nat) exists(p Nat) p >= n && nat.Prime(p) { exact nat.ExistsPrimeGe(n) }
 
 @derive(DecidableEq, Inhabited)
-type Color inductive { Red; Green; Blue }
+type Color inductive {
+	Red
+	Green
+	Blue
+}
 
 theorem Distinct() Color.Red != Color.Blue { decide }
 ```
@@ -41,13 +45,6 @@ Design decisions, in the spec since T1:
 - **Axioms.** Each new package is constructive unless it says otherwise: `std_test.go`'s `allowed` gets an entry per package, empty except where `Propext`, `Quot.Sound`, or `Choice` is needed and justified.
 
 Do the tasks in order. Each one ends with something tested.
-
-## T8. Deriving
-- [ ] The prelude: the class `Inhabited[A]` with `Default`, and instances for `Nat`, `Bool`, `List`, `Prod`, and the other prelude types.
-- [ ] `@derive(DecidableEq)` on an inductive type: generate a function by a `switch` on both values, with a case per constructor pair, as syntax, and elaborate it. Recursive and parameterized types need the instances of their fields and parameters, as instance arguments.
-- [ ] `@derive(Inhabited)`: the first constructor whose fields are inhabited.
-- [ ] Errors: an unknown class, a type with no constructor for `Inhabited`, a field without decidable equality, and `@derive` on something that is not a `type`. Add them to `examples/testdata/errors/names.gp` or a new file.
-- Done when: `decide` decides equations between values of a derived enumeration, a recursive tree, and a parameterized type.
 
 ## T9. simp tags
 - [ ] Tag the lemmas of T3–T7 that rewrite towards a simpler form with `@simp`, following the guide, and check that `simp` does not loop on the library: a test runs `simp` on goals built from each package's functions.

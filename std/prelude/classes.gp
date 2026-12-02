@@ -179,3 +179,29 @@ instance BoolBitOr BitOr[Bool] {bitOr: or}
 instance BoolBitXor BitXor[Bool] {bitXor: func(a, b Bool) { Bool.Rec[motive: func(_ Bool) { Bool }](b, not(b), a) }}
 
 instance BoolComplement Complement[Bool] {complement: not}
+
+// Types with a default value (spec §6.13). @derive(Inhabited) declares
+// instances.
+type Inhabited[A Sort(u)] interface {
+	Default A
+}
+
+instance NatInhabited Inhabited[Nat] {Default: 0}
+
+instance IntInhabited Inhabited[Int] {Default: Int.OfNat(0)}
+
+instance BoolInhabited Inhabited[Bool] {Default: false}
+
+instance CharInhabited Inhabited[Char] {Default: Char.OfNat(0)}
+
+instance StringInhabited Inhabited[String] {Default: String.Mk(List.Nil)}
+
+instance PropInhabited Inhabited[Prop] {Default: True}
+
+instance TrueInhabited Inhabited[True] {Default: True.Intro}
+
+instance ListInhabited[A Type(u)] Inhabited[List[A]] {Default: List.Nil}
+
+instance ProdInhabited[A Type(u), B Type(v), a Inhabited[A], b Inhabited[B]] Inhabited[Prod[A, B]] {Default: Prod.Mk(Default, Default)}
+
+instance FuncInhabited[A Sort(u), B Sort(v), b Inhabited[B]] Inhabited[func(x A) B] {Default: func(x A) { Default }}
