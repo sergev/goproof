@@ -40,16 +40,16 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: the instances of examples/monoid.gp check, and the overlap is reported.
 
 ## T4. Instance resolution
-- [ ] Solve pending instance problems once their types have no metavariables in the class's parameters, and at the latest at the end of the declaration.
-- [ ] Candidates:
+- [x] Solve pending instance problems once their types have no metavariables in the class's parameters, and at the latest at the end of the declaration.
+- [x] Candidates:
   - instance parameters in scope;
   - declared instances of the package and of its imports, transitively;
   - derived instances, by projection through embedding.
-- [ ] Order the candidates as in §6.8. Report:
+- [x] Order the candidates as in §6.8. Report:
   - ambiguity between unrelated packages, naming both instances;
   - an instance that cannot be found, with the goal;
   - a search that exceeds the depth limit.
-- [ ] Generic instances with instance parameters, as `ListMonoid[A Type]`, and generic definitions over `[M Monoid]`, as `npow`.
+- [x] Generic instances with instance parameters, as `ListMonoid[A Type]`, and generic definitions over `[M Monoid]`, as `npow`.
 - Done when: examples/monoid.gp's definitions and lemmas check without explicit instances, and the errors are tested.
 
 ## T5. Operators and numerals

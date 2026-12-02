@@ -67,7 +67,9 @@ func (e *elab) resume(final bool) {
 // settles the postponed constraints, and reports the metavariables that
 // remain. It returns the terms instantiated.
 func (e *elab) finish(ts ...*kernel.Expr) []*kernel.Expr {
+	e.synthInstances(false)
 	e.resume(true)
+	e.synthInstances(true)
 	e.solvePostponed()
 	if e.failed {
 		panic(bailout{}) // the rest may be caused by the errors

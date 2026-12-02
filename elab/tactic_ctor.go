@@ -10,6 +10,7 @@ import (
 
 // snapshot is a proof state to go back to.
 type snapshot struct {
+	probs   []instProblem
 	goals   []*goal
 	mk      mark
 	diags   int
@@ -18,7 +19,7 @@ type snapshot struct {
 }
 
 func (e *elab) save(st *proofState) snapshot {
-	return snapshot{slices.Clone(st.goals), e.mark(), e.c.diags.Len(), e.failed, len(e.pending)}
+	return snapshot{slices.Clone(e.instProblems), slices.Clone(st.goals), e.mark(), e.c.diags.Len(), e.failed, len(e.pending)}
 }
 
 func (e *elab) restore(st *proofState, s snapshot) {
@@ -27,6 +28,7 @@ func (e *elab) restore(st *proofState, s snapshot) {
 	e.c.diags.Truncate(s.diags)
 	e.failed = s.failed
 	e.pending = e.pending[:s.pending]
+	e.instProblems = s.probs
 }
 
 // attempt runs f on the proof state. If f fails, or reports an error, it

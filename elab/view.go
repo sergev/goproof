@@ -113,7 +113,7 @@ func objectView(o *Object) ObjectView {
 // methods are found among its own objects, the universe's, and those of
 // imports. Its kernel declarations must be in the environment already.
 func Restore(v View, universe *Package, imports []*Package) (*Package, bool) {
-	pkg := &Package{Name: v.Name, Path: v.Path, Scope: map[string]*Object{}, Nested: map[kernel.Name]*kernel.Expr{}}
+	pkg := &Package{Name: v.Name, Path: v.Path, Scope: map[string]*Object{}, Nested: map[kernel.Name]*kernel.Expr{}, imports: imports}
 	for _, ov := range v.Scope {
 		pkg.Scope[ov.Name] = restoreObject(ov, nil)
 	}

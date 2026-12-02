@@ -45,6 +45,8 @@ type Package struct {
 
 	// Instances are the declared instances of the package (§6.8).
 	Instances []*Instance
+
+	imports []*Package // the packages it imports
 }
 
 // checker checks one package.
@@ -100,6 +102,7 @@ func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, co
 	for _, p := range conf.Imports {
 		if p != nil {
 			maps.Copy(c.pkg.Nested, p.Nested)
+			c.pkg.imports = append(c.pkg.imports, p)
 		}
 	}
 	if !c.packageClause() {

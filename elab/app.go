@@ -64,6 +64,7 @@ func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.
 	// on an error, the application is elaborated again without it.
 	if expected != nil && e.retries < maxAppRetries {
 		mk, n, failed, pending := e.mark(), e.c.diags.Len(), e.failed, len(e.pending)
+		probs := slices.Clone(e.instProblems)
 		errs := e.c.diags.ErrorCount()
 		var t, ty *kernel.Expr
 		if e.protect(func() { t, ty = e.app1(x, expected, true) }) && e.c.diags.ErrorCount() == errs {
@@ -74,6 +75,7 @@ func (e *elab) app(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, *kernel.
 		e.c.diags.Truncate(n)
 		e.failed = failed
 		e.pending = e.pending[:pending]
+		e.instProblems = probs
 	}
 	return e.app1(x, expected, false)
 }
@@ -165,6 +167,7 @@ func (e *elab) app1(x syntax.Expr, expected *kernel.Expr, prop bool) (*kernel.Ex
 		}
 	}
 	f, fty = e.implicitArgs(hx, f, fty, expected)
+	e.synthInstances(false)
 	return e.instantiate(f), e.instantiate(fty)
 }
 
@@ -207,7 +210,7 @@ func (e *elab) implicitArgs(hx syntax.Expr, f, fty *kernel.Expr, expected *kerne
 		if pi.Kind() != kernel.KPi || pi.Info() == kernel.BDefault {
 			return f, fty
 		}
-		m := e.newMeta(pi.Type(), hx.Pos(), pi.Name(), pi.Name())
+		m := e.implicitMeta(pi, hx.Pos())
 		f, fty = apply(f, m), kernel.Instantiate(pi.Body(), m)
 	}
 }
@@ -216,7 +219,7 @@ func (e *elab) implicitArgs(hx syntax.Expr, f, fty *kernel.Expr, expected *kerne
 // is a metavariable named after the parameter.
 func (e *elab) implicitArg(a syntax.Expr, pi *kernel.Expr) *kernel.Expr {
 	if _, ok := a.(*syntax.Hole); ok {
-		return e.newMeta(pi.Type(), a.Pos(), pi.Name(), pi.Name())
+		return e.implicitMeta(pi, a.Pos())
 	}
 	return e.check(a, pi.Type())
 }
@@ -264,7 +267,7 @@ func (e *elab) bracketArgs(hx syntax.Expr, g argGroup, f, fty *kernel.Expr) (*ke
 		}
 		var arg *kernel.Expr
 		if idx < 0 {
-			arg = e.newMeta(pi.Type(), hx.Pos(), pi.Name(), pi.Name())
+			arg = e.implicitMeta(pi, hx.Pos())
 		} else {
 			if used[idx] {
 				e.fail(g.bracket[idx].Key.Pos(), "duplicate argument %s", pi.Name())

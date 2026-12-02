@@ -18,6 +18,8 @@ type elab struct {
 	// end of the declaration, when nothing waits any more.
 	resuming, final bool
 	failed          bool // an error has been reported: the declaration fails
+
+	instProblems []instProblem // pending instance problems (resolve.go)
 	retries         int  // applications elaborated again (app)
 
 	vars      []*variable           // the variables in scope (§6.4)
