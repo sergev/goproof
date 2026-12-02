@@ -1,0 +1,7 @@
+type CommMonoid[M Type]() Type {
+	Mk[M Type](Monoid1 Monoid[M], opComm func(a, b M) Monoid1.Semigroup.op(a, b) == Monoid1.Semigroup.op(b, a)) CommMonoid[M]
+}
+CommMonoid.CommSemigroup[M Type](x CommMonoid[M]) CommSemigroup[M]
+false
+true
+true

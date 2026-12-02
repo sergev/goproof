@@ -11,12 +11,14 @@ import (
 
 // indType is a type of an inductive group being elaborated.
 type indType struct {
-	file    *syntax.SourceFile
-	decl    *syntax.TypeDecl
-	obj     *Object
-	indices []*kernel.Expr
-	fvar    *kernel.Expr // stands for the type in its constructors
-	ctors   []kernel.Ctor
+	file     *syntax.SourceFile
+	fields   []*kernel.Expr // a structure's fields, with embedding
+	virtuals []virtualParent
+	decl     *syntax.TypeDecl
+	obj      *Object
+	indices  []*kernel.Expr
+	fvar     *kernel.Expr // stands for the type in its constructors
+	ctors    []kernel.Ctor
 }
 
 // elabInductives elaborates a group of inductive types and structures,
@@ -191,12 +193,23 @@ func (e *elab) inductives(types []*indType, lps []string) []*auxType {
 				fieldLevels = append(fieldLevels, ls...)
 			}
 		case *syntax.Struct:
-			var fields []*syntax.ParamDecl
-			for _, f := range spec.Fields {
-				f := f.(*syntax.NamedField)
-				fields = append(fields, &syntax.ParamDecl{Names: f.Names, Type: f.Type})
+			var ty *kernel.Expr
+			var ls []*kernel.Level
+			if slices.ContainsFunc(spec.Fields, func(f syntax.Field) bool { _, ok := f.(*syntax.EmbeddedField); return ok }) {
+				own, parents, virtuals := e.structFields(t, spec)
+				t.fields, t.virtuals, t.obj.parents = own, virtuals, parents
+				for _, x := range own {
+					ls = append(ls, e.sortOf(t.decl.Name, x.Type()))
+				}
+				ty = e.piOver(params, e.piOver(own, kernel.App(t.fvar, params...)))
+			} else {
+				var fields []*syntax.ParamDecl
+				for _, f := range spec.Fields {
+					f := f.(*syntax.NamedField)
+					fields = append(fields, &syntax.ParamDecl{Names: f.Names, Type: f.Type})
+				}
+				ty, ls = e.ctor(t, params, nil, fields, nil, t.decl.Name)
 			}
-			ty, ls := e.ctor(t, params, nil, fields, nil, t.decl.Name)
 			name := t.obj.Members["Mk"].KName
 			t.ctors = append(t.ctors, kernel.Ctor{Name: name, Type: ty})
 			pos[name] = t.decl.Name.Pos()
@@ -294,6 +307,45 @@ func (e *elab) inductives(types []*indType, lps []string) []*auxType {
 			}
 		}
 		e.fail(p, "%s", msg)
+	}
+	// The virtual parents of structures (§6.7.3): S.P rebuilds P from the
+	// fields of a value of S.
+	for _, t := range types {
+		for _, vp := range t.virtuals {
+			sty := kernel.App(t.fvar, params...)
+			x := kernel.NewLocal("x", kernel.BDefault, sty)
+			var projs []*kernel.Expr
+			for i := range t.fields {
+				projs = append(projs, kernel.Proj(t.obj.KName, i, x))
+			}
+			val := replace(vp.term, t.fields, projs)
+			bs := append(slices.Clone(params), x)
+			dty := kernel.Instantiate(kernel.Abstract(e.piOver(bs, vp.typ), fvars...), consts...)
+			dval := kernel.Instantiate(kernel.Abstract(e.lamOver(bs, val), fvars...), consts...)
+			if result != nil {
+				dty = kernel.InstantiateLevelParams(dty, []string{result.name}, subst)
+				dval = kernel.InstantiateLevelParams(dval, []string{result.name}, subst)
+			}
+			ts := e.finish(dty, dval)
+			e.closed(t.decl.Name.Pos(), ts...)
+			name := t.obj.KName.Append(vp.name)
+			e.add(t.decl.Name.Pos(), c.env.AddDefinition(name, lps, ts[0], ts[1]))
+			if t.obj.Members == nil {
+				t.obj.Members = map[string]*Object{}
+			}
+			t.obj.Members[vp.name] = &Object{Kind: ObjFunc, Name: vp.name, KName: name, Pos: t.decl.Name.Pos(), Parent: t.obj, state: stateDone}
+		}
+		if t.fields != nil {
+			// The fields, as the constructor has them after merging.
+			for n, m := range t.obj.Members {
+				if m.Kind == ObjField {
+					delete(t.obj.Members, n)
+				}
+			}
+			d, _ := c.env.Lookup(t.obj.KName)
+			ii, _ := d.Inductive()
+			declareFields(c.env, t.obj, ii)
+		}
 	}
 	for _, a := range auxs {
 		t := kernel.LamOver(params, kernel.Instantiate(kernel.Abstract(a.occ.term(), fvars...), consts...))

@@ -54,6 +54,7 @@ type Object struct {
 	Parent  *Object            // for members
 	Index   int                // for fields: position among the fields
 	Var     *variable          // for variables
+	parents []parentInfo       // for structures: the embedded ones
 
 	state     objState
 	recursive bool // compiled by recursion (§6.9)
@@ -193,8 +194,7 @@ func (c *checker) collectType(d *syntax.TypeDecl) *Object {
 		for _, fd := range spec.Fields {
 			switch fd := fd.(type) {
 			case *syntax.EmbeddedField:
-				c.unsupported(fd.Pos(), "embedded fields are", "M10")
-				obj.state = stateFailed
+				// Its field, if stored, is found after elaboration.
 			case *syntax.NamedField:
 				for _, n := range fd.Names {
 					m := c.member(obj, ObjField, n)

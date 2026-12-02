@@ -29,6 +29,14 @@ type ObjectView struct {
 	Recursive bool
 	NoUnfold  bool
 	Members   []ObjectView
+	Parents   []ParentView // of a structure
+}
+
+// ParentView is a parent of a structure, by embedding (§6.7.3).
+type ParentView struct {
+	Name   string
+	Type   kernel.Name
+	Stored bool
 }
 
 // MethodsView holds the methods of the package on one type.
@@ -85,6 +93,9 @@ func objectView(o *Object) ObjectView {
 	for _, n := range slices.Sorted(maps.Keys(o.Members)) {
 		v.Members = append(v.Members, objectView(o.Members[n]))
 	}
+	for _, p := range o.parents {
+		v.Parents = append(v.Parents, ParentView{p.Name, p.Type, p.Stored})
+	}
 	return v
 }
 
@@ -122,6 +133,9 @@ func restoreObject(v ObjectView, parent *Object) *Object {
 		state: stateDone, recursive: v.Recursive, noUnfold: v.NoUnfold}
 	if v.Failed {
 		o.state = stateFailed
+	}
+	for _, p := range v.Parents {
+		o.parents = append(o.parents, parentInfo{p.Name, p.Type, p.Stored})
 	}
 	for _, m := range v.Members {
 		if o.Members == nil {

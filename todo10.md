@@ -17,10 +17,10 @@ Design decisions:
 Do the tasks in order. Each one ends with something tested.
 
 ## T1. Structure embedding
-- [ ] Embedded fields (§6.7.3): a field named after its type, and the promotion of its fields to selectors.
-- [ ] Merging of common ancestors. Lay the storage out as the spec says, and generate the function that rebuilds a merged parent, as `x.CommSemigroup`.
-- [ ] Composite literals with embedded names, and with the remaining fields of a merged parent.
-- [ ] Report two different structures that contribute fields of the same name, at the declaration.
+- [x] Embedded fields (§6.7.3): a field named after its type, and the promotion of its fields to selectors.
+- [x] Merging of common ancestors. Lay the storage out as the spec says, and generate the function that rebuilds a merged parent, as `x.CommSemigroup`.
+- [x] Composite literals with embedded names, and with the remaining fields of a merged parent.
+- [x] Report two different structures that contribute fields of the same name, at the declaration.
 - Done when: test files build and use the `Semigroup`/`Monoid`/`CommMonoid` shape as structures, and the clash of examples/errors/instances.gp is reported.
 
 ## T2. Interfaces as classes

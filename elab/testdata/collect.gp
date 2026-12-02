@@ -34,10 +34,6 @@ type I interface { // ERROR "interfaces are not supported yet \(M10\)"
 	f Nat
 }
 
-type U struct {
-	V // ERROR "embedded fields are not supported yet \(M10\)"
-}
-
 instance J U {} // ERROR "instances are not supported yet \(M10\)"
 
 // Look-alike identifiers (§4.4.1).

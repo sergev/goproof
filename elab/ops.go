@@ -180,6 +180,9 @@ func (e *elab) projection(x *syntax.Select, v, ty *kernel.Expr) (*kernel.Expr, *
 					p := kernel.Proj(f.ConstName(), i, v)
 					return p, e.inferType(x.Pos(), p), true
 				}
+				if p := e.promoted(x.Pos(), t, v, x.Sel.Name); p != nil {
+					return p, e.inferType(x.Pos(), p), true
+				}
 			}
 		}
 	}
