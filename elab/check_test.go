@@ -34,11 +34,7 @@ func checkSource(t *testing.T, fset *syntax.FileSet, out io.Writer, paths ...str
 		files = append(files, f)
 	}
 	if diags.ErrorCount() == 0 {
-		env := kernel.NewEnv()
-		prelude, err := LoadPrelude(fset, env)
-		if err != nil {
-			t.Fatal(err)
-		}
+		_, env, prelude := sharedPrelude(t)
 		Check(fset, files, env, &Config{Universe: prelude, Out: out}, diags)
 	}
 	return diags
@@ -57,7 +53,7 @@ func TestCheck(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		fset := syntax.NewFileSet()
+		fset, _, _ := sharedPrelude(t)
 		var out bytes.Buffer
 		diags := checkSource(t, fset, &out, path).Diagnostics()
 		golden := strings.TrimSuffix(path, ".gp") + ".out"

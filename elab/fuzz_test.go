@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"goproof/diag"
-	"goproof/kernel"
 	"goproof/syntax"
 )
 
@@ -31,15 +30,10 @@ func FuzzCheck(f *testing.F) {
 		}
 	}
 	f.Fuzz(func(t *testing.T, src []byte) {
-		fset := syntax.NewFileSet()
+		fset, env, prelude := sharedPrelude(t)
 		file, errs := syntax.ParseFile(fset, "fuzz.gp", src)
 		if len(errs) > 0 {
 			return
-		}
-		env := kernel.NewEnv()
-		prelude, err := LoadPrelude(fset, env)
-		if err != nil {
-			t.Fatal(err)
 		}
 		diags := diag.NewList(fset)
 		pkg := Check(fset, []*syntax.SourceFile{file}, env, &Config{Universe: prelude, Out: io.Discard}, diags)

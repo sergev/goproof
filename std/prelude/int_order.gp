@@ -1,4 +1,4 @@
-package int
+package prelude
 
 // Negation of sums, from the uniqueness of inverses.
 theorem negUnique(x, y Int, h x + y == 0) y == -x {

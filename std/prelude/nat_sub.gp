@@ -1,4 +1,4 @@
-package nat
+package prelude
 
 // Subtraction (§5.7) is truncated: n - Succ(k) is the predecessor of
 // n - k.

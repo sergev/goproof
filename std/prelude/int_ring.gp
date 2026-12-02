@@ -1,6 +1,4 @@
-package int
-
-import "std/nat"
+package prelude
 
 // Addition.
 @simp

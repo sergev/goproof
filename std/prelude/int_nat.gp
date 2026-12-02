@@ -1,9 +1,6 @@
-// Package int proves the laws of a commutative ring for Int.
-package int
+package prelude
 
-import "std/nat"
-
-// Facts about Nat that std/nat does not state.
+// Facts about Nat for the proofs about Int.
 
 // (a + b) + (c + d) == (a + c) + (b + d).
 theorem (a Nat) addAddAdd(b, c, d Nat) a + b + (c+d) == a + c + (b+d) {

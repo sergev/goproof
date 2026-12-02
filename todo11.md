@@ -79,7 +79,7 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `SimpAtDemo` in examples/tactics.gp checks, and test files cover each feature.
 
 ## T5. Arithmetic in the prelude
-- [ ] Move the laws of `Int` that the automation needs from `std/int` to the prelude, as methods of `Int`: the commutative ring, and the order with its compatibility with `+` and with multiplication by a non-negative number.
+- [x] Move the laws of `Int` that the automation needs from `std/int` to the prelude, as methods of `Int`: the commutative ring, and the order with its compatibility with `+` and with multiplication by a non-negative number. Done by moving `std/nat` and `std/int` whole, since the laws of `Int` rest on those of `Nat`; the packages are gone.
 - [ ] Add to the prelude:
   - floor division and remainder of `Int` by a positive number;
   - the laws of `Nat` division and remainder: `DivAddMod`, `ModLt`, `DivLe`, and `DivLt` for a divisor above 1;

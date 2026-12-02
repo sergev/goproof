@@ -756,10 +756,10 @@ Declaration   = VarDecl | FuncDecl | TheoremDecl | AxiomDecl | TypeDecl | Instan
 
 Packages and imports work as in Go:
 - **Packages.** A package is a directory of `.gp` files that all have the same package clause. By convention, package names are lowercase.
-- **Import paths.** An import path is a string such as `"std/nat"`. Paths starting with `std/` name the standard library, which the checker carries with it. Other paths name packages of the current module.
+- **Import paths.** An import path is a string such as `"std/list"`. Paths starting with `std/` name the standard library, which the checker carries with it. Other paths name packages of the current module.
 - **Modules.** As in Go, a *module* is a directory tree with a file `goproof.mod` at its root. The file holds one line, `module <path>`, which may be followed by `//` comments; the path must not start with `std`. The import path of a package of the module is the module path followed by the package's directory relative to the root: in module `example.com/proofs`, the directory `algebra/group` holds the package `"example.com/proofs/algebra/group"`. The module of a directory is that of the nearest `goproof.mod` in it or above it. There are no versions, and nothing is downloaded. Outside a module, a package may import only the standard library, and its import path is its name.
 - **Order.** The packages of a check are checked after the packages they import. Every package sees the prelude, `std/prelude`, which cannot be imported (§6.13).
-- **Import names.** An import declares the package name in the file's scope, or the given alias: `import n "std/nat"`. With `.` instead of a name, every exported name of the package is declared in the file's scope directly, unqualified. Go discourages this form, but opening a namespace is routine in mathematics.
+- **Import names.** An import declares the package name in the file's scope, or the given alias: `import l "std/list"`. With `.` instead of a name, every exported name of the package is declared in the file's scope directly, unqualified. Go discourages this form, but opening a namespace is routine in mathematics.
 - **Imports only for instances.** With `_` as the name, the package is imported only for its instances (§6.8).
 - **Errors.** Import cycles are errors, reported at the import that closes the cycle, as are an unused import and an import of a package that does not exist.
 
@@ -1218,13 +1218,11 @@ Everything else in the standard library is imported explicitly, such as `std/log
 |---|---|
 | `std/eq` | substitution, congruence, transport along equations of types (`Eq.Mp`, `Eq.Mpr`, `Cast`), and heterogeneous equality |
 | `std/logic` | the axiom `Propext`, function extensionality (`Funext`), and the laws of the connectives, of `True`, `False`, and `exists` |
-| `std/nat` | the laws of `+` and `*`, the order, subtraction, division, remainder, and decidable equality on `Nat`, as methods such as `Nat.AddComm` |
 | `std/list` | `Length`, `Append`, `Map`, `Foldr`, `Foldl`, `Reverse`, `Filter`, `Get`, and the membership predicate `Mem`, with their laws |
-| `std/int` | the laws of a commutative ring for `Int`, and its order, with `Trans` instances for `calc` |
 | `std/classical` | the axiom `Choice`, indefinite description, excluded middle (`Em`), double negation, and proof by contradiction |
 | `std/algebra` | the classes `Semigroup`, `Monoid`, `CommMonoid`, `Group`, `CommGroup`, `Semiring`, `Ring`, and `CommRing`, generic lemmas such as `UnitUnique` and `NpowAdd`, and instances for `Nat` and `Int` |
 
-Lemmas about a type of the prelude are methods on it (§6.5): importing `std/nat` makes `n.AddComm(m)` available.
+Lemmas about a type of the prelude are methods on it (§6.5), as `n.AddComm(m)`. The laws of `Nat` and `Int` are in the prelude, because the proofs that automation builds use them (§7.8): those of `+`, `*`, the order, subtraction, division, and remainder on `Nat`, and those of a commutative ring and of the order on `Int`, with `Trans` instances for `calc`.
 
 ## 7. Tactics
 
@@ -1415,7 +1413,7 @@ CalcStep   = Expr ":" Expr .
 ```
 
 - **Steps.** Each step is a relation, a colon, and a proof of the relation. The proof is a term, or `proof { … }`. In every step after the first, `_` stands for the right-hand side of the previous step.
-- **Chaining.** Consecutive steps `r(a, b)` and `s(b, c)` are combined by an instance of `Trans[A, r, s, t]`, which gives `t(a, c)`. The prelude chains `==` with any relation, on either side, and `<=` and `<` on `Nat` with each other; `std/int` does the same on `Int`. For example, `==` with `<` gives `<`, and `<=` with `<` gives `<`.
+- **Chaining.** Consecutive steps `r(a, b)` and `s(b, c)` are combined by an instance of `Trans[A, r, s, t]`, which gives `t(a, c)`. The prelude chains `==` with any relation, on either side, and `<=` and `<` on `Nat` and on `Int` with each other. For example, `==` with `<` gives `<`, and `<=` with `<` gives `<`.
 - **Result.** The chain proves the first left-hand side related to the last right-hand side, and `calc` closes the main goal with it.
 - **Fails if** a step's proof has the wrong type, two relations cannot be chained, or the result is not definitionally equal to the target.
 
@@ -1697,12 +1695,12 @@ The rest of the system is not trusted: the parser, the elaborator, instance reso
 Every declaration has a fully qualified kernel name. It consists of the import path of its package, then its namespace path (a type name for constructors, eliminators, and methods), then its own name:
 
 ```
-"std/nat".Nat                    the type
-"std/nat".Nat.Succ               a constructor
-"std/nat".Nat.Rec                its eliminator
-"std/nat".AddComm                a theorem
+"std/prelude".Nat                the type
+"std/prelude".Nat.Succ           a constructor
+"std/prelude".Nat.Rec            its eliminator
+"std/classical".Em               a theorem
 "example/lemmas".Nat.Double      a method on Nat, declared in another package (§6.5)
-"std/nat".Add.Eq2                an equation of a recursive function (§8.6)
+"example/lemmas".Add.Eq2         an equation of a recursive function (§8.6)
 "example/lemmas".Nat.Double.Unfold   the unfolding equation of a method
 ```
 

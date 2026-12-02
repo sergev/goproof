@@ -1,4 +1,4 @@
-package nat
+package prelude
 
 // Multiplication (§5.7) recurses on its second argument.
 @simp

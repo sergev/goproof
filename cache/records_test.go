@@ -40,7 +40,7 @@ func checkStd(t testing.TB, env *kernel.Env, dir string) []kernel.Record {
 
 func TestRecordsRoundTrip(t *testing.T) {
 	env := kernel.NewEnv()
-	recs := checkStd(t, env, "nat")
+	recs := checkStd(t, env, "list")
 	data, err := EncodeRecords(recs)
 	if err != nil {
 		t.Fatal(err)

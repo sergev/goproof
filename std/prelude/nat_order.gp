@@ -1,4 +1,4 @@
-package nat
+package prelude
 
 // The order (§5.7): n <= m is Nat.Ble(n, m) == true, and n < m is
 // n + 1 <= m. The prelude has LeRefl, LeStep, LeTrans, LtSuccSelf, and

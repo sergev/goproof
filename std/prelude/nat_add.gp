@@ -1,5 +1,4 @@
-// Package nat proves facts about the natural numbers.
-package nat
+package prelude
 
 // Addition (§5.7) recurses on its second argument.
 @simp

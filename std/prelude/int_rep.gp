@@ -1,6 +1,4 @@
-package int
-
-import "std/nat"
+package prelude
 
 // Every integer is SubNatNat(a, b), a - b, for natural numbers a and b,
 // and addition, negation, and multiplication act on such pairs as on

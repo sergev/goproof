@@ -2,11 +2,6 @@
 // lemmas over it, and its instances for Nat and Int (spec §6.7.4, §6.8).
 package algebra
 
-import (
-	"std/int"
-	"std/nat"
-)
-
 // A semigroup, written with Op.
 type Semigroup[M Type] interface {
 	Op(a, b M) M

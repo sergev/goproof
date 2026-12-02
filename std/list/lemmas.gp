@@ -1,7 +1,5 @@
 package list
 
-import "std/nat"
-
 var (
 	[u, v, w Level]
 	[A Type(u)]

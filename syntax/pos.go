@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"unicode/utf8"
 )
@@ -128,6 +129,12 @@ type FileSet struct {
 
 // NewFileSet returns an empty file set.
 func NewFileSet() *FileSet { return &FileSet{base: 1} }
+
+// Clone returns a copy of the file set, to which files can be added
+// without changing s.
+func (s *FileSet) Clone() *FileSet {
+	return &FileSet{base: s.base, files: slices.Clone(s.files)}
+}
 
 // AddFile adds a file with the given contents. Each file occupies Size()+1
 // positions, so the end of file has a position too.
