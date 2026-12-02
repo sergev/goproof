@@ -186,3 +186,36 @@ func (c *checker) objectPkg(n kernel.Name) *Package {
 	}
 	return c.conf.Imports[n.Pkg()]
 }
+
+// qualifiedMethod resolves pkg.T.f, the method f declared on the type T
+// by the imported package pkg, as in nat.Nat.AddComm (§6.5), or returns
+// nil if x is not of that form.
+func (e *elab) qualifiedMethod(x *syntax.Select) *Object {
+	s, ok := x.X.(*syntax.Select)
+	if !ok {
+		return nil
+	}
+	n, ok := e.isImportName(s.X)
+	if !ok {
+		return nil
+	}
+	pkg := e.c.importNamed(n.Name)
+	t := pkg.Scope[s.Sel.Name]
+	if t == nil || !isInductive(t) {
+		t = e.c.typeObject(s.Sel.Name) // a type of another package, as Nat
+	}
+	if t == nil {
+		return nil
+	}
+	m := pkg.Methods[t][x.Sel.Name]
+	if m == nil {
+		if pkg.Scope[s.Sel.Name] == nil {
+			e.fail(x.Sel.Pos(), "undefined: %s.%s.%s", n.Name, s.Sel.Name, x.Sel.Name)
+		}
+		return nil
+	}
+	if !isExported(x.Sel.Name) {
+		e.fail(x.Sel.Pos(), "cannot refer to unexported name %s.%s.%s", n.Name, s.Sel.Name, x.Sel.Name)
+	}
+	return m
+}

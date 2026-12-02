@@ -30,9 +30,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test modules use plain, aliased, and dot imports, and the errors are reported.
 
 ## T3. Methods across packages
-- [ ] A method declared in another package on a type is visible where that package is imported (§6.5): `x.f` and `T.f` find it, and so do `rewrite`, `unfold`, and the equation namespaces (`T.f.Eq1`).
-- [ ] Two visible methods of the same name on a type make `x.f` ambiguous, an error; `pkg.T.f` names one of them.
-- [ ] The auxiliary types of nested inductive types (§6.7.2), and their conversions, work across packages: `Package.Nested` merges the imports'.
+- [x] A method declared in another package on a type is visible where that package is imported (§6.5): `x.f` and `T.f` find it, and so do `rewrite`, `unfold`, and the equation namespaces (`T.f.Eq1`).
+- [x] Two visible methods of the same name on a type make `x.f` ambiguous, an error; `pkg.T.f` names one of them.
+- [x] The auxiliary types of nested inductive types (§6.7.2), and their conversions, work across packages: `Package.Nested` merges the imports'.
 - Done when: test modules declare methods on prelude types in several packages and use them, and the ambiguity is reported.
 
 ## T4. Checking a tree

@@ -3,6 +3,8 @@ package elab
 import (
 	"goproof/kernel"
 	"goproof/syntax"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -112,7 +114,7 @@ func (c *checker) bindMethod(obj *Object, recv *syntax.Receiver, id *syntax.Iden
 	}
 	obj.Parent = t
 	obj.KName = kernel.MkName(c.pkg.Path, append(t.KName.Parts(), id.Name)...)
-	if prev := c.method(t, id.Name); prev != nil {
+	if prev := c.ownMethod(t, id.Name); prev != nil {
 		c.errorf(id.Pos(), "%s redeclared in %s", id.Name, t.Name).Notef(prev.Pos, "other declaration of %s", id.Name)
 		obj.state = stateFailed
 		return
@@ -126,8 +128,9 @@ func (c *checker) bindMethod(obj *Object, recv *syntax.Receiver, id *syntax.Iden
 	c.pkg.Methods[t][id.Name] = obj
 }
 
-// method returns the member or method f of the type t, or nil.
-func (c *checker) method(t *Object, f string) *Object {
+// ownMethod returns the member f of the type t, or its method f declared
+// in this package or the prelude, or nil.
+func (c *checker) ownMethod(t *Object, f string) *Object {
 	if m := t.Members[f]; m != nil {
 		return m
 	}
@@ -138,6 +141,67 @@ func (c *checker) method(t *Object, f string) *Object {
 		return u.Methods[t][f]
 	}
 	return nil
+}
+
+// method returns the member or method f of the type t, or nil: a method
+// of this package, of the prelude, or of an imported package (§6.5). If
+// several are visible, it returns the first; methods reports them all.
+func (c *checker) method(t *Object, f string) *Object {
+	if m := c.ownMethod(t, f); m != nil {
+		return m
+	}
+	for _, p := range c.importsInOrder() {
+		if m := p.Methods[t][f]; m != nil {
+			return m
+		}
+	}
+	return nil
+}
+
+// methods returns the methods f of the type t that are visible: declared
+// in this package, the prelude, or an imported package.
+func (c *checker) methods(t *Object, f string) []*Object {
+	var out []*Object
+	if m := c.pkg.Methods[t][f]; m != nil {
+		out = append(out, m)
+	}
+	if u := c.conf.Universe; u != nil {
+		if m := u.Methods[t][f]; m != nil {
+			out = append(out, m)
+		}
+	}
+	for _, p := range c.importsInOrder() {
+		if m := p.Methods[t][f]; m != nil && isExported(f) {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// importsInOrder returns the imported packages, by import path.
+func (c *checker) importsInOrder() []*Package {
+	paths := slices.Sorted(maps.Keys(c.conf.Imports))
+	var out []*Package
+	for _, p := range paths {
+		if pkg := c.conf.Imports[p]; pkg != nil {
+			out = append(out, pkg)
+		}
+	}
+	return out
+}
+
+// unambiguous reports an error at pos if several methods f of t are
+// visible (§6.5).
+func (e *elab) unambiguous(pos syntax.Pos, t *Object, f string) {
+	ms := e.c.methods(t, f)
+	if len(ms) < 2 || t.Members[f] != nil {
+		return
+	}
+	var pkgs []string
+	for _, m := range ms {
+		pkgs = append(pkgs, m.KName.Pkg())
+	}
+	e.fail(pos, "ambiguous selector %s.%s: methods of %s in %s; qualify it as pkg.%s.%s", t.Name, f, t.Name, strings.Join(pkgs, " and "), t.Name, f)
 }
 
 // methodsNamed returns the methods named f of the package.

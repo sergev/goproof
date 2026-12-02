@@ -354,6 +354,9 @@ func (e *elab) head(x syntax.Expr, expected *kernel.Expr, bracketFirst bool) *he
 			obj, _ := e.c.qualified(n, x.Sel)
 			return e.constant(x, obj)
 		}
+		if m := e.qualifiedMethod(x); m != nil {
+			return e.constant(x, m)
+		}
 		if obj := e.namespace(x.X); obj != nil {
 			m := e.c.method(obj, x.Sel.Name)
 			if m == nil {
@@ -362,6 +365,7 @@ func (e *elab) head(x syntax.Expr, expected *kernel.Expr, bracketFirst bool) *he
 			if !e.c.visible(m) {
 				e.fail(x.Sel.Pos(), "cannot refer to unexported name %s.%s", obj.Name, x.Sel.Name)
 			}
+			e.unambiguous(x.Sel.Pos(), obj, x.Sel.Name)
 			return e.constant(x, m)
 		}
 		if m := e.equation(x); m != nil {
@@ -397,7 +401,8 @@ func (e *elab) namespace(x syntax.Expr) *Object {
 	if s, ok := x.(*syntax.Select); ok {
 		if n, ok := e.isImportName(s.X); ok {
 			// pkg.T, a type of an imported package.
-			if obj, _ := e.c.qualified(n, s.Sel); obj != nil && (isInductive(obj) || obj.Members != nil) {
+			pkg := e.c.importNamed(n.Name)
+			if obj := pkg.Scope[s.Sel.Name]; obj != nil && isExported(s.Sel.Name) && (isInductive(obj) || obj.Members != nil) {
 				return obj
 			}
 			return nil
@@ -434,7 +439,8 @@ func (e *elab) selector(x *syntax.Select) *head {
 	f, _ := kernel.AppArgs(e.whnf(x.Pos(), ty))
 	if f.Kind() == kernel.KConst {
 		if t := e.c.object(f.ConstName()); t != nil {
-			if m := e.c.method(t, x.Sel.Name); m != nil && (m.Kind == ObjFunc || m.Kind == ObjTheorem) {
+			if m := e.c.method(t, x.Sel.Name); m != nil && (m.Kind == ObjFunc || m.Kind == ObjTheorem) && e.c.visible(m) {
+				e.unambiguous(x.Sel.Pos(), t, x.Sel.Name)
 				h := e.constant(x, m)
 				h.recv, h.recvTy = v, ty
 				return h

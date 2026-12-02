@@ -70,7 +70,9 @@ func (e *elab) funcNamespace(x syntax.Expr) *Object {
 		}
 		obj = e.c.lookup(x.Name)
 	case *syntax.Select:
-		if n, ok := e.isImportName(x.X); ok {
+		if m := e.qualifiedMethod(x); m != nil {
+			obj = m
+		} else if n, ok := e.isImportName(x.X); ok {
 			obj, _ = e.c.qualified(n, x.Sel)
 		} else if t := e.namespace(x.X); t != nil {
 			obj = e.c.method(t, x.Sel.Name)

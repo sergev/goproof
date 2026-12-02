@@ -107,6 +107,9 @@ func (e *elab) declName(x syntax.Expr) *Object {
 			obj, _ := e.c.qualified(n, x.Sel)
 			return obj
 		}
+		if m := e.qualifiedMethod(x); m != nil {
+			return m
+		}
 		if obj := e.namespace(x.X); obj != nil {
 			return e.c.method(obj, x.Sel.Name)
 		}

@@ -94,6 +94,11 @@ func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, co
 		c.universe = conf.Universe.Scope
 		maps.Copy(c.pkg.Nested, conf.Universe.Nested)
 	}
+	for _, p := range conf.Imports {
+		if p != nil {
+			maps.Copy(c.pkg.Nested, p.Nested)
+		}
+	}
 	if !c.packageClause() {
 		return c.pkg
 	}
