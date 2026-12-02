@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="260" viewBox="0 0 940 260">
+<rect width="940" height="260" fill="white"/>
+<rect x="20" y="10" width="150" height="40" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="95" y="36.55" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">Push(2)</text>
+<rect x="50" y="195" width="90" height="36" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="95" y="219.54" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">2</text>
+<line x1="40" y1="237" x2="150" y2="237" stroke="#333333" stroke-width="1.5"/>
+<rect x="205" y="10" width="150" height="40" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="280" y="36.55" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">Load(1)</text>
+<line x1="170" y1="30" x2="197.5" y2="30" stroke="#333333" stroke-width="1.2"/>
+<polygon points="203,30 196.55,32.73 196.55,27.27" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="235" y="195" width="90" height="36" fill="#f5f5f5" stroke="#999999" stroke-width="1.2" rx="3"/>
+<text x="280" y="219.54" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">2</text>
+<rect x="235" y="155" width="90" height="36" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="280" y="179.54" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">11</text>
+<line x1="225" y1="237" x2="335" y2="237" stroke="#333333" stroke-width="1.5"/>
+<rect x="390" y="10" width="150" height="40" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="465" y="36.55" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">Push(3)</text>
+<line x1="355" y1="30" x2="382.5" y2="30" stroke="#333333" stroke-width="1.2"/>
+<polygon points="388,30 381.55,32.73 381.55,27.27" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="420" y="195" width="90" height="36" fill="#f5f5f5" stroke="#999999" stroke-width="1.2" rx="3"/>
+<text x="465" y="219.54" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">2</text>
+<rect x="420" y="155" width="90" height="36" fill="#f5f5f5" stroke="#999999" stroke-width="1.2" rx="3"/>
+<text x="465" y="179.54" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">11</text>
+<rect x="420" y="115" width="90" height="36" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="465" y="139.54" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">3</text>
+<line x1="410" y1="237" x2="520" y2="237" stroke="#333333" stroke-width="1.5"/>
+<rect x="575" y="10" width="150" height="40" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="650" y="36.55" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">IMul</text>
+<line x1="540" y1="30" x2="567.5" y2="30" stroke="#333333" stroke-width="1.2"/>
+<polygon points="573,30 566.55,32.73 566.55,27.27" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="605" y="195" width="90" height="36" fill="#f5f5f5" stroke="#999999" stroke-width="1.2" rx="3"/>
+<text x="650" y="219.54" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">2</text>
+<rect x="605" y="155" width="90" height="36" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="650" y="179.54" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">33</text>
+<line x1="595" y1="237" x2="705" y2="237" stroke="#333333" stroke-width="1.5"/>
+<rect x="760" y="10" width="150" height="40" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="835" y="36.55" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">IAdd</text>
+<line x1="725" y1="30" x2="752.5" y2="30" stroke="#333333" stroke-width="1.2"/>
+<polygon points="758,30 751.55,32.73 751.55,27.27" fill="#333333" stroke="none" stroke-width="1"/>
+<rect x="790" y="195" width="90" height="36" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="835" y="219.54" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="18.7" fill="#333333" text-anchor="middle">35</text>
+<line x1="780" y1="237" x2="890" y2="237" stroke="#333333" stroke-width="1.5"/>
+<text x="20" y="85" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">stack after each instruction, top up</text>
+</svg>

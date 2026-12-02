@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="500" viewBox="0 0 940 500">
+<rect width="940" height="500" fill="white"/>
+<rect x="20" y="10" width="330" height="50" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="32" y="32" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">n Nat</text>
+<text x="32" y="52" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">|- double(n) == n + n</text>
+<line x1="185" y1="60" x2="185" y2="114.5" stroke="#333333" stroke-width="1.2"/>
+<polygon points="185,120 182.27,113.55 187.73,113.55" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="185" y1="90" x2="634.5" y2="90" stroke="#333333" stroke-width="1.2"/>
+<polygon points="640,90 633.55,92.73 633.55,87.27" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="640" y1="90" x2="640" y2="114.5" stroke="#333333" stroke-width="1.2"/>
+<polygon points="640,120 637.27,113.55 642.73,113.55" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="200" y="82" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start" font-weight="bold">induction n</text>
+<text x="20" y="115" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">case Zero</text>
+<rect x="20" y="122" width="340" height="30" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="32" y="144" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">|- double(Zero) == Zero + Zero</text>
+<line x1="185" y1="152" x2="185" y2="196.5" stroke="#333333" stroke-width="1.2"/>
+<polygon points="185,202 182.27,195.55 187.73,195.55" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="195" y="183" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start" font-weight="bold">rfl</text>
+<text x="185" y="222" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#808080" text-anchor="middle">no goals left</text>
+<text x="380" y="115" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">case Succ(k, ih)</text>
+<rect x="380" y="122" width="540" height="70" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="392" y="144" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">k Nat</text>
+<text x="392" y="164" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">ih double(k) == k + k</text>
+<text x="392" y="184" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">|- double(Succ(k)) == Succ(k) + Succ(k)</text>
+<line x1="640" y1="192" x2="640" y2="231.5" stroke="#333333" stroke-width="1.2"/>
+<polygon points="640,237 637.27,230.55 642.73,230.55" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="650" y="220.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start" font-weight="bold">show</text>
+<rect x="380" y="240" width="540" height="30" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="392" y="262" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">|- Succ(Succ(double(k))) == Succ(k) + Succ(k)</text>
+<line x1="640" y1="270" x2="640" y2="309.5" stroke="#333333" stroke-width="1.2"/>
+<polygon points="640,315 637.27,308.55 642.73,308.55" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="650" y="298.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start" font-weight="bold">rewrite ih</text>
+<rect x="380" y="318" width="540" height="30" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="392" y="340" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start">|- Succ(Succ(k + k)) == Succ(k) + Succ(k)</text>
+<line x1="640" y1="348" x2="640" y2="387.5" stroke="#333333" stroke-width="1.2"/>
+<polygon points="640,393 637.27,386.55 642.73,386.55" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="650" y="376.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="17" fill="#333333" text-anchor="start" font-weight="bold">omega</text>
+<text x="640" y="413" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#808080" text-anchor="middle">no goals left</text>
+<text x="380" y="450" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">k and ih stay available after each step;</text>
+<text x="380" y="475" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">only the target after |- changes.</text>
+</svg>

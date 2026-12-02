@@ -29,7 +29,7 @@ theorem ZeroAdd(n Nat) add(Zero, n) == n {
 
 ## Status
 
-The checker works. A small trusted kernel, the elaborator, and tactics are in place, including the automation `simp`, `decide`, `omega`, and `auto`. A standard library is in [std/](std/). The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md), with examples in [examples/](examples/). The trusted kernel is described in [doc/Kernel.md](doc/Kernel.md), the elaborator in [doc/Elaborator.md](doc/Elaborator.md), and the tactics in [doc/Tactics.md](doc/Tactics.md). Words that may be new to Go programmers are explained in [doc/Terminology.md](doc/Terminology.md). The next steps are in [Roadmap.md](Roadmap.md).
+The checker works. A small trusted kernel, the elaborator, and tactics are in place, including the automation `simp`, `decide`, `omega`, and `auto`. A standard library is in [std/](std/). To start, read the [tutorial](doc/Tutorial.md). The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md), with examples in [examples/](examples/). The trusted kernel is described in [doc/Kernel.md](doc/Kernel.md), the elaborator in [doc/Elaborator.md](doc/Elaborator.md), and the tactics in [doc/Tactics.md](doc/Tactics.md). Words that may be new to Go programmers are explained in [doc/Terminology.md](doc/Terminology.md). The next steps are in [Roadmap.md](Roadmap.md).
 
 ## Usage
 

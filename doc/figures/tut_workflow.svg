@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="305" viewBox="0 0 940 305">
+<rect width="940" height="305" fill="white"/>
+<rect x="20" y="50" width="150" height="70" fill="#f5f5f5" stroke="#999999" stroke-width="1.2" rx="3"/>
+<text x="95" y="80.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">you write</text>
+<text x="95" y="101.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">first.gp</text>
+<rect x="230" y="50" width="210" height="70" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="335" y="80.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">elaborator</text>
+<text x="335" y="101.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">names, types, tactics</text>
+<rect x="500" y="50" width="170" height="70" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="585" y="80.54" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle" font-weight="bold">kernel</text>
+<text x="585" y="101.96" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle" font-weight="bold">checks it all</text>
+<rect x="740" y="20" width="180" height="50" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="830" y="51.25" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">checked</text>
+<rect x="740" y="170" width="180" height="50" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.2" rx="3"/>
+<text x="830" y="201.25" font-family="Helvetica, Arial, sans-serif" font-size="17.85" fill="#333333" text-anchor="middle">errors, goals</text>
+<line x1="170" y1="85" x2="222.5" y2="85" stroke="#333333" stroke-width="1.2"/>
+<polygon points="228,85 221.55,87.73 221.55,82.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="200" y="75" font-family="Helvetica, Arial, sans-serif" font-size="15.3" fill="#808080" text-anchor="middle">check</text>
+<line x1="440" y1="85" x2="492.5" y2="85" stroke="#333333" stroke-width="1.2"/>
+<polygon points="498,85 491.55,87.73 491.55,82.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="469" y="75" font-family="Helvetica, Arial, sans-serif" font-size="15.3" fill="#808080" text-anchor="middle">core</text>
+<line x1="670" y1="75" x2="732.97" y2="47.22" stroke="#333333" stroke-width="1.2"/>
+<polygon points="738,45 733.2,50.1 731,45.11" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="400" y1="120" x2="732.61" y2="188.88" stroke="#333333" stroke-width="1.2"/>
+<polygon points="738,190 731.13,191.36 732.24,186.02" fill="#333333" stroke="none" stroke-width="1"/>
+<line x1="640" y1="120" x2="735.18" y2="172.35" stroke="#333333" stroke-width="1.2"/>
+<polygon points="740,175 733.04,174.28 735.66,169.5" fill="#333333" stroke="none" stroke-width="1"/>
+<path d="M830,220 C830,285 95,285 95,122" fill="none" stroke="#333333" stroke-width="1.2" stroke-dasharray="5,4"/>
+<polygon points="95,122 97.73,128.45 92.27,128.45" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="460" y="292" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="middle">fix and check again</text>
+<rect x="488" y="10" width="194" height="135" fill="none" stroke="#d62728" stroke-width="1.5" stroke-dasharray="6,4" rx="6"/>
+<text x="585" y="34" font-family="Helvetica, Arial, sans-serif" font-size="15.3" fill="#d62728" text-anchor="middle">trusted</text>
+</svg>
