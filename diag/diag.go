@@ -65,6 +65,11 @@ func (l *List) Warningf(pos syntax.Pos, format string, args ...any) *Diagnostic 
 	return l.add(pos, Warning, fmt.Sprintf(format, args...))
 }
 
+// Notef adds a note of its own, as trace reports the proof state.
+func (l *List) Notef(pos syntax.Pos, format string, args ...any) *Diagnostic {
+	return l.add(pos, Note, fmt.Sprintf(format, args...))
+}
+
 func (l *List) add(pos syntax.Pos, sev Severity, msg string) *Diagnostic {
 	d := &Diagnostic{Pos: pos, Severity: sev, Msg: msg}
 	l.diags = append(l.diags, d)

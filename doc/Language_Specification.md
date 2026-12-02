@@ -1534,7 +1534,7 @@ theorem Fx(f, g func(Nat) Nat, h forall(x Nat) f(x) == g(x)) f == g {
 
 **`trace`**
 
-- **Effect.** Reports the proof state as a note at its position, in the form of §7.1, or "no goals". It changes nothing and never fails. A package with a note is not cached (§6.1), so the note appears at every check.
+- **Effect.** Reports the proof state as a note at its position, `trace: 2 goals`, with the goals in the form of §7.1 as further notes, or `trace: no goals`. It changes nothing and never fails, even with no goals left. A package with a note is not cached (§6.1), so the note appears at every check.
 
 **`sorry`**
 

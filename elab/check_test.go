@@ -40,7 +40,7 @@ func checkSource(t *testing.T, fset *syntax.FileSet, out io.Writer, paths ...str
 	return diags
 }
 
-var marker = regexp.MustCompile(`// (ERROR|WARNING) "(.*)"`)
+var marker = regexp.MustCompile(`// (ERROR|WARNING|NOTE) "(.*)"`)
 
 // TestCheck checks each file of testdata as a package of its own. Files
 // that start with "// errorcheck" must report diagnostics matching their
@@ -88,8 +88,11 @@ func errorCheck(t *testing.T, fset *syntax.FileSet, path string, src []byte, dia
 	for n, line := range bytes.Split(src, []byte("\n")) {
 		if m := marker.FindSubmatch(line); m != nil {
 			sev := diag.Error
-			if string(m[1]) == "WARNING" {
+			switch string(m[1]) {
+			case "WARNING":
 				sev = diag.Warning
+			case "NOTE":
+				sev = diag.Note
 			}
 			want[n+1] = expectation{sev, regexp.MustCompile(string(m[2]))}
 		}

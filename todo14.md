@@ -40,11 +40,6 @@ Design decisions, to be confirmed in T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T7. trace
-- [ ] `trace`: a note at its position with the proof state, as `noteGoals` prints it, and "no goals" when there are none.
-- [ ] `examples/testdata/errors/`: the errorcheck harness matches notes only as part of an error, so test `trace` with a golden `.out` in `elab/testdata` instead.
-- Done when: `trace` in a proof prints the goals, and the proof still checks.
-
 ## T8. Diagnostics
 - [ ] **Goals on every tactic failure.** An error raised inside a tactic, such as a type mismatch in `exact e`, gets the goal notes too: the tactic runner keeps the current proof state, and `errorf` adds its goals. A test checks every error at a tactic in `elab/testdata/*_errors.gp` for a `|-` note.
 - [ ] **Mismatches.** When the expected and found types print alike, or differ only deep inside, show the first differing subterms as a note, and unfold the heads of both, one step at a time, while they print alike and unfolding makes progress.

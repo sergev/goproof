@@ -35,6 +35,17 @@ func TestCheck(t *testing.T) {
 	if code != 0 || !strings.Contains(stderr, "peak heap") || !strings.Contains(stderr, "slowest declarations:\n") || !strings.Contains(stderr, "decls.gp:") {
 		t.Errorf("check -stats: exit %d\n%s", code, stderr)
 	}
+	// trace prints the proof state as notes, and the check succeeds.
+	code, _, stderr = runCmd(t, "", "check", "-cache=false", "-color=never", "testdata/trace.gp")
+	wantTrace := "testdata/trace.gp:4:2: note: trace: 1 goal\n" +
+		"    4 | \ttrace\n" +
+		"      | \t^\n" +
+		"testdata/trace.gp:4:2: note: n Nat\n" +
+		"testdata/trace.gp:4:2: note: h 0 < n\n" +
+		"testdata/trace.gp:4:2: note: |- n != 0\n"
+	if code != 0 || stderr != wantTrace {
+		t.Errorf("check trace.gp: exit %d\n%s", code, stderr)
+	}
 	if code, _, _ := runCmd(t, "", "check", "-color=sometimes"); code != 2 {
 		t.Errorf("bad flag: exit %d", code)
 	}

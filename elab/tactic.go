@@ -58,6 +58,10 @@ func (e *elab) proof(b *syntax.TacticBlock, target *kernel.Expr) *kernel.Expr {
 // tactics runs a sequence of tactics.
 func (e *elab) tactics(st *proofState, ts []syntax.Tactic) {
 	for _, t := range ts {
+		if _, ok := t.(*syntax.Trace); ok && len(st.goals) == 0 {
+			e.trace(st, t.(*syntax.Trace))
+			continue
+		}
 		if len(st.goals) == 0 {
 			e.fail(t.Pos(), "no goals")
 		}
@@ -174,9 +178,7 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 	case *syntax.Funext:
 		e.funext(st, t)
 	case *syntax.Trace:
-		name := strings.ToLower(strings.TrimPrefix(fmt.Sprintf("%T", t), "*syntax."))
-		e.c.unsupported(t.Pos(), name, "M14")
-		panic(bailout{})
+		e.trace(st, t)
 	default:
 		e.fail(t.Pos(), "internal error: unknown tactic")
 		panic(bailout{})
@@ -233,6 +235,18 @@ func ruleNames(rules []syntax.Expr) map[string]bool {
 		}
 	}
 	return skip
+}
+
+// trace reports the proof state as a note (§7.4).
+func (e *elab) trace(st *proofState, t *syntax.Trace) {
+	switch n := len(st.goals); n {
+	case 0:
+		e.c.diags.Notef(t.Pos(), "trace: no goals")
+	case 1:
+		e.noteGoals(e.c.diags.Notef(t.Pos(), "trace: 1 goal"), t.Pos(), st.goals)
+	default:
+		e.noteGoals(e.c.diags.Notef(t.Pos(), "trace: %d goals", n), t.Pos(), st.goals)
+	}
 }
 
 // noteGoals adds the goals to d, as notes at pos.

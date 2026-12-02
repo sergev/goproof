@@ -4,7 +4,7 @@ The files in this directory are programs the checker must reject or warn about. 
 
 - **Standalone files.** Each file is checked on its own, as a single-file package. The files do not form one package, unlike `examples/`. The exception is [multi/](multi), a module whose packages import each other: a package is checked with those it imports, and its diagnostics may be in their files.
 - **Marker.** The first line is `// errorcheck`, possibly followed by options for the check. The only one is `-maxmem=size` (spec §6.1).
-- **Expected diagnostics.** A line where the checker must report an error ends with `// ERROR "regexp"`. A line where it must report a warning ends with `// WARNING "regexp"`.
+- **Expected diagnostics.** A line where the checker must report an error ends with `// ERROR "regexp"`. A line where it must report a warning ends with `// WARNING "regexp"`, and a note of its own, as `trace` reports, with `// NOTE "regexp"`.
 - **Matching.** The checker must report a diagnostic matching the regexp on each marked line, and no other diagnostics. Several alternatives can be written in one regexp with `|`.
 - **Recovery.** After a lexical or syntax error, the checker skips to the next top-level declaration (spec, Appendix B). So each such case is in a declaration of its own.
 - **What is matched.** The regexp is matched against the message text of the GCC-style diagnostic, after `error: ` or `warning: ` (spec, Appendix B). Colors are off when the tests run.

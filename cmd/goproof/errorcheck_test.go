@@ -47,7 +47,7 @@ var errorDirs = []struct{ dir, tree string }{
 	{"multi/cycle/a", "multi/cycle"},
 }
 
-var marker = regexp.MustCompile(`// (ERROR|WARNING) "(.*)"`)
+var marker = regexp.MustCompile(`// (ERROR|WARNING|NOTE) "(.*)"`)
 
 // TestErrorCheck runs the checker on each file of errorFiles, and on each
 // package of errorDirs, and matches its diagnostics against the ERROR and
@@ -110,8 +110,11 @@ func errorCheck(t *testing.T, path string, files []string) {
 		for n, line := range strings.Split(string(src), "\n") {
 			if m := marker.FindStringSubmatch(line); m != nil {
 				sev := diag.Error
-				if m[1] == "WARNING" {
+				switch m[1] {
+				case "WARNING":
 					sev = diag.Warning
+				case "NOTE":
+					sev = diag.Note
 				}
 				want[fileLine{abs(name), n + 1}] = expectation{sev, regexp.MustCompile(m[2])}
 			}
