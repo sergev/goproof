@@ -85,7 +85,7 @@ func (c *checker) checkOverlaps() {
 			if a.Class != b.Class || a.Priority != b.Priority {
 				continue
 			}
-			if c.instancesOverlap(a, b) {
+			if c.instancesOverlap(a, b) && !c.moreSpecific(a.Obj, b.Obj) && !c.moreSpecific(b.Obj, a.Obj) {
 				c.errorf(b.Obj.Pos, "instance %s overlaps with %s: give one of them another @priority", b.Obj.Name, a.Obj.Name).
 					Notef(a.Obj.Pos, "other instance %s", a.Obj.Name)
 				break
@@ -129,18 +129,53 @@ func (e *elab) keysMatch(a, b *kernel.Expr) bool {
 // instanceType returns the type of an instance, its parameters and levels
 // as metavariables, or nil.
 func (e *elab) instanceType(obj *Object) *kernel.Expr {
+	return e.instanceTypeOf(obj, true)
+}
+
+// instanceTypeOf returns the type of an instance, with its parameters as
+// metavariables if flex, else as locals and its levels as parameters.
+func (e *elab) instanceTypeOf(obj *Object, flex bool) *kernel.Expr {
 	d, ok := e.c.env.Lookup(obj.KName)
 	if !ok {
 		return nil
 	}
-	var ls []*kernel.Level
-	for _, p := range d.LevelParams() {
-		ls = append(ls, e.newLevelMeta(obj.Pos, p, "a level of "+obj.Name))
+	t := d.Type()
+	if flex {
+		var ls []*kernel.Level
+		for _, p := range d.LevelParams() {
+			ls = append(ls, e.newLevelMeta(obj.Pos, p, "a level of "+obj.Name))
+		}
+		t = kernel.InstantiateLevelParams(t, d.LevelParams(), ls)
 	}
-	t := kernel.InstantiateLevelParams(d.Type(), d.LevelParams(), ls)
 	for t.Kind() == kernel.KPi {
-		m := e.newMeta(t.Type(), obj.Pos, t.Name(), t.Name())
+		var m *kernel.Expr
+		if flex {
+			m = e.newMeta(t.Type(), obj.Pos, t.Name(), t.Name())
+		} else {
+			m = kernel.NewLocal(t.Name(), t.Info(), t.Type())
+			e.push(t.Name(), m) // in the context of later metavariables
+		}
 		t = kernel.Instantiate(t.Body(), m)
 	}
 	return t
+}
+
+// moreSpecific reports whether the instance a is a strict special case
+// of b (§6.8): b's type matches a's, but not the other way.
+func (c *checker) moreSpecific(a, b *Object) bool {
+	key := [2]*Object{a, b}
+	if r, ok := c.specific[key]; ok {
+		return r
+	}
+	matches := func(x, y *Object) bool {
+		e := c.newElab(nil)
+		tx, ty := e.instanceTypeOf(x, false), e.instanceTypeOf(y, true)
+		return tx != nil && ty != nil && e.keysMatch(tx, ty) && e.unify(syntax.NoPos, ty, tx)
+	}
+	r := matches(a, b) && !matches(b, a)
+	if c.specific == nil {
+		c.specific = map[[2]*Object]bool{}
+	}
+	c.specific[key] = r
+	return r
 }

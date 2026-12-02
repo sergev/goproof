@@ -20,7 +20,7 @@ type elab struct {
 	failed          bool // an error has been reported: the declaration fails
 
 	instProblems []instProblem // pending instance problems (resolve.go)
-	retries         int  // applications elaborated again (app)
+	retries      int           // applications elaborated again (app)
 
 	vars      []*variable           // the variables in scope (§6.4)
 	fileVars  []*variable           // all variables of the file so far

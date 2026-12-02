@@ -34,8 +34,7 @@ Most rejection rules of the spec ([doc/spec.md](../../doc/spec.md)) have a case.
 | [tactics.gp](tactics.gp) | unsolved goals, no goals, failing `rfl`, `rewrite`, `apply`, `intro`, `show`, `exists`, `left`, `unfold`, `revert`, `contradiction`, missing and impossible `case` clauses, `induction` on a non-inductive type, wrong `calc` step | M7 |
 | [modules.gp](modules.gp) | unused import | M9 |
 | [multi/](multi) | a module of several packages: an unexported name of another package, an ambiguous method selector, an import cycle | M9 |
-| [instances.gp](instances.gp) | overlapping instances, instance of a non-interface, clashing interface members, clashing embedded fields, undecidable `if` condition | M10 |
+| [instances.gp](instances.gp) | overlapping instances, instance of a non-interface, clashing interface members, clashing embedded fields, undecidable `if` condition, recursion through an instance | M10 |
 
 Not covered yet:
-- **File-level problems:** a byte order mark after the start of the file (§3);
-- **Recursion rules:** a recursive group containing an instance (§6.2), which waits for instances (M10).
+- **File-level problems:** a byte order mark after the start of the file (§3).

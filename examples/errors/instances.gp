@@ -36,3 +36,8 @@ type Both struct { // ERROR "val .* Left .* Right"
 func undecidable(p Prop) Nat {
 	if p { 0 } else { 1 } // ERROR "Decidable"
 }
+
+// §6.2: a recursive group may not contain an instance.
+instance Loop Pointed[Bool] {point: loop()} // ERROR "invalid recursion through instance Loop"
+
+func loop() Bool { point[inst: Loop] }

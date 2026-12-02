@@ -130,6 +130,17 @@ func (r *resolver) candidates() []candidate {
 		}
 		return a.rank - b.rank
 	})
+	// Among generic instances of a priority, a strict special case comes
+	// first, as Monoid[List[Pair[A, B]]] before Monoid[List[C]].
+	for i := 1; i < len(declared); i++ {
+		for j := i; j > 0; j-- {
+			a, b := declared[j-1], declared[j]
+			if a.priority != b.priority || !a.generic || !b.generic || !e.c.moreSpecific(b.obj, a.obj) {
+				break
+			}
+			declared[j-1], declared[j] = b, a
+		}
+	}
 	return append(out, declared...)
 }
 
@@ -258,7 +269,7 @@ func (r *resolver) checkAmbiguity(rest []candidate, c candidate, goal *kernel.Ex
 	}
 	for _, d := range rest {
 		if d.obj == nil || d.priority != c.priority || d.generic != c.generic || d.pkg == c.pkg ||
-			d.pkg.dependsOn(c.pkg) || c.pkg.dependsOn(d.pkg) {
+			d.pkg.dependsOn(c.pkg) || c.pkg.dependsOn(d.pkg) || r.e.c.moreSpecific(c.obj, d.obj) {
 			continue
 		}
 		mk := r.e.mark()

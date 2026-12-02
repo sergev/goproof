@@ -94,8 +94,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: the standard library test passes, and a test uses a generic lemma at `Int`.
 
 ## T11. Tests
-- [ ] Add examples/errors/instances.gp to the list in cmd/goproof/errorcheck_test.go, and update its README entry.
-- [ ] Test files cover every rule of §6.7.3, §6.7.4, and §6.8, and the parts of examples/monoid.gp that need no automation.
+- [x] Add examples/errors/instances.gp to the list in cmd/goproof/errorcheck_test.go, and update its README entry.
+- [x] Test files cover every rule of §6.7.3, §6.7.4, and §6.8, and the parts of examples/monoid.gp that need no automation.
 - Done when:
   - `go test ./...` passes;
   - the examples are formatted;
