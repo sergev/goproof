@@ -10,7 +10,7 @@ instance MyNatMul Mul[MyNat] {mul: MyNat.Mul}
 func (m MyNat) Mul(n MyNat) MyNat {
 	switch n {
 	case Zero:    MyNat.Zero
-	case Succ(k): m.Mul(k).Add(m) // + would need MyNatAdd checked first
+	case Succ(k): m.Mul(k) + m
 	}
 }
 
@@ -58,9 +58,7 @@ theorem SuccMul(m, n MyNat) MyNat.Succ(m)*n == m*n + n {
 	induction n {
 	case Zero: rfl
 	case Succ(k, ih):
-		rewrite MulSucc(MyNat.Succ(m), k), ih, MulSucc(m, k)
-		rewrite AddSucc(m*k+k, m), AddSucc(m*k+m, k)
-		rewrite AddAssoc(m*k, k, m), AddAssoc(m*k, m, k), AddComm(k, m)
+		rewrite MulSucc, ih, MulSucc, AddSucc, AddSucc, AddAssoc, AddAssoc, AddComm(k, m)
 	}
 }
 
@@ -75,7 +73,7 @@ theorem MulAdd(m, n, k MyNat) m*(n+k) == m*n + m*k {
 	induction k {
 	case Zero: rfl
 	case Succ(j, ih):
-		rewrite AddSucc(n, j), MulSucc(m, n+j), MulSucc(m, j), ih, AddAssoc
+		rewrite AddSucc, MulSucc, MulSucc, ih, AddAssoc
 	}
 }
 
@@ -83,7 +81,7 @@ theorem MulAssoc(m, n, k MyNat) m * n * k == m * (n*k) {
 	induction k {
 	case Zero: rfl
 	case Succ(j, ih):
-		rewrite MulSucc(m*n, j), MulSucc(n, j), MulAdd(m, n*j, n), ih
+		rewrite MulSucc, MulSucc, MulAdd, ih
 	}
 }
 
@@ -146,7 +144,7 @@ theorem (xs MyList[A]) LengthAppend(ys MyList[A]) xs.Append(ys).Length() == xs.L
 	induction xs {
 	case Nil: simp MyList.Append, MyList.Length
 	case Cons(x, t, ih):
-		show t.Append(ys).Length() + 1 == t.Length() + 1 + ys.Length()
+		unfold MyList.Append, MyList.Length
 		rewrite ih
 		omega
 	}
@@ -224,8 +222,6 @@ func (f Formula) Eval(v func(Nat) Bool) Bool {
 
 // Complexity: the number of connectives, and the depth.
 
-func max(a, b Nat) Nat { if a <= b { b } else { a } }
-
 func (f Formula) Size() Nat {
 	switch f {
 	case Var(_):    0
@@ -242,9 +238,9 @@ func (f Formula) Depth() Nat {
 	case Var(_):    0
 	case Bot:       0
 	case Not(a):    a.Depth() + 1
-	case And(a, b): max(a.Depth(), b.Depth()) + 1
-	case Or(a, b):  max(a.Depth(), b.Depth()) + 1
-	case Imp(a, b): max(a.Depth(), b.Depth()) + 1
+	case And(a, b): a.Depth().Max(b.Depth()) + 1
+	case Or(a, b):  a.Depth().Max(b.Depth()) + 1
+	case Imp(a, b): a.Depth().Max(b.Depth()) + 1
 	}
 }
 
@@ -266,27 +262,14 @@ theorem (f Formula) SubstVar(n Nat) f.Subst(n, Formula.Var(n)) == f {
 	case Var(m):
 		unfold Formula.Subst
 		cases classical.Em(m == n) {
-		case Inl(h): rewrite h; exact IteSame(_, _)
-		case Inr(h): exact IteNeg(_, _, _, h)
+		case Inl(h): rewrite h; simp
+		case Inr(h): simp h
 		}
 	case Bot:               rfl
 	case Not(a, ih):        unfold Formula.Subst; rewrite ih
 	case And(a, b, ia, ib): unfold Formula.Subst; rewrite ia, ib
 	case Or(a, b, ia, ib):  unfold Formula.Subst; rewrite ia, ib
 	case Imp(a, b, ia, ib): unfold Formula.Subst; rewrite ia, ib
-	}
-}
-
-// The prelude has no lemmas about if yet.
-theorem IteSame[c Prop](d Decidable[c], t A) Ite(c, d, t, t) == t {
-	cases d
-	all { rfl }
-}
-
-theorem IteNeg[c Prop](d Decidable[c], t, e A, hn !c) Ite(c, d, t, e) == e {
-	cases d {
-	case IsFalse(_): rfl
-	case IsTrue(hc): contradiction
 	}
 }
 

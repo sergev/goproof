@@ -174,7 +174,7 @@ These have no fixed order, and are picked up when they serve a concrete need.
 
 **Performance and scale**
 - **Parallel checking**, of independent packages and of independent declarations within a package. The order of `order.go` already gives the dependency graph.
-- **Kernel sharing:** hash-consing of terms, and a defeq cache that persists across declarations.
+- **Kernel sharing:** hash-consing of terms, and a defeq cache that persists across declarations. The caches already hold every term that `whnf` passes through, in two generations, so that the values `BRecOn` shares are reduced once; and well-founded recursion unfolds the lazy accessibility proofs of `WfGen`.
 - **Smaller proof terms:** sharing of common subterms in `.gpo` files, and abstraction of repeated subproofs.
 - **A per-declaration cache**, so that editing one theorem re-checks only it and its dependents.
 - **Profiling output:** time per declaration and per tactic, with `goproof check -profile`.

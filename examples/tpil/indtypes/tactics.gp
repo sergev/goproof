@@ -93,9 +93,8 @@ theorem SuccNeZero(m, n Nat, h Nat.Succ(m) == 0) n == n + 7 {
 	contradiction
 }
 
-// contradiction does not see that distinct literals differ; omega does.
 theorem SevenNeFour(h 7 == 4) False {
-	omega
+	contradiction
 }
 
 // Inductive families.

@@ -226,7 +226,7 @@ theorem RwBack(a, b Nat, f func(Nat) Nat, h1 a == b, h2 f(a) == 0) f(b) == 0 {
 }
 
 theorem RwComm(a, b, c Nat) a + b + c == a + c + b {
-	rewrite Nat.AddAssoc, Nat.AddComm(b, c), <-Nat.AddAssoc
+	rewrite Nat.AddAssoc, Nat.AddComm(b), <-Nat.AddAssoc
 }
 
 theorem RwAt(f func(Nat) Nat, a Nat, h a + 0 == 0) f(a) == f(0) {
@@ -289,14 +289,12 @@ theorem ReverseMkSymm(xs List[A]) MkSymm(xs).Reverse() == MkSymm(xs) {
 	simp MkSymm, List.ReverseAppend, List.ReverseReverse
 }
 
-// simp would unfold MkSymm(ys) to match List.ReverseAppend inside it,
-// so these rewrite.
 theorem AppendMkSymm(xs, ys List[Nat]) xs.Append(MkSymm(ys)).Reverse() == MkSymm(ys).Append(xs.Reverse()) {
-	rewrite List.ReverseAppend, ReverseMkSymm
+	simp List.ReverseAppend, ReverseMkSymm
 }
 
 theorem AppendMkSymmAt(xs, ys List[Nat], P func(List[Nat]) Prop, h P(xs.Append(MkSymm(ys)).Reverse())) P(MkSymm(ys).Append(xs.Reverse())) {
-	rewrite List.ReverseAppend, ReverseMkSymm at h
+	simp List.ReverseAppend, ReverseMkSymm at h
 	assumption
 }
 

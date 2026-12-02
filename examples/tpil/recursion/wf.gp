@@ -28,18 +28,9 @@ func Div(x, y Nat) Nat decreasing x {
 
 #eval Div(8, 2) // 4
 
-// simp does not rewrite the condition of a dependent if, so a lemma
-// selects the branch.
 theorem DivEq(x, y Nat, h 0 < y && y <= x) Div(x, y) == Div(x-y, y) + 1 {
 	unfold Div
-	exact DitePos(_, _, _, h)
-}
-
-theorem DitePos[A Type, c Prop](d Decidable[c], t func(h c) A, e func(h !c) A, hc c) Dite(c, d, t, e) == t(hc) {
-	cases d {
-	case IsFalse(hn): contradiction
-	case IsTrue(_):   rfl
-	}
+	simp h
 }
 
 func NatToBin(n Nat) List[Nat] decreasing n {
@@ -50,9 +41,7 @@ func NatToBin(n Nat) List[Nat] decreasing n {
 	}
 }
 
-// The book evaluates NatToBin(1234567); the kernel unfolds the proof of
-// well-foundedness, in steps linear in the measure, so that is too slow.
-#eval NatToBin(1000) // {1, 1, 1, 1, 1, 0, 1, 0, 0, 0} // {1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 1}
+#eval NatToBin(1234567) // {1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 1}
 
 // Lexicographic order on a pair of measures.
 func Ack(x, y Nat) Nat decreasing {x, y} {
@@ -63,7 +52,7 @@ func Ack(x, y Nat) Nat decreasing {x, y} {
 	}
 }
 
-#eval Ack(2, 5) // 13; Ack(3, 3) is already too slow // 253
+#eval Ack(3, 5) // 253
 
 // The book uses fun_induction; here, induction on x, then on y.
 theorem AckGtZero(x, y Nat) Ack(x, y) > 0 {

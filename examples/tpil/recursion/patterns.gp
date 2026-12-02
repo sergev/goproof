@@ -212,9 +212,8 @@ func FibLoop(n Nat) Prod[Nat, Nat] {
 
 func FibFast(n Nat) Nat { FibLoop(n).snd }
 
-// The kernel does not share the values that BRecOn stores, so Fib takes
-// time exponential in n: the book's #reduce fib 50 does not finish.
-#reduce Fib(20) // 10946
+// BRecOn shares the values below n, and the kernel reduces each once.
+#reduce Fib(50) // 20365011074
 
 #eval FibFast(100) // 573147844013817084101
 

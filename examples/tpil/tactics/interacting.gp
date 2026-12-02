@@ -15,19 +15,10 @@ theorem ConvTwoSides(a, b, c Nat) (0 + a) * (b*c) == a * (c*b) {
 
 func g1(x Nat) Nat { if x > 0 { x + 1 } else { x + 2 } }
 
-// simp does not rewrite the condition of an if, so a lemma selects the
-// branch.
 theorem ConvRhs(x Nat, g func(Nat) Nat, h1 g(x) == x + 1, h2 x > 0) g(x) == g1(x) {
 	unfold g1
-	rewrite IfPos(_, _, _, h2)
+	simp h2
 	exact h1
-}
-
-theorem IfPos[B Type, c Prop](d Decidable[c], t, e B, hc c) Ite(c, d, t, e) == t {
-	cases d {
-	case IsFalse(hn): contradiction
-	case IsTrue(_):   rfl
-	}
 }
 
 // A rule with a hypothesis: the hypothesis is given as an argument.
@@ -41,7 +32,7 @@ func Double(x Nat) Nat { x + x }
 
 var x, y Nat
 
-#check Double
+#check Double(y)
 
 theorem T1() Double(x + y) == Double(x) + Double(y) {
 	unfold Double
@@ -50,7 +41,7 @@ theorem T1() Double(x + y) == Double(x) + Double(y) {
 
 theorem T2() Double(x * y) == Double(x) * y {
 	unfold Double
-	rewrite Nat.RightDistrib(x, x, y)
+	rewrite Nat.RightDistrib
 }
 
 // Implicit arguments in definitions: forall[a, b A]() is Lean's ∀ {a b}.

@@ -150,11 +150,7 @@ theorem EqvTrans(h1 Eqv(p1, p2), h2 Eqv(p2, p3)) Eqv(p1, p3) {
 
 instance UProdSetoid Setoid[Prod[A, A]] {
 	r:     Eqv,
-	iseqv: {
-		EqvRefl,
-		func[x, y Prod[A, A]](h Eqv(x, y)) { EqvSymm(h) },
-		func[x, y, z Prod[A, A]](h1 Eqv(x, y), h2 Eqv(y, z)) { EqvTrans(h1, h2) },
-	},
+	iseqv: {EqvRefl, EqvSymm, EqvTrans},
 }
 
 func UProd(T Type) Type { Quotient(UProdSetoid[T]) }
@@ -167,43 +163,11 @@ theorem MkEqMk(a1, a2 A) MkU(a1, a2) == MkU(a2, a1) {
 
 func MemFn(x A, p Prod[A, A]) Prop { x == p.fst || x == p.snd }
 
-// rewrite with e.left, whose left side is p1.fst, would also match p2.fst
-// (see README), so the equations are chained by hand.
 theorem MemRespects(x A, h Eqv(p1, p2)) MemFn(x, p1) == MemFn(x, p2) {
-	apply logic.Propext
+	unfold MemFn
 	cases h {
-	case Inl(e):
-		constructor
-		{
-			intro h
-			cases h {
-			case Inl(hx): left; exact hx.Trans(e.left)
-			case Inr(hx): right; exact hx.Trans(e.right)
-			}
-		}
-		{
-			intro h
-			cases h {
-			case Inl(hx): left; exact hx.Trans(e.left.Symm())
-			case Inr(hx): right; exact hx.Trans(e.right.Symm())
-			}
-		}
-	case Inr(e):
-		constructor
-		{
-			intro h
-			cases h {
-			case Inl(hx): right; exact hx.Trans(e.left)
-			case Inr(hx): left; exact hx.Trans(e.right)
-			}
-		}
-		{
-			intro h
-			cases h {
-			case Inl(hx): right; exact hx.Trans(e.right.Symm())
-			case Inr(hx): left; exact hx.Trans(e.left.Symm())
-			}
-		}
+	case Inl(e): rewrite e.left, e.right
+	case Inr(e): rewrite e.left, e.right, logic.OrComm
 	}
 }
 
@@ -310,29 +274,12 @@ theorem PropComplete(q Prop) q == True || q == False {
 	}
 }
 
-// Every proposition is decidable, classically. Priority 0 keeps the
-// prelude's instances first.
-@priority(0)
-instance PropDecidable[q Prop] Decidable[q] {
-	classical.Choice(
-		switch classical.Em(q) {
-		case Inl(h): Nonempty.Intro(Decidable.IsTrue(h))
-		case Inr(h): Nonempty.Intro(Decidable.IsFalse(h))
-		},
-	),
-}
+// if takes any condition, through std/classical's PropDecidable.
 
 // A left inverse of an injective function.
 
 func Linv[B Type, _ Inhabited[A]](f func(A) B, y B) A {
 	if ex := exists(x A) f(x) == y { classical.Choose(ex) } else { Default }
-}
-
-theorem DitePos[B Type, cond Prop](d Decidable[cond], t func(h cond) B, e func(h !cond) B, hc cond) Dite(cond, d, t, e) == t(hc) {
-	cases d {
-	case IsFalse(hn): contradiction
-	case IsTrue(_):   rfl
-	}
 }
 
 theorem LinvCompSelf[B Type, _ Inhabited[A]](f func(A) B, inj forall[x, y A]() f(x) == f(y) -> x == y) (func(x A) { Linv(f, f(x)) }) == (func(x A) { x }) {

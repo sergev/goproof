@@ -59,14 +59,9 @@ instance InhabitedNat Inhabited[Nat] {Default: 0}
 
 // Chaining instances.
 
-// [A, B Inhabited] does not yet give both an instance (see README).
-instance InhabitedProd[A Inhabited, B Inhabited] Inhabited[Prod[A, B]] {Default: {Default, Default}}
+instance InhabitedProd[A, B Inhabited] Inhabited[Prod[A, B]] {Default: {Default, Default}}
 
-// A conversion to Prod[Nat, Bool] does not parse yet (see README), so a
-// function gives the type.
-func DefaultPair() Prod[Nat, Bool] { Default }
-
-#eval DefaultPair // Prod.Mk(0, true)
+#eval Prod[Nat, Bool](Default) // Prod.Mk(0, true)
 
 instance InhabitedFunc[A Type, B Inhabited] Inhabited[A -> B] {Default: func(_ A) { Default }}
 

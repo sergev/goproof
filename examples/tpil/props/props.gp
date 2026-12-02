@@ -18,9 +18,9 @@ theorem T1[p, q Prop](hp p, hq q) p {
 
 var [p, q, r, s Prop]
 
-#check func(p, q Prop) { T1[p, q] }
-#check func(r, s Prop) { T1[r, s] }
-#check func(r, s Prop) { T1[r -> s, s -> r] }
+#check T1[p, q]
+#check T1[r, s]
+#check T1[r -> s, s -> r]
 
 theorem T2(h1 q -> r, h2 p -> q) p -> r {
 	exact func(h3 p) { h1(h2(h3)) }
@@ -81,7 +81,7 @@ theorem AndSwap() p && q <-> q && p {
 	}
 }
 
-#check func(p, q Prop) { AndSwap[p, q] }
+#check AndSwap[p, q]
 
 theorem UseAndSwap(h p && q) q && p {
 	exact AndSwap.mp(h)

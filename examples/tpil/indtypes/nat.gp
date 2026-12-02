@@ -72,7 +72,7 @@ theorem AddComm(m, n MyNat) m + n == n + m {
 theorem AddAssoc(m, n, k MyNat) m + n + k == m + (n+k) {
 	induction k {
 	case Zero:        rfl
-	case Succ(j, ih): rewrite AddSucc(m+n, j), AddSucc(n, j), AddSucc(m, n+j), ih
+	case Succ(j, ih): rewrite AddSucc, AddSucc, ih
 	}
 }
 
@@ -108,7 +108,7 @@ theorem (as MyList[A]) AppendNil() as.Append(MyList.Nil) == as {
 theorem (as MyList[A]) AppendAssoc(bs, cs MyList[A]) as.Append(bs).Append(cs) == as.Append(bs.Append(cs)) {
 	induction as {
 	case Nil:            rfl
-	case Cons(a, t, ih): unfold MyList.Append; rewrite ih
+	case Cons(a, t, ih): rewrite ConsAppend, ConsAppend, ih
 	}
 }
 

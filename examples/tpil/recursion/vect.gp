@@ -34,25 +34,17 @@ theorem (v Vect[A](n + 1)) Eta() Vect.Cons(v.Head(), v.Tail()) == v {
 	}
 }
 
-// A switch on v and w together does not yet solve the index equation
-// between them (see README); a nested switch does.
 func (v Vect[A](n)) Map(f func(A, B) C, w Vect[B](n)) Vect[C](n) {
-	switch v {
-	case Nil: Nil
-	case Cons(a, as):
-		switch w {
-		case Cons(b, bs): Cons(f(a, b), as.Map(f, bs))
-		}
+	switch v, w {
+	case Nil, Nil:                 Nil
+	case Cons(a, as), Cons(b, bs): Cons(f(a, b), as.Map(f, bs))
 	}
 }
 
 func (v Vect[A](n)) Zip(w Vect[B](n)) Vect[Prod[A, B]](n) {
-	switch v {
-	case Nil: Nil
-	case Cons(a, as):
-		switch w {
-		case Cons(b, bs): Cons({a, b}, as.Zip(bs))
-		}
+	switch v, w {
+	case Nil, Nil:                 Nil
+	case Cons(a, as), Cons(b, bs): Cons({a, b}, as.Zip(bs))
 	}
 }
 
@@ -75,11 +67,8 @@ func Inverse[f func(A) B](b B, im ImageOf[A, B, f](b)) A {
 }
 
 func (v Vect[A](n)) AddV[_ Add[A]](w Vect[A](n)) Vect[A](n) {
-	switch v {
-	case Nil: Nil
-	case Cons(a, as):
-		switch w {
-		case Cons(b, bs): Cons(a+b, as.AddV(bs))
-		}
+	switch v, w {
+	case Nil, Nil:                 Nil
+	case Cons(a, as), Cons(b, bs): Cons(a+b, as.AddV(bs))
 	}
 }

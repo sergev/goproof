@@ -99,15 +99,13 @@ theorem TOmega(a, b, c, d, e Nat, h1 a == b, h2 b == c + 1, h3 c == d, h4 e == 1
 	omega
 }
 
-// calc chains == with < and <=. The book's chain goes a = b < b + 1 <=
-// c + 1 < d; a < step followed by a <= step is not elaborated correctly
-// yet (see README), so this one takes <= first.
+// calc chains == with < and <=.
 theorem CalcLt(a, b, c, d Nat, h1 a == b, h2 b <= c, h3 c + 1 < d) a < d {
 	calc {
-		a == b    : h1
-		_ <= c    : h2
-		_ < c + 1 : Nat.LtSuccSelf(c)
-		_ < d     : h3
+		a == b     : h1
+		_ < b + 1  : Nat.LtSuccSelf(b)
+		_ <= c + 1 : b.SuccLeSucc(c, h2)
+		_ < d      : h3
 	}
 }
 
@@ -130,13 +128,13 @@ theorem SquareCalc(x, y Nat) (x + y)*(x+y) == x*x + y*x + x*y + y*y {
 	calc {
 		(x + y)*(x+y) == (x+y)*x + (x+y)*y : proof { rewrite Nat.LeftDistrib }
 		_ == x*x + y*x + (x+y)*y           : proof { rewrite Nat.RightDistrib }
-		_ == x*x + y*x + (x*y+y*y)         : proof { rewrite Nat.RightDistrib(x, y, y) }
+		_ == x*x + y*x + (x*y+y*y)         : proof { rewrite Nat.RightDistrib }
 		_ == x*x + y*x + x*y + y*y         : proof { rewrite <-Nat.AddAssoc }
 	}
 }
 
 theorem SquareRewrite(x, y Nat) (x + y)*(x+y) == x*x + y*x + x*y + y*y {
-	rewrite Nat.LeftDistrib, Nat.RightDistrib, Nat.RightDistrib(x, y, y), <-Nat.AddAssoc
+	rewrite Nat.LeftDistrib, Nat.RightDistrib, Nat.RightDistrib, <-Nat.AddAssoc
 }
 
 // The existential quantifier.
@@ -192,7 +190,7 @@ theorem EvenPlusEven(a, b Nat, h1 IsEven(a), h2 IsEven(b)) IsEven(a + b) {
 	exists w1 + w2
 	calc {
 		a + b == 2*w1 + 2*w2 : proof { rewrite hw1, hw2 }
-		_ == 2 * (w1+w2)     : proof { rewrite Nat.LeftDistrib(2, w1, w2) }
+		_ == 2 * (w1+w2)     : proof { rewrite Nat.LeftDistrib }
 	}
 }
 
