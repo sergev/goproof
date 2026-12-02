@@ -192,6 +192,10 @@ func (e *elab) freshType(pos syntax.Pos, what string) *kernel.Expr {
 // check elaborates x against the type expected.
 func (e *elab) check(x syntax.Expr, expected *kernel.Expr) (t *kernel.Expr) {
 	e.recovering(func() {
+		if lam, ok := e.implicitLambda(x, expected); ok {
+			t = lam
+			return
+		}
 		var ty *kernel.Expr
 		t, ty = e.elab(x, expected)
 		e.ensure(x, ty, expected)
@@ -200,6 +204,37 @@ func (e *elab) check(x syntax.Expr, expected *kernel.Expr) (t *kernel.Expr) {
 		t = e.errorTerm(expected)
 	})
 	return e.instantiate(t)
+}
+
+// implicitLambda elaborates x against an expected type written with
+// leading implicit parameters, as func[xs](…) { x } (§5.6): the parameters are
+// locals, and x is checked against the rest, with its own implicit
+// arguments inserted. A function literal gives its own parameters, and a
+// proof introduces them.
+func (e *elab) implicitLambda(x syntax.Expr, expected *kernel.Expr) (*kernel.Expr, bool) {
+	if expected == nil {
+		return nil, false
+	}
+	switch x.(type) {
+	case *syntax.FuncLit, *syntax.Hole, *syntax.ProofExpr:
+		return nil, false
+	}
+	// Only a type written as an implicit function type, not one that a
+	// definition unfolds to: Transitive(r) stays as it is.
+	ex := betaAll(e.instantiate(expected))
+	if ex.Kind() != kernel.KPi || ex.Info() == kernel.BDefault {
+		return nil, false
+	}
+	var xs []*kernel.Expr
+	for ex.Kind() == kernel.KPi && ex.Info() != kernel.BDefault {
+		l := kernel.NewLocal(ex.Name(), ex.Info(), ex.Type())
+		xs = append(xs, l)
+		e.push("_", l) // not a name the term can refer to
+		ex = betaAll(kernel.Instantiate(ex.Body(), l))
+	}
+	t := e.check(x, ex)
+	e.pop(len(xs))
+	return e.lamOver(xs, t), true
 }
 
 // ensure checks that the type ty of x is the type expected.

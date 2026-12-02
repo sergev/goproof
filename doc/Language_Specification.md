@@ -382,7 +382,7 @@ ExprList  = Expr { "," Expr } .
 
 **Application** is Go's call: `f(a, b)`, which is `f(a)(b)`. Partial application is allowed: `add(1)` has type `Nat -> Nat`. `f()` is `f`, so a constant may be written `Nil` or `Nil()`.
 
-**Implicit arguments** are inserted and inferred. To give them, write them in brackets before the arguments, as Go's instantiation. Bracket arguments are all positional or all keyed:
+**Implicit arguments** are inserted and inferred. Where the expected type is written as a function type with implicit parameters, `func[x, y A]() …` or `forall[x, y A]() …`, a term other than a function literal or a proof is taken as `func[x, y A]() { term }`, so that its own implicit arguments can refer to them: a theorem `Symm[a, b A](h r(a, b)) r(b, a)` is a value of type `forall[a, b A]() r(a, b) -> r(b, a)`. A type that only unfolds to such a function type, through a definition, is used as it is. To give implicit arguments, write them in brackets before the arguments, as Go's instantiation. Bracket arguments are all positional or all keyed:
 
 - **Positional** arguments match the implicit parameters in order, skipping level parameters. `_` leaves one to inference, and trailing ones may be left out.
 - **Keyed** arguments `name: e` name an implicit, level, or instance parameter. For a level parameter, `e` is a level. A key is an identifier, not `_`.
