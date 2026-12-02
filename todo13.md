@@ -29,7 +29,7 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: CI is green on `main`, and a pull request that breaks formatting, a test, or `make check` turns it red.
 
 ## T6. Review
-- [ ] Roadmap.md: M13 done; update §1's list of gaps and §5's risk on resource exhaustion. CLAUDE.md: interruption in the description of `kernel/`, the new options, and the milestone range.
-- [ ] `doc/Tutorial.md`: a short note on `-maxmem` where `#eval` and `decide` are introduced.
-- [ ] `go vet ./...`, `make test`, and `make check`. Check `doc/*.asdl` with `make asdl`, and build the documents with `make -C doc`.
+- [x] Roadmap.md: M13 done; update §1's list of gaps and §5's risk on resource exhaustion. CLAUDE.md: interruption in the description of `kernel/`, the new options, and the milestone range.
+- [x] `doc/Tutorial.md`: a short note on `-maxmem` where `#eval` and `decide` are introduced.
+- [x] `go vet ./...`, `make test`, and `make check`. Check `doc/*.asdl` with `make asdl`, and build the documents with `make -C doc`.
 - Done when: all pass, CI is green on `main`, and this file's tasks are checked.
