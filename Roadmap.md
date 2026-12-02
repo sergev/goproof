@@ -38,20 +38,18 @@ These are ordered by importance. Each one makes the prover more usable on its ow
 
 ### M13. Robustness and CI
 **Goal:** runaway proofs fail cleanly, and regressions are caught automatically.
-- **A reduction budget.**
-  - The kernel's checker counts whnf and defeq steps per declaration. When the budget runs out, it rejects with "reduction budget exhausted at …".
-  - The budget only makes checks fail, never succeed, so it does not weaken trust.
-  - It is set by `goproof check -maxsteps`, with a generous default, and can be raised per declaration with an attribute such as `@maxsteps(n)` (spec §6.10).
-  - `#eval`, `#reduce`, `decide`, the ground evaluation of `simp`, and `omega`'s `Check` all run under it.
-- **A memory guard.** `goproof check` sets a soft limit with `debug.SetMemoryLimit`, and reports which declaration was being checked when it is exceeded.
+- **A memory guard.**
+  - The kernel's checker calls an interrupt function, set with `env.SetInterrupt`, every few thousand whnf and defeq steps, and fails the check when it returns an error. Long loops of the elaborator (`simp`, `auto`, unification) call it too.
+  - An interruption only makes checks fail, never succeed, so it does not weaken trust.
+  - `goproof check -maxmem`, with a generous default, sets a soft limit with `debug.SetMemoryLimit` and an interrupt that fails when the heap exceeds the limit, reporting which declaration, tactic, or directive was running.
+  - `#eval`, `#reduce`, `decide`, the ground evaluation of `simp`, and `omega`'s `Check` are all covered.
 - **CI with GitHub Actions**, under `ulimit`:
   - `go vet`, the formatting check (`goproof fmt -l`), and `go test ./...`;
   - `goproof check std/...` and the examples;
   - the errorcheck tests;
-  - a short bounded fuzz run of each fuzz target.
 - **Benchmarks.** Time and peak memory of checking `std/...`, the examples, and a stress package of deep recursion and large `decide` and `omega` goals. CI reports regressions beyond a threshold.
 
-**Done when** a pathological `#eval` fails with a diagnostic within the default budget, without an external limit, and CI is green on `main`.
+**Done when** a pathological `#eval` fails with a diagnostic within the default memory limit, without an external limit, and CI is green on `main`.
 
 ### M14. Everyday tactics and diagnostics
 **Goal:** the common proof steps are one tactic each, and failures say why.
@@ -170,7 +168,7 @@ These have no fixed order, and are picked up when they serve a concrete need.
 **Trust and independent checking**
 - **A second kernel** for M18's export format, written independently of `kernel/`, possibly in another language, and checked in CI against `std/...`.
 - **Differential fuzzing** of the kernel against the second kernel.
-- **A report of a proof's trusted base:** besides M18's axioms, its `@maxsteps` overrides and the size of its terms.
+- **A report of a proof's trusted base:** besides M18's axioms, the size of its terms.
 
 **Performance and scale**
 - **Parallel checking**, of independent packages and of independent declarations within a package. The order of `order.go` already gives the dependency graph.
@@ -216,7 +214,7 @@ These have no fixed order, and are picked up when they serve a concrete need.
 ## 5. Risks
 
 - **Kernel correctness.** Every addition to `kernel/` is the riskiest change in the project. Keep it rare, small, fuzzed, and paired with must-reject tests. The second checker is the long-term answer.
-- **Resource exhaustion.** Kernel reduction is unbounded by nature. Until M13's budget exists, run every check under `ulimit` and `timeout`.
+- **Resource exhaustion.** Kernel reduction is unbounded by nature. Until M13's memory guard exists, run every check under `ulimit` and `timeout`. The guard does not stop a reduction that loops without allocating, so `timeout` stays useful.
 - **The prelude's growth.** Tactics need their library in the prelude, so the prelude grows with automation (`omega`, then `ring`). Keep it to what tactics need, and put everything else in `std/<name>`.
 - **Responsiveness of the editor** depends on incremental checking. If whole-file re-elaboration is too slow, M16 needs the per-declaration cache from the long-term list.
 - **The library's size versus a single maintainer.** Breadth comes only from conventions and automation that make each lemma cheap. M15 and M17 should land before a large library push.
