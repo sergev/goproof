@@ -16,3 +16,5 @@ func f(xs List[Nat]) Nat {
 	default: 0
 	}
 }
+
+theorem LitStart(x Nat) List[Nat]{x,  x} != {} { simp }

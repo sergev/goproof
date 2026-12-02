@@ -501,7 +501,7 @@ func unit() Point { Point{x: 1, y: 0} }
 theorem Both(a, b Prop, ha a, hb b) a && b { exact And{ha, hb} }
 ```
 
-- **Type.** The type before `{` is a type name, possibly with bracket arguments. In a header context (§5.12) it must be parenthesized.
+- **Type.** The type before `{` is a type name, possibly with bracket arguments. In a header context (§5.12) other than a theorem statement, the literal must be parenthesized.
 - **Anonymous constructors.** With a known expected type, the type may be left out, generalizing Go's elision in nested literals. Extra elements nest into the last field:
 
 <!-- fragment -->
@@ -640,15 +640,19 @@ In some positions, a `{` starts the block that follows, not a literal. These are
 - the condition of `if`, and the scrutinees of `switch`;
 - the scrutinee of the `cases` tactic (§7.5).
 
-In a header context, outside parentheses, composite literals and function literals are not recognized, and `func(…) R` is a function type. This is Go's rule for `if` and `switch`. Parenthesize a literal to use it there:
+In a header context, outside parentheses, composite literals and function literals are not recognized, and `func(…) R` is a function type. This is Go's rule for `if` and `switch`. Parenthesize a literal to use it there.
+
+A theorem statement is the exception for composite literals, since the end of its body is the end of a line. There, `T{…}` is a literal if its `}` is followed by more of the statement: an operator, `.`, `[`, `{`, or `decreasing`. A `{` where an operand is expected starts a literal too:
 
 ```go
 theorem T0(p Point) p.x == p.x { rfl } // "p.x {" starts the body
 
-theorem OriginX(p Point) p == (Point{0, 0}) -> p.x == 0 {
+theorem OriginX(p Point) p == Point{0, 0} -> p.x == 0 {
 	intro h
 	rewrite h // then tries rfl, which closes the goal
 }
+
+theorem Origin() Point{0, 0}.x == 0 { rfl }
 ```
 
 <!-- continue -->
@@ -1026,7 +1030,7 @@ type D struct {
 
 func d() D { D{B: {A: {1}, b: 2}, c: 3} }
 theorem DA() d.a == 1 { rfl }
-theorem DC() d.C == (C{A: {1}, c: 3}) { rfl } // parenthesized: a header context
+theorem DC() d.C == C{A: {1}, c: 3} { rfl }
 ```
 
 - **Same ancestor.** Embedded structures are the same ancestor if they are the same type with the same arguments.
@@ -2020,7 +2024,7 @@ Some rules are not in the EBNF:
 - **`Level`** is only the type of a bracket parameter, before the others (§5.2).
 - **Bracket parameters** are named.
 - **Comparisons** do not associate (§5.7).
-- **Header contexts** do not recognize composite literals and function literals outside parentheses (§5.12).
+- **Header contexts** do not recognize composite literals and function literals outside parentheses, except composite literals in theorem statements (§5.12).
 - **Nesting** deeper than 1000 levels is an error.
 
 The abstract syntax is in `doc/grammar.asdl`, the checker's AST in `doc/ast.asdl`, and the core language of §8 in `doc/core.asdl`.

@@ -52,3 +52,14 @@ instance ListMonoid[A Type] Monoid[List[A]] {
 }
 
 #check add
+
+// Composite literals in theorem statements.
+theorem LitStart(x Nat) List[Nat]{x} != {} { simp }
+
+theorem LitSel() Point{1, 2}.x == 1 { rfl }
+
+theorem LitEnd(p Point) p == Point{0, 0} -> p.x == 0 { intro h; rewrite h }
+
+theorem LitAnon(xs List[Nat]) xs == {} || xs != {} { auto }
+
+theorem LitBody(p Point) p.x == p.x { rfl } // comment

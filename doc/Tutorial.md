@@ -466,14 +466,14 @@ theorem CompileCorrect(e Expr, env Env, c Code, s Stack) run(e.compileTo(c), env
 	}
 }
 
-theorem RunCompile(e Expr, env Env) run(e.compile(), env, {}) == (Stack{e.eval(env)}) {
+theorem RunCompile(e Expr, env Env) run(e.compile(), env, {}) == Stack{e.eval(env)} {
 	exact CompileCorrect(e, env, {}, {})
 }
 ```
 
 - **`generalizing c, s`** makes the induction hypotheses hold for *every* `c` and `s`, not only for the ones in the goal. That is needed, since `a`'s code runs before different code, on a different stack.
 - **Rewriting with `iha`** runs the code of `a`. Then **`ihb`** runs the code of `b`, on a stack that now holds the value of `a`. What is left is one `IAdd` step, which `rfl` checks by computation.
-- **`RunCompile`** is the special case. A theorem can be used like a function: `CompileCorrect(e, env, {}, {})` is the proof for those arguments. The literal after `==` is in parentheses, since a `{` there would start the proof.
+- **`RunCompile`** is the special case. A theorem can be used like a function: `CompileCorrect(e, env, {}, {})` is the proof for those arguments.
 
 Generalizing before induction is the most common trick in proofs about programs, much like adding an accumulator parameter to a recursive function.
 
@@ -583,7 +583,7 @@ theorem Linear(x, y Nat, h x < y) 2*x + 1 < 2*y {
 	omega
 }
 
-theorem Simplify(x Nat, xs List[Nat]) List.Cons(x, xs) != List.Nil && 0 + x*1 == x {
+theorem Simplify(x Nat) List[Nat]{x} != {} && 0 + x*1 == x {
 	simp
 }
 

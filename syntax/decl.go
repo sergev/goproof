@@ -279,7 +279,7 @@ func (p *parser) theoremDecl() *TheoremDecl {
 	}
 	d.Name = p.ident()
 	d.Sig = p.signature()
-	d.Statement = p.headerExpr()
+	p.stmtHeader(func() { d.Statement = p.expr() })
 	d.Decreasing = p.decreasing()
 	if p.tok != LBRACE {
 		p.missingBody()
@@ -469,6 +469,34 @@ func (p *parser) peek() Token {
 		if _, tok, _ := s.Scan(); tok != COMMENT {
 			return tok
 		}
+	}
+}
+
+// litInStmt reports whether the braces at the current token close a
+// literal of a theorem statement: the body's are followed by a newline
+// or the end of the file, a literal's by more of the statement.
+func (p *parser) litInStmt() bool {
+	s := p.lookahead()
+	depth := 1
+	for depth > 0 {
+		switch _, tok, _ := s.Scan(); tok {
+		case LBRACE:
+			depth++
+		case RBRACE:
+			depth--
+		case EOF:
+			return false
+		}
+	}
+	for {
+		_, tok, _ := s.Scan()
+		switch tok {
+		case COMMENT:
+			continue
+		case PERIOD, LBRACK, LBRACE, DECREASING:
+			return true
+		}
+		return tok.Precedence() >= 0
 	}
 }
 

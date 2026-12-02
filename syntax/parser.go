@@ -28,6 +28,10 @@ type parser struct {
 	// ends the expression.
 	exprLev int
 
+	// stmt is set in the header context of a theorem statement, where a
+	// literal is recognized if a '{' cannot start the body (§5.12).
+	stmt bool
+
 	depth int // nesting of recursive constructs, limited by maxDepth
 
 	declError bool // an error was reported in the current declaration
@@ -222,10 +226,18 @@ func (p *parser) leave() { p.depth-- }
 
 // header runs f in a header context (§5.12).
 func (p *parser) header(f func()) {
-	old := p.exprLev
-	p.exprLev = -1
+	old, stmt := p.exprLev, p.stmt
+	p.exprLev, p.stmt = -1, false
 	f()
-	p.exprLev = old
+	p.exprLev, p.stmt = old, stmt
+}
+
+// stmtHeader runs f in the header context of a theorem statement.
+func (p *parser) stmtHeader(f func()) {
+	p.header(func() {
+		p.stmt = true
+		f()
+	})
 }
 
 // nested runs f inside brackets, where '{' continues expressions again.
