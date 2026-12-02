@@ -21,7 +21,7 @@ import (
 // function compiled by recursion has its unfolding equation (§8.6).
 func FuzzCheck(f *testing.F) {
 	var names []string
-	for _, pattern := range []string{"testdata/*.gp", "../examples/*.gp", "../examples/testdata/errors/*.gp", "../std/*/*.gp"} {
+	for _, pattern := range []string{"testdata/*.gp", "../examples/*.gp", "../examples/exercises/*.gp", "../examples/testdata/errors/*.gp", "../std/*/*.gp"} {
 		more, _ := filepath.Glob(pattern)
 		names = append(names, more...)
 	}

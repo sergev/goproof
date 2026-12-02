@@ -568,7 +568,44 @@ theorem EvensRevRev(n Nat) evens(n).Reverse().Reverse() == evens(n) {
 }
 ```
 
-`std/list` provides `Length`, `Append`, `Map`, `Reverse`, and many theorems about them, such as `ReverseReverse`. The packages are listed in spec §9, and their sources are in the directory `std/`.
+`std/list` provides `Length`, `Append`, `Map`, `Reverse`, and many theorems about them, such as `ReverseReverse`. The packages are listed in spec §9, and their sources are in the directory `std/`, with a guide to them in [std/README.md](../std/README.md). Besides lists, there are:
+
+- **Data types:** `std/option`, `std/sum`, `std/subtype`, `std/fin`, and the laws of the prelude's types in `std/bool`, `std/prod`, and `std/strings`.
+- **Orders:** `std/order`, with `Preorder`, `PartialOrder`, `LinearOrder`, and `Min` and `Max` for any of them.
+- **Arithmetic:** `std/nat`, with divisibility, `Gcd`, primes, and powers.
+- **Sets:** `std/set`, sets as predicates.
+
+`@derive` writes the instances that make `decide` and defaults work on your own types:
+
+```go
+package hello
+
+import "std/nat"
+
+theorem Divides(a, b Nat, h nat.Dvd(a, b)) nat.Dvd(a, b*3 + b) {
+	exact nat.DvdAdd(nat.DvdMul(h, 3), h)
+}
+
+theorem Primes() nat.Prime(97) && !nat.Prime(91) {
+	decide
+}
+
+theorem Infinite(n Nat) exists(p Nat) p >= n && nat.Prime(p) {
+	exact nat.ExistsPrimeGe(n)
+}
+
+@derive(DecidableEq, Inhabited)
+type Suit inductive {
+	Hearts
+	Spades
+}
+
+theorem Different() Suit.Hearts != Suit.Spades {
+	decide
+}
+```
+
+[`examples/exercises/`](../examples/exercises/) has more: textbook exercises about numbers, lists, options, sets, and orders, each proved in a few lines with the library.
 
 Four tactics do much of the routine work:
 

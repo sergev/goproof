@@ -45,10 +45,3 @@ Design decisions, in the spec since T1:
 - **Axioms.** Each new package is constructive unless it says otherwise: `std_test.go`'s `allowed` gets an entry per package, empty except where `Propext`, `Quot.Sound`, or `Choice` is needed and justified.
 
 Do the tasks in order. Each one ends with something tested.
-
-## T11. Review
-- [ ] `doc/Tutorial.md` §8: the new packages, with an example. README.md: the library in a sentence.
-- [ ] Fuzz `FuzzCheck` (`./elab/`) for 3 minutes, with the new packages and exercises in the seed corpus, under the usual limits (CLAUDE.md).
-- [ ] `go vet ./...`, `make test`, `make check`, `make asdl`, and `make -C doc`.
-- [ ] Roadmap.md and CLAUDE.md: the library, and the milestone range.
-- Done when: all pass, CI is green, and this file's tasks are checked.

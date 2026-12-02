@@ -2,24 +2,24 @@
 
 ## 1. Where things stand
 
-Goproof is a proof assistant in the spirit of Lean 4, with Go syntax. The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md), and the examples in `examples/` check as one package. Milestones M1–M14 are done:
+Goproof is a proof assistant in the spirit of Lean 4, with Go syntax. The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md), and the examples in `examples/` check as one package. Milestones M1–M15 are done:
 
 | Area | State |
 |---|---|
 | Kernel (`kernel/`, ~3.5k lines) | Universe levels, Π, `Prop`, inductive families, generated eliminators, η, proof irrelevance, `Quot`, `Nat` literals with fast arithmetic, K-like reduction, interruption. Fuzzed, with must-reject tests. |
 | Frontend (`syntax/`, `format/`, `diag/`) | Scanner with semicolon insertion and look-alike checks, parser, AST in `doc/ast.asdl`, an idempotent formatter, and GCC-style diagnostics. |
-| Elaborator (`elab/`, ~17k lines) | Metavariables, unification, implicit and instance arguments, `switch` through case trees, structural, well-founded, and mutual recursion, nested inductive types, equation lemmas, structures with embedding, classes and instances, notation through classes, and list literals. |
-| Tactics | `intro`, `exact`, `apply`, `rfl`, `rewrite`, `unfold`, `show`, `revert`, `clear`, `rename`, `specialize`, `generalize`, `subst`, `injection`, `funext`, `cases`, `induction` (also `using` an eliminator), `calc`, `constructor`, `exists`, `left`, `right`, `exfalso`, `assumption`, `contradiction`, `trace`, the combinators `{}`, `try`, `for`, and `all`, and the automation `simp`, `decide`, `omega`, and `auto`; locations `at h, \|-` and `at *`. Errors show the goals, where types differ, the origin of what cannot be inferred, and suggestions for misspelled names; `-v` shows what automation tried. |
+| Elaborator (`elab/`, ~20k lines) | Metavariables, unification, implicit and instance arguments, `switch` through case trees, structural, well-founded, and mutual recursion, nested inductive types, equation lemmas, structures with embedding, classes and instances, notation through classes, list literals, and `@derive`. |
+| Tactics | `intro`, `exact`, `apply`, `rfl`, `rewrite`, `unfold`, `show`, `revert`, `clear`, `rename`, `specialize`, `generalize`, `subst`, `injection`, `funext`, `cases`, `if`, `induction` (also `using` an eliminator), `calc`, `constructor`, `exists`, `left`, `right`, `exfalso`, `assumption`, `contradiction`, `trace`, the combinators `{}`, `try`, `for`, and `all`, and the automation `simp`, `decide`, `omega`, and `auto`; locations `at h, \|-` and `at *`. Errors show the goals, where types differ, the origin of what cannot be inferred, and suggestions for misspelled names; `-v` shows what automation tried. |
 | Modules (`module/`, `cache/`, `cmd/goproof`) | `goproof.mod`, import cycles, a `.gpo` cache replayed through the kernel, `goproof check` with a memory limit and `-stats`, `goproof fmt`, benchmarks, and CI on GitHub Actions. |
-| Library (`std/`, ~3.4k lines) | The prelude (logic, `Nat`, `Int`, classes, decidability, well-founded recursion, the library of automation), plus `logic`, `classical`, `eq`, `list`, and `algebra`. |
+| Library (`std/`, ~6.4k lines) | The prelude (logic, `Nat`, `Int`, classes, decidability, well-founded recursion, the library of automation), plus `logic`, `classical`, `eq`, `list`, `algebra`, `option`, `sum`, `subtype`, `fin`, `bool`, `prod`, `strings`, `order`, `nat`, and `set`, with a guide in `std/README.md` and about 50 exercises in `examples/exercises/`. |
 
 A cold check of `std/...` and `examples` takes well under a second.
 
 The main gaps are these:
 - **No editor support.** Proof states are only visible through error messages and `trace`.
 - **Runaway reduction that does not allocate.** The memory limit stops a reduction that grows, but one that only runs long, as `#eval ack(4, 2)`, needs an external `timeout`.
-- **A thin library.** There are no `Option`, `Fin`, `Subtype`, or order classes, and few list lemmas.
-- **Automation with known limits.** `simp` does not rewrite under binders, `omega` is incomplete, and there is no `ring` or `linarith`.
+- **A first library.** Lists, numbers, orders, and sets have their basic laws, but there are no rationals, reals, finite sets, or big operators.
+- **Automation with known limits.** `simp` does not rewrite under binders, `omega` is incomplete, and there is no `ring` or `linarith` (§4 lists the gaps that M15 found).
 
 ## 2. Principles
 
