@@ -138,3 +138,22 @@ func burn(f Fuel) Nat decreasing f proof { exact Nat.LtSuccSelf(_) } {
 }
 
 #eval burn(Fuel{5})
+
+// The default proof of an obligation uses omega, and ModLt for a
+// remainder by a variable (§6.9).
+func gcd(a, b Nat) Nat decreasing b {
+	if h := b == 0 { a } else { gcd(b, a%b) }
+}
+
+func log2(n Nat) Nat decreasing n {
+	if h := n < 2 { 0 } else { log2(n / 2) + 1 }
+}
+
+#eval gcd(12, 18)
+#eval log2(1000)
+
+// unfold takes one step, though the unfolding exposes more calls.
+theorem gcdZero(a Nat) gcd(a, 0) == a {
+	unfold gcd
+	rfl
+}

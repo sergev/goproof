@@ -134,7 +134,12 @@ func (e *elab) unfoldTarget(st *proofState, obj *Object, pos syntax.Pos) bool {
 		return true
 	}
 	for _, eq := range eqs {
-		for range 100 {
+		// The unfolding equation matches the calls it exposes: one step.
+		n := 100
+		if eq.Name == "Unfold" {
+			n = 1
+		}
+		for range n {
 			if !e.attempt(st, func() { e.rewriteTargetWith(st, e.equationRule(st, eq, pos), pos) }) {
 				break
 			}
@@ -166,7 +171,11 @@ func (e *elab) unfoldHyp(st *proofState, obj *Object, id *syntax.Ident, pos synt
 		return true
 	}
 	for _, eq := range eqs {
-		for range 100 {
+		n := 100
+		if eq.Name == "Unfold" {
+			n = 1
+		}
+		for range n {
 			if !e.attempt(st, func() {
 				e.rewriteHypWith(st, func() eqRule { return e.equationRule(st, eq, pos) }, id, pos)
 			}) {

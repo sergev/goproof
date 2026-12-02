@@ -1120,11 +1120,13 @@ Decreasing = "decreasing" Expr [ ProofExpr ] .
 - **Measures.** A measure is a natural number, ordered by `<`, a tuple of measures, ordered lexicographically, or a value of a type with a `WellFoundedRelation` instance, ordered by its relation. The first two are the instances `NatWfRel` and `ProdWfRel` of the prelude, used directly.
 - **Proof obligations.** Each recursive call produces an obligation: the measure of the arguments is smaller than the measure of the parameters. The hypotheses in scope at the call are available. These include `h` from `if h := …`, and hypotheses about a scrutinee, which a `switch` has refined (§5.11). Above, the obligation is `a % b < b`, with `h` proving `!(b == 0)`.
 - **Discharging obligations.** Obligations are discharged by a default tactic, or by the `proof { … }` after the measure, which is run on each obligation.
-  - **The default tactic.** It uses the hypotheses in scope, `omega`, and the prelude's lemmas about `/` and `%`. So it proves, for example, `a % b < b` from `!(b == 0)`, which `omega` alone cannot. Until M11 it is a simpler prover. It tries, in order:
+  - **The default tactic.** It uses the hypotheses in scope, `omega`, and the prelude's lemmas about `/` and `%`. So it proves, for example, `a % b < b` from `!(b == 0)`, which `omega` alone cannot. It tries, in order:
     - a hypothesis;
     - a goal that computes to true;
     - `n < n + 1`, and `a < b + 1` from `a < b`;
-    - the constructors of the lexicographic order.
+    - the constructors of the lexicographic order;
+    - `omega`, with the hypotheses in scope, and with `x % y < y` (`ModLt`) for each remainder by a variable `y` that `omega` proves positive.
+  - **Proofs as theorems.** A large proof of an obligation becomes an auxiliary theorem, `f._decreasing1`, …, so that evaluation does not copy it at each step.
   - **An explicit proof.** The `proof { … }` is elaborated at each call, against that call's obligation.
 - **Compilation.** The definition is compiled through `WellFounded.Fix`, with its parameters packed in nested `PSigma`s and ordered by the inverse image of the measure's order (§8.6).
 - **Header context.** The measure is a header context.
@@ -1342,7 +1344,7 @@ Each tactic is listed with its syntax, its effect on the main goal, and when it 
 - **Fails:** never.
 
 **`unfold`**: `unfold f, List.append` and `unfold f at h`
-- **Effect.** Replaces the named definitions with their bodies in the target, or in the named hypotheses. The names are applied in the order given, so `unfold f, g` can unfold a `g` that the unfolding of `f` exposed. A recursive function is unfolded by one step, using its defining equations. So only occurrences whose arguments select a case are unfolded: `unfold add` turns `add(m, Succ(k))` into `Succ(add(m, k))`, but leaves `add(Succ(k), m)` unchanged.
+- **Effect.** Replaces the named definitions with their bodies in the target, or in the named hypotheses. The names are applied in the order given, so `unfold f, g` can unfold a `g` that the unfolding of `f` exposed. A recursive function is unfolded by one step, using its defining equations. Its unfolding equation `f.Unfold`, used when it has no leaf equations, is applied once, though the calls it exposes match it too. So only occurrences whose arguments select a case are unfolded: `unfold add` turns `add(m, Succ(k))` into `Succ(add(m, k))`, but leaves `add(Succ(k), m)` unchanged.
 - **Fails if** none of the names occurs.
 
 **`revert`**: `revert x, h`

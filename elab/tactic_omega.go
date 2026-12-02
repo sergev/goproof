@@ -3,6 +3,7 @@ package elab
 import (
 	"fmt"
 	"math/big"
+	"slices"
 	"strings"
 
 	"goproof/kernel"
@@ -335,7 +336,7 @@ func (o *omegaRun) refute(b ocase) func(xs *kernel.Expr) *kernel.Expr {
 		for _, f := range b.facts {
 			fs = append(fs, o.show(f.t.linear()))
 		}
-		e.tfail(o.st, o.pos, "omega could not prove the goal from the facts: %s", strings.Join(fs, ", "))
+		o.fail("omega could not prove the goal from the facts: %s", strings.Join(fs, ", "))
 	}
 	d := b.splits[0]
 	b.splits = b.splits[1:]
@@ -715,41 +716,87 @@ func (o *omegaRun) proof(facts []ofact, steps []ostep) func(xs *kernel.Expr) *ke
 	}
 }
 
+// omegaFailed is the panic of omega without a proof state.
+type omegaFailed struct{}
+
+// fail reports a failure: to the proof state, or by panicking with
+// omegaFailed, for omegaProve.
+func (o *omegaRun) fail(format string, args ...any) {
+	if o.st == nil {
+		panic(omegaFailed{})
+	}
+	o.e.tfail(o.st, o.pos, format, args...)
+}
+
 // omegaTactic runs omega.
 func (e *elab) omegaTactic(st *proofState, pos syntax.Pos) {
 	g := st.goals[0]
-	o := &omegaRun{e: e, st: st, pos: pos, sides: map[int][]ohyp{}}
+	var hyps []*kernel.Expr
+	for _, x := range g.scope {
+		if x.fvar != nil && e.metaOf(x.fvar) == nil {
+			hyps = append(hyps, x.fvar)
+		}
+	}
 	var proof *kernel.Expr
-	e.inGoal(g, func() {
-		target := e.target(g)
-		var b ocase
-		for _, x := range g.scope {
-			if x.fvar == nil || e.metaOf(x.fvar) != nil {
-				continue
-			}
-			ty := e.instantiate(x.fvar.Type())
-			if !e.isProp(&syntax.Name{}, ty) {
-				continue
-			}
-			h := x.fvar
-			b.pending = append(b.pending, ohyp{ty, func(*kernel.Expr) *kernel.Expr { return h }})
-		}
-		var np *kernel.Expr
-		var inst *kernel.Expr
-		if !isPrelude(target, "False") {
-			inst = o.decision(target)
-			if inst == nil {
-				e.tfail(st, pos, "omega: the target %s is not a decidable proposition", e.str(target))
-			}
-			np = kernel.NewLocal("h", kernel.BDefault, kernel.App(pc("Not"), target))
-			b.pending = append(b.pending, ohyp{np.Type(), func(*kernel.Expr) *kernel.Expr { return np }})
-		}
-		refute := o.refute(b)
-		xs := listOf(intType(), o.atoms)
-		proof = refute(xs)
-		if np != nil {
-			proof = kernel.App(pc("ByContra"), target, inst, kernel.LamOver([]*kernel.Expr{np}, proof))
-		}
-	})
+	e.inGoal(g, func() { proof = e.omegaCore(st, pos, e.target(g), hyps, nil) })
 	e.close(st, proof)
+}
+
+// omegaProve proves target from the hypotheses among locals by omega, or
+// returns nil.
+func (e *elab) omegaProve(pos syntax.Pos, target *kernel.Expr, locals []*kernel.Expr, extra [][2]*kernel.Expr) (proof *kernel.Expr) {
+	mk := e.mark()
+	// The locals are in the context of the metavariables of resolution.
+	saved := e.scope
+	e.scope = slices.Clone(e.scope)
+	for _, x := range locals {
+		if !slices.ContainsFunc(e.scope, func(b binding) bool { return b.fvar == x }) {
+			e.scope = append(e.scope, binding{name: x.Name(), fvar: x})
+		}
+	}
+	defer func() {
+		e.scope = saved
+		if r := recover(); r != nil {
+			if _, ok := r.(omegaFailed); !ok {
+				panic(r)
+			}
+			e.undo(mk)
+			proof = nil
+		}
+	}()
+	return e.omegaCore(nil, pos, target, locals, extra)
+}
+
+// omegaCore proves target from the propositions among locals, and the
+// extra facts (proposition, proof), refuting them with its negation.
+func (e *elab) omegaCore(st *proofState, pos syntax.Pos, target *kernel.Expr, locals []*kernel.Expr, extra [][2]*kernel.Expr) *kernel.Expr {
+	o := &omegaRun{e: e, st: st, pos: pos, sides: map[int][]ohyp{}}
+	target = e.instantiate(target)
+	var b ocase
+	for _, h := range locals {
+		ty := e.instantiate(h.Type())
+		if !e.isProp(&syntax.Name{}, ty) {
+			continue
+		}
+		b.pending = append(b.pending, ohyp{ty, func(*kernel.Expr) *kernel.Expr { return h }})
+	}
+	for _, x := range extra {
+		pf := x[1]
+		b.pending = append(b.pending, ohyp{x[0], func(*kernel.Expr) *kernel.Expr { return pf }})
+	}
+	var np, inst *kernel.Expr
+	if !isPrelude(target, "False") {
+		inst = o.decision(target)
+		if inst == nil {
+			o.fail("omega: the target %s is not a decidable proposition", e.str(target))
+		}
+		np = kernel.NewLocal("h", kernel.BDefault, kernel.App(pc("Not"), target))
+		b.pending = append(b.pending, ohyp{np.Type(), func(*kernel.Expr) *kernel.Expr { return np }})
+	}
+	refute := o.refute(b)
+	proof := refute(listOf(intType(), o.atoms))
+	if np != nil {
+		proof = kernel.App(pc("ByContra"), target, inst, kernel.LamOver([]*kernel.Expr{np}, proof))
+	}
+	return proof
 }

@@ -479,6 +479,9 @@ func (w *wfMember) obligation(o recOcc, goal *kernel.Expr, sc rscope) *kernel.Ex
 	if p := w.prove(o.pos, w.mty, goal, sc); p != nil {
 		return p
 	}
+	if p := w.proveArith(o.pos, goal, sc); p != nil {
+		return p
+	}
 	// The hypotheses, the latest local of each name.
 	var hyps []string
 	seen := map[string]bool{}
@@ -612,4 +615,26 @@ func (w *wfMember) abstractProof(goal, p *kernel.Expr, sc rscope) *kernel.Expr {
 		ls = append(ls, kernel.LParam(l))
 	}
 	return kernel.App(kernel.Const(name, ls...), xs...)
+}
+
+// proveArith proves an obligation by omega, from the hypotheses in scope
+// and, for each x % y in it with y not a literal, x % y < y by ModLt, if
+// omega proves y > 0 (§6.9).
+func (w *wfMember) proveArith(pos syntax.Pos, goal *kernel.Expr, sc rscope) *kernel.Expr {
+	e := w.e
+	locals := append(slices.Clone(w.bs), sc.ctx...)
+	var extra [][2]*kernel.Expr
+	forEachExpr(e.instantiate(goal), func(x *kernel.Expr) bool {
+		f, args := kernel.AppArgs(x)
+		if isPrelude(f, "Nat.Mod") && len(args) == 2 && intValue(args[1]) == nil && !x.HasLooseBVars() {
+			y := args[1]
+			pos0 := e.omegaProve(pos, e.lt(pos, natType, kernel.NatLitU(0), y), locals, nil)
+			if pos0 != nil {
+				p := kernel.App(preludeConst("Nat.ModLt"), args[0], y, pos0)
+				extra = append(extra, [2]*kernel.Expr{e.lt(pos, natType, x, y), p})
+			}
+		}
+		return true
+	})
+	return e.omegaProve(pos, goal, locals, extra)
 }

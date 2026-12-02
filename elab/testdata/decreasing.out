@@ -26,3 +26,5 @@ b.Unfold(n, m Nat) b(n, m) == Nat.CasesOn(n, m, func(k Nat) { c(k) + m })
 c.Unfold(n Nat) c(n) == Nat.CasesOn(n, 0, func(k Nat) { a(k)*2 })
 ack.Unfold depends on no axioms
 5
+6
+9

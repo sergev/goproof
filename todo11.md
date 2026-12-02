@@ -119,8 +119,8 @@ Do the tasks in order. Each one ends with something tested.
   - test files cover `Nat` and `Int` goals, subtraction, `/` and `%` by literals, disjunctions, and failures.
 
 ## T8. The default decreasing prover
-- [ ] After the steps of M6, the default proof of an obligation tries `omega` with the hypotheses in scope. It also tries `ModLt` and `DivLt` for `%` and `/`, with the hypotheses that the divisor is not zero, or above 1 (§6.9).
-- [ ] Remove "Until M11 it is a simpler prover" from §6.9.
+- [x] After the steps of M6, the default proof of an obligation tries `omega` with the hypotheses in scope. It also tries `ModLt` and `DivLt` for `%` and `/`, with the hypotheses that the divisor is not zero, or above 1 (§6.9).
+- [x] Remove "Until M11 it is a simpler prover" from §6.9.
 - Done when: `gcd` in examples/gcd.gp checks without a proof, and the recursion tests still pass.
 
 ## T9. auto
