@@ -513,12 +513,11 @@ theorem Both(a, b Prop, ha a, hb b) a && b { exact And{ha, hb} }
 
 **List literals.** A composite literal of type `List[A]` lists the elements, of type `A`, as Go's `[]int{1, 2, 3}` does. It stands for `List.Cons(e1, … List.Cons(en, List.Nil))`:
 
-<!-- fragment -->
 ```go
 func primes() List[Nat] { List[Nat]{2, 3, 5, 7} }
-func small() List[Nat] { {1, 2} }       // the type is expected
-func empty() List[Nat] { {} }           // List.Nil
-func bits() List[Bool] { List{true} }   // the element type is inferred
+func small() List[Nat] { {1, 2} }     // the type is expected
+func empty() List[Nat] { {} }         // List.Nil
+func bits() List[Bool] { List{true} } // the element type is inferred
 func grid() List[List[Nat]] { {{1, 2}, {}, {3}} }
 ```
 

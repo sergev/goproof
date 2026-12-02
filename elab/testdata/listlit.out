@@ -7,3 +7,10 @@
 [4, 5]
 List.Cons(1, List.Cons(2, List.Nil)) : List[Nat]
 10
+24
+[2, 3]
+[[1, 2], [], [3]]
+[2, 2]
+Poly.Mk("tri", List.Cons(Point.Mk(0, 0), List.Cons(Point.Mk(1, 0), List.Cons(Point.Mk(0, 1), List.Nil))))
+[Point.Mk(1, 2), Point.Mk(3, 4)]
+[5]

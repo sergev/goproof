@@ -328,7 +328,10 @@ func (e *elab) compositeLit(x *syntax.CompositeLit, expected *kernel.Expr) (*ker
 		}
 	case expected == nil:
 		e.fail(x.Pos(), "cannot infer the type of {…}: give it, as in T{…}")
-	case !e.final && e.isMetaHead(x.Pos(), expected):
+	case e.isMetaHead(x.Pos(), expected):
+		if e.final {
+			e.fail(x.Pos(), "cannot infer the type of {…}: give it, as in T{…}")
+		}
 		return e.postpone(x, expected)
 	default:
 		T = expected

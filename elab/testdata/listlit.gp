@@ -36,3 +36,40 @@ func tri(n Nat) Nat {
 }
 
 #eval tri(4)
+
+// The type left out, where it is expected.
+
+type Point struct {
+	x, y Nat
+}
+
+type Poly struct {
+	name    String
+	corners List[Point]
+}
+
+func small() List[Nat] { {1, 2} }
+func none() List[Nat] { {} }
+func grid() List[List[Nat]] { {{1, 2}, {}, {3}} }
+func pick(b Bool) List[Nat] { if b { {1} } else { {2, 3} } }
+
+func gen(n Nat) List[Nat] {
+	switch n {
+	case Zero:    {}
+	case Succ(k): {n, n}
+	}
+}
+
+func id[A Type](x A) A { x }
+
+#eval sum({7, 8, 9})
+#eval pick(false)
+#eval grid()
+#eval gen(2)
+#eval Poly{"tri", {{0, 0}, {1, 0}, {0, 1}}}
+#eval List[Point]{{1, 2}, Point{3, 4}}
+#eval id[List[Nat]]({5})
+
+theorem Ex() exists(xs List[Nat]) sum(xs) == 2 {
+	exists {1, 1}
+}

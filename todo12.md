@@ -45,9 +45,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `elab/testdata/listlit.gp` checks literals of `Nat`, `Bool`, `String`, `Expr`-like inductive types, lists of lists, and a recursive call inside a literal. The errors are in `examples/testdata/errors/listlit.gp`, added to `errorcheck_test.go`.
 
 ## T3. Literals with the type left out
-- [ ] `{e1, …}` with an expected type `List[A]`, as `List[A]{e1, …}`. With an expected type that is still a metavariable, postpone as for other literals.
-- [ ] Nested: `List[List[Nat]]{{1, 2}, {}}`, and a list literal as an element of a structure literal and the other way round.
-- [ ] Arguments, results, `if` branches, `switch` bodies, and `exists` witnesses: wherever an expected type reaches the literal.
+- [x] `{e1, …}` with an expected type `List[A]`, as `List[A]{e1, …}`. With an expected type that is still a metavariable, postpone as for other literals.
+- [x] Nested: `List[List[Nat]]{{1, 2}, {}}`, and a list literal as an element of a structure literal and the other way round.
+- [x] Arguments, results, `if` branches, `switch` bodies, and `exists` witnesses: wherever an expected type reaches the literal.
 - Done when: test files cover each position, and a literal with no expected type is an error, as today.
 
 ## T4. List patterns
