@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("package A\ntype Semigroup[M Type]interface{A0(A00 M)Semigroup[M]}")

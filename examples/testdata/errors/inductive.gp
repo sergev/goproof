@@ -38,3 +38,13 @@ type Loop inductive { // ERROR "cycle"
 }
 
 func Wrap(n Nat) Type { Loop }
+
+// §6.7.3: structures and interfaces are not recursive.
+type Stream struct { // ERROR "Stream cannot contain Stream"
+	head Nat
+	tail func(u Nat) Stream
+}
+
+type Self[M Type] interface { // ERROR "Self cannot contain Self"
+	next(a M) Self[M]
+}

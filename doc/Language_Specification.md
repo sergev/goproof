@@ -988,6 +988,7 @@ func one() Pos { Pos{1, proof { omega }} }
 
 - **Construction and access.** Values are composite literals: `Pos{n: 1, h: …}`, or `{1, …}` with a known type. Fields are selected: `p.n`. The constructor is `T.Mk`.
 - **Universe.** As for inductive types. A struct is in `Prop` only if `Prop` is written.
+- **Not recursive.** A field's type may not mention the struct, nor another type of its group, since fields are projections. A recursive type is an `inductive`. The same holds for interfaces.
 - **Embedding.** As in Go, a field given only by a type name is *embedded*: a field named after the type, whose own fields are *promoted*, accessible directly. In composite literals, the embedded value is given under its type name.
 
 ```go

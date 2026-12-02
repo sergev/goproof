@@ -250,6 +250,23 @@ func (e *elab) inductives(types []*indType, lps []string) []*auxType {
 		}
 	}
 
+	// Structures and interfaces are not recursive (§6.7.3): their fields
+	// are projections.
+	for _, t := range types {
+		if _, ok := t.decl.Spec.(*syntax.Struct); !ok {
+			continue
+		}
+		for _, ct := range t.ctors {
+			for f := ct.Type; f.Kind() == kernel.KPi; f = f.Body() {
+				for _, u := range types {
+					if occurs(u.fvar, f.Type()) {
+						e.fail(t.decl.Name.Pos(), "%s cannot contain %s: a structure or interface is not recursive; use an inductive type", t.obj.Name, u.obj.Name)
+					}
+				}
+			}
+		}
+	}
+
 	// Replace the free variables by the constants.
 	ls := make([]*kernel.Level, len(lps))
 	for i, p := range lps {
