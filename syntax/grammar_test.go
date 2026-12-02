@@ -12,7 +12,7 @@ import (
 // TestVSCodeGrammar checks the TextMate grammar of the VS Code extension:
 // it is valid JSON, and its keywords and tactics are those of the parser.
 func TestVSCodeGrammar(t *testing.T) {
-	src, err := os.ReadFile("../editors/vscode/syntaxes/goproof.tmLanguage.json")
+	src, err := os.ReadFile("../vscode/syntaxes/goproof.tmLanguage.json")
 	if err != nil {
 		t.Fatal(err)
 	}

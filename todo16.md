@@ -28,7 +28,7 @@ Design decisions, in `doc/Editor.md` since T1:
 
   With `Info` nil, nothing is recorded and nothing is printed. The goals at a position are those of the innermost tactic that contains it, or after the tactic that ends before it. The server answers a custom request `goproof/goals`.
 - **Definitions in `std/`.** The standard library is embedded, so the server writes it once to the user cache directory (`<cache>/std/<hash>/`, read-only), and its locations point there. Views gain the positions of their objects, so that definitions in cached imports are found.
-- **The VS Code extension** (`editors/vscode/`) is plain JavaScript, with no build step, and one dependency, `vscode-languageclient`, installed with npm. It has:
+- **The VS Code extension** (`vscode/`) is plain JavaScript, with no build step, and one dependency, `vscode-languageclient`, installed with npm. It has:
   - a TextMate grammar and a language configuration;
   - the client, which starts `goproof lsp`;
   - the goal panel, a webview that asks for `goproof/goals` when the cursor moves.

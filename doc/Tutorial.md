@@ -42,7 +42,7 @@ goproof fmt -w .      # format the files, like gofmt
 
 `goproof check` prints nothing but the output of directives such as `#eval` when everything is correct. Otherwise it prints errors, like the Go compiler: file, line, column, and message. For an unfinished proof, it also shows what is left to prove (§4.4). A package that checks is cached, so the next check is fast.
 
-An editor makes proofs much easier to write, because it shows the goals at the cursor as you type. For VS Code, build the extension with `make vscode` in the source tree, which needs npm, and install it with `code --install-extension editors/vscode/goproof-*.vsix`. A panel beside the editor then shows the goals before and after the tactic at the cursor, errors appear as you type, and hovering over a name shows its type. Other editors can use the language server, `goproof lsp`, directly ([Editor.md](Editor.md)).
+An editor makes proofs much easier to write, because it shows the goals at the cursor as you type. For VS Code, build the extension with `make vscode` in the source tree, which needs npm, and install it with `code --install-extension vscode/goproof-*.vsix`. A panel beside the editor then shows the goals before and after the tactic at the cursor, errors appear as you type, and hovering over a name shows its type. Other editors can use the language server, `goproof lsp`, directly ([Editor.md](Editor.md)).
 
 ## 3. First steps
 

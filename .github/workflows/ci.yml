@@ -46,7 +46,7 @@ jobs:
       - name: Package
         run: make vscode
       - name: Talk to goproof lsp
-        run: make build && cd editors/vscode && npm test
+        run: make build && cd vscode && npm test
 
   # Compares the benchmarks of the base and the head. Runners are noisy,
   # so a regression is a warning, not a failure.

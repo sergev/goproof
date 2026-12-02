@@ -16,7 +16,7 @@ The server is part of the checker, not a separate program. It uses the same pack
 | `elab/` | incremental checking (`Config.Prev`, `reuse.go`) and the info records (`Config.Info`) |
 | `kernel/` | `Truncate`, `Next`, and `Readd`, which put back the declarations of the previous check |
 | `module/` | the overlay of open documents |
-| `editors/vscode/` | the VS Code extension |
+| `vscode/` | the VS Code extension |
 
 ## 2. Running the server
 
@@ -155,12 +155,12 @@ Each item has its kind and, for the first 200, its type.
 
 ## 9. The VS Code extension
 
-The extension is in `editors/vscode/`. It is plain JavaScript, with no build step, and one dependency, `vscode-languageclient`, installed with npm. npm is needed to build the extension, not to build or test the checker. It has:
+The extension is in `vscode/`. It is plain JavaScript, with no build step, and one dependency, `vscode-languageclient`, installed with npm. npm is needed to build the extension, not to build or test the checker. It has:
 - a language configuration (comments, brackets, indentation) and a TextMate grammar (`syntaxes/goproof.tmLanguage.json`) for keywords, universes, tactics, attributes, directives, declarations, comments, strings, and numbers;
 - the client (`extension.js`), which starts `goproof lsp` with the options of the setting `goproof.serverArgs` (the command is the setting `goproof.path`, `goproof` on `PATH` by default), restarts it if it exits, and watches `.gp` files on disk; formatting on save is on by default for Goproof files;
 - the goal panel, a webview beside the editor, which asks for `goproof/goals` 100 ms after the cursor or the document changes, and shows the goals before and after the tactic at the cursor.
 
-`make vscode` runs `npm ci` and packages a `.vsix` with `vsce`; `code --install-extension` installs it. Other editors use the server directly. `editors/vscode/README.md` describes the settings and the check by hand that the tests cannot do.
+`make vscode` runs `npm ci` and packages a `.vsix` with `vsce`; `code --install-extension` installs it. Other editors use the server directly. `vscode/README.md` describes the settings and the check by hand that the tests cannot do.
 
 ## 10. Testing
 
@@ -170,4 +170,4 @@ The extension is in `editors/vscode/`. It is plain JavaScript, with no build ste
 - **Incremental checking:** sequences of edits on `examples/`, `examples/exercises/`, and packages of `std/` give, after each edit, the same diagnostics, records, and view as a fresh check.
 - **Proof state:** golden files of the goals at each tactic of `elab/testdata/tactics.gp`, and requests at positions inside, between, and after tactics.
 - **Responsiveness:** `BenchmarkEdit` measures a check after an edit to a theorem at the end and one in the middle. `TestResponsiveness` types into a proof, a keystroke at a time, and asks for the goals at the cursor after each: on `std/order` (the size of `std/prelude/nat_order.gp`), `examples/exercises`, and `std/nat`, the median is about 50 ms, of which 25 ms are the pause; the budget is 200 ms, three times that on CI. `TestResponsivenessEarlyChange` changes the first proof of `std/nat`, which makes the kernel check the rest of the package again, and gets its goals within the budget too.
-- **Extension:** a Go test (`syntax/grammar_test.go`) that the grammar is valid JSON, and that its keywords and tactics are those of `syntax/`; `npm test` in `editors/vscode`, which talks to `goproof lsp` through `vscode-jsonrpc`, the protocol library of the VS Code client. CI runs both. The rest is checked by hand, as `editors/vscode/README.md` describes.
+- **Extension:** a Go test (`syntax/grammar_test.go`) that the grammar is valid JSON, and that its keywords and tactics are those of `syntax/`; `npm test` in `vscode`, which talks to `goproof lsp` through `vscode-jsonrpc`, the protocol library of the VS Code client. CI runs both. The rest is checked by hand, as `vscode/README.md` describes.

@@ -74,11 +74,11 @@ docs:
 docs-pdf:
 	$(MAKE) -C doc pdf
 
-# The VS Code extension (editors/vscode), packaged as a .vsix; needs npm.
-# Install it with: code --install-extension editors/vscode/goproof-*.vsix
+# The VS Code extension (vscode), packaged as a .vsix; needs npm.
+# Install it with: code --install-extension vscode/goproof-*.vsix
 vscode:
-	cp LICENSE editors/vscode/LICENSE
-	cd editors/vscode && npm ci --no-audit --no-fund && npx vsce package
+	cp LICENSE vscode/LICENSE
+	cd vscode && npm ci --no-audit --no-fund && npx vsce package
 
 clean:
-	rm -f goproof editors/vscode/*.vsix
+	rm -f goproof vscode/*.vsix

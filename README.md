@@ -59,7 +59,7 @@ goproof lsp                 # the language server, for editors
 
 ## Editor support
 
-The [VS Code extension](editors/vscode/) shows the goals at the cursor in a panel beside the editor, reports errors as you type, and gives the type and documentation of a name on hover, go to definition, completion, and formatting. Build it with `make vscode`, which needs npm, and install it with `code --install-extension editors/vscode/goproof-*.vsix`. Other editors can use `goproof lsp`, a language server described in [doc/Editor.md](doc/Editor.md).
+The [VS Code extension](vscode/) shows the goals at the cursor in a panel beside the editor, reports errors as you type, and gives the type and documentation of a name on hover, go to definition, completion, and formatting. Build it with `make vscode`, which needs npm, and install it with `code --install-extension vscode/goproof-*.vsix`. Other editors can use `goproof lsp`, a language server described in [doc/Editor.md](doc/Editor.md).
 
 ## License
 

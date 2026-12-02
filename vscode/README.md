@@ -1,6 +1,6 @@
 # Goproof for VS Code
 
-This extension supports the Goproof proof assistant in VS Code. It runs `goproof lsp`, the language server described in [doc/Editor.md](../../doc/Editor.md), which gives:
+This extension supports the Goproof proof assistant in VS Code. It runs `goproof lsp`, the language server described in [doc/Editor.md](../doc/Editor.md), which gives:
 
 - syntax highlighting of `.gp` files;
 - errors and warnings as you type;
@@ -12,8 +12,8 @@ This extension supports the Goproof proof assistant in VS Code. It runs `goproof
 ## Installing
 
 1. Install `goproof` on your `PATH`: `make install` in the repository puts it in `~/.local/bin`.
-2. Build the extension, which needs Node.js and npm: `make vscode` in the repository writes `editors/vscode/goproof-<version>.vsix`.
-3. Install it: `code --install-extension editors/vscode/goproof-<version>.vsix`, or *Extensions: Install from VSIX…* in VS Code.
+2. Build the extension, which needs Node.js and npm: `make vscode` in the repository writes `vscode/goproof-<version>.vsix`.
+3. Install it: `code --install-extension vscode/goproof-<version>.vsix`, or *Extensions: Install from VSIX…* in VS Code.
 
 ## Settings
 

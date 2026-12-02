@@ -11,7 +11,7 @@ const path = require('path');
 const url = require('url');
 const rpc = require('vscode-jsonrpc/node');
 
-const root = path.resolve(__dirname, '../../..');
+const root = path.resolve(__dirname, '../..');
 const goproof = process.argv[2] || path.join(root, 'goproof');
 const file = path.join(root, 'examples/exercises/sort.gp');
 const uri = url.pathToFileURL(file).toString();
