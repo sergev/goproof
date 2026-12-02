@@ -763,6 +763,7 @@ func (c *checker) leafEquations(ms []*member, wf bool) {
 }
 
 func (c *checker) equationError(obj *Object, what string, err error) {
+	c.stopIfInterrupted(err)
 	if strict {
 		panic(err)
 	}

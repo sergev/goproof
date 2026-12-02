@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("package A\nfunc stay(n Nat,h 0>0)Nat decreasing n{switch n{case Zero:0case Succ(k):stay(1,h)}}\nfunc g(n Nat)Nat decreasing n proof{}{switch n{case(k):g(k)}}")

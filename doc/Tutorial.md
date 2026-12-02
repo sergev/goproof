@@ -574,7 +574,7 @@ theorem EvensRevRev(n Nat) evens(n).Reverse().Reverse() == evens(n) {
 
 - **Data types:** `std/option`, `std/sum`, `std/subtype`, `std/fin`, and the laws of the prelude's types in `std/bool`, `std/prod`, and `std/strings`.
 - **Orders:** `std/order`, with `Preorder`, `PartialOrder`, `LinearOrder`, and `Min` and `Max` for any of them.
-- **Arithmetic:** `std/nat`, with divisibility, `Gcd`, primes, and powers.
+- **Arithmetic:** `std/nat`, with divisibility, `Gcd`, primes, and powers, and `std/rat`, the rational numbers, as reduced fractions: `#eval rat.Frac(1, 2) + rat.Frac(1, 3)` prints `5/6`.
 - **Sets:** `std/set`, sets as predicates.
 
 `@derive` writes the instances that make `decide` and defaults work on your own types:
@@ -609,7 +609,7 @@ theorem Different() Suit.Hearts != Suit.Spades {
 
 [`examples/exercises/`](../examples/exercises/) has more: textbook exercises about numbers, lists, options, sets, and orders, each proved in a few lines with the library.
 
-Four tactics do much of the routine work:
+Six tactics do much of the routine work:
 
 ```go
 package hello
@@ -629,14 +629,42 @@ theorem Simplify(x Nat) List[Nat]{x} != {} && 0 + x*1 == x {
 theorem Search[P, Q Prop](hp P, hq Q) Q && P {
 	auto
 }
+
+theorem Square(a, b Int) (a + b)^2 == a^2 + 2*a*b + b^2 {
+	ring
+}
+```
+
+```go
+package hello
+
+import "std/rat"
+
+theorem Mean(x, y rat.Rat, h x < y) x < (x+y) / 2 {
+	linarith
+}
 ```
 
 | Tactic | Proves |
 |:---|:---|
 | `decide` | statements about concrete values, by computing them |
 | `omega` | linear arithmetic over `Nat` and `Int`, using the hypotheses |
+| `ring` | equations of commutative rings, as `Int` and `Rat`, by normalizing polynomials |
+| `linarith` | linear arithmetic over ordered fields, as `Rat`, using the hypotheses |
 | `simp` | goals that become trivial after rewriting with known equations |
 | `auto` | goals reachable by a short search over the basic tactics |
+
+Each has variants. `simp *` rewrites with the hypotheses too, and `simp?` reports the `simp only …` call that would do, to make a proof faster and more stable. `simp` also collects like terms of sums, so `x + 1 + 1 == y + 2` becomes `x == y`, and rewrites under `forall`, `exists`, and in function literals. `auto(depth: 8)` searches deeper than the default 5, and theorems marked `@auto` are hints that it applies:
+
+<!-- continue -->
+```go
+@auto
+theorem Pos(n Nat) 0 < n + 1 { omega }
+
+theorem Hinted(n Nat) 0 < n + 1 && True { auto }
+
+theorem Twice(x, y Nat, h x == y) x + 1 + 1 == y + 2 { simp * }
+```
 
 When one of them fails, `goproof check -v` shows what it tried: the steps of `auto`, the rewrites of `simp`, and the cases of `omega`.
 

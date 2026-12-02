@@ -50,10 +50,3 @@ Design decisions, settled in the spec by T1:
   - caches the goals that failed at a depth, so that the search does not repeat them.
 
 Do the tasks in order. Each one ends with something tested.
-
-## T12. Review
-- [ ] `doc/Tutorial.md`: `ring`, `linarith`, `simp *`, `simp?`, and `auto(depth: n)`, in its section on automation, and `std/rat` in its library section. `doc/Tactics.md` and `doc/Elaborator.md`: the final design.
-- [ ] Fuzz `FuzzCheck` (`./elab/`) and the `omega` fuzz test for 3 minutes each, under the usual limits (CLAUDE.md).
-- [ ] `go vet ./...`, `make lint`, `make test`, `make check`, `make asdl`, `make -C doc`, and `npm test` in `vscode/`.
-- [ ] Roadmap.md and CLAUDE.md: the automation, and the milestone range.
-- Done when: all pass, CI is green, and this file's tasks are checked.

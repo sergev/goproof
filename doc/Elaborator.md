@@ -203,7 +203,7 @@ A theorem's body, or a `proof { … }` expression, is a tactic block (`tactic.go
 - **The proof.** When no goals are left, the first goal, instantiated, is the proof term.
 - **Backtracking.** A snapshot of the proof state, with a mark of the metavariables, lets `try`, `for`, and the automation restore the state after a failure (`attempt` in `tactic_ctor.go`).
 - **Case analysis.** `cases` is a `switch` whose cases are goals. `induction` uses `T.Rec` directly, with a goal per constructor and an induction hypothesis per recursive field.
-- **Automation.** `decide` asks the kernel to evaluate a `Decidable` instance. `simp` rewrites with `==` and `<->` proofs, combined by congruence lemmas. `omega` reflects linear facts into the prelude's `Term`s, finds a certificate in Go, and lets the kernel check it. `auto` is a bounded search over other tactics. Each builds an ordinary proof term (spec §7.8).
+- **Automation.** `decide` asks the kernel to evaluate a `Decidable` instance. `simp` rewrites with `==` and `<->` proofs, combined by congruence lemmas, also under binders. `omega` reflects linear facts into the prelude's `Term`s, finds a certificate in Go by the Omega test, and lets the kernel check it; `ring` reflects both sides of an equation into polynomials, which the kernel normalizes. `linarith` combines facts by Fourier–Motzkin and proves the combination with lemmas and `ring`. `auto` is a bounded search over other tactics. Each builds an ordinary proof term (spec §7.8; [Tactics.md](Tactics.md)).
 
 ## 12. Directives, printing, and diagnostics
 
@@ -215,7 +215,7 @@ A theorem's body, or a `proof { … }` expression, is a tactic block (`tactic.go
 
 ## 13. The prelude
 
-`LoadPrelude` (`prelude.go`) creates the environment and calls the kernel's `InitNat`. It elaborates `std/prelude` with the built-ins already declared, then calls `InitString` and `AddQuot`, and declares the quotient primitives as objects. Its `Package` is the universe scope of every later package. Inductive types of the prelude wait for `PUnit`, `PProd`, `Eq`, and `HEq`, which their derived constants need.
+`LoadPrelude` (`prelude.go`) creates the environment and calls the kernel's `InitNat`. It elaborates `std/prelude` with the built-ins already declared, then calls `InitString` and `AddQuot`, declares the quotient primitives as objects, and elaborates the files that need them or the whole prelude (`lateFiles`: `funext.gp`, `algebra.gp`, `ring.gp`, `linarith.gp`) as a second package with the same path, whose scope, methods, instances, and hints it merges. Its `Package` is the universe scope of every later package. Inductive types of the prelude wait for `PUnit`, `PProd`, `Eq`, and `HEq`, which their derived constants need.
 
 ## 14. Testing
 

@@ -2,7 +2,7 @@
   "name": "goproof",
   "displayName": "Goproof",
   "description": "Goproof proofs: diagnostics, the proof state, hover, go to definition, completion, and formatting, through goproof lsp.",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "publisher": "goproof",
   "license": "MIT",
   "repository": {

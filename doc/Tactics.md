@@ -12,7 +12,7 @@ Three rules follow:
 - **No axioms for automation.** `simp`, `decide`, `omega`, `ring`, and `linarith` build proofs from the prelude's lemmas and from computation, so a theorem proved by them depends on no axiom (§7). The one exception is `simp` in the body of a function literal, which needs `Funext`, and so `Quot.Sound`.
 - **The library is in the prelude.** The lemmas that tactics put into proofs, as `OfDecideEqTrue`, the congruence lemmas of `simp`, and the reflected arithmetic of `omega`, are in `std/prelude`, which every package sees.
 
-The tactics are about 3,600 lines of Go, in `elab/tactic*.go`, and about 900 lines of Goproof in the prelude (`simp.gp`, `omega.gp`, `decidable.gp`).
+The tactics are about 6,500 lines of Go, in `elab/tactic*.go`, `omega_search.go`, and `simp_linear.go`, and about 2,200 lines of Goproof in the prelude (`simp.gp`, `omega.gp`, `decidable.gp`, `algebra.gp`, `ring.gp`, `linarith.gp`).
 
 | File | Contents |
 |:---|:---|
@@ -24,8 +24,9 @@ The tactics are about 3,600 lines of Go, in `elab/tactic*.go`, and about 900 lin
 | `tactic_cases.go`, `tactic_induction.go` | `cases`, `if`, destructuring, `induction` |
 | `tactic_calc.go` | `calc` |
 | `tactic_decide.go`, `tactic_simp.go`, `simp_ctor.go`, `simpset.go` | `decide`, `simp` and its rule sets |
-| `tactic_omega.go`, `tactic_auto.go` | `omega`, `auto` |
-| `tactic_ring.go`, `tactic_linarith.go` | `ring` and `linarith` (M17) |
+| `tactic_omega.go`, `omega_search.go`, `tactic_auto.go` | `omega` and its search, `auto` |
+| `simp_linear.go` | the normal form of sums in `simp` |
+| `tactic_ring.go`, `tactic_linarith.go` | `ring` and `linarith` |
 
 ## 2. The proof state
 
@@ -201,7 +202,7 @@ If it reduces to `false`, `P` is false. If it does not reduce, the message says 
 
 **At a hypothesis.** `simp at h` simplifies the type of `h` to `q`, and replaces `h` by `h'.mp(h) : q`. If `q` is `False`, the goal is closed.
 
-**Binders** (M17, T3). Propositions under `forall` and `exists` are rewritten without an axiom: `prop` makes the bound variable a fresh local `x`, simplifies the body to `q(x)` with a proof `h(x) : p(x) <-> q(x)`, and abstracts `x` again, giving `ForallCongr(func(x) { h(x) })` or `ExistsCongr(…)`. In an implication `p -> q`, the simplified antecedent `p'` is a local while `q` is simplified, so that conditional rules in `q` can discharge their hypotheses with it (`ImpCongrCtx`). Rules for quantifiers whose body became trivial, as `ExistsFalse` and `ForallTrue`, are `@simp` lemmas of the prelude. Terms under a function literal are rewritten the same way, with an `==` proof combined by `Funext`, so such a proof depends on `Quot.Sound`; a `simp` that rewrites no function literal does not. The memo of results is keyed per binder context, since a result may mention the bound local. Types of binders are not rewritten, and nor are dependent bodies whose type would change.
+**Binders.** Propositions under `forall` and `exists` are rewritten without an axiom: `prop` makes the bound variable a fresh local `x`, simplifies the body to `q(x)` with a proof `h(x) : p(x) <-> q(x)`, and abstracts `x` again, giving `ForallCongr(func(x) { h(x) })` or `ExistsCongr(…)`. In an implication `p -> q`, the simplified antecedent `p'` is a local while `q` is simplified, so that conditional rules in `q` can discharge their hypotheses with it (`ImpCongrCtx`). Rules for quantifiers whose body became trivial, as `ExistsFalse` and `ForallTrue`, are `@simp` lemmas of the prelude. Terms under a function literal are rewritten the same way, with an `==` proof combined by `Funext`, so such a proof depends on `Quot.Sound`; a `simp` that rewrites no function literal does not. The memo of results is keyed per binder context, since a result may mention the bound local. Types of binders are not rewritten, and nor are dependent bodies whose type would change.
 
 **`simp *`** adds the hypotheses in scope as rules, as a listed hypothesis is: an equation, an `<->`, a negation, or another proposition. At a location `h`, the rule from `h` itself is left out.
 

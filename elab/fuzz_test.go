@@ -1,7 +1,10 @@
 package elab
 
 import (
+	"time"
+
 	"bytes"
+	"goproof/limit"
 	"io"
 	"maps"
 	"os"
@@ -39,7 +42,16 @@ func FuzzCheck(f *testing.F) {
 			return
 		}
 		diags := diag.NewList(fset)
-		pkg := Check(fset, []*syntax.SourceFile{file}, env, &Config{Universe: prelude, Out: io.Discard}, diags)
+		// The guard of goproof check: a program may make the kernel reduce
+		// without end, as a call that only an absurd hypothesis justifies.
+		guard := limit.New(512 << 20)
+		guard.Timeout = 10 * time.Second
+		env.SetInterrupt(guard.Check)
+		defer env.SetInterrupt(nil)
+		pkg := Check(fset, []*syntax.SourceFile{file}, env, &Config{Universe: prelude, Out: io.Discard, Interrupt: guard.Check, Begin: guard.Begin}, diags)
+		if pkg.Interrupted {
+			return
+		}
 		for _, d := range diags.Diagnostics() {
 			if strings.Contains(d.Msg, "internal error") {
 				t.Fatalf("%s: %s", fset.Position(d.Pos), d.Msg)
