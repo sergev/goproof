@@ -1005,6 +1005,7 @@ func one() Pos { Pos{1, proof { omega }} }
 - **Construction and access.** Values are composite literals: `Pos{n: 1, h: …}`, or `{1, …}` with a known type. Fields are selected: `p.n`. The constructor is `T.Mk`.
 - **Universe.** As for inductive types. A struct is in `Prop` only if `Prop` is written.
 - **Not recursive.** A field's type may not mention the struct, nor another type of its group, since fields are projections. A recursive type is an `inductive`. The same holds for interfaces.
+- **Equality.** As Go's structs are comparable when their fields are, a struct `T` whose fields that are not proofs have decidable equality gets an instance `T.DecidableEq` of `DecidableEq[T]` (§6.13), so `==` on it works in `if` and `decide`. Each type parameter `A` of `T` gets a parameter `DecidableEq[A]` of the instance. A struct with another field, such as a function, or a field whose type depends on an earlier field, gets none. The instance has priority 0, below declared instances.
 - **Embedding.** As in Go, a field given only by a type name is *embedded*: a field named after the type, whose own fields are *promoted*, accessible directly. In composite literals, the embedded value is given under its type name.
 
 ```go
@@ -1273,6 +1274,7 @@ A *universe block* encloses all packages. It holds the declarations of the prelu
 | `And` (fields `left`, `right`), `Or` (constructors `Inl`, `Inr`), `Not`, `Iff` (fields `mp`, `mpr`) | the connectives `&&`, `\|\|`, `!`, `<->` |
 | `Exists` (constructor `Intro`) | `exists` |
 | `Nonempty`, `Decidable` (class; constructors `IsFalse`, `IsTrue`) | inhabitedness and decidability |
+| `DecidableEq` (method `decEq`), `DecOfIff` | types with decidable equality, and decisions of equivalent propositions |
 | `Bool` (`false`, `true`), `and`, `or`, `not`, `decide` | Booleans |
 | `Nat` (`Zero`, `Succ`) | natural numbers |
 | `Int` (`OfNat`, `NegSucc`; methods `Neg`, `Add`, `Sub`, `Mul`), `NonNeg` | integers: `OfNat(n)` is `n`, `NegSucc(n)` is `-(n + 1)`. `a <= b` is `NonNeg(b - a)`, and `a < b` is `a + 1 <= b` |
@@ -1290,7 +1292,8 @@ A *universe block* encloses all packages. It holds the declarations of the prelu
 - **`Int`**: arithmetic, order, numerals, decidable comparisons, and the coercion from `Nat`;
 - **`Bool`**: the bitwise operators and decidable equality;
 - **`Prod`**: lexicographic measures;
-- **`Decidable`**: `Bool` conditions, the connectives of decidable propositions, `True`, and `False`;
+- **`DecidableEq`**: `Nat`, `Int`, `Bool`, `Char`, `String`, and `List[A]` and `Prod[A, B]` when `A` and `B` have it;
+- **`Decidable`**: `Bool` conditions, the connectives of decidable propositions, `True`, `False`, and `a == b` at a type with `DecidableEq`;
 - **`Trans`**: `==` with any relation, and `<`, `<=` on `Nat` and `Int` with each other.
 
 The prelude also holds the laws of `Nat` and `Int`, as methods (`n.AddComm(m)`), and the library of automation (§7.8). Other packages of the standard library are imported (§9).
@@ -1584,7 +1587,7 @@ Location   = "at" IdentifierList .
 - **Conditional rules.** A rule with hypotheses applies when they follow from hypotheses in scope or from `simp`, to a depth of 2.
 - **Permutations.** A rule that only permutes its parameters, as `AddComm`, applies only when it makes the term smaller in a fixed order, so it cannot loop.
 - **Computation.** Closed arithmetic on `Nat` literals is computed, and closed decidable propositions are decided.
-- **Constructors.** An equation between different constructors, as `Cons(x, s) == Nil` or `n + 1 == 0`, becomes `False`. One between the same constructor, as `Cons(x, s) == Cons(y, t)`, becomes the equations of its fields that are not proofs, `x == y && s == t`, unless a field's type depends on an earlier field. Both are proved by `T.NoConfusion` (§8.4).
+- **Constructors.** An equation between different constructors, as `Cons(x, s) == Nil` or `n + 1 == 0`, becomes `False`. One between the same constructor, as `Cons(x, s) == Cons(y, t)`, becomes the equations of its fields that are not proofs, `x == y && s == t`, unless the type of such a field depends on an earlier field. Proofs may depend on earlier fields. Both are proved by `T.NoConfusion` (§8.4).
 - **Fails if** nothing changes, or after 5000 rewrites.
 
 ```go
@@ -2077,6 +2080,7 @@ The examples in `examples/testdata/errors/` show the diagnostics for each kind o
 - `==` and the logical operators build propositions (§5.7). `^` is exponentiation, and `~` is exclusive or.
 - Integer literals are unbounded natural numbers. There are no floating-point numbers.
 - Methods may be declared on types of other packages (§6.5), and embedded structures share common ancestors (§6.7.3).
+- A struct is comparable with `==` when its fields are, as in Go, by a derived instance of `DecidableEq` (§6.7.3).
 - Identifiers may use Greek, Cyrillic, and mathematical letters, with subscripts and primes (§4.4).
 
 **From Lean 4.** The logic and the kernel are Lean's, with these differences:

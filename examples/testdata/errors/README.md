@@ -34,7 +34,7 @@ Most rejection rules of the spec ([doc/Language_Specification.md](../../../doc/L
 | [tactics.gp](tactics.gp) | unsolved goals, no goals, failing `rfl`, `rewrite`, `apply`, `intro`, `show`, `exists`, `left`, `unfold`, `revert`, `contradiction`, missing and impossible `case` clauses, `induction` on a non-inductive type, wrong `calc` step | M7 |
 | [modules.gp](modules.gp) | unused import | M9 |
 | [multi/](multi) | a module of several packages: an unexported name of another package, an ambiguous method selector, an import cycle | M9 |
-| [instances.gp](instances.gp) | overlapping instances, instance of a non-interface, clashing interface members, clashing embedded fields, undecidable `if` condition, recursion through an instance | M10 |
+| [instances.gp](instances.gp) | overlapping instances, instance of a non-interface, clashing interface members, clashing embedded fields, undecidable `if` condition, structures without decidable equality, recursion through an instance | M10 |
 | [automation.gp](automation.gp) | `@simp` on a theorem whose left side is a parameter, `simp` without progress and looping, `decide` on a false or open proposition, `omega` and `auto` failures | M11 |
 
 Not covered yet:

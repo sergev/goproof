@@ -1,0 +1,4 @@
+true
+false
+true
+deqlib.Point.DecidableEq() DecidableEq[deqlib.Point]

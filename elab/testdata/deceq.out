@@ -1,0 +1,17 @@
+true
+false
+true
+false
+true
+true
+false
+true
+false
+true
+true
+false
+Pair.DecidableEq[A, B Type, inst DecidableEq[A], inst1 DecidableEq[B]]() DecidableEq[Pair[A, B]]
+true
+false
+2
+true

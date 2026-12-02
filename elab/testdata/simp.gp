@@ -115,3 +115,11 @@ theorem injStruct(x, y Nat, h pair.Mk(x, true) == pair.Mk(y, true)) x == y {
 	simp at h
 	exact h
 }
+
+// A proof field may depend on an earlier field.
+type pos struct {
+	n Nat
+	h n > 0
+}
+
+theorem injDep(m, n Nat, hm m > 0, hn n > 0) pos.Mk(m, hm) == pos.Mk(n, hn) <-> m == n { simp }

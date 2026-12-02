@@ -41,3 +41,17 @@ func undecidable(p Prop) Nat {
 instance Loop Pointed[Bool] {point: loop()} // ERROR "invalid recursion through instance Loop"
 
 func loop() Bool { point[inst: Loop] }
+
+// §6.7.3: a structure with a function field has no decidable equality.
+type Fn struct {
+	f func(Nat) Nat
+}
+
+func sameFn(a, b Fn) Nat {
+	if a == b { 0 } else { 1 } // ERROR "Decidable"
+}
+
+// §6.7.3: nor has a structure over a type parameter without one.
+func samePair[A Type](a, b Prod[A, A]) Nat {
+	if a == b { 0 } else { 1 } // ERROR "Decidable"
+}
