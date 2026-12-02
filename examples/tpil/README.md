@@ -16,6 +16,7 @@ goproof check examples/tpil/...
 | [quant](quant) | Quantifiers and Equality, with all exercises |
 | [indtypes](indtypes) | Inductive Types, with all exercises (`inductive` is a keyword) |
 | [recursion](recursion) | Induction and Recursion, with all exercises |
+| [structs](structs) | Structures and Records |
 | [tactics](tactics) | Tactics, with exercise 2; the goals of The Conversion Tactic Mode; sections, implicit arguments, and attributes from Interacting with Lean |
 
 ## Gaps
@@ -56,3 +57,5 @@ These are the examples that are left out or written differently, because Goproof
 | `conv => lhs; arg 2; rw [h]` | `conv` | `rewrite` with the rule's arguments given | long term |
 | `def double := x + x` with `variable (x : Nat)` | a `var` used only in a body is an error | `Double(x Nat)` | — |
 | `Tuple`, `swap_sum` (`Subtype`, `Sum`) | library | left out | M15 |
+| `{ p with y := 3 }`, `{ p, q with x := 6 }` | structure updates | copy the fields | long term |
+| `deriving Repr` | — | `#eval` prints any value | — |
