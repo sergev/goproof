@@ -12,13 +12,13 @@ Design decisions:
 Do the tasks in order. Each one ends with something tested.
 
 ## T1. Modules and the loader
-- [ ] Specify modules in §6.1: `goproof.mod`, import paths, the standard library, and how the module root is found from a directory.
-- [ ] Add the package `module/`:
+- [x] Specify modules in §6.1: `goproof.mod`, import paths, the standard library, and how the module root is found from a directory.
+- [x] Add the package `module/`:
   - finding the module root;
   - resolving an import path to a directory of the module or of the embedded `std`;
   - parsing a package, and checking that its files have the same package clause;
   - ordering the packages by their imports, and reporting a cycle at its import.
-- [ ] Embed all of `std/` in the binary, not only the prelude.
+- [x] Embed all of `std/` in the binary, not only the prelude.
 - Done when: unit tests over module trees in `module/testdata` resolve imports, order packages, and report cycles and missing packages.
 
 ## T2. Imports in the elaborator

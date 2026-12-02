@@ -8,3 +8,9 @@ import "embed"
 //
 //go:embed prelude/*.gp
 var Prelude embed.FS
+
+// FS holds the standard library: a directory per package, as "nat" for
+// the package std/nat.
+//
+//go:embed */*.gp
+var FS embed.FS

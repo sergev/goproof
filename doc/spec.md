@@ -756,10 +756,12 @@ Declaration   = VarDecl | FuncDecl | TheoremDecl | AxiomDecl | TypeDecl | Instan
 
 Packages and imports work as in Go:
 - **Packages.** A package is a directory of `.gp` files that all have the same package clause. By convention, package names are lowercase.
-- **Import paths.** An import path is a string such as `"std/nat"`. Paths starting with `std/` name the standard library. How other paths map to directories is defined by the module system (M9).
+- **Import paths.** An import path is a string such as `"std/nat"`. Paths starting with `std/` name the standard library, which the checker carries with it. Other paths name packages of the current module.
+- **Modules.** As in Go, a *module* is a directory tree with a file `goproof.mod` at its root. The file holds one line, `module <path>`, which may be followed by `//` comments; the path must not start with `std`. The import path of a package of the module is the module path followed by the package's directory relative to the root: in module `example.com/proofs`, the directory `algebra/group` holds the package `"example.com/proofs/algebra/group"`. The module of a directory is that of the nearest `goproof.mod` in it or above it. There are no versions, and nothing is downloaded. Outside a module, a package may import only the standard library, and its import path is its name.
+- **Order.** The packages of a check are checked after the packages they import. Every package sees the prelude, `std/prelude`, which cannot be imported (§6.13).
 - **Import names.** An import declares the package name in the file's scope, or the given alias: `import n "std/nat"`. With `.` instead of a name, every exported name of the package is declared in the file's scope directly, unqualified. Go discourages this form, but opening a namespace is routine in mathematics.
 - **Imports only for instances.** With `_` as the name, the package is imported only for its instances (§6.8).
-- **Errors.** Import cycles are errors, as is an unused import.
+- **Errors.** Import cycles are errors, reported at the import that closes the cycle, as are an unused import and an import of a package that does not exist.
 
 ### 6.2 Scope and declaration order
 
