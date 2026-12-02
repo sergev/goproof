@@ -13,6 +13,22 @@ type checker struct {
 	whnfCache     cache[*Expr, *Expr]
 	eqCache       cache[eqKey, bool]
 	noNatOps      bool // tests only: unfold Nat operations instead of computing
+	steps         uint64
+}
+
+// interruptPeriod is the number of steps between calls of the interrupt.
+const interruptPeriod = 4096
+
+// step counts a step of reduction or comparison, and calls the
+// environment's interrupt every interruptPeriod steps.
+func (c *checker) step() {
+	c.steps++
+	if c.steps%interruptPeriod != 0 || c.env.interrupt == nil {
+		return
+	}
+	if err := c.env.interrupt(); err != nil {
+		panic(&Error{Decl: c.decl, Msg: err.Error(), Cause: err})
+	}
 }
 
 func newChecker(env *Env, decl Name, lparams []string) *checker {

@@ -50,7 +50,15 @@ type Env struct {
 	natReady bool // InitNat has run
 	strReady bool // InitString has run
 	records  []Record
+
+	interrupt func() error // see SetInterrupt
 }
+
+// SetInterrupt sets a function that checking calls every interruptPeriod
+// steps of whnfCore, whnf, and isDefEq; when it returns an error, the
+// check fails with it. It only makes checks fail, never succeed. nil
+// removes it.
+func (env *Env) SetInterrupt(f func() error) { env.interrupt = f }
 
 // NewEnv returns an empty environment.
 func NewEnv() *Env {
@@ -70,7 +78,11 @@ type Error struct {
 	Term     *Expr  // the offending term, or nil
 	Expected *Expr  // for type mismatches
 	Actual   *Expr
+	Cause    error // the interrupt's error, if the check was interrupted
 }
+
+// Unwrap returns the interrupt's error, so that errors.Is finds it.
+func (e *Error) Unwrap() error { return e.Cause }
 
 func (e *Error) Error() string {
 	var b strings.Builder

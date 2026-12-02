@@ -19,7 +19,7 @@ module Core {
              | SetInterrupt                     -- see below
 
     -- SetInterrupt(f func() error) sets a function that the checker calls
-    -- every 4096 steps of whnfCore and isDefEq, in commands and queries
+    -- every 4096 steps of whnfCore, whnf, and isDefEq, in commands and queries
     -- alike. When it returns an error, the command or query fails with an
     -- Error carrying its message. It is how goproof check enforces its
     -- memory limit. It is not recorded: replays run under the interrupt

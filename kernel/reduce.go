@@ -23,6 +23,7 @@ func (c *checker) whnfCore(e *Expr) *Expr {
 			}
 			seen = append(seen, e)
 		}
+		c.step()
 		switch e.kind {
 		case KFVar:
 			if e.val != nil {
@@ -83,6 +84,7 @@ func (c *checker) whnf(e *Expr) *Expr {
 			}
 			seen = append(seen, e)
 		}
+		c.step()
 		w := c.whnfCore(e)
 		if w != e {
 			if r, ok := c.whnfCache.get(w); ok {

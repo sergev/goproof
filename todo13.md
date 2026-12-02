@@ -11,20 +11,12 @@ goproof check -maxmem=2GiB std/...
 ```
 
 Design decisions:
-- **The memory guard is an interruption.** `env.SetInterrupt(f func() error)` sets a function that the kernel's checker calls every 4096 iterations of `whnfCore` and `isDefEq`; when it returns an error, the check fails with that error. `goproof check` uses it for the memory guard; the language server (M16) will use it to cancel. Long loops in the elaborator that do not reduce (simp's rewriting, `auto`'s search, unification's postponed queue) call it too.
+- **The memory guard is an interruption.** `env.SetInterrupt(f func() error)` sets a function that the kernel's checker calls every 4096 steps of `whnfCore`, `whnf`, and `isDefEq`; when it returns an error, the check fails with that error. `goproof check` uses it for the memory guard; the language server (M16) will use it to cancel. Long loops in the elaborator that do not reduce (simp's rewriting, `auto`'s search, unification's postponed queue) call it too.
 - **An interruption only makes checks fail.** It panics with an `*Error`, like any other kernel failure. No term is accepted because of it, so trust is unchanged.
 - **The interrupt is not recorded.** It is a property of the run, not of a declaration: records, `Replay`, and the cache key do not change. A replay that is interrupted fails, and `goproof check` reports the error without storing the package.
 - **CI runs on GitHub Actions**, with Linux and the minimum Go version (1.24) plus the latest stable one. It uses only the Makefile's targets, so a local `make` reproduces any CI failure.
 
 Do the tasks in order. Each one ends with something tested.
-
-## T2. Interruption in the kernel
-- [ ] `checker` (`kernel/check.go`): a counter of iterations of `whnfCore` and `isDefEq` (`reduce.go`, `defeq.go`); every 4096, call the interrupt function, and on an error `panic(*Error)` with it and the declaration's name.
-- [ ] `Env.SetInterrupt`, used by the `Add*` calls, `Replay`, and every `TypeChecker`.
-- [ ] Tests (`kernel/`):
-  - a long reduction (a unary `Nat.rec` power tower) is interrupted by a function that fails after a set number of calls, and so is a non-terminating one in an inconsistent test environment;
-  - a declaration that checks with no interrupt checks with one that never fails.
-- Done when: the kernel tests pass, and the kernel stays under about 5k lines.
 
 ## T3. Memory guard
 - [ ] Elaborator loops that do not go through the kernel call the same function: simp's rewriting, `auto`'s search, and the postponed queue in unification.

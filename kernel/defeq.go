@@ -11,6 +11,7 @@ func (c *checker) isDefEq(a, b *Expr) bool {
 	if r, ok := c.eqCache.get(key); ok {
 		return r
 	}
+	c.step()
 	r := c.isDefEqCore(a, b)
 	c.eqCache.put(key, r)
 	c.eqCache.put(eqKey{b, a}, r)
