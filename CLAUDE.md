@@ -40,7 +40,7 @@ Only `kernel/` is trusted. The parser (`syntax/`) and the elaborator (`elab/`), 
 
 Kernel tests must include cases the kernel has to reject: non-positive inductive types, universe inconsistencies, and ill-typed terms.
 
-The kernel (`kernel/`, about 3k lines) follows the Lean 4 kernel:
+The kernel (`kernel/`, about 3.5k lines) follows the Lean 4 kernel; [doc/Kernel.md](doc/Kernel.md) describes it, its interface with the elaborator, and the cache:
 - **Terms and levels.** `expr.go` and `level.go` define terms and universe levels. Free variables carry their own type.
 - **Environment.** `env.go` holds the environment; the `Add*` methods are the only way in.
 - **Records.** `record.go`: the environment records the arguments of each `Add` call, in order; `Replay` adds a record again, checked as before, and `Truncate` undoes the records from a point on. The cache relies on them.

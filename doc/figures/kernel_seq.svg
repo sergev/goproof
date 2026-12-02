@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="900" viewBox="0 0 940 900">
+<rect width="940" height="900" fill="white"/>
+<rect x="5" y="10" width="150" height="36" fill="#f5f5f5" stroke="#999999" stroke-width="1.2" rx="3"/>
+<text x="80" y="33.77" font-family="Helvetica, Arial, sans-serif" font-size="16.5" fill="#333333" text-anchor="middle" font-weight="bold">goproof check</text>
+<line x1="80" y1="46" x2="80" y2="885" stroke="#808080" stroke-width="1" stroke-dasharray="3,4"/>
+<rect x="175" y="10" width="150" height="36" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2" rx="3"/>
+<text x="250" y="33.77" font-family="Helvetica, Arial, sans-serif" font-size="16.5" fill="#333333" text-anchor="middle" font-weight="bold">cache</text>
+<line x1="250" y1="46" x2="250" y2="885" stroke="#808080" stroke-width="1" stroke-dasharray="3,4"/>
+<rect x="355" y="10" width="150" height="36" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="430" y="33.77" font-family="Helvetica, Arial, sans-serif" font-size="16.5" fill="#333333" text-anchor="middle" font-weight="bold">elab</text>
+<line x1="430" y1="46" x2="430" y2="885" stroke="#808080" stroke-width="1" stroke-dasharray="3,4"/>
+<rect x="565" y="10" width="150" height="36" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="640" y="33.77" font-family="Helvetica, Arial, sans-serif" font-size="16.5" fill="#333333" text-anchor="middle" font-weight="bold">TypeChecker</text>
+<line x1="640" y1="46" x2="640" y2="885" stroke="#808080" stroke-width="1" stroke-dasharray="3,4"/>
+<rect x="765" y="10" width="150" height="36" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="840" y="33.77" font-family="Helvetica, Arial, sans-serif" font-size="16.5" fill="#333333" text-anchor="middle" font-weight="bold">Env</text>
+<line x1="840" y1="46" x2="840" y2="885" stroke="#808080" stroke-width="1" stroke-dasharray="3,4"/>
+<text x="14" y="65" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#d62728" text-anchor="start" font-weight="bold">first run: cache miss</text>
+<line x1="14" y1="70" x2="926" y2="70" stroke="#d62728" stroke-width="1" stroke-dasharray="2,4"/>
+<line x1="80" y1="96" x2="244.5" y2="96" stroke="#333333" stroke-width="1.2"/>
+<polygon points="250,96 243.55,98.73 243.55,93.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="165" y="90" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#333333" text-anchor="middle">Load(path, key)</text>
+<line x1="250" y1="135" x2="85.5" y2="135" stroke="#333333" stroke-width="1.2" stroke-dasharray="5,3"/>
+<polygon points="80,135 86.45,132.27 86.45,137.73" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="165" y="129" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#808080" text-anchor="middle">nil: no entry</text>
+<line x1="80" y1="174" x2="424.5" y2="174" stroke="#333333" stroke-width="1.2"/>
+<polygon points="430,174 423.55,176.73 423.55,171.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="255" y="168" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#333333" text-anchor="middle">Check(files)</text>
+<line x1="430" y1="213" x2="834.5" y2="213" stroke="#333333" stroke-width="1.2"/>
+<polygon points="840,213 833.55,215.73 833.55,210.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="635" y="207" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#333333" text-anchor="middle">AddDefinition(double, λn. Nat.Add n n)</text>
+<line x1="840" y1="252" x2="435.5" y2="252" stroke="#333333" stroke-width="1.2" stroke-dasharray="5,3"/>
+<polygon points="430,252 436.45,249.27 436.45,254.73" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="635" y="246" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#808080" text-anchor="middle">nil; recorded</text>
+<line x1="430" y1="291" x2="634.5" y2="291" stroke="#333333" stroke-width="1.2"/>
+<polygon points="640,291 633.55,293.73 633.55,288.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="535" y="285" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#333333" text-anchor="middle">rfl: IsDefEq(double 2, 4)</text>
+<line x1="640" y1="330" x2="435.5" y2="330" stroke="#333333" stroke-width="1.2" stroke-dasharray="5,3"/>
+<polygon points="430,330 436.45,327.27 436.45,332.73" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="535" y="324" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#808080" text-anchor="middle">true: δ unfolds double, 2 + 2 computed</text>
+<line x1="430" y1="369" x2="834.5" y2="369" stroke="#333333" stroke-width="1.2"/>
+<polygon points="840,369 833.55,371.73 833.55,366.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="635" y="363" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#333333" text-anchor="middle">AddTheorem(DoubleTwo, Eq.Refl …)</text>
+<line x1="840" y1="408" x2="435.5" y2="408" stroke="#333333" stroke-width="1.2" stroke-dasharray="5,3"/>
+<polygon points="430,408 436.45,405.27 436.45,410.73" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="635" y="402" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#808080" text-anchor="middle">nil: checked again, recorded</text>
+<line x1="430" y1="447" x2="85.5" y2="447" stroke="#333333" stroke-width="1.2" stroke-dasharray="5,3"/>
+<polygon points="80,447 86.45,444.27 86.45,449.73" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="255" y="441" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#808080" text-anchor="middle">Package, no diagnostics</text>
+<line x1="80" y1="486" x2="834.5" y2="486" stroke="#333333" stroke-width="1.2"/>
+<polygon points="840,486 833.55,488.73 833.55,483.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="460" y="480" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#333333" text-anchor="middle">Records()[start:]</text>
+<line x1="840" y1="525" x2="85.5" y2="525" stroke="#333333" stroke-width="1.2" stroke-dasharray="5,3"/>
+<polygon points="80,525 86.45,522.27 86.45,527.73" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="460" y="519" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#808080" text-anchor="middle">2 records</text>
+<line x1="80" y1="564" x2="244.5" y2="564" stroke="#333333" stroke-width="1.2"/>
+<polygon points="250,564 243.55,566.73 243.55,561.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="165" y="558" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#333333" text-anchor="middle">Store(entry)</text>
+<text x="14" y="598" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#d62728" text-anchor="start" font-weight="bold">second run: cache hit</text>
+<line x1="14" y1="603" x2="926" y2="603" stroke="#d62728" stroke-width="1" stroke-dasharray="2,4"/>
+<line x1="80" y1="629" x2="244.5" y2="629" stroke="#333333" stroke-width="1.2"/>
+<polygon points="250,629 243.55,631.73 243.55,626.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="165" y="623" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#333333" text-anchor="middle">Load(path, key)</text>
+<line x1="250" y1="668" x2="85.5" y2="668" stroke="#333333" stroke-width="1.2" stroke-dasharray="5,3"/>
+<polygon points="80,668 86.45,665.27 86.45,670.73" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="165" y="662" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#808080" text-anchor="middle">entry: records, view</text>
+<line x1="80" y1="707" x2="834.5" y2="707" stroke="#333333" stroke-width="1.2"/>
+<polygon points="840,707 833.55,709.73 833.55,704.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="460" y="701" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#333333" text-anchor="middle">Replay(double)</text>
+<line x1="840" y1="746" x2="85.5" y2="746" stroke="#333333" stroke-width="1.2" stroke-dasharray="5,3"/>
+<polygon points="80,746 86.45,743.27 86.45,748.73" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="460" y="740" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#808080" text-anchor="middle">nil: checked again</text>
+<line x1="80" y1="785" x2="834.5" y2="785" stroke="#333333" stroke-width="1.2"/>
+<polygon points="840,785 833.55,787.73 833.55,782.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="460" y="779" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#333333" text-anchor="middle">Replay(DoubleTwo)</text>
+<line x1="840" y1="824" x2="85.5" y2="824" stroke="#333333" stroke-width="1.2" stroke-dasharray="5,3"/>
+<polygon points="80,824 86.45,821.27 86.45,826.73" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="460" y="818" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#808080" text-anchor="middle">nil: checked again</text>
+<line x1="80" y1="863" x2="424.5" y2="863" stroke="#333333" stroke-width="1.2"/>
+<polygon points="430,863 423.55,865.73 423.55,860.27" fill="#333333" stroke="none" stroke-width="1"/>
+<text x="255" y="857" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#333333" text-anchor="middle">Restore(view)</text>
+</svg>
