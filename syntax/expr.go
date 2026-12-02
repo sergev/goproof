@@ -378,6 +378,9 @@ func (p *parser) params(closing Token, named bool) []*ParamDecl {
 				break
 			}
 		}
+		if closing == RBRACK && len(items) == 0 {
+			p.errorf(p.pos, "empty bracket parameters")
+		}
 		p.expectClosing(closing, "parameter list")
 	})
 

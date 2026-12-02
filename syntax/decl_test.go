@@ -224,6 +224,10 @@ func TestDeclErrors(t *testing.T) {
 		{"package p\nx", "2:1: unexpected name x, expected declaration"},
 		{"package p\ntype S struct { f(x) }", "2:17: embedded field must be a type name"},
 		{"package p\nimport \"\"", "2:8: invalid import path: empty"},
+		{"package p\nfunc f[]() Nat { 0 }", "2:8: empty bracket parameters"},
+		{"package p\ntype T[] struct {}", "2:8: empty bracket parameters"},
+		{"package p\nvar []", "2:6: empty bracket parameters"},
+		{"package p\ntype T inductive(Nat, Bool) {}", ""},
 	}
 	for _, tt := range tests {
 		fset := NewFileSet()

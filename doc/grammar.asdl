@@ -15,6 +15,8 @@
 --  * the value of a keyed bracket argument may be a level, as in
 --    ULift[v: 2] (§5.2);
 --  * a pattern name is a constructor or a variable (§5.11);
+--  * keys are identifiers, not _, and the arguments of one bracket are
+--    either all keyed or all positional (§5.6, §5.9);
 --  * a parameter given only by an expression is an unnamed parameter in a
 --    function type, but a name in a quantifier or function literal
 --    (§5.3–§5.5).
@@ -34,7 +36,7 @@ module Grammar {
                | DotImport                          -- import . "p"
 
     TopLevel = DeclItem(Attribute* attrs, Decl decl)
-             | Directive(identifier name, Expr? arg)    -- #check e (§6.11)
+             | Directive(identifier name, Expr arg)     -- #check e (§6.11)
 
     Attribute = (identifier name, Expr* args)       -- @priority(200) (§6.10)
 
@@ -78,7 +80,7 @@ module Grammar {
             Expr? result)
 
     Field = NamedField(identifier* names, Expr type)    -- x, y Int
-          | EmbeddedField(Path type, TypeArg* args)     -- Semigroup[M]
+          | EmbeddedField(Expr type)                   -- Semigroup[M]: a type name
 
     Member = Method(identifier name, Signature sig, Expr result)
                                                     -- mulOne(a M) P
@@ -96,7 +98,7 @@ module Grammar {
          | Select(Expr x, identifier sel)           -- x.f (§5.1)
          | Bracket(Expr x, TypeArg* args)           -- f[A], xs[i] (§5.6)
          | Call(Expr fun, Expr* args)               -- f(a, b), T(e)
-         | CompositeLit(Expr? type, Element* elems) -- Point{1, 2}, {h1, h2}
+         | CompositeLit(Expr? type, Element* elems) -- Point{1, 2}, {h1, h2}; type is a type name
          | Unary(UnaryOp op, Expr x)                -- §5.7
          | Binary(BinaryOp op, Expr x, Expr y)
          | FuncType(Signature sig, Expr result)     -- func(n Nat) P(n) (§5.3)
@@ -154,10 +156,13 @@ module Grammar {
 
     Pattern = WildPat                               -- _
             | LitPat(Literal lit)                   -- 0, 'a'
-            | NamePat(Path name, TypeArg* typeArgs, Pattern* args)
+            | NamePat(Path name, PatternArg* implicit, Pattern* args)
                                                     -- x, Zero, Cons[k](x, t)
             | AnonPat(Pattern* elems)               -- {p, q}
             | AddPat(Pattern base, int offset)      -- n + 1
+
+    -- A key only with a single-part name and no arguments.
+    PatternArg = (identifier? key, Pattern pattern) -- [k] or [n: k]
 
     -- Tactics (§7)
 

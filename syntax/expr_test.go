@@ -389,6 +389,7 @@ func TestExprErrors(t *testing.T) {
 		{"Type(max(u))", "11: unexpected ), expected ,"},
 		{"1 +", "4: unexpected EOF, expected expression"},
 		{"x[]", "3: empty bracket arguments"},
+		{"func[]() Nat", "6: empty bracket parameters"},
 		// Level only as the type of a bracket parameter (§5.2).
 		{"func(u Level) Nat", "8: Level may only be the type of a bracket parameter"},
 		{"func[u Level]() Level", "17: Level may only be the type of a bracket parameter"},

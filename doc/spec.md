@@ -314,7 +314,7 @@ directive = "#" identifier .
 ```
 
 ```
-#check   #eval   #reduce   #print
+#check   #eval   #reduce   #print   #axioms
 ```
 
 The `#` cannot appear in any other token. The set of directives and their arguments are defined in §6.11.
@@ -667,9 +667,11 @@ CaseClause  = ( "case" PatternAlts | "default" ) ":" BlockBody .
 PatternAlts = PatternList { "|" PatternList } .
 PatternList = Pattern { "," Pattern } .
 Pattern     = SimplePattern [ "+" int_lit ] .
-SimplePattern = "_" | Literal | PatternName [ TypeArgs ] [ "(" [ PatternList [ "," ] ] ")" ]
+SimplePattern = "_" | Literal | PatternName [ PatternArgs ] [ "(" [ PatternList [ "," ] ] ")" ]
               | "{" [ PatternList [ "," ] ] "}" | "(" Pattern ")" .
 PatternName = identifier { "." identifier } .
+PatternArgs = "[" PatternArg { "," PatternArg } [ "," ] "]" .
+PatternArg  = [ identifier ":" ] Pattern .
 ```
 
 - **Commas separate scrutinees.** In a switch over several values, each case has one pattern per value, separated by commas. *Unlike* Go's `case a, b:`, a comma does not mean "a or b". Alternatives are written with `|`: `case Zero | Succ(Zero): …`. Each alternative must bind the same names with the same types.
@@ -1003,7 +1005,7 @@ type And[a, b Prop] struct Prop {
 ```
 StructType    = "struct" [ Expr ] "{" { FieldDecl ";" } "}" .
 FieldDecl     = IdentifierList Expr | EmbeddedField .
-EmbeddedField = PatternName [ TypeArgs ] .
+EmbeddedField = PatternName [ TypeArgs ] { TypeArgs | "." identifier } .
 ```
 
 - **Construction and access.** Values are built with composite literals: `Point{x: 1, y: 2}`, or `{1, 2}` when the type is known. Fields are accessed with selectors: `p.x`. The constructor has no source name. Internally it is `T.Mk`.
@@ -1152,7 +1154,7 @@ Later milestones may add more. An unknown attribute is an error, and so is an at
 ### 6.11 Directives
 
 ```
-Directive = directive [ Expr ] .
+Directive = directive Expr .
 ```
 
 Directives are top-level commands to the checker. They do not affect the declarations around them, and variables (§6.4) are not in scope in them. Because declaration order does not matter (§6.2), directives run after the whole package has been checked, in file order. Their output goes to standard output. A directive that fails, for example on an ill-typed expression, is an error.
@@ -1258,7 +1260,7 @@ The proof state starts and ends as follows:
 
 ```
 TacticBlock = "{" TacticSeq "}" .
-TacticSeq   = { Tactic ";" } .
+TacticSeq   = [ Tactic { ";" Tactic } [ ";" ] ] .
 ProofExpr   = "proof" TacticBlock .
 ```
 
@@ -1468,7 +1470,7 @@ These tactics search for proofs. Like every tactic, they only build terms, which
 
 ```
 TacticBlock = "{" TacticSeq "}" .
-TacticSeq   = { Tactic ";" } .
+TacticSeq   = [ Tactic { ";" Tactic } [ ";" ] ] .
 Tactic      = LocalDecl
             | "intro" [ PatternList ]
             | "exact" Expr

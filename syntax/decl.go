@@ -334,7 +334,7 @@ func (p *parser) typeDecl() *TypeDecl {
 		p.next()
 		spec := &Inductive{}
 		if p.tok == LPAREN {
-			spec.Indices = p.params(RPAREN, true)
+			spec.Indices = p.params(RPAREN, false)
 		}
 		spec.Universe = p.universe()
 		p.body("constructor", func() {

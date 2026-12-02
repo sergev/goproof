@@ -34,7 +34,7 @@
 --    their parts, if they are nodes at all.
 --  * T? is a pointer, or an interface, that may be nil. T* is a slice.
 --  * Field names map to exported Go names: recv → Recv, else → Else.
---  * Pos is syntax.Pos, an int32 offset into the file set; 0 means no
+--  * Pos is a builtin here: syntax.Pos, an int32 offset into the file set; 0 means no
 --    position. "pos" is the first byte of a node, "end" the byte after it.
 --  * bigint is *big.Int, and rune is rune.
 
@@ -49,8 +49,6 @@ module AST {
     SourceFile = (string filename, CommentGroup? doc, Pos package, Ident name,
                   ImportDecl* imports, Decl* decls, CommentGroup* comments)
                  attributes (Pos pos, Pos end)
-
-    Pos = (int offset)
 
     ImportDecl = (ImportSpec* specs, bool grouped)  -- import ( … )
                  attributes (Pos pos, Pos end)
@@ -89,8 +87,7 @@ module AST {
 
     -- Names and parameters
 
-    Ident = (string name)
-            attributes (Pos pos)
+    Ident = (Pos namePos, string name)             -- End() is namePos + len(name)
 
     Path = (Ident* parts)                           -- List.append
 
@@ -188,7 +185,7 @@ module AST {
 
     Element = (Ident? key, Expr value)              -- x: 1, or 1
 
-    Else = ElseIf(Expr ifExpr)                      -- else if …; an *If in Go
+    Else = ElseIf(Expr if)                          -- else if …; an *If in Go
          | ElseBlock(Block block)                   -- else { … }
 
     -- Blocks (§5.10). A case body of switch is a Block without braces.

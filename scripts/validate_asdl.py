@@ -14,7 +14,7 @@ import pyasdl
 
 # Types that need no definition.
 BUILTIN_TYPES = {"identifier", "string", "int", "bool", "constant", "bytes", "object",
-                 "bigint", "rune"}
+                 "bigint", "rune", "Pos"}
 
 def strip_asdl_comments(text):
     # pyasdl accepts # comments; also allow -- comments of standard ASDL.

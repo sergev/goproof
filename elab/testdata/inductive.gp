@@ -94,3 +94,11 @@ theorem LenNil() len[Nat](List.Nil[Nat]) == Nat.Zero {
 func boxed() Box[Nat] { Box.Mk[Nat](Nat.Zero) }
 
 func wrapped() Wrap { Wrap.Mk(Nat) }
+
+// Indices may be unnamed.
+type Ev inductive(Nat) Prop {
+	Zero                 : Ev(0)
+	Step[n Nat](h Ev(n)) : Ev(n + 2)
+}
+
+theorem ev2() Ev(2) { exact Ev.Step(Ev.Zero) }
