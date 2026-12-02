@@ -24,7 +24,15 @@ import (
 
 // debounce is the pause after a change before a check starts, so that
 // fast typing does not start a check per keystroke.
-const debounce = 50 * time.Millisecond
+const debounce = 25 * time.Millisecond
+
+// snapshotPeriod is the least time between the snapshots that a check
+// makes as it goes on.
+const snapshotPeriod = 20 * time.Millisecond
+
+// maxParsed bounds the sources parsed into the file set of a session,
+// which keeps them all: past it, the next check starts afresh.
+var maxParsed = 256 << 20
 
 // workspace checks the packages of the open documents, in a goroutine of
 // its own that owns the environment (doc/Editor.md §4).
@@ -61,6 +69,8 @@ type workspace struct {
 	stdDir string // the standard library on disk that the last check read, or ""
 
 	result checkResult // of the last check, for tests
+	parsed int         // the bytes of sources parsed into fset
+	resets int         // the fresh starts after the first, for tests
 }
 
 // checkResult is what a check found.
@@ -253,6 +263,11 @@ func (w *workspace) check(path string, overlay map[string][]byte, guard *limit.G
 			ok = true
 		}
 	}()
+	if w.env != nil && w.tooLarge(guard) {
+		w.s.log.Printf("starting afresh: %d bytes parsed, %d bytes of heap", w.parsed, guard.Heap())
+		w.env = nil
+		w.resets++
+	}
 	if w.env == nil {
 		if err := w.reset(); err != nil {
 			w.s.log.Printf("loading the prelude: %v", err)
@@ -276,6 +291,13 @@ func (w *workspace) check(path string, overlay map[string][]byte, guard *limit.G
 			p = l.LoadFiles([]string{path})
 		} else {
 			p = l.LoadDir(dir)
+		}
+	}
+	for _, q := range l.Order() {
+		for _, f := range q.Files {
+			if file := w.fset.File(f.Pos()); file != nil {
+				w.parsed += file.Size()
+			}
 		}
 	}
 	key := targetKey(path)
@@ -319,8 +341,16 @@ func (w *workspace) check(path string, overlay map[string][]byte, guard *limit.G
 	return true
 }
 
+// tooLarge reports whether the session should start afresh: the file set
+// has grown past maxParsed, or the heap past half the memory limit, as
+// it does with the checkers that proofs taken over keep alive.
+func (w *workspace) tooLarge(guard *limit.Guard) bool {
+	return w.parsed > maxParsed || guard.MaxMem > 0 && guard.Heap() > guard.MaxMem/2
+}
+
 // reset starts a new environment with the prelude.
 func (w *workspace) reset() error {
+	w.parsed = 0
 	w.fset = syntax.NewFileSet()
 	w.env = kernel.NewEnv()
 	w.stack = nil
@@ -408,11 +438,21 @@ func (w *workspace) elaborate(l *module.Loader, p *module.Package, diags *diag.L
 	}
 	c, _ := conf(p, io.Discard)
 	c.Prev, c.Info = prev, &elab.Info{}
+	// While the check goes on, the goals of the declarations checked so
+	// far, for requests about them (doc/Editor.md §7.2).
+	last := time.Now()
+	c.Checked = func() {
+		if time.Since(last) >= snapshotPeriod {
+			w.setSnapshots(snapshot(w.fset, p.Files, c.Info))
+			last = time.Now()
+		}
+	}
 	pkg := elab.Check(w.fset, p.Files, w.env, c, diags)
 	if canceled(guard) {
-		// The records checked so far, and the proofs of pkg, serve the
-		// next check.
+		// The records checked so far, and those of prev that the
+		// environment still keeps after them, serve the next check.
 		w.env.Truncate(w.end())
+		pkg.KeepProofs(prev)
 		return pkg, nil, true
 	}
 	w.s.log.Printf("%s: %d declarations put back", p.Path, pkg.Readded)

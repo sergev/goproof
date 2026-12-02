@@ -64,17 +64,18 @@ func (w *workspace) setSnapshots(snaps map[string]*fileSnapshot) {
 }
 
 // fileSnapshot returns the snapshot of a file, after waiting a while for
-// the checks scheduled, so that it is of the latest text if it can be.
-func (w *workspace) fileSnapshot(path string, wait time.Duration) *fileSnapshot {
+// the checks scheduled, so that it is of the latest text if it can be. It
+// stops waiting early once ready reports that the snapshot will do.
+func (w *workspace) fileSnapshot(path string, wait time.Duration, ready func(*fileSnapshot) bool) *fileSnapshot {
 	deadline := time.Now().Add(wait)
 	for {
 		w.mu.Lock()
 		busy, s := w.busy, w.snaps[path]
 		w.mu.Unlock()
-		if !busy || time.Now().After(deadline) {
+		if !busy || time.Now().After(deadline) || s != nil && ready != nil && ready(s) {
 			return s
 		}
-		time.Sleep(5 * time.Millisecond)
+		time.Sleep(2 * time.Millisecond)
 	}
 }
 
@@ -167,13 +168,18 @@ func (s *Server) goals(params json.RawMessage) (any, error) {
 		return nil, nil
 	}
 	enc := s.positionEncoding()
-	snap := ws.fileSnapshot(d.Path, 2*time.Second)
+	text := s.documentText(p.TextDocument.URI)
+	cur := textDocument(text)
+	pos := cur.Offset(p.Position, enc)
+	// The goals of the current text, once its check has passed the
+	// position, even if it goes on with the declarations after it.
+	snap := ws.fileSnapshot(d.Path, 2*time.Second, func(s *fileSnapshot) bool {
+		return s.text == text && s.goalsAt(pos) != nil
+	})
 	if snap == nil {
 		return nil, nil
 	}
-	text := s.documentText(p.TextDocument.URI)
-	cur := textDocument(text)
-	off := mapOffset(text, snap.text, cur.Offset(p.Position, enc))
+	off := mapOffset(text, snap.text, pos)
 	t := snap.goalsAt(off)
 	if t == nil {
 		return nil, nil

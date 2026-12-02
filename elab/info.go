@@ -17,9 +17,16 @@ type Info struct {
 	// Terms are the names and other expressions elaborated, each after
 	// those inside it.
 	Terms []TermInfo
-	// decls are the spans of the theorems whose tactics are recorded, for
-	// a later check that takes their proofs over (reuse.go).
-	decls map[kernel.Name]syntax.Span
+	// proofs are the records of the proof of each theorem, for a later
+	// check that takes the proof over (reuse.go).
+	proofs map[kernel.Name]proofInfo
+}
+
+// proofInfo is what a proof's tactic block recorded.
+type proofInfo struct {
+	pos     syntax.Pos // of the block
+	tactics []TacticInfo
+	terms   []TermInfo
 }
 
 // TermInfo is a name or another expression, with its type. A name that
@@ -141,44 +148,52 @@ func (e *elab) recordTactic(span syntax.Span, st *proofState) func(after *proofS
 	}
 }
 
-// recordProof notes the span of a theorem whose tactics were recorded.
-func (c *checker) recordProof(di *declInfo) {
+// proofMark returns how much Info holds, before a proof is elaborated.
+func (c *checker) proofMark() [2]int {
 	if info := c.conf.Info; info != nil {
-		if info.decls == nil {
-			info.decls = map[kernel.Name]syntax.Span{}
-		}
-		info.decls[di.obj.KName] = syntax.Span{From: di.decl.Pos(), To: di.decl.End()}
+		return [2]int{len(info.Tactics), len(info.Terms)}
 	}
+	return [2]int{}
 }
 
-// reuseInfo records the tactics and terms of a theorem whose proof was taken over
-// from the previous check, from its records there, moved to the new
-// position of the theorem, whose text is the same.
-func (c *checker) reuseInfo(di *declInfo) {
+// recordProof keeps the records of the proof of a theorem since mark, for
+// a later check that takes the proof over.
+func (c *checker) recordProof(di *declInfo, pos syntax.Pos, mark [2]int) {
+	info := c.conf.Info
+	if info == nil {
+		return
+	}
+	if info.proofs == nil {
+		info.proofs = map[kernel.Name]proofInfo{}
+	}
+	info.proofs[di.obj.KName] = proofInfo{pos, info.Tactics[mark[0]:len(info.Tactics):len(info.Tactics)], info.Terms[mark[1]:len(info.Terms):len(info.Terms)]}
+}
+
+// reuseInfo records the tactics and terms of the proof of a theorem that
+// was taken over from the previous check, from its records there, moved
+// to the new position of the proof, whose text is the same.
+func (c *checker) reuseInfo(di *declInfo, pos syntax.Pos) {
 	info, prev := c.conf.Info, c.conf.Prev
 	if info == nil || prev == nil || prev.Info == nil {
 		return
 	}
-	old, ok := prev.Info.decls[di.obj.KName]
+	old, ok := prev.Info.proofs[di.obj.KName]
 	if !ok {
 		return
 	}
-	delta := di.decl.Pos() - old.From
-	for _, ti := range prev.Info.Tactics {
-		if ti.From >= old.From && ti.To <= old.To {
-			ti.From += delta
-			ti.To += delta
-			info.Tactics = append(info.Tactics, ti)
-		}
+	mark := c.proofMark()
+	delta := pos - old.pos
+	for _, ti := range old.tactics {
+		ti.From += delta
+		ti.To += delta
+		info.Tactics = append(info.Tactics, ti)
 	}
-	for _, ti := range prev.Info.Terms {
-		if ti.From >= old.From && ti.To <= old.To {
-			ti.From += delta
-			ti.To += delta
-			info.Terms = append(info.Terms, ti)
-		}
+	for _, ti := range old.terms {
+		ti.From += delta
+		ti.To += delta
+		info.Terms = append(info.Terms, ti)
 	}
-	c.recordProof(di)
+	c.recordProof(di, pos, mark)
 }
 
 // runRecorded runs tactics on st, recorded as one tactic over span: a

@@ -48,7 +48,8 @@ func (env *Env) Replay(r Record) error {
 // environment is as it was before them: for a replay that failed part of
 // the way, or a package checked again. Nothing left refers to them, since
 // they came last. It keeps them, with their declarations, until the next
-// Add: Readd puts them back in order.
+// Add: Readd puts them back in order. Those that an earlier Truncate kept
+// stay after them, since nothing was added in between but by Readd.
 func (env *Env) Truncate(n int) {
 	var tail []tailRecord
 	for _, r := range env.records[n:] {
@@ -69,7 +70,7 @@ func (env *Env) Truncate(n int) {
 		tail = append(tail, t)
 	}
 	env.records = env.records[:n]
-	env.tail = tail
+	env.tail = append(tail, env.tail...)
 }
 
 // tailRecord is a record that Truncate removed, with its declarations.

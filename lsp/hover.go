@@ -50,7 +50,7 @@ func (w *workspace) current(path string) {
 	if last != targetKey(path) {
 		w.schedule(path)
 	}
-	w.fileSnapshot(path, 5*time.Second)
+	w.fileSnapshot(path, 5*time.Second, nil)
 }
 
 // termAt returns the term recorded at off in the file path, by the last

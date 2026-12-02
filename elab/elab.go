@@ -34,6 +34,9 @@ type Config struct {
 	// Begin, if set, is called as each group of declarations and each
 	// directive starts: a time limit per declaration restarts its clock.
 	Begin func()
+	// Checked, if set, is called after each group of declarations is
+	// checked: an editor shows the results so far.
+	Checked func()
 	// Time, if set, receives the time taken by each group of
 	// declarations, named by its first, and by each directive.
 	Time func(pos syntax.Pos, name string, d time.Duration)
@@ -178,6 +181,9 @@ func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, co
 	c.lookalikes()
 	for _, g := range c.order() {
 		c.checkGroup(g)
+		if conf.Checked != nil {
+			conf.Checked()
+		}
 	}
 	c.checkOverlaps()
 	c.directives()

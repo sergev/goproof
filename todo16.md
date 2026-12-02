@@ -37,13 +37,6 @@ Design decisions, in `doc/Editor.md` since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T9. Responsiveness
-- [ ] Measure the time from a change to the diagnostics and to the goals at the cursor, on `examples/` and on a copy of `std/prelude/nat_order.gp` as a package, from a log of a scripted session.
-- [ ] Fix what the profile shows: the debounce, work done again on every change (parsing, collecting, loading imports), and publishing.
-- [ ] Publish the diagnostics of each group as it is done (doc/Editor.md §6), so the declaration being edited shows its errors before the rest of the file is checked.
-- [ ] Bound the session's memory: the file set grows with every check, since each parses the package again; start a new one when it is large, with the environment.
-- Done when: the goals at the cursor are shown under 200 ms after each keystroke on files of the size of `std/prelude/nat_order.gp`, measured by a test with a margin for CI.
-
 ## T10. Review
 - [ ] README.md and `doc/Tutorial.md`: setting up the editor. CLAUDE.md: `lsp/`, `editors/`, `make vscode`, and the tests. Roadmap.md: §1, the table, and the gap "no editor support".
 - [ ] Fuzz `FuzzLSP` and `FuzzCheck` for 3 minutes each, under the usual limits (CLAUDE.md).

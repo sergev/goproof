@@ -21,7 +21,13 @@ func (c *client) goalsAt(uri, text, marker string, delta int) *goalsResult {
 	if i < 0 {
 		c.t.Fatalf("no %q", marker)
 	}
-	pos := textDocument(text).Position(i+delta, encUTF16)
+	return c.goalsAtOffset(uri, text, i+delta)
+}
+
+// goalsAtOffset asks for the goals at an offset of text.
+func (c *client) goalsAtOffset(uri, text string, off int) *goalsResult {
+	c.t.Helper()
+	pos := textDocument(text).Position(off, encUTF16)
 	m := c.request("goproof/goals", map[string]any{"textDocument": map[string]any{"uri": uri}, "position": pos})
 	if m.Error != nil {
 		c.t.Fatalf("goals: %v", m.Error)

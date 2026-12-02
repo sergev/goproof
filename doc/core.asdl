@@ -82,7 +82,7 @@ module Core {
             | InitString                                    -- checks List, Char, String
             | AddQuot                                       -- Quot, Quot.Mk/Lift/Ind/Sound
             | Replay(Record record)                         -- runs its Add command
-            | Truncate(int n)        -- removes the records from n on, and keeps them
+            | Truncate(int n)        -- removes the records from n on, and keeps them first
             | Readd(Record record)   -- puts back the first record kept, if it is record
 
     -- Readd checks nothing: it succeeds only if the record equals the first

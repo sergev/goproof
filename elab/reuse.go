@@ -61,11 +61,37 @@ func (c *checker) readd(r kernel.Record) bool {
 	return false
 }
 
+// KeepProofs completes an interrupted check with the theorems that it did
+// not reach in prev, the check before it: their records follow its own
+// among those that the environment keeps, so a check after it may take
+// their proofs over.
+func (p *Package) KeepProofs(prev *Package) {
+	if prev == nil {
+		return
+	}
+	for n, k := range prev.proofs {
+		if _, ok := p.proofs[n]; !ok {
+			p.proofs[n] = k
+		}
+	}
+	if p.Info == nil || prev.Info == nil {
+		return
+	}
+	for n, pi := range prev.Info.proofs {
+		if p.Info.proofs == nil {
+			p.Info.proofs = map[kernel.Name]proofInfo{}
+		}
+		if _, ok := p.Info.proofs[n]; !ok {
+			p.Info.proofs[n] = pi
+		}
+	}
+}
+
 // reusedProof returns the proof of the theorem m from the previous check,
 // if the theorem is the next record, with the same statement, and its
 // source and context are unchanged: key is proofKey's.
 func (c *checker) reusedProof(m *member, key string) *kernel.Expr {
-	if !c.reusing || c.conf.Prev == nil || c.conf.Prev.proofs[m.di.obj.KName] != key {
+	if !c.reusing || c.conf.Prev == nil || key == "" || c.conf.Prev.proofs[m.di.obj.KName] != key {
 		return nil
 	}
 	r, ok := c.env.Next()

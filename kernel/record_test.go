@@ -118,3 +118,37 @@ func TestReadd(t *testing.T) {
 		t.Error("Readd after Replay")
 	}
 }
+
+// TestTruncateAgain truncates while records are kept: those removed come
+// before them, so that Readd puts all back in order.
+func TestTruncateAgain(t *testing.T) {
+	env := preludeEnv(t)
+	n := len(env.Records())
+	idNat := lam("n", nat, func(x *Expr) *Expr { return x })
+	must(t, env.AddDefinition(nm("A"), nil, arrow(nat, nat), idNat))
+	must(t, env.AddDefinition(nm("B"), nil, arrow(nat, nat), idNat))
+	must(t, env.AddDefinition(nm("C"), nil, arrow(nat, nat), idNat))
+	recs := env.Records()[n:]
+	env.Truncate(n)
+	if !env.Readd(recs[0]) || !env.Readd(recs[1]) {
+		t.Fatal("Readd of A and B")
+	}
+	// A check canceled after B: all three are kept, in order.
+	env.Truncate(n)
+	for _, r := range recs {
+		if !env.Readd(r) {
+			t.Fatalf("Readd of %s after a second Truncate", r.Name)
+		}
+	}
+	// An Add drops what is kept: a later Truncate keeps only what it
+	// removes.
+	env.Truncate(n + 1)
+	must(t, env.AddAxiom(nm("Ax"), nil, prop))
+	env.Truncate(n + 1)
+	if r, ok := env.Next(); !ok || r.Name != nm("Ax") {
+		t.Fatalf("Next: %v", r.Name)
+	}
+	if env.Readd(recs[1]) {
+		t.Error("Readd of B after an Add")
+	}
+}

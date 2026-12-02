@@ -268,16 +268,18 @@ func (c *checker) defBody(m *member) bool {
 		case *syntax.TheoremDecl:
 			if m.fvar == nil { // not recursive: the proof is a term
 				key = c.proofKey(m.di)
+				c.pkg.proofs[m.di.obj.KName] = "" // reached, no proof yet
 				if val := c.reusedProof(m, key); val != nil {
 					e.pop(len(m.xs))
 					m.val = val
 					c.pkg.proofs[m.di.obj.KName] = key
-					c.reuseInfo(m.di)
+					c.reuseInfo(m.di, d.Body.Pos())
 					return
 				}
 			}
+			mark := c.proofMark()
 			body = e.proof(d.Body, m.r)
-			c.recordProof(m.di)
+			c.recordProof(m.di, d.Body.Pos(), mark)
 		}
 		e.pop(len(m.xs))
 		ts := e.finish(e.piOver(m.binders, m.r), e.lamOver(m.binders, body))

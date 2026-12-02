@@ -115,6 +115,10 @@ func TestIncremental(t *testing.T) {
 				if !reflect.DeepEqual(inc.result.pkg.View(), fresh.result.pkg.View()) {
 					t.Errorf("edit %d: views differ", i)
 				}
+				ia, ib := inc.result.pkg.Info, fresh.result.pkg.Info
+				if len(ia.Tactics) != len(ib.Tactics) || len(ia.Terms) != len(ib.Terms) {
+					t.Errorf("edit %d: %d tactics and %d terms recorded, fresh %d and %d", i, len(ia.Tactics), len(ia.Terms), len(ib.Tactics), len(ib.Terms))
+				}
 				if i <= 1 && inc.result.pkg.Readded != n {
 					t.Errorf("edit %d: %d of %d records put back", i, inc.result.pkg.Readded, n)
 				}
@@ -162,11 +166,13 @@ func TestIncrementalAfterCancel(t *testing.T) {
 	inc, fresh := makeWorkspace(s), makeWorkspace(s)
 	inc.check(path, map[string][]byte{path: src}, limit.New(0))
 	for i, delay := range []time.Duration{time.Millisecond, 20 * time.Millisecond, 100 * time.Millisecond, 400 * time.Millisecond} {
-		// A check of one edit, canceled after delay.
-		g := limit.New(0)
-		timer := time.AfterFunc(delay, g.Cancel)
-		inc.check(path, map[string][]byte{path: []byte(vs[(2*i)%len(vs)])}, g)
-		timer.Stop()
+		// Checks of two edits, each canceled after delay.
+		for k := range 2 {
+			g := limit.New(0)
+			timer := time.AfterFunc(delay, g.Cancel)
+			inc.check(path, map[string][]byte{path: []byte(vs[(2*i+k+3)%len(vs)])}, g)
+			timer.Stop()
+		}
 		// Then the next edit, to the end.
 		v := vs[(2*i+1)%len(vs)]
 		if !inc.check(path, map[string][]byte{path: []byte(v)}, limit.New(0)) {
@@ -185,5 +191,28 @@ func TestIncrementalAfterCancel(t *testing.T) {
 		if !same {
 			t.Errorf("after a cancel at %v: records differ", delay)
 		}
+	}
+}
+
+// TestFreshStart checks that a session whose file set grows past its
+// bound starts afresh, and still checks as before.
+func TestFreshStart(t *testing.T) {
+	defer func(n int) { maxParsed = n }(maxParsed)
+	maxParsed = 1 << 10
+	path, _ := filepath.Abs("../std/order/order.gp")
+	src, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewServer(strings.NewReader(""), io.Discard, Options{})
+	w := makeWorkspace(s)
+	for i := range 3 {
+		text := string(src) + strings.Repeat("\n", i)
+		if !w.check(path, map[string][]byte{path: []byte(text)}, limit.New(0)) || w.result.pkg == nil || w.result.diags.Len() != 0 {
+			t.Fatalf("check %d: %s", i, describeDiags(w))
+		}
+	}
+	if w.resets != 2 {
+		t.Errorf("%d fresh starts, want 2", w.resets)
 	}
 }

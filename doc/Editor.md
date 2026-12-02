@@ -96,7 +96,7 @@ An edit to a group early in the order makes all later groups be checked again, e
 
 ## 6. Diagnostics, cancellation, and limits
 
-A change starts a check after a short pause (50 ms), so that fast typing does not start a check per keystroke. A new change cancels the check in progress: the server sets an interrupt (`Config.Interrupt`, `Env.SetInterrupt`), which the kernel calls every 4096 steps and the elaborator in its long loops. The canceled check stops at once, and its results are dropped, except those of the groups it finished, which the next check reuses.
+A change starts a check after a short pause (25 ms), so that fast typing does not start a check per keystroke. A new change cancels the check in progress: the server sets an interrupt (`Config.Interrupt`, `Env.SetInterrupt`), which the kernel calls every 4096 steps and the elaborator in its long loops. The canceled check stops at once, and its diagnostics are dropped. What it checked serves the next check: the environment is truncated after the imports, so that `Truncate` keeps its records, followed by those of the check before that it did not reach (Kernel.md §8), and `Package.KeepProofs` completes its proof keys with those of the theorems it did not reach. Without this, a check canceled by fast typing would leave the next one more to do, which would be canceled in turn.
 
 The same interrupt enforces the limits:
 - the memory limit, with the guard of `goproof check -maxmem`;
@@ -106,7 +106,9 @@ The guard is the package `limit/`: `Check` is the interrupt, `Begin` restarts th
 
 A limit stops the package with one error at the running tactic, directive, or declaration (`elab/interrupt.go`), as in `goproof check`.
 
-Diagnostics are published per file, after the check of the package, for its files and those of the imports checked with it. A note becomes `relatedInformation` of its diagnostic, or a line of its message if it has no position. The document checked always gets its list, and other files get theirs when it changed, so a file whose diagnostics went away gets an empty list. Files of the embedded standard library get none. Results are also published group by group as the check goes on: diagnostics of a group are sent when the group is done, so the declaration being edited shows its errors before the rest of the file is checked.
+Diagnostics are published per file, after the check of the package, for its files and those of the imports checked with it. A note becomes `relatedInformation` of its diagnostic, or a line of its message if it has no position. The document checked always gets its list, and other files get theirs when it changed, so a file whose diagnostics went away gets an empty list. Files of the embedded standard library get none. Diagnostics are not published before the check is done: a partial list would make the errors of later declarations disappear and come back. The proof state is (§7.2): after each group, at most every 20 ms, the server updates the snapshot of the goals (`elab.Config.Checked`), so that the goals of a declaration come as soon as it is checked, before the declarations after it.
+
+A session keeps every source it parses, in its file set, and a proof taken over keeps the elaborator that recorded its goals. So when the sources parsed exceed 256 MiB, or the heap half the memory limit, the next check starts afresh, from the prelude.
 
 ## 7. The proof state
 
@@ -133,7 +135,7 @@ The request `goproof/goals` takes a document and a position, and returns:
 
 A declaration with an error still has records for the tactics that ran.
 
-The worker keeps, for each file of the package checked, the text it checked and the spans of its tactics with their goals, in byte offsets. Requests read this snapshot, not the checker's state. A request about the proof state runs in a goroutine of its own, and waits up to two seconds for the checks scheduled, so that right after an edit it answers for the new text. If the text has changed since the snapshot, positions are mapped through the change: before and after the part that changed they move with the text, and in it they go to its start. A package with a syntax error keeps the snapshot of its last check.
+The worker keeps, for each file of the package checked, the text it checked and the spans of its tactics with their goals, in byte offsets, and updates it as the check goes on (§6). Requests read this snapshot, not the checker's state. A request about the proof state runs in a goroutine of its own, and waits up to two seconds for the checks scheduled, so that right after an edit it answers for the new text; `goproof/goals` stops waiting as soon as the snapshot is of the current text and has goals at the position. If the text has changed since the snapshot, positions are mapped through the change: before and after the part that changed they move with the text, and in it they go to its start. A package with a syntax error keeps the snapshot of its last check.
 
 ## 8. Hover, definition, and completion
 
@@ -167,5 +169,5 @@ The extension is in `editors/vscode/`. It is plain JavaScript, with no build ste
 - **Diagnostics:** the files of `examples/testdata/errors/`, opened in the server, have the errors that `errorcheck_test.go` expects, at the same positions.
 - **Incremental checking:** sequences of edits on `examples/`, `examples/exercises/`, and packages of `std/` give, after each edit, the same diagnostics, records, and view as a fresh check.
 - **Proof state:** golden files of the goals at each tactic of `elab/testdata/tactics.gp`, and requests at positions inside, between, and after tactics.
-- **Responsiveness:** `BenchmarkEdit` measures an edit to a theorem at the end, one in the middle, and one to a definition that others use. A test checks that the goals at the cursor come within 200 ms of an edit, on a package of the size of `std/prelude/nat_order.gp`, with a margin for CI.
+- **Responsiveness:** `BenchmarkEdit` measures a check after an edit to a theorem at the end and one in the middle. `TestResponsiveness` types into a proof, a keystroke at a time, and asks for the goals at the cursor after each: on `std/order` (the size of `std/prelude/nat_order.gp`), `examples/exercises`, and `std/nat`, the median is about 50 ms, of which 25 ms are the pause; the budget is 200 ms, three times that on CI. `TestResponsivenessEarlyChange` changes the first proof of `std/nat`, which makes the kernel check the rest of the package again, and gets its goals within the budget too.
 - **Extension:** a Go test (`syntax/grammar_test.go`) that the grammar is valid JSON, and that its keywords and tactics are those of `syntax/`; `npm test` in `editors/vscode`, which talks to `goproof lsp` through `vscode-jsonrpc`, the protocol library of the VS Code client. CI runs both. The rest is checked by hand, as `editors/vscode/README.md` describes.
