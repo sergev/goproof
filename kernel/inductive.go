@@ -51,6 +51,7 @@ type indChecker struct {
 // AddInductive adds an inductive group: one or more types defined together,
 // sharing nparams parameters, with their constructors (spec §8.4).
 func (env *Env) AddInductive(lparams []string, nparams int, types []IndType) (err error) {
+	env.tail = nil
 	if len(types) == 0 {
 		return &Error{Msg: "empty inductive group"}
 	}

@@ -279,7 +279,8 @@ type Record struct {
 
 - **`Records()`** returns them in order. The records added while checking a package are exactly what the package contributes to the environment.
 - **`Replay(r)`** adds a record by calling its `Add` method, so it is checked again from scratch. A record from outside, as from the cache, is never trusted.
-- **`Truncate(n)`** removes the declarations of the records from `n` on. Nothing earlier refers to them, so the environment is as it was before them. It undoes a replay that failed part of the way, and tests use it to reuse a loaded prelude.
+- **`Truncate(n)`** removes the declarations of the records from `n` on. Nothing earlier refers to them, so the environment is as it was before them. It undoes a replay that failed part of the way, and tests use it to reuse a loaded prelude. It keeps the records it removed, with their declarations, until the next command.
+- **`Readd(r)`** puts back the first record that the last `Truncate` kept, without checking it, if it equals `r`, compared with `Equal` in every field. It is sound because nothing else can have been added since: every `Add` method, `Replay`, and the built-ins drop the records kept. So the environment is as it was when the record was checked, and the same check would succeed again. **`Next()`** returns the first record kept. The language server checks a package again this way after an edit (doc/Editor.md §5): the declarations that did not change are put back, and the first one that differs is checked, with all after it.
 
 ## 9. The cache and `.gpo` files
 

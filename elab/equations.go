@@ -34,7 +34,7 @@ func isEquationName(s string) bool {
 // of the function obj.
 func (c *checker) addEquation(obj *Object, name string, lps []string, ty, val *kernel.Expr) error {
 	kn := obj.KName.Append(name)
-	if err := c.env.AddTheorem(kn, lps, ty, val); err != nil {
+	if err := c.addTheorem(kn, lps, ty, val); err != nil {
 		return err
 	}
 	if obj.Members == nil {

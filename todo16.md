@@ -37,15 +37,9 @@ Design decisions, in `doc/Editor.md` since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T4. Incremental checking
-- [ ] `elab/`: an API to check a package again from a previous result. It keeps the groups of the longest unchanged prefix of the order, by the keys above, and their objects, instances, `@simp` sets, methods, and namespaces, and truncates the environment after them. A check from a previous result must give the same package as a fresh check.
-- [ ] Directives: their output is regenerated for every check, since it is cheap and depends on the whole package.
-- [ ] Tests: for each file of `examples/`, `examples/exercises/`, and a few `std/` packages, a sequence of edits (insert a blank line in a proof, change a theorem's statement, break and fix a tactic, add and remove a declaration) gives the same diagnostics, records, and view as a fresh check after each edit.
-- [ ] `BenchmarkEdit` in `lsp/`: an edit to the last theorem, to a theorem in the middle, and to a definition that others use, on a package of the size of `std/prelude/nat_order.gp`.
-- Done when: the incremental check agrees with a fresh check in every test. The benchmark shows an edit to the last theorem of such a file checked in under 200 ms; if it does not, the per-declaration cache moves from §4 of the Roadmap into this milestone as a new task.
-
 ## T5. Proof state
 - [ ] `elab/`: `Config.Info`, with the tactic, name, and subterm records described above. Recording costs nothing when it is nil: check this with the benchmarks of `cmd/goproof`.
+- [ ] A proof taken over from the previous check (`elab/reuse.go`) runs no tactics: keep its records from the previous check, moved to its new position.
 - [ ] Goals are printed as the error notes print them (`noteTacticGoals`), one string per goal, with the locals and the target.
 - [ ] `goproof/goals`: the goals before and after the tactic at a position, or `null` outside a proof. A tactic block `{ … }`, `for`, and `try` count as tactics, so the cursor inside a block shows the block's goals.
 - [ ] Tests in `elab/`: golden files of the goals at each tactic of `elab/testdata/tactics.gp`, and in `lsp/`: the request at positions inside, between, and after tactics, and in a declaration with an error.

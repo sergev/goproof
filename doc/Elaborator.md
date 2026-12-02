@@ -42,6 +42,8 @@ The elaborator is about 17,000 lines of Go, in 49 files. The largest parts are t
 9. **Directives** (`directive.go`), in file order.
 10. **Unused imports.**
 
+With `Config.Prev`, the previous check of the package, which the language server passes after an edit, the steps are the same, but declarations that did not change are put back into the environment instead of being checked again, and unchanged proofs are taken over instead of running their tactics (`reuse.go`, doc/Editor.md §5).
+
 ## 3. Names and objects
 
 An `Object` is a named entity: a function, theorem, axiom, type, interface, instance, constructor, eliminator, field, or variable. It knows its kind, its kernel name, its position, and its namespace, `Members`, which holds a type's constructors, fields, derived constants, and methods, or a function's equation theorems.

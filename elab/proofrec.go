@@ -74,7 +74,7 @@ func (s *structural) proofRecursion() bool {
 		pos := r.di.obj.Pos
 		if !r.e.protect(func() {
 			r.e.closed(pos, typ, val)
-			r.e.add(pos, c.env.AddTheorem(r.di.obj.KName, r.lps, typ, val))
+			r.e.add(pos, c.addTheorem(r.di.obj.KName, r.lps, typ, val))
 		}) {
 			return false
 		}

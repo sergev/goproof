@@ -60,7 +60,7 @@ func (c *checker) deriveDecEq(obj *Object) {
 	if e.hasMeta(ts[0]) || e.hasMeta(ts[1]) || ts[0].HasFVar() || ts[1].HasFVar() {
 		return
 	}
-	if err := c.env.AddDefinition(name, lps, ts[0], ts[1]); err != nil {
+	if err := c.addDefinition(name, lps, ts[0], ts[1]); err != nil {
 		if strict {
 			panic(err)
 		}

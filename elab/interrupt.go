@@ -66,6 +66,7 @@ func (c *checker) stopped() {
 	if !ok {
 		panic(r)
 	}
+	c.pkg.Interrupted = true
 	pos := in.pos
 	if !pos.IsValid() && len(c.files) > 0 {
 		pos = c.files[0].Pos()

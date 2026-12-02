@@ -258,18 +258,32 @@ func (c *checker) defSignature(di *declInfo) *member {
 func (c *checker) defBody(m *member) bool {
 	c.file = m.di.file
 	e := m.e
+	errs := c.diags.Len()
 	return e.protect(func() {
 		var body *kernel.Expr
+		key := ""
 		switch d := m.di.decl.(type) {
 		case *syntax.FuncDecl:
 			body = e.block(d.Body, m.r)
 		case *syntax.TheoremDecl:
+			if m.fvar == nil { // not recursive: the proof is a term
+				key = c.proofKey(m.di)
+				if val := c.reusedProof(m, key); val != nil {
+					e.pop(len(m.xs))
+					m.val = val
+					c.pkg.proofs[m.di.obj.KName] = key
+					return
+				}
+			}
 			body = e.proof(d.Body, m.r)
 		}
 		e.pop(len(m.xs))
 		ts := e.finish(e.piOver(m.binders, m.r), e.lamOver(m.binders, body))
 		e.bodyOnly(m.di.obj.Pos, ts[1], m.lps)
 		m.ty, m.val = ts[0], ts[1]
+		if key != "" && c.diags.Len() == errs {
+			c.pkg.proofs[m.di.obj.KName] = key
+		}
 		if m.measure != nil {
 			m.measure = e.lamOver(m.binders, m.measure)
 		}
@@ -285,9 +299,9 @@ func (c *checker) addMembers(ms []*member) bool {
 			pos := m.di.obj.Pos
 			m.e.closed(pos, m.ty, m.val)
 			if m.thm {
-				m.e.add(pos, c.env.AddTheorem(m.di.obj.KName, m.lps, m.ty, m.val))
+				m.e.add(pos, c.addTheorem(m.di.obj.KName, m.lps, m.ty, m.val))
 			} else {
-				m.e.add(pos, c.env.AddDefinition(m.di.obj.KName, m.lps, m.ty, m.val))
+				m.e.add(pos, c.addDefinition(m.di.obj.KName, m.lps, m.ty, m.val))
 			}
 		}) && ok
 	}
@@ -391,7 +405,7 @@ func (e *elab) addDef(di *declInfo, lps []string, xs []*kernel.Expr, ty, val *ke
 	pos := di.obj.Pos
 	e.bodyOnly(pos, ts[1], lps)
 	e.closed(pos, ts...)
-	e.add(pos, e.c.env.AddDefinition(di.obj.KName, lps, ts[0], ts[1]))
+	e.add(pos, e.c.addDefinition(di.obj.KName, lps, ts[0], ts[1]))
 }
 
 // elabAxiom elaborates an axiom.
@@ -411,7 +425,7 @@ func (c *checker) elabAxiom(di *declInfo) bool {
 		vs, lps := e.include(ty)
 		ty = e.finish(e.piOver(append(vs, xs...), t))[0]
 		e.closed(d.Name.Pos(), ty)
-		e.add(d.Name.Pos(), c.env.AddAxiom(di.obj.KName, append(lps, own...), ty))
+		e.add(d.Name.Pos(), c.addAxiom(di.obj.KName, append(lps, own...), ty))
 	})
 }
 

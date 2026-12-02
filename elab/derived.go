@@ -52,7 +52,7 @@ func (c *checker) flushDerived() {
 	for len(c.pendingDerived) > 0 {
 		objs := c.pendingDerived[0]
 		c.pendingDerived = c.pendingDerived[1:]
-		names, err := derive(c.env, objs[0].KName)
+		names, err := c.deriveConstants(objs[0].KName)
 		if err != nil {
 			if strict {
 				panic(err)
@@ -92,6 +92,7 @@ func (c *checker) reserveDerived(obj *Object) {
 
 // deriver builds the derived constants of one inductive group.
 type deriver struct {
+	c     *checker
 	env   *kernel.Env
 	tc    *kernel.TypeChecker
 	group []kernel.Name
@@ -115,10 +116,10 @@ type deriver struct {
 	added []kernel.Name
 }
 
-// derive adds the derived constants of the inductive group of t, and
+// deriveConstants adds the derived constants of the inductive group of t, and
 // returns their names.
-func derive(env *kernel.Env, t kernel.Name) (names []kernel.Name, err error) {
-	d := &deriver{env: env}
+func (c *checker) deriveConstants(t kernel.Name) (names []kernel.Name, err error) {
+	d := &deriver{c: c, env: c.env}
 	defer func() {
 		if r := recover(); r != nil {
 			e, ok := r.(error)
@@ -254,7 +255,7 @@ func (d *deriver) name(k int, s string) kernel.Name { return d.group[k].Append(s
 
 // add adds the definition λbinders. val of type Πbinders. ty.
 func (d *deriver) add(n kernel.Name, binders []*kernel.Expr, ty, val *kernel.Expr) {
-	if err := d.env.AddDefinition(n, d.rps, kernel.PiOver(binders, ty), kernel.LamOver(binders, val)); err != nil {
+	if err := d.c.addDefinition(n, d.rps, kernel.PiOver(binders, ty), kernel.LamOver(binders, val)); err != nil {
 		panic(err)
 	}
 	d.added = append(d.added, n)

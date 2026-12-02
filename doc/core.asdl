@@ -81,6 +81,14 @@ module Core {
             | InitNat                                       -- declares Bool, Nat, Nat.Add, …
             | InitString                                    -- checks List, Char, String
             | AddQuot                                       -- Quot, Quot.Mk/Lift/Ind/Sound
+            | Replay(Record record)                         -- runs its Add command
+            | Truncate(int n)        -- removes the records from n on, and keeps them
+            | Readd(Record record)   -- puts back the first record kept, if it is record
+
+    -- Readd checks nothing: it succeeds only if the record equals the first
+    -- that the last Truncate kept, and no other command ran since, so the
+    -- environment is as it was when the record was checked. Every other
+    -- command drops the records kept. Next() returns the first of them.
 
     -- type is Π(params). Π(indices). Sort(ℓ); the group shares params.
     IndType = (Name name, Expr type, Ctor* ctors)

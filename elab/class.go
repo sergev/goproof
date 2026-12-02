@@ -108,7 +108,7 @@ func (e *elab) addClassMembers(t *indType, lps []string, params []*kernel.Expr) 
 		ty := e.foldMembers(e.inferType(m.Pos, val))
 		bs := append(implicit, inst)
 		bs = bs[:len(bs):len(bs)]
-		e.add(m.Pos, c.env.AddDefinition(m.KName, lps, kernel.PiOver(bs, ty), kernel.LamOver(bs, val)))
+		e.add(m.Pos, c.addDefinition(m.KName, lps, kernel.PiOver(bs, ty), kernel.LamOver(bs, val)))
 		m.state = stateDone
 	}
 }

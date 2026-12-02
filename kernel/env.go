@@ -50,6 +50,7 @@ type Env struct {
 	natReady bool // InitNat has run
 	strReady bool // InitString has run
 	records  []Record
+	tail     []tailRecord // removed by the last Truncate, for Readd
 
 	interrupt func() error // see SetInterrupt
 }
@@ -137,6 +138,7 @@ func (env *Env) checkHeader(n Name, lparams []string, ty *Expr) *checker {
 
 // AddAxiom adds an axiom: a constant with a type and no value.
 func (env *Env) AddAxiom(n Name, lparams []string, ty *Expr) (err error) {
+	env.tail = nil
 	defer catch(&err)
 	env.checkHeader(n, lparams, ty)
 	env.decls[n] = &Decl{kind: DAxiom, name: n, lparams: lparams, ty: ty}
@@ -147,6 +149,7 @@ func (env *Env) AddAxiom(n Name, lparams []string, ty *Expr) (err error) {
 // AddDefinition adds a definition. Its value must not refer to itself:
 // recursion reaches the kernel compiled to eliminators (spec §8.6).
 func (env *Env) AddDefinition(n Name, lparams []string, ty, val *Expr) (err error) {
+	env.tail = nil
 	defer catch(&err)
 	c := env.checkHeader(n, lparams, ty)
 	c.checkValue(ty, val)
@@ -157,6 +160,7 @@ func (env *Env) AddDefinition(n Name, lparams []string, ty, val *Expr) (err erro
 
 // AddTheorem adds a theorem. Its type must be a proposition.
 func (env *Env) AddTheorem(n Name, lparams []string, ty, val *Expr) (err error) {
+	env.tail = nil
 	defer catch(&err)
 	c := env.checkHeader(n, lparams, ty)
 	if l := c.ensureSort(c.infer(ty), ty); !levelEquiv(l, LZero()) {

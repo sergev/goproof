@@ -116,6 +116,7 @@ func natLitToCtor(e *Expr) *Expr {
 // operations are ordinary definitions by Nat.Rec, checked like any other,
 // and literal arithmetic agrees with them (spec §8.3).
 func (env *Env) InitNat() (err error) {
+	env.tail = nil
 	if env.natReady {
 		return &Error{Msg: "Nat is already initialized"}
 	}

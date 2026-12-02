@@ -48,6 +48,20 @@ type workspace struct {
 	pathOf    map[string]string       // the import path of each target, by key
 	published map[string][]Diagnostic // the diagnostics published, by URI
 	checks    int                     // the checks done, for tests
+	// last is the target checked last, and prev its package: its records
+	// follow the imports in the environment, and the next check of the
+	// same target puts back those that did not change (elab.Config.Prev).
+	last string
+	prev *elab.Package
+
+	result checkResult // of the last check, for tests
+}
+
+// checkResult is what a check found.
+type checkResult struct {
+	diags *diag.List
+	pkg   *elab.Package // nil if it was not elaborated
+	start int           // its first record
 }
 
 // checkedPkg is a package in the environment, checked as an import.
@@ -59,7 +73,14 @@ type checkedPkg struct {
 }
 
 func newWorkspace(s *Server) *workspace {
-	w := &workspace{
+	w := makeWorkspace(s)
+	go w.run()
+	return w
+}
+
+// makeWorkspace returns a workspace whose worker is not started.
+func makeWorkspace(s *Server) *workspace {
+	return &workspace{
 		s:         s,
 		wake:      make(chan struct{}, 1),
 		quit:      make(chan struct{}),
@@ -69,8 +90,6 @@ func newWorkspace(s *Server) *workspace {
 		pathOf:    map[string]string{},
 		published: map[string][]Diagnostic{},
 	}
-	go w.run()
-	return w
 }
 
 // schedule asks for a check of the packages of the documents at paths,
@@ -260,11 +279,22 @@ func (w *workspace) check(path string, overlay map[string][]byte, guard *limit.G
 		w.deps[key] = deps
 	}
 	if p != nil && diags.ErrorCount() == 0 {
-		more, stopped := w.elaborate(l, p, diags, guard)
+		var prev *elab.Package
+		if w.last == key {
+			prev = w.prev
+		}
+		w.last, w.prev = "", nil
+		pkg, more, stopped := w.elaborate(l, p, diags, guard, prev)
+		if pkg != nil {
+			w.last, w.prev = key, pkg
+		}
 		if stopped {
 			return false
 		}
 		checked = append(checked, more...)
+		w.result = checkResult{diags, pkg, w.end()}
+	} else {
+		w.result = checkResult{diags, nil, w.end()}
 	}
 	w.checks++
 	w.publish(path, checked, diags)
@@ -277,6 +307,7 @@ func (w *workspace) reset() error {
 	w.fset = syntax.NewFileSet()
 	w.env = kernel.NewEnv()
 	w.stack = nil
+	w.last, w.prev = "", nil
 	prelude, err := elab.LoadPrelude(w.fset, w.env)
 	if err != nil {
 		w.env = nil
@@ -287,9 +318,10 @@ func (w *workspace) reset() error {
 	return nil
 }
 
-// elaborate checks the imports of p that changed, then p, in env. It
-// returns the imports it checked, and whether the check was canceled.
-func (w *workspace) elaborate(l *module.Loader, p *module.Package, diags *diag.List, guard *limit.Guard) ([]*module.Package, bool) {
+// elaborate checks the imports of p that changed, then p, in env, from
+// prev, its previous check. It returns p's package, the imports it
+// checked, and whether the check was canceled.
+func (w *workspace) elaborate(l *module.Loader, p *module.Package, diags *diag.List, guard *limit.Guard, prev *elab.Package) (*elab.Package, []*module.Package, bool) {
 	order := l.Order()
 	keys := map[string]string{}
 	for _, q := range order {
@@ -345,7 +377,7 @@ func (w *workspace) elaborate(l *module.Loader, p *module.Package, diags *diag.L
 			pkg = elab.Check(w.fset, q.Files, w.env, c, diags)
 			if canceled(guard) {
 				w.env.Truncate(start)
-				return nil, true
+				return nil, nil, true
 			}
 			if dir := w.s.opts.CacheDir; dir != "" && diags.Len() == errs {
 				e := &cache.Entry{Key: keys[q.Path], Records: w.env.Records()[start:], View: pkg.View(), Output: buf.Bytes()}
@@ -358,12 +390,16 @@ func (w *workspace) elaborate(l *module.Loader, p *module.Package, diags *diag.L
 		w.stack = append(w.stack, &checkedPkg{path: q.Path, key: keys[q.Path], pkg: pkg, end: len(w.env.Records())})
 	}
 	c, _ := conf(p, io.Discard)
-	elab.Check(w.fset, p.Files, w.env, c, diags)
+	c.Prev = prev
+	pkg := elab.Check(w.fset, p.Files, w.env, c, diags)
 	if canceled(guard) {
+		// The records checked so far, and the proofs of pkg, serve the
+		// next check.
 		w.env.Truncate(w.end())
-		return nil, true
+		return pkg, nil, true
 	}
-	return more, false
+	w.s.log.Printf("%s: %d declarations put back", p.Path, pkg.Readded)
+	return pkg, more, false
 }
 
 // canceled reports whether the guard's check was canceled.

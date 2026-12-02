@@ -22,6 +22,7 @@ var (
 // and the axiom Quot.Sound (spec §8.4, §8.7). Eq must already be declared,
 // as in the prelude: Eq.{u} {A : Sort u} (a : A) : A → Prop, with Refl.
 func (env *Env) AddQuot() (err error) {
+	env.tail = nil
 	defer catch(&err)
 	c := newChecker(env, quotName, []string{"u"})
 	for _, n := range []Name{quotName, quotMk, quotLift, quotInd, quotSound} {

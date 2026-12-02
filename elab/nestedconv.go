@@ -79,10 +79,10 @@ func (q *conv) aux(i int, done map[int]bool) error {
 	if err != nil {
 		return err
 	}
-	if err := q.c.env.AddDefinition(a.kname.Append(to), q.lps, toT, toV); err != nil {
+	if err := q.c.addDefinition(a.kname.Append(to), q.lps, toT, toV); err != nil {
 		return err
 	}
-	if err := q.c.env.AddDefinition(a.kname.Append(of), q.lps, ofT, ofV); err != nil {
+	if err := q.c.addDefinition(a.kname.Append(of), q.lps, ofT, ofV); err != nil {
 		return err
 	}
 	q.member(obj, to, ObjFunc)
@@ -95,7 +95,7 @@ func (q *conv) aux(i int, done map[int]bool) error {
 		if err != nil {
 			continue
 		}
-		if q.c.env.AddTheorem(a.kname.Append(inv.name), q.lps, ty, v) == nil {
+		if q.c.addTheorem(a.kname.Append(inv.name), q.lps, ty, v) == nil {
 			q.member(obj, inv.name, ObjTheorem)
 		}
 	}

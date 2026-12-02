@@ -40,6 +40,11 @@ type Config struct {
 	// Verbose makes the failures of auto, simp, and omega show what they
 	// tried (§7.8).
 	Verbose bool
+	// Prev, if set, is the previous check of the package, whose records
+	// the last Truncate of the environment removed: the declarations that
+	// did not change are put back instead of being checked again
+	// (doc/Editor.md §5).
+	Prev *Package
 
 	builtins []kernel.Name // kernel declarations in the package block
 }
@@ -62,6 +67,13 @@ type Package struct {
 	Instances []*Instance
 	// Simps are the @simp theorems of the package (§6.10).
 	Simps []kernel.Name
+	// Readded counts the declarations put back from Config.Prev.
+	Readded int
+	// Interrupted is set if Config.Interrupt stopped the check: the
+	// package has the declarations checked until then.
+	Interrupted bool
+
+	proofs map[kernel.Name]string // proofKey of the theorems proved without diagnostics
 
 	imports []*Package // the packages it imports
 }
@@ -104,6 +116,10 @@ type checker struct {
 	// active is the position of the innermost tactic, directive, or
 	// declaration being checked, where an interruption is reported.
 	active syntax.Pos
+
+	// reusing is set while the declarations are those of Config.Prev
+	// (reuse.go).
+	reusing bool
 }
 
 // declInfo is a top-level declaration to elaborate.
@@ -120,9 +136,12 @@ type declInfo struct {
 
 // Check elaborates the files of one package, in order of their names, and
 // adds their declarations to env. It reports problems to diags.
-func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, conf *Config, diags *diag.List) *Package {
+func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, conf *Config, diags *diag.List) (pkg *Package) {
 	c := &checker{fset: fset, files: files, env: env, conf: conf, diags: diags}
-	c.pkg = &Package{Scope: map[string]*Object{}, Nested: map[kernel.Name]*kernel.Expr{}}
+	c.pkg = &Package{Scope: map[string]*Object{}, Nested: map[kernel.Name]*kernel.Expr{}, proofs: map[kernel.Name]string{}}
+	if conf.Prev != nil {
+		_, c.reusing = env.Next()
+	}
 	if conf.Universe != nil {
 		c.universe = conf.Universe.Scope
 		maps.Copy(c.pkg.Nested, conf.Universe.Nested)
@@ -142,6 +161,7 @@ func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, co
 			c.pendingDerived = append(c.pendingDerived, []*Object{obj})
 		}
 	}
+	defer func() { pkg = c.pkg }() // also when interrupted
 	defer c.stopped()
 	c.collect()
 	c.checkImports()

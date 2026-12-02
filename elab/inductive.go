@@ -324,7 +324,7 @@ func (e *elab) inductives(types []*indType, lps []string) []*auxType {
 			e.closed(types[0].decl.Name.Pos(), ct.Type)
 		}
 	}
-	if err := c.env.AddInductive(lps, len(params), ind); err != nil {
+	if err := c.addInductive(lps, len(params), ind); err != nil {
 		var ke *kernel.Error
 		p := types[0].decl.Name.Pos()
 		msg := err.Error()
@@ -357,7 +357,7 @@ func (e *elab) inductives(types []*indType, lps []string) []*auxType {
 			ts := e.finish(dty, dval)
 			e.closed(t.decl.Name.Pos(), ts...)
 			name := t.obj.KName.Append(vp.name)
-			e.add(t.decl.Name.Pos(), c.env.AddDefinition(name, lps, ts[0], ts[1]))
+			e.add(t.decl.Name.Pos(), c.addDefinition(name, lps, ts[0], ts[1]))
 			if t.obj.Members == nil {
 				t.obj.Members = map[string]*Object{}
 			}

@@ -13,7 +13,8 @@ The server is part of the checker, not a separate program. It uses the same pack
 | `lsp/` | the protocol, the document store, the checking of packages, and the requests |
 | `limit/` | the guard of memory, time, and cancellation, shared with `goproof check` |
 | `cmd/goproof` | the command `goproof lsp` |
-| `elab/` | incremental checking (`Config.Prev`) and the info records (`Config.Info`) |
+| `elab/` | incremental checking (`Config.Prev`, `reuse.go`) and the info records (`Config.Info`) |
+| `kernel/` | `Truncate`, `Next`, and `Readd`, which put back the declarations of the previous check |
 | `module/` | the overlay of open documents |
 | `editors/vscode/` | the VS Code extension |
 
@@ -78,17 +79,20 @@ The standard library is embedded in the checker (`std.go`), and its files have n
 
 ## 5. Incremental checking
 
-The elaborator checks a package's declarations in groups (`order.go`): the strongly connected sets of their dependency graph, with the instances first, then the `@simp` theorems, then the rest in source order as far as dependencies allow (Elaborator.md §4). This order is not the order of the file. So the unit of reuse is a group, and the order is that of the groups.
+The elaborator checks a package's declarations in groups (`order.go`): the strongly connected sets of their dependency graph, with the instances first, then the `@simp` theorems, then the rest in source order as far as dependencies allow (Elaborator.md §4). This order is not the order of the file, and an edit can change it.
 
-Each group has a key: a hash of the source of its declarations, of the keys of the groups it refers to, and of the keys of the package's imports. The source of a declaration includes its doc comment and attributes, and excludes its position, so that inserting a line above it changes nothing.
+Most of the cost of a check is in two places: the kernel checking each declaration, and the tactics of each proof. Incremental checking saves both, for the declarations before the first one that changed, and leaves everything else to the usual elaboration:
 
-After each group, the elaborator records what it needs to resume there: the environment's record count, and its own state, the package's objects, instances, `@simp` sets, methods, and namespaces as of that group. On the next check, the server passes the previous result (`Config.Prev`). The elaborator collects and orders the declarations again, which is cheap, finds the longest prefix of the new order whose keys match the old one, truncates the environment after it, restores its state, and elaborates the groups after it. Positions in the restored objects are moved to the new source.
+- **The environment keeps the previous check.** Before checking the edited package again, the server truncates the environment to the end of its imports. `Env.Truncate` keeps the records it removed, those of the previous check of the package, until the next `Add` (Kernel.md §8).
+- **The elaborator elaborates the package as usual**, from its new source, with the previous check as `Config.Prev`. Objects, positions, instances, `@simp` sets, and diagnostics are all built again.
+- **Declarations are put back, not checked.** Where the elaborator would add a declaration (`addTheorem`, `addDefinition`, and so on, in `elab/reuse.go`), it first calls `Env.Readd` with its record. If the record equals the next one kept, the kernel puts it back without checking it, since the environment is as it was when it was checked. Otherwise the kernel checks it as usual, which drops the records kept: from the first declaration that differs on, everything is checked.
+- **Proofs are taken over.** Before running the tactics of a theorem that is not recursive, the elaborator compares a hash of what the proof depends on besides the declarations before it with the one of the previous check: the theorem's source, the `var` declarations in scope, the imports of its file, and the package's `@simp` theorems and instances so far. If they are equal, and the next record kept is the theorem with the same statement, the theorem takes its proof from the record, and `Readd` puts it back. Theorems whose proofs had diagnostics in the previous check, as a `sorry` warning, are elaborated again.
 
-Directives are elaborated again on every check, since they are cheap and depend on the whole package.
+So an edit inside a proof elaborates the declarations before it in the order without their proofs and without the kernel, runs the tactics of the edited proof, and checks it and the declarations after it in full. An edit that changes nothing but positions puts back every declaration. Directives are elaborated again on every check, since they are cheap and depend on the whole package.
 
-A check from a previous result gives the same package, records, and diagnostics as a fresh check. The tests compare the two after each edit of a sequence (§10).
+A check from a previous result gives the same diagnostics, records, and view as a fresh check. The tests compare the two after each edit of a sequence (§10). `BenchmarkEdit` measures an edit to a proof: about 20 ms for the packages `std/nat` and `examples/exercises`, whose fresh checks take 1.7 s and 0.4 s.
 
-An edit to a group early in the order makes all later groups be elaborated again, even those that do not depend on it. If this is too slow on files of the size of `std/prelude/nat_order.gp`, the alternative is a cache per declaration, from the long-term list of the Roadmap: keep every group whose key is unchanged, wherever it is in the order. It needs a way to remove declarations from the middle of the environment, which the kernel does not have.
+An edit to a group early in the order makes all later groups be checked again, even those that do not depend on it. The alternative is a cache per declaration, from the long-term list of the Roadmap: keep every group whose declarations are unchanged, wherever it is in the order. It needs a way to remove declarations from the middle of the environment, which the kernel does not have.
 
 ## 6. Diagnostics, cancellation, and limits
 

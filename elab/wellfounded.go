@@ -253,9 +253,9 @@ func (c *checker) wellFounded(rs []*recMember, fixed int) bool {
 		ok = w.e.protect(func() {
 			w.e.closed(p, ty, val)
 			if w.thm {
-				w.e.add(p, c.env.AddTheorem(w.di.obj.KName, w.lps, ty, val))
+				w.e.add(p, c.addTheorem(w.di.obj.KName, w.lps, ty, val))
 			} else {
-				w.e.add(p, c.env.AddDefinition(w.di.obj.KName, w.lps, ty, val))
+				w.e.add(p, c.addDefinition(w.di.obj.KName, w.lps, ty, val))
 			}
 		}) && ok
 	}
@@ -612,7 +612,7 @@ func (w *wfMember) abstractProof(goal, p *kernel.Expr, sc rscope) *kernel.Expr {
 	}
 	w.nproof++
 	name := w.di.obj.KName.Append(fmt.Sprintf("_decreasing%d", w.nproof))
-	if err := e.c.env.AddTheorem(name, w.lps, kernel.PiOver(xs, goal), kernel.LamOver(xs, p)); err != nil {
+	if err := e.c.addTheorem(name, w.lps, kernel.PiOver(xs, goal), kernel.LamOver(xs, p)); err != nil {
 		return p
 	}
 	var ls []*kernel.Level

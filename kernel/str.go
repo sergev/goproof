@@ -16,6 +16,7 @@ var (
 // String, and String.Mk; InitString checks their types, so that every
 // expansion is well-typed. Nat must be initialized first.
 func (env *Env) InitString() (err error) {
+	env.tail = nil
 	defer catch(&err)
 	c := newChecker(env, stringName, []string{"u"})
 	if !env.natReady {

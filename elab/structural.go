@@ -403,9 +403,9 @@ func (s *structural) build() bool {
 		if !r.e.protect(func() {
 			r.e.closed(pos, ty, val)
 			if r.thm {
-				r.e.add(pos, c.env.AddTheorem(r.di.obj.KName, r.lps, ty, val))
+				r.e.add(pos, c.addTheorem(r.di.obj.KName, r.lps, ty, val))
 			} else {
-				r.e.add(pos, c.env.AddDefinition(r.di.obj.KName, r.lps, ty, val))
+				r.e.add(pos, c.addDefinition(r.di.obj.KName, r.lps, ty, val))
 			}
 		}) {
 			return false

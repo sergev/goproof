@@ -69,7 +69,7 @@ func (c *checker) elabInstance(di *declInfo) bool {
 		ts = e.finish(e.piOver(append(vs, xs...), t), e.lamOver(append(vs, xs...), v))
 		e.bodyOnly(di.obj.Pos, ts[1], lps)
 		e.closed(di.obj.Pos, ts...)
-		e.add(di.obj.Pos, c.env.AddDefinition(di.obj.KName, lps, ts[0], ts[1]))
+		e.add(di.obj.Pos, c.addDefinition(di.obj.KName, lps, ts[0], ts[1]))
 		c.pkg.Instances = append(c.pkg.Instances, &Instance{Obj: di.obj, Class: class.KName, Priority: priorityOf(d)})
 	})
 }
