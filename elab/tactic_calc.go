@@ -16,8 +16,10 @@ type relation struct {
 }
 
 // relationOf views the proposition t as a relation between its last two
-// arguments.
-func (e *elab) relationOf(t *kernel.Expr) (relation, bool) {
+// arguments. On Nat, a <= b and a < b are both Nat.Ble(…) == true: op,
+// the relation as written, tells them apart, and the shape of the left
+// side decides only when it is not a comparison.
+func (e *elab) relationOf(t *kernel.Expr, op syntax.Expr) (relation, bool) {
 	t = e.instantiate(t)
 	f, args := kernel.AppArgs(t)
 	if isPrelude(f, "Eq") && len(args) == 3 {
@@ -26,7 +28,7 @@ func (e *elab) relationOf(t *kernel.Expr) (relation, bool) {
 			le := func(a, b *kernel.Expr) *kernel.Expr {
 				return kernel.App(f, args[0], kernel.App(g, a, b), args[2])
 			}
-			if h, ys := kernel.AppArgs(xs[0]); isPrelude(h, "Nat.Add") && len(ys) == 2 && ys[1].Kind() == kernel.KNatLit && ys[1].Nat().IsUint64() && ys[1].Nat().Uint64() == 1 {
+			if h, ys := kernel.AppArgs(xs[0]); !writtenLe(op) && isPrelude(h, "Nat.Add") && len(ys) == 2 && ys[1].Kind() == kernel.KNatLit && ys[1].Nat().IsUint64() && ys[1].Nat().Uint64() == 1 {
 				return relation{"<", ys[0], xs[1], func(a, b *kernel.Expr) *kernel.Expr { return le(succ(a), b) }}, true
 			}
 			return relation{"<=", xs[0], xs[1], le}, true
@@ -43,6 +45,19 @@ func (e *elab) relationOf(t *kernel.Expr) (relation, bool) {
 	return relation{}, false
 }
 
+// writtenLe reports whether op is written a <= b or a >= b.
+func writtenLe(op syntax.Expr) bool {
+	for {
+		p, ok := op.(*syntax.Paren)
+		if !ok {
+			break
+		}
+		op = p.X
+	}
+	b, ok := op.(*syntax.Binary)
+	return ok && (b.Op == syntax.Le || b.Op == syntax.Ge)
+}
+
 func succ(a *kernel.Expr) *kernel.Expr {
 	return kernel.App(preludeConst("Nat.Add"), a, kernel.NatLitU(1))
 }
@@ -57,7 +72,7 @@ func (e *elab) calcTactic(st *proofState, t *syntax.Calc) {
 		e.inGoal(g, func() {
 			rt = e.prop(step.Relation)
 		})
-		r, ok := e.relationOf(rt)
+		r, ok := e.relationOf(rt, step.Relation)
 		if !ok {
 			e.tfail(st, step.Relation.Pos(), "calc: %s is not a relation", e.str(e.instantiate(rt)))
 		}
@@ -68,7 +83,7 @@ func (e *elab) calcTactic(st *proofState, t *syntax.Calc) {
 			p = e.check(step.Proof, e.instantiate(rt))
 			e.resume(false)
 		})
-		r, _ = e.relationOf(rt)
+		r, _ = e.relationOf(rt, step.Relation)
 		if i == 0 {
 			cur, proof = r, p
 			continue
@@ -107,9 +122,13 @@ func (e *elab) chain(st *proofState, pos syntax.Pos, r1 relation, p1 *kernel.Exp
 	}
 	R = e.instantiate(R)
 	proof := kernel.App(preludeConst("Trans.trans", l), A, R1, R2, R, inst, a, b, c, p1, p2)
-	res, ok := e.relationOf(betaAll(kernel.App(R, a, c)))
+	// Read the relation on variables, so that a + 1 <= c is not taken for
+	// a < c.
+	x, y := kernel.NewLocal("a", kernel.BDefault, A), kernel.NewLocal("b", kernel.BDefault, A)
+	res, ok := e.relationOf(betaAll(kernel.App(R, x, y)), nil)
 	if !ok {
 		e.tfail(st, pos, "calc: the chain gives %s, which is not a relation", e.str(R))
 	}
+	res.a, res.b = a, c
 	return res, proof
 }
