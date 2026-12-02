@@ -49,8 +49,8 @@ To check that everything works, `make test` runs the tests, and `make check` che
 ## Usage
 
 ```
+goproof check file.gp       # check a single file
 goproof check examples      # check a package
-goproof check std/...       # check a tree of packages
 goproof fmt -w file.gp      # format
 ```
 
