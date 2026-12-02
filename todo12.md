@@ -69,8 +69,8 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `goproof check std/...` and the examples pass with no `sorry`, and `goproof fmt -l examples std` prints nothing.
 
 ## T7. Review
-- [ ] Fuzz `FuzzCheck` (`./elab/`) and `FuzzFormat` (`./format/`) for 3 minutes each, with list literals in the seed corpus, under the usual limits.
-- [ ] `go vet ./...`, and `go test ./...` under `ulimit -v` and a `timeout`.
-- [ ] Re-read the spec sections against the implementation. Check `doc/*.asdl` with `scripts/validate_asdl.py`.
-- [ ] `make -C doc`: the spec and the tutorial build.
+- [x] Fuzz `FuzzCheck` (`./elab/`) and `FuzzFormat` (`./format/`) for 3 minutes each, with list literals in the seed corpus, under the usual limits.
+- [x] `go vet ./...`, and `go test ./...` under `ulimit -v` and a `timeout`.
+- [x] Re-read the spec sections against the implementation. Check `doc/*.asdl` with `scripts/validate_asdl.py`.
+- [x] `make -C doc`: the spec and the tutorial build.
 - Done when: all pass, and this file's tasks are checked.

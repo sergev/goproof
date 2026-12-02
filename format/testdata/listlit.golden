@@ -1,0 +1,18 @@
+package p
+
+func xs() List[Nat] { List[Nat]{1, 2, 3} }
+func ys() List[List[Nat]] { {{1}, {}, {2, 3}} }
+func zs() List[Nat] {
+	List[Nat]{
+		1,
+		2,
+	}
+}
+func f(xs List[Nat]) Nat {
+	switch xs {
+	case {}:                 0
+	case {x}:                x
+	case {x, y} | {x, y, _}: x + y
+	default:                 0
+	}
+}

@@ -81,7 +81,7 @@ Types, instances, axioms, aliases, and variables have their own, shorter paths (
 
 ## 6. Terms
 
-`check(x, expected)` elaborates the expression `x` against a type, and `elab(x, expected)` elaborates it with the expected type as a hint, returning the term and its type. `typ(x)` elaborates a type, and returns its universe level. Expected types flow down, so that unqualified constructors, anonymous constructors, numerals, and function literals know what to build.
+`check(x, expected)` elaborates the expression `x` against a type, and `elab(x, expected)` elaborates it with the expected type as a hint, returning the term and its type. `typ(x)` elaborates a type, and returns its universe level. Expected types flow down, so that unqualified constructors, anonymous constructors, numerals, and function literals know what to build. A composite literal whose type is a `List` lists elements, and becomes a chain of `Cons` ending in `Nil` (`listLit` in `ops.go`); against a list, a pattern `{p1, …, pn}` becomes the same chain of constructor patterns (`listPat` in `switch.go`).
 
 **Applications** (`app.go`). A name, selector, bracket list, or call is taken apart into a head and argument groups (`spine`). The head is resolved: a local, an object, a method with its receiver, a constructor of the expected type. Then the arguments are matched against the head's type, parameter by parameter:
 
