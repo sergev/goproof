@@ -1,6 +1,8 @@
 package elab
 
 import (
+	"slices"
+
 	"goproof/kernel"
 	"goproof/syntax"
 )
@@ -28,8 +30,12 @@ type simpRun struct {
 	pos   syntax.Pos
 	rules map[string][]simpRule
 	steps int
+	depth int // of discharging the hypotheses of conditional rules
 	memo  map[*kernel.Expr]simpResult
 }
+
+// maxSimpDepth bounds the nesting of discharges of hypotheses.
+const maxSimpDepth = 2
 
 type simpResult struct{ to, proof *kernel.Expr }
 
@@ -50,7 +56,7 @@ func ruleKey(t *kernel.Expr) string {
 
 // instRule returns a fresh instance of a rule: its proof and statement,
 // with its parameters as metavariables.
-func (s *simpRun) instRule(r simpRule) (proof, ty *kernel.Expr) {
+func (s *simpRun) instRule(r simpRule) (proof, ty *kernel.Expr, params []*kernel.Expr) {
 	e := s.e
 	if r.term != nil {
 		proof, ty = r.term, e.instantiate(e.inferType(s.pos, r.term))
@@ -68,17 +74,17 @@ func (s *simpRun) instRule(r simpRule) (proof, ty *kernel.Expr) {
 		if w.Kind() != kernel.KPi {
 			w = e.whnf(s.pos, ty)
 			if w.Kind() != kernel.KPi || isRuleShape(ty) {
-				return proof, ty
+				return proof, ty, params
 			}
 		}
 		m := e.newMeta(w.Type(), s.pos, w.Name(), "a parameter of a simp rule")
+		params = append(params, m)
 		proof, ty = kernel.App(proof, m), kernel.Instantiate(w.Body(), m)
 	}
 }
 
-// isRuleShape reports whether ty is a statement as it is, not to open:
-// an implication between propositions is a rule p -> q, not a
-// conditional one, only once T4 discharges hypotheses.
+// isRuleShape reports whether ty is the statement of a rule, which is not
+// opened further.
 func isRuleShape(ty *kernel.Expr) bool {
 	f, _ := kernel.AppArgs(ty)
 	return isPrelude(f, "Eq") || isPrelude(f, "Iff") || isPrelude(f, "Not")
@@ -91,7 +97,7 @@ func (s *simpRun) add(r simpRule) {
 		lhs = kernel.Const(r.isDef.KName)
 	} else {
 		mk := s.e.mark()
-		_, ty := s.instRule(r)
+		_, ty, _ := s.instRule(r)
 		lhs = s.e.instantiate(simpLHSOpen(ty))
 		s.e.undo(mk)
 	}
@@ -160,6 +166,9 @@ func (s *simpRun) term(t *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	A := e.inferType(s.pos, t)
 	l := e.sortOfType(s.pos, A)
 	cur, proof := s.congr(t)
+	if u, p := s.ground(cur, A); p != nil {
+		proof, cur = eqTrans(A, l, t, cur, u, proof, p), u
+	}
 	for {
 		u, p := s.rewriteTop(cur, false)
 		if p == nil {
@@ -241,7 +250,7 @@ func (s *simpRun) rewriteTop(t *kernel.Expr, prop bool) (*kernel.Expr, *kernel.E
 			return u, proof
 		}
 		mk := e.mark()
-		proof, ty := s.instRule(r)
+		proof, ty, params := s.instRule(r)
 		f, args := kernel.AppArgs(ty)
 		var lhs, rhs *kernel.Expr
 		kind := "Prop"
@@ -259,8 +268,13 @@ func (s *simpRun) rewriteTop(t *kernel.Expr, prop bool) (*kernel.Expr, *kernel.E
 			e.undo(mk)
 			continue
 		}
+		if !s.discharge(params) {
+			e.undo(mk)
+			continue
+		}
+		perm := kind == "Eq" && s.permutation(lhs, rhs)
 		proof, rhs = e.instantiate(proof), e.instantiate(rhs)
-		if e.hasMeta(proof) || kernel.Equal(rhs, t) {
+		if e.hasMeta(proof) || kernel.Equal(rhs, t) || perm && !termLess(e, rhs, t) {
 			e.undo(mk)
 			continue
 		}
@@ -295,7 +309,135 @@ func (s *simpRun) prop(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 		proof = iffTrans(p, u, v, proof, q)
 		cur = v
 	}
+	if u, h := s.decided(cur); h != nil {
+		proof, cur = iffTrans(p, cur, u, proof, h), u
+	}
 	return cur, proof
+}
+
+// discharge proves the hypotheses among the parameters of a rule that
+// its match left open, by simp, or by a hypothesis in scope. Other
+// parameters must have been determined.
+func (s *simpRun) discharge(params []*kernel.Expr) bool {
+	e := s.e
+	for _, m := range params {
+		if !e.hasMeta(e.instantiate(m)) {
+			continue
+		}
+		ty := e.instantiate(m.Type())
+		if e.hasMeta(ty) || !e.isProp(&syntax.Name{}, ty) {
+			return false
+		}
+		var proof *kernel.Expr
+		for i := len(e.scope) - 1; i >= 0 && proof == nil; i-- {
+			if x := e.scope[i].fvar; x != nil && e.isDefEq(s.pos, x.Type(), ty) {
+				proof = x
+			}
+		}
+		if proof == nil && s.depth < maxSimpDepth {
+			s.depth++
+			q, h := s.prop(ty)
+			s.depth--
+			if h != nil && isPrelude(q, "True") {
+				proof = kernel.App(kernel.Proj(kernel.MkName(preludePath, "Iff"), 1, h), preludeConst("True.Intro"))
+			}
+		}
+		if proof == nil || !e.unify(s.pos, m, proof) {
+			return false
+		}
+	}
+	return true
+}
+
+// permutation reports whether an equation only permutes its parameters,
+// as x + y == y + x: its sides have the same shape, with metavariables
+// in the places of parameters.
+func (s *simpRun) permutation(lhs, rhs *kernel.Expr) bool {
+	var shape func(a, b *kernel.Expr) bool
+	shape = func(a, b *kernel.Expr) bool {
+		if s.e.metaOf(a) != nil && s.e.metaOf(b) != nil {
+			return true
+		}
+		if a.Kind() != b.Kind() {
+			return false
+		}
+		switch a.Kind() {
+		case kernel.KApp:
+			return shape(a.Fn(), b.Fn()) && shape(a.Arg(), b.Arg())
+		}
+		return kernel.Equal(a, b)
+	}
+	return !kernel.Equal(lhs, rhs) && shape(lhs, rhs)
+}
+
+// termLess is a total order of terms, by size, then by their printing,
+// under which a permutation rule must decrease.
+func termLess(e *elab, a, b *kernel.Expr) bool {
+	sa, sb := termSize(a), termSize(b)
+	if sa != sb {
+		return sa < sb
+	}
+	return e.str(a) < e.str(b)
+}
+
+func termSize(t *kernel.Expr) int {
+	n := 0
+	forEachExpr(t, func(*kernel.Expr) bool { n++; return true })
+	return n
+}
+
+// ground computes a closed natural number expression, as 2 + 3, to its
+// literal, with Eq.Refl as proof.
+func (s *simpRun) ground(t, A *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	e := s.e
+	if t.HasFVar() || t.Kind() == kernel.KNatLit || !e.isDefEq(s.pos, A, natType) {
+		return t, nil
+	}
+	f, _ := kernel.AppArgs(t)
+	if f.Kind() != kernel.KConst {
+		return t, nil
+	}
+	switch f.ConstName().String() {
+	case `"std/prelude".Nat.Add`, `"std/prelude".Nat.Sub`, `"std/prelude".Nat.Mul`, `"std/prelude".Nat.Div`, `"std/prelude".Nat.Mod`, `"std/prelude".Nat.Pow`:
+	default:
+		return t, nil
+	}
+	w := e.whnf(s.pos, t)
+	if w.Kind() != kernel.KNatLit {
+		return t, nil
+	}
+	s.step()
+	return w, kernel.App(preludeConst("Eq.Refl", kernel.LNum(1)), natType, t)
+}
+
+// decided rewrites a closed decidable proposition to True or False, by
+// evaluating its decision.
+func (s *simpRun) decided(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
+	e := s.e
+	if p.HasFVar() || isPrelude(p, "True") || isPrelude(p, "False") {
+		return p, nil
+	}
+	mk := e.mark()
+	_, inst, _ := e.resolveNow(s.pos, "Decidable", p)
+	if inst == nil {
+		e.undo(mk)
+		return p, nil
+	}
+	inst = e.instantiate(inst)
+	w := e.whnf(s.pos, kernel.App(preludeConst("decide"), p, inst))
+	refl := func(b string) *kernel.Expr {
+		return kernel.App(preludeConst("Eq.Refl", kernel.LNum(1)), boolType, preludeConst("Bool."+b))
+	}
+	switch {
+	case isPrelude(w, "Bool.true"):
+		s.step()
+		return preludeConst("True"), kernel.App(preludeConst("IffTrueIntro"), p, kernel.App(preludeConst("OfDecideEqTrue"), p, inst, refl("true")))
+	case isPrelude(w, "Bool.false"):
+		s.step()
+		return preludeConst("False"), kernel.App(preludeConst("IffFalseIntro"), p, kernel.App(preludeConst("OfDecideEqFalse"), p, inst, refl("false")))
+	}
+	e.undo(mk)
+	return p, nil
 }
 
 // propCongr rewrites inside the proposition p: under its connectives, or
@@ -344,7 +486,10 @@ func (s *simpRun) propCongr(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 // simpTactic runs simp on the target.
 func (e *elab) simpTactic(st *proofState, t *syntax.Simp) {
 	if len(t.At) > 0 {
-		e.tfail(st, t.Pos(), "simp at is not supported yet")
+		for _, id := range t.At {
+			e.simpHyp(st, t, id)
+		}
+		return
 	}
 	g := st.goals[0]
 	s := &simpRun{e: e, st: st, pos: t.Pos(), rules: map[string][]simpRule{}, memo: map[*kernel.Expr]simpResult{}}
@@ -432,4 +577,42 @@ func (e *elab) unfoldHead(t *kernel.Expr) *kernel.Expr {
 		return nil
 	}
 	return headBeta(kernel.InstantiateLevelParams(d.Value(), d.LevelParams(), f.Levels()), args)
+}
+
+// simpHyp runs simp at the hypothesis id: it is replaced by its
+// simplified form, through Iff.mp, and closes the goal if that is False.
+func (e *elab) simpHyp(st *proofState, t *syntax.Simp, id *syntax.Ident) {
+	g := st.goals[0]
+	var hyp *kernel.Expr
+	k := -1
+	for j := len(g.scope) - 1; j >= 0; j-- {
+		if g.scope[j].name == id.Name {
+			hyp, k = g.scope[j].fvar, j
+			break
+		}
+	}
+	if hyp == nil {
+		e.tfail(st, id.Pos(), "%s is not in the context", id.Name)
+	}
+	s := &simpRun{e: e, st: st, pos: t.Pos(), rules: map[string][]simpRule{}, memo: map[*kernel.Expr]simpResult{}}
+	var q, h *kernel.Expr
+	e.inGoal(g, func() {
+		e.scope = slices.Delete(e.scope, k, k+1) // not a rule for itself
+		s.collect(t)
+		q, h = s.prop(e.instantiate(hyp.Type()))
+	})
+	if h == nil {
+		e.tfail(st, id.Pos(), "simp made no progress at %s", id.Name)
+	}
+	p := kernel.App(kernel.Proj(kernel.MkName(preludePath, "Iff"), 0, h), hyp)
+	if isPrelude(q, "False") {
+		target := e.target(g)
+		x := kernel.NewLocal("h", kernel.BDefault, q)
+		motive := kernel.LamOver([]*kernel.Expr{x}, target)
+		e.close(st, kernel.App(preludeConst("False.Rec", e.sortOf(&syntax.Name{}, target)), motive, p))
+		return
+	}
+	e.have(st, id.Name, q, p, id.Pos())
+	ng := st.goals[0]
+	ng.scope = slices.Delete(slices.Clone(ng.scope), k, k+1)
 }

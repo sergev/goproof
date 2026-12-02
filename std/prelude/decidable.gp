@@ -37,6 +37,14 @@ theorem OfDecideEqTrue[p Prop](h Decidable[p]) decide[p](h) == true -> p {
 	}
 }
 
+// A decision that evaluates to false refutes its proposition.
+theorem OfDecideEqFalse[p Prop](h Decidable[p]) decide[p](h) == false -> !p {
+	exact switch h {
+	case IsFalse(n): func(_ Bool.false == false) { n }
+	case IsTrue(_):  func(e Bool.true == false) { False.Rec[motive: func(_ False) { !p }](FalseNeTrue(e.Symm())) }
+	}
+}
+
 // A decision from a Bool b that reflects p.
 func DecOfBool[p Prop](b Bool) func(t b == true -> p, f b == false -> Not(p)) Decidable[p] {
 	switch b {

@@ -59,3 +59,32 @@ theorem leaves(n, m Nat, h n == m) add(n, Zero) == m {
 	simp
 	exact h
 }
+
+// simp at a hypothesis, which closes the goal if it becomes False.
+theorem atHyp(b Bool, h and(b, true) == false) b == false {
+	simp at h
+	exact h
+}
+
+theorem atFalse(a Prop, h a && False) a {
+	simp at h
+}
+
+// A conditional rule: its hypothesis is discharged by one in scope.
+theorem conditional(f func(n Nat) Nat, hf forall(n Nat) n == 0 -> f(n) == 7, h 3 == 0) f(3) == 7 {
+	simp hf
+}
+
+// A permutation rule applies only when it makes the term smaller, so
+// that both sides reach the same form.
+theorem permutation(a, b Nat, c forall(x, y Nat) x + y == y + x) b + a == a + b {
+	simp only c
+}
+
+// Closed arithmetic, and closed decidable propositions.
+theorem ground() 2 + 3*4 == 14 && !(3 < 2) { simp }
+
+theorem groundAt(n Nat, h n == 2 + 3) n == 5 {
+	simp at h
+	exact h
+}

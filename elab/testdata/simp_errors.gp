@@ -12,6 +12,11 @@ theorem underBinder() forall(x Nat) x + 0 == x {
 	simp // ERROR "simp made no progress"
 }
 
-theorem loops(a, b Nat, h forall(x, y Nat) x + y == y + x) a + b == b + a {
-	simp only h // ERROR "simp: more than 5000 rewrites: a rule may loop"
+// Two rules that undo each other.
+theorem loops(a, b Nat, h1 a == b, h2 b == a) a == b + 0 {
+	simp only h1, h2 // ERROR "simp: more than 5000 rewrites: a rule may loop"
+}
+
+theorem noProgressAt(n Nat, h n == n + 1) False {
+	simp at h // ERROR "simp made no progress at h"
 }

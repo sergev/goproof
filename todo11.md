@@ -70,12 +70,12 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: `SimpAddZero` in examples/nat.gp checks, and test files cover rules of each form, the congruences, and the failures.
 
 ## T4. More of simp
-- [ ] `simp at h`:
+- [x] `simp at h`:
   - rewrite the hypothesis with `Iff.mp`, as a new local of the same name;
   - close the goal if it becomes `False`.
-- [ ] **Conditional rules.** A rule with hypotheses applies when `simp` proves them, recursively, to a small depth.
-- [ ] **Permutation rules.** A rule whose sides are equal up to its variables, such as `AddComm`, applies only when it makes the term smaller in a fixed order of terms, so that it cannot loop.
-- [ ] **Ground terms.** Reduce closed arithmetic on `Nat` literals, as `2 + 3` to `5`, by kernel computation. Rewrite closed decidable propositions, as `3 < 2`, to `True` or `False` by their decision.
+- [x] **Conditional rules.** A rule with hypotheses applies when `simp` proves them, recursively, to a small depth.
+- [x] **Permutation rules.** A rule whose sides are equal up to its variables, such as `AddComm`, applies only when it makes the term smaller in a fixed order of terms, so that it cannot loop.
+- [x] **Ground terms.** Reduce closed arithmetic on `Nat` literals, as `2 + 3` to `5`, by kernel computation. Rewrite closed decidable propositions, as `3 < 2`, to `True` or `False` by their decision.
 - Done when: `SimpAtDemo` in examples/tactics.gp checks, and test files cover each feature.
 
 ## T5. Arithmetic in the prelude
