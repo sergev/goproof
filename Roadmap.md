@@ -34,30 +34,6 @@ These hold for every milestone below:
 
 These are ordered by importance. Each one makes the prover more usable on its own.
 
-### M14. Everyday tactics and diagnostics
-**Goal:** the common proof steps are one tactic each, and failures say why.
-- **New tactics** (spec §7.4–7.5):
-  - `subst h`;
-  - `injection h`;
-  - `specialize h(a, b)`;
-  - `generalize e == x`;
-  - `clear h`;
-  - `rename` (syntax to be settled in the spec);
-  - `funext x`, which uses `Funext` and depends on `Quot.Sound`;
-  - `cases h at`-style destructuring of a hypothesis in place;
-  - `induction x using r` with a custom eliminator.
-- **`at` everywhere.** `simp`, `rewrite`, and `unfold` already take `at h`. Extend this to several locations (`at h1, h2`) and to all hypotheses (`at *`).
-- **Diagnostics:**
-  - **Tactic failures** show the goal they ran on.
-  - **Type mismatches** show the expected and actual types, unfolded only as far as they differ.
-  - **Unsolved metavariables** name their origin, such as "the implicit argument A of f".
-  - **Misspelled names** get "did you mean" suggestions.
-  - **`auto`, `simp`, and `omega`** print what they tried, with `-v`.
-- **`#goals` / `trace`**, a tactic that prints the proof state, for use until M16 exists.
-- Every new tactic error gets a test in `examples/testdata/errors/`.
-
-**Done when** the examples need no workaround that a listed tactic would replace, and every tactic failure in `elab/testdata` prints its goal.
-
 ### M15. Standard library, first growth
 **Goal:** a newcomer can prove textbook facts about numbers, lists, and options without first writing basic lemmas.
 - **Data types:**
