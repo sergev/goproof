@@ -583,7 +583,7 @@ theorem Linear(x, y Nat, h x < y) 2*x + 1 < 2*y {
 	omega
 }
 
-theorem Simplify(n Nat) 0 + n*1 == n {
+theorem Simplify(x Nat, xs List[Nat]) List.Cons(x, xs) != List.Nil && 0 + x*1 == x {
 	simp
 }
 
@@ -598,6 +598,18 @@ theorem Search[P, Q Prop](hp P, hq Q) Q && P {
 | `omega` | linear arithmetic over `Nat` and `Int`, using the hypotheses |
 | `simp` | goals that become trivial after rewriting with known equations |
 | `auto` | goals reachable by a short search over the basic tactics |
+
+`simp` also knows that different constructors are never equal, and that equal constructors have equal fields. With `at h`, it simplifies a hypothesis instead of the goal:
+
+<!-- continue -->
+```go
+theorem Injective(x, y Nat, xs List[Nat], h List.Cons(x, xs) == List.Cons(y, xs)) x == y {
+	simp at h
+	exact h
+}
+```
+
+Here `h` becomes `x == y && xs == xs`, then just `x == y`.
 
 Try automation first. When it fails, split the goal by hand with `cases`, `induction`, or a lemma, and try again on the smaller goals.
 
