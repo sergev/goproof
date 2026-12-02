@@ -319,6 +319,21 @@ func (m *matcher) patterns(r *syntax.PatternRow, cols []*kernel.Expr) *alt {
 		// Later scrutinees' types may mention earlier ones.
 		ty := e.replace(e.instantiate(cols[i].Type()), a.from, a.to)
 		idx := m.famIdx[i]
+		if idx != nil {
+			// An index that an earlier column already generalized is
+			// replaced in ty: this column's pattern must agree with it.
+			idx = slices.Clone(idx)
+			left := false
+			for k, g := range idx {
+				if g != nil && slices.ContainsFunc(a.from, func(x *kernel.Expr) bool { return kernel.Equal(x, g) }) {
+					idx[k] = nil
+				}
+				left = left || idx[k] != nil
+			}
+			if !left {
+				idx = nil
+			}
+		}
 		var q *pat
 		var t *kernel.Expr
 		if v, ok := varPattern(p); ok && idx != nil {
