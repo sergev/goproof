@@ -748,13 +748,15 @@ func (pe *patElab) ctor(p syntax.Pattern, c *kernel.Name, ty *kernel.Expr, impli
 		}
 		var fp *pat
 		var ft *kernel.Expr
+		// A parameter that is a function, as Exists's, leaves a redex.
+		fty := betaHead(t.Type())
 		if sub == nil {
-			fp, ft = pe.implicitField(p, t.Name(), t.Type())
+			fp, ft = pe.implicitField(p, t.Name(), fty)
 		} else {
-			fp, ft = pe.pattern(sub, t.Type())
+			fp, ft = pe.pattern(sub, fty)
 			if !fp.isVar() {
 				// A nested constructor determines the field's indices.
-				pe.agree(sub, ft, t.Type(), nil)
+				pe.agree(sub, ft, fty, nil)
 			}
 		}
 		q.args = append(q.args, fp)

@@ -648,6 +648,17 @@ func (m *matcher) fieldEqs(pos syntax.Pos, c kernel.Name, tf *kernel.Expr, param
 	return out
 }
 
+// betaHead reduces the β-redexes at the head of t.
+func betaHead(t *kernel.Expr) *kernel.Expr {
+	for {
+		f, args := kernel.AppArgs(t)
+		if f.Kind() != kernel.KLam || len(args) == 0 {
+			return t
+		}
+		t = headBeta(f, args)
+	}
+}
+
 // headBeta applies f to args, reducing the β-redexes at the head.
 func headBeta(f *kernel.Expr, args []*kernel.Expr) *kernel.Expr {
 	n := 0

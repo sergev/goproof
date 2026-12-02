@@ -37,3 +37,10 @@ theorem neg(x Int, h !(x <= 3)) x >= 4 { omega }
 theorem closedLt() 1 > 0 { omega }
 
 theorem closedHyp(h 2 < 1) False { omega }
+
+// A destructured existential's proof has a reduced type.
+theorem fromExists(h exists(k Nat) 4 == 2 * k) exists(k Nat) 6 == 2 * k {
+	k, hk := h
+	exists k + 1
+	omega
+}
