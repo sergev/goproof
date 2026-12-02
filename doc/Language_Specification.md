@@ -2006,7 +2006,7 @@ Some rules are not in the EBNF:
 - **Header contexts** do not recognize composite literals and function literals outside parentheses (§5.12).
 - **Nesting** deeper than 1000 levels is an error.
 
-The abstract syntax is in `doc/grammar.asdl`, and the checker's AST in `doc/ast.asdl`.
+The abstract syntax is in `doc/grammar.asdl`, the checker's AST in `doc/ast.asdl`, and the core language of §8 in `doc/core.asdl`.
 
 ## Appendix B. Diagnostics
 

@@ -1,0 +1,155 @@
+-- The core language: what the elaborator (elab/) sends to the kernel
+-- (kernel/), what the kernel gives back, and what the cache stores. The
+-- kernel checks every term it receives, so this is the trust boundary.
+-- Section numbers refer to doc/Language_Specification.md (§8); the kernel
+-- is described in doc/Kernel.md.
+--
+-- It differs from doc/grammar.asdl as follows:
+--  * Everything is explicit: implicit arguments, instances, coercions,
+--    level arguments, and notation are resolved (§8.5).
+--  * There is no recursion, pattern matching, or tactics. Recursive
+--    functions arrive compiled to eliminators, switches to CasesOn, and
+--    proofs as proof terms (§8.6).
+--  * Names are fully qualified (§8.9), and bound variables are de Bruijn
+--    indices.
+--
+-- Mapping to Go (kernel/expr.go, level.go, name.go, env.go, inductive.go,
+-- record.go, api.go):
+--  * Expr is one struct, *kernel.Expr, with a kind (KBVar, KFVar, …), built
+--    by the functions BVar, NewFVar/NewLocal, Sort, Const, App, Lam, Pi,
+--    Let, NatLit, StrLit, Proj. Level is *kernel.Level, built by LZero,
+--    LSucc, LMax, LIMax, LParam. Both are immutable.
+--  * Name is kernel.Name, an interned string "pkg".A.B, built by MkName.
+--  * Commands are the methods of *kernel.Env; their result is error,
+--    either nil or *kernel.Error. Lookup is Env.Lookup. Decl is
+--    *kernel.Decl, read through its accessors and Inductive(), Ctor(),
+--    Rec(). A Query is a method of a *kernel.TypeChecker made by
+--    Env.NewTypeChecker(lparams).
+--  * Record is kernel.Record, one struct with a kind (RecAxiom, …).
+--  * T? is a pointer that may be nil, T* is a slice. bigint is *big.Int.
+
+module Core {
+
+    -- The elaborator's calls to the kernel, in order, and the records the
+    -- environment keeps of the declarations added.
+    Session = (Exchange* exchanges, Record* records)
+
+    Exchange = Add(Command command, Error? error)   -- nil error: added
+             | Lookup(Name name, Decl? decl)
+             | Ask(Query query, Answer answer)
+
+    -- Names (§8.9)
+
+    -- "std/prelude".Nat.Succ: pkg is the import path, empty for names
+    -- outside packages; parts is nonempty and has no '.' or '"'.
+    Name = (string pkg, identifier* parts)
+
+    -- Universe levels (§8.1)
+
+    Level = Zero                                -- 0
+          | Succ(Level l)                       -- ℓ+1
+          | Max(Level a, Level b)               -- max(a, b)
+          | IMax(Level a, Level b)              -- 0 if b is 0, else max(a, b)
+          | Param(identifier name)              -- a level parameter u
+
+    -- Terms (§8.1)
+
+    -- Kept for the elaborator and for display; the kernel ignores it.
+    BinderInfo = Default | Implicit | InstImplicit
+
+    -- Binder names are for display only; terms equal up to them are equal.
+    Expr = BVar(int index)                      -- de Bruijn index, from 0
+         | FVar(int id, string name, BinderInfo info,
+                Expr type, Expr? value)         -- free variable; value if let-bound
+         | Sort(Level level)                    -- Sort(0) is Prop
+         | Const(Name name, Level* levels)      -- c[ℓ…], one level per parameter
+         | App(Expr fn, Expr arg)               -- f a
+         | Lam(string name, BinderInfo info,
+               Expr type, Expr body)            -- λ(x : type). body
+         | Pi(string name, BinderInfo info,
+              Expr type, Expr body)             -- Π(x : type). body
+         | Let(string name, Expr type,
+               Expr value, Expr body)           -- let x : type := value; body
+         | NatLit(bigint value)                 -- ≥ 0, a Nat
+         | StrLit(string value)                 -- a String (§8.2)
+         | Proj(Name struct, int index,
+                Expr value)                     -- field index (from 0) of a structure
+
+    -- A body refers to its binder as BVar(0). Free variables exist only
+    -- while terms are built and in TypeChecker queries: the elaborator's
+    -- locals and metavariables are FVars, with ids unique in the process.
+    -- Terms given to commands are closed: no FVar, no loose BVar.
+
+    -- Commands: the only way into the environment (§8.2)
+
+    -- Each command checks its input, then adds declarations, or adds
+    -- nothing and returns an Error. Level parameters must be distinct.
+    Command = AddAxiom(Name name, identifier* lparams, Expr type)
+            | AddDefinition(Name name, identifier* lparams,
+                            Expr type, Expr value)          -- value must not refer to name
+            | AddTheorem(Name name, identifier* lparams,
+                         Expr type, Expr value)             -- type : Prop
+            | AddInductive(identifier* lparams, int nparams,
+                           IndType* types)                  -- a mutual group (§8.4)
+            | InitNat                                       -- declares Bool, Nat, Nat.Add, …
+            | InitString                                    -- checks List, Char, String
+            | AddQuot                                       -- Quot, Quot.Mk/Lift/Ind/Sound
+
+    -- type is Π(params). Π(indices). Sort(ℓ); the group shares params.
+    IndType = (Name name, Expr type, Ctor* ctors)
+
+    -- type is Π(params). Π(fields). T(params, indices), T strictly
+    -- positive in the fields.
+    Ctor = (Name name, Expr type)
+
+    -- A rejection. decl is the declaration being checked, anonymous for a
+    -- query; expected and actual are set on a type mismatch.
+    Error = (Name decl, string msg, Expr? term, Expr? expected, Expr? actual)
+
+    -- Declarations of the environment, as the elaborator reads them
+
+    Decl = (Name name, identifier* lparams, Expr type, DeclBody body)
+
+    DeclBody = AxiomDecl
+             | DefDecl(Expr value, int height)      -- height orders δ-unfolding
+             | TheoremDecl(Expr value)              -- unfolded only by ι (§8.3)
+             | InductDecl(Name* all, int nparams, int nindices, Name* ctors,
+                          Level level, bool isRec, bool isStruct)
+             | CtorDecl(Name induct, int index, int nparams, int nfields)
+             | RecDecl(Name induct, int nparams, int nmotives,
+                       int nminors, int nindices, int major)   -- T.Rec, generated
+             | QuotDecl(QuotKind quot)
+
+    QuotKind = QuotType | QuotMk | QuotLift | QuotInd   -- Quot.Sound is an axiom
+
+    -- Queries about open terms (TypeChecker); they change nothing
+
+    -- lparams are the level parameters the terms may mention.
+    Query = (identifier* lparams, QueryOp op)
+
+    QueryOp = Infer(Expr e)                     -- type of e, checked
+            | InferOnly(Expr e)                 -- type of e, which must be well-typed
+            | WHNF(Expr e)                      -- weak head normal form
+            | WHNFCore(Expr e)                  -- the same without δ or literal arithmetic
+            | Unfold(Expr e)                    -- one step WHNFCore does not take:
+                                                -- literal arithmetic or δ at the head
+            | IsDefEq(Expr a, Expr b)           -- definitional equality
+            | Reduce(Expr e)                    -- normal form, for #eval and #reduce
+
+    Answer = TermAnswer(Expr? term)             -- nil from Unfold: no step applies
+           | BoolAnswer(bool value)             -- IsDefEq
+           | Failed(Error error)
+
+    -- Records: what the cache stores in a .gpo entry (doc/Kernel.md §8–9)
+
+    -- The arguments of one Add command, in the order of the calls.
+    -- Replaying a record runs the command again, with all its checks.
+    -- Built-ins are not recorded: the prelude, never cached, runs them.
+    Record = AxiomRecord(Name name, identifier* lparams, Expr type)
+           | DefinitionRecord(Name name, identifier* lparams,
+                              Expr type, Expr value)
+           | TheoremRecord(Name name, identifier* lparams,
+                           Expr type, Expr value)
+           | InductiveRecord(Name name, identifier* lparams,
+                             int nparams, IndType* types)   -- name of types[0]
+}

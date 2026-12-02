@@ -26,6 +26,8 @@ The kernel is about 3,500 lines of Go, with only the standard library. It follow
 
 ## 2. Terms
 
+The core language — terms, commands, declarations, queries, and records — is summarized in ASDL in [core.asdl](core.asdl).
+
 ### 2.1 Names and levels
 
 A `Name` is a package path and a list of parts, such as `"std/prelude".Nat.Succ` (spec §8.9). Names are compared by value.
