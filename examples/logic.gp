@@ -28,7 +28,7 @@ theorem ImpTrans(hpq P -> Q, hqr Q -> R) P -> R {
 }
 
 // !P unfolds to P -> False.
-theorem NotNot(hp P) !!P {
+theorem NotNotOf(hp P) !!P {
 	intro hnp
 	exact hnp(hp)
 }

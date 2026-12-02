@@ -137,9 +137,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files prove propositional tautologies, chains of listed lemmas, and goals that mix logic with arithmetic, and the failure is tested.
 
 ## T10. The examples as one package
-- [ ] Resolve the clashes between examples and the prelude or each other: `Symm` in examples/eq.gp, and `NotNot` in examples/logic.gp and examples/tactics.gp.
-- [ ] Fix what else keeps `goproof check examples` from passing. Only `sorry` warnings may remain.
-- [ ] Add a test in `cmd/goproof` that checks `examples` as one package.
+- [x] Resolve the clashes between examples and the prelude or each other: `Symm` in examples/eq.gp, and `NotNot` in examples/logic.gp and examples/tactics.gp.
+- [x] Fix what else keeps `goproof check examples` from passing. Only `sorry` warnings may remain.
+- [x] Add a test in `cmd/goproof` that checks `examples` as one package.
 - Done when: the test passes, and the examples are formatted.
 
 ## T11. Tests

@@ -21,13 +21,13 @@ theorem EqSubst(p func(A) Prop, h a == b, ha p(a)) p(b) {
 	exact ha
 }
 
-// A theorem with a receiver: h.Symm() proves b == a.
-theorem (h a == b) Symm() b == a {
+// A theorem with a receiver: h.Flip() proves b == a.
+theorem (h a == b) Flip() b == a {
 	exact EqSymm(h)
 }
 
 theorem UseSymm(h a == b) b == a {
-	exact h.Symm()
+	exact h.Flip()
 }
 
 // Proof irrelevance holds definitionally.
