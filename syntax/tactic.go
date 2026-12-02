@@ -2,6 +2,8 @@ package syntax
 
 // Tactics (spec §7).
 
+import "slices"
+
 // tacticBlock parses "{ tactics }".
 func (p *parser) tacticBlock() *TacticBlock {
 	pos := p.pos
@@ -37,9 +39,9 @@ func (p *parser) tacticSeq(stop ...Token) []Tactic {
 var TacticNames = []string{
 	"all", "apply", "assumption", "auto", "calc", "cases", "clear", "constructor",
 	"contradiction", "decide", "exact", "exfalso", "funext", "generalize",
-	"induction", "injection", "intro", "left", "omega", "rename", "revert",
-	"rewrite", "rfl", "right", "show", "simp", "specialize", "subst", "trace",
-	"try", "unfold",
+	"induction", "injection", "intro", "left", "linarith", "omega", "rename",
+	"revert", "rewrite", "rfl", "right", "ring", "show", "simp", "simp?",
+	"specialize", "subst", "trace", "try", "unfold",
 }
 
 // tactic parses one tactic. Tactic names are identifiers, recognized only
@@ -114,8 +116,20 @@ func (p *parser) tactic() Tactic {
 		return &Decide{p.span(pos)}
 	case "omega":
 		return &Omega{p.span(pos)}
+	case "ring":
+		return &Ring{p.span(pos)}
+	case "linarith":
+		t := &Linarith{}
+		if !p.atTacticEnd() {
+			t.Facts = p.exprList()
+		}
+		t.Span = p.span(pos)
+		return t
 	case "auto":
 		t := &Auto{}
+		if p.tok == LPAREN && p.peek2(IDENT, COLON) {
+			t.Options = p.autoOptions()
+		}
 		if !p.atTacticEnd() {
 			t.Lemmas = p.exprList()
 		}
@@ -186,14 +200,28 @@ func (p *parser) tactic() Tactic {
 		return t
 	case "trace":
 		return &Trace{p.span(pos)}
-	case "simp":
-		t := &Simp{}
+	case "simp", "simp?":
+		t := &Simp{Suggest: name == "simp?"}
 		if p.word("only") {
 			p.next()
 			t.Only = true
 		}
 		if !p.atTacticEnd() && !p.word("at") {
-			t.Lemmas = p.exprList()
+			for {
+				if p.tok == MUL {
+					if t.Star.IsValid() {
+						p.errorf(p.pos, "* given twice in simp")
+					}
+					t.Star = p.pos
+					p.endsLine()
+					p.next()
+				} else {
+					t.Lemmas = append(t.Lemmas, p.expr())
+				}
+				if !p.got(COMMA) {
+					break
+				}
+			}
 		}
 		t.At = p.location()
 		t.Span = p.span(pos)
@@ -292,6 +320,48 @@ func (p *parser) rewriteRule() *RewriteRule {
 	r.Rule = p.expr()
 	r.Span = p.span(pos)
 	return r
+}
+
+// peek2 reports whether the two tokens after the current one are a and b.
+func (p *parser) peek2(a, b Token) bool {
+	s := p.lookahead()
+	scan := func() Token {
+		for {
+			if _, tok, _ := s.Scan(); tok != COMMENT {
+				return tok
+			}
+		}
+	}
+	return scan() == a && scan() == b
+}
+
+// autoOptions parses "(key: value, …)" after auto (§7.8).
+func (p *parser) autoOptions() []*AutoOption {
+	var opts []*AutoOption
+	p.nested(func() {
+		p.expect(LPAREN)
+		for p.tok != RPAREN {
+			pos := p.pos
+			o := &AutoOption{Key: p.ident()}
+			if !slices.Contains(AutoOptions, o.Key.Name) {
+				p.errorf(o.Key.Pos(), "unknown option %s of auto", o.Key.Name)
+			}
+			for _, prev := range opts {
+				if prev.Key.Name == o.Key.Name {
+					p.errorf(o.Key.Pos(), "option %s of auto given twice", o.Key.Name)
+				}
+			}
+			p.expect(COLON)
+			o.Value = p.expr()
+			o.Span = p.span(pos)
+			opts = append(opts, o)
+			if !p.got(COMMA) {
+				break
+			}
+		}
+		p.expectClosing(RPAREN, "options of auto")
+	})
+	return opts
 }
 
 // expectWord consumes the word w, recognized by position (§7.2).

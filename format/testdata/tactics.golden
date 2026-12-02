@@ -25,3 +25,12 @@ theorem I(x Nat) P {
 		simp h
 	}
 }
+
+// The automation of M17.
+theorem A(x Nat) P {
+	simp? only *, f at h
+	simp *
+	ring
+	linarith h1, h2
+	auto(depth: 8) f
+}

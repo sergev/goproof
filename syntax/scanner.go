@@ -106,6 +106,10 @@ scanAgain:
 	switch ch := s.ch; {
 	case isLetter(ch) || isForeignLetter(ch):
 		lit = s.scanIdentifier()
+		if lit == "simp" && s.ch == '?' { // the tactic simp? (§4.6)
+			s.next()
+			lit = "simp?"
+		}
 		tok = Lookup(lit)
 		if tok == IDENT {
 			s.checkScripts(off, lit)

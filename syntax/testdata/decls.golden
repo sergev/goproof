@@ -420,6 +420,7 @@ SourceFile @1:1-70:1
         Body: TacticBlock @57:44-57:52
           Tactics:
             - Simp @57:46-57:50
+                Star: 0:0
     - TheoremDecl @59:1-59:44
         Name: LitSel @59:9
         Sig: Signature

@@ -176,6 +176,10 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		e.omegaTactic(st, t.Pos())
 	case *syntax.Auto:
 		e.autoTactic(st, t)
+	case *syntax.Ring:
+		e.tfail(st, t.Pos(), "ring is not implemented yet")
+	case *syntax.Linarith:
+		e.tfail(st, t.Pos(), "linarith is not implemented yet")
 	case *syntax.Clear:
 		e.clearTactic(st, t)
 	case *syntax.Rename:

@@ -28,8 +28,10 @@ func TestVSCodeGrammar(t *testing.T) {
 	if g.ScopeName != "source.goproof" {
 		t.Errorf("scope %q", g.ScopeName)
 	}
+	// simp? is matched by a suffix after simp.
+	const suffix = `(?:(?<=simp)\?)?`
 	words := func(rule string) []string {
-		m := regexp.MustCompile(`^\\b\(([a-zA-Z|]+)\)\\b$`).FindStringSubmatch(g.Repository[rule].Match)
+		m := regexp.MustCompile(`^\\b\(([a-zA-Z|]+)\)\\b$`).FindStringSubmatch(strings.TrimSuffix(g.Repository[rule].Match, suffix))
 		if m == nil {
 			t.Fatalf("rule %s: match %q is not a list of words", rule, g.Repository[rule].Match)
 		}
@@ -41,6 +43,9 @@ func TestVSCodeGrammar(t *testing.T) {
 		t.Errorf("keywords of the grammar:\n%v\nof the parser:\n%v", kws, Keywords())
 	}
 	tactics := words("tactics")
+	if strings.HasSuffix(g.Repository["tactics"].Match, suffix) {
+		tactics = append(tactics, "simp?")
+	}
 	slices.Sort(tactics)
 	if !slices.Equal(tactics, TacticNames) {
 		t.Errorf("tactics of the grammar:\n%v\nof the parser:\n%v", tactics, TacticNames)

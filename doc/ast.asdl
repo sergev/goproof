@@ -233,14 +233,20 @@ module AST {
            | Try(TacticBlock block, Tactic? orElse) -- orElse is Try or Focus
            | For(TacticBlock block)
            | All(TacticBlock block)
-           | Simp(bool only, Expr* lemmas, Location? at)  -- §7.8
+           | Simp(bool suggest, bool only, Pos star, Expr* lemmas,
+                  Location? at)                     -- simp? only *, f at h (§7.8)
            | Decide
            | Omega
-           | Auto(Expr* lemmas)                     -- auto, auto f, g
+           | Ring
+           | Linarith(Expr* facts)                  -- linarith h1, h2
+           | Auto(AutoOption* options, Expr* lemmas)  -- auto(depth: 8) f, g
            attributes (Pos pos, Pos end)
 
     RewriteRule = (bool reverse, Expr rule)         -- h, or <-h
                   attributes (Pos pos, Pos end)
+
+    AutoOption = (Ident key, Expr value)            -- depth: 8
+                 attributes (Pos pos, Pos end)
 
     -- at *, or at h1, |- (§7.8)
     Location = (bool all, LocationItem* items)

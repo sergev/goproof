@@ -597,8 +597,27 @@ func (p *printer) tactic(t syntax.Tactic) {
 		p.write("decide")
 	case *syntax.Omega:
 		p.write("omega")
+	case *syntax.Ring:
+		p.write("ring")
+	case *syntax.Linarith:
+		p.write("linarith")
+		if t.Facts != nil {
+			p.write(" ")
+			p.exprs(t.Facts, 1)
+		}
 	case *syntax.Auto:
 		p.write("auto")
+		if t.Options != nil {
+			p.write("(")
+			for i, o := range t.Options {
+				if i > 0 {
+					p.write(", ")
+				}
+				p.write(o.Key.Name + ": ")
+				p.expr(o.Value)
+			}
+			p.write(")")
+		}
 		if t.Lemmas != nil {
 			p.write(" ")
 			p.exprs(t.Lemmas, 1)
@@ -661,8 +680,17 @@ func (p *printer) tactic(t syntax.Tactic) {
 		p.write("trace")
 	case *syntax.Simp:
 		p.write("simp")
+		if t.Suggest {
+			p.write("?")
+		}
 		if t.Only {
 			p.write(" only")
+		}
+		if t.Star.IsValid() {
+			p.write(" *")
+			if t.Lemmas != nil {
+				p.write(",")
+			}
 		}
 		if t.Lemmas != nil {
 			p.write(" ")

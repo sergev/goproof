@@ -543,6 +543,12 @@ func (s *simpRun) propCongr(p *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 
 // simpTactic runs simp at its locations.
 func (e *elab) simpTactic(st *proofState, t *syntax.Simp) {
+	switch {
+	case t.Suggest:
+		e.tfail(st, t.Pos(), "simp? is not implemented yet")
+	case t.Star.IsValid():
+		e.tfail(st, t.Star, "simp * is not implemented yet")
+	}
 	ok := e.atLocations(st, t.At, ruleNames(t.Lemmas), func(id *syntax.Ident) {
 		if id == nil {
 			e.simpTarget(st, t)

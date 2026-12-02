@@ -139,19 +139,38 @@ func tacStr(t Tactic) string {
 		return "for {" + tstr(t.Block.Tactics) + "}"
 	case *All:
 		return "all {" + tstr(t.Block.Tactics) + "}"
+	case *Linarith:
+		return strings.TrimSpace("linarith " + exprs(t.Facts))
 	case *Auto:
 		s := "auto"
+		if t.Options != nil {
+			var os []string
+			for _, o := range t.Options {
+				os = append(os, o.Key.Name+": "+str(o.Value))
+			}
+			s += "(" + strings.Join(os, ", ") + ")"
+		}
 		if t.Lemmas != nil {
 			s += " " + exprs(t.Lemmas)
 		}
 		return s
 	case *Simp:
 		s := "simp"
+		if t.Suggest {
+			s += "?"
+		}
 		if t.Only {
 			s += " only"
 		}
-		if t.Lemmas != nil {
-			s += " " + exprs(t.Lemmas)
+		var items []string
+		if t.Star.IsValid() {
+			items = append(items, "*")
+		}
+		for _, x := range t.Lemmas {
+			items = append(items, str(x))
+		}
+		if items != nil {
+			s += " " + strings.Join(items, ", ")
 		}
 		return s + at(t.At)
 	}
@@ -199,6 +218,19 @@ func TestTactics(t *testing.T) {
 		{"simp only f at h", "simp only f at h"},
 		{"auto", "auto"},
 		{"auto f, h", "auto f, h"},
+		// M17 (§7.8).
+		{"simp *", "simp *"},
+		{"simp *, h", "simp *, h"},
+		{"simp f, * at h", "simp *, f at h"},
+		{"simp only *\nrfl", "simp only *; rfl"},
+		{"simp?", "simp?"},
+		{"simp? only f at *", "simp? only f at *"},
+		{"ring; linarith", "ring; linarith"},
+		{"linarith h1, Foo(h2)", "linarith h1, Foo(h2)"},
+		{"auto(depth: 8)", "auto(depth: 8)"},
+		{"auto(depth: 8,) f, g", "auto(depth: 8) f, g"},
+		{"auto (h)", "auto [h]"},
+		{"auto (f)(x), g", "auto [f](x), g"},
 		// Locations (§7.8).
 		{"simp at *", "simp at *"},
 		{"simp at h, |-", "simp at h, |-"},
@@ -275,6 +307,13 @@ func TestTacticErrors(t *testing.T) {
 		{"generalize f(x)", "1:12: generalize needs e == x, with a new name x"},
 		{"generalize x == f(y)", "1:12: generalize needs e == x, with a new name x"},
 		{"injection h as", "1:15: unexpected newline, expected name"},
+		{"simp *, *", "1:9: * given twice in simp"},
+		{"simp * f", "1:8: unexpected name f, expected newline or ; after tactic"},
+		{"simp f *", "2:1: unexpected }, expected expression"},
+		{"auto(width: 3)", "1:6: unknown option width of auto"},
+		{"auto(depth: 3, depth: 4)", "1:16: option depth of auto given twice"},
+		{"auto(depth 3)", "1:12: unexpected literal 3, expected )"},
+		{"simp ?", "1:6: invalid character U+003F '?'"},
 	}
 	for _, tt := range tests {
 		_, errs := parseTactics(tt.src)
@@ -311,9 +350,11 @@ func TestTacticNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := string(src[strings.Index(string(src), "\tname := p.lit\n"):])
-	for _, m := range regexp.MustCompile(`\n\tcase "([a-z]+)":`).FindAllStringSubmatch(body, -1) {
-		if !slices.Contains(TacticNames, m[1]) {
-			t.Errorf("tactic %s is not in TacticNames", m[1])
+	for _, m := range regexp.MustCompile(`\n\tcase ("[a-z?]+"(, "[a-z?]+")*):`).FindAllStringSubmatch(body, -1) {
+		for _, name := range strings.Split(m[1], ", ") {
+			if name = strings.Trim(name, `"`); !slices.Contains(TacticNames, name) {
+				t.Errorf("tactic %s is not in TacticNames", name)
+			}
 		}
 	}
 }

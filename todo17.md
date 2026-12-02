@@ -51,12 +51,6 @@ Design decisions, settled in the spec by T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T2. Syntax
-- [ ] The parser and the AST, with `doc/ast.asdl`: `simp *` among the items of `simp`, `simp?`, `ring`, `linarith`, and `auto(depth: n)` with its keyed options. The formatter prints them.
-- [ ] Golden tests in `syntax/testdata` and `format/testdata`; errors for an unknown option of `auto` and a misplaced `*`.
-- [ ] `syntax.TacticNames` and the VS Code grammar, which `TestVSCodeGrammar` compares.
-- Done when: the new forms parse, format, and round-trip, and the elaborator reports them as not implemented yet.
-
 ## T3. simp under binders
 - [ ] The prelude: `ForallCongr`, `ExistsCongr`, and the lemmas that `simp` needs to rewrite a `forall` or `exists` whose body became `True` or `False`, as `ExistsFalse`.
 - [ ] `tactic_simp.go`: rewrite propositions under `forall` and `exists`, with the bound variable as a local, and terms under `func` literals through `Funext`. Hypotheses of the body, as in `forall(n Nat) n > 0 -> …`, serve the conditional rules inside.

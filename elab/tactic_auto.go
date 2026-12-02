@@ -33,6 +33,9 @@ type autoRun struct {
 
 // autoTactic runs auto.
 func (e *elab) autoTactic(st *proofState, t *syntax.Auto) {
+	if t.Options != nil {
+		e.tfail(st, t.Options[0].Pos(), "options of auto are not implemented yet")
+	}
 	a := &autoRun{e: e, st: st, pos: t.Pos(), split: map[uint64]bool{}}
 	g := st.goals[0]
 	for _, x := range t.Lemmas {

@@ -117,7 +117,7 @@
     },
     "tactics": {
       "name": "support.function.tactic.goproof",
-      "match": "\\b(all|apply|assumption|auto|calc|cases|clear|constructor|contradiction|decide|exact|exfalso|funext|generalize|induction|injection|intro|left|omega|rename|revert|rewrite|rfl|right|show|simp|specialize|subst|trace|try|unfold)\\b"
+      "match": "\\b(all|apply|assumption|auto|calc|cases|clear|constructor|contradiction|decide|exact|exfalso|funext|generalize|induction|injection|intro|left|linarith|omega|rename|revert|rewrite|rfl|right|ring|show|simp|specialize|subst|trace|try|unfold)\\b(?:(?<=simp)\\?)?"
     },
     "operators": {
       "name": "keyword.operator.goproof",

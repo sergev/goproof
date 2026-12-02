@@ -1,4 +1,4 @@
-SourceFile @1:1-58:1
+SourceFile @1:1-65:1
   Filename: "testdata/tactics.gp"
   Package: 1:1
   Name: tactics @1:9
@@ -81,6 +81,7 @@ SourceFile @1:1-58:1
                         Name: h @8:27
             - Simp @9:2-9:20
                 Only: true
+                Star: 0:0
                 Lemmas:
                   - Name @9:12-9:15
                       Name: "add"
@@ -381,6 +382,7 @@ SourceFile @1:1-58:1
                   - b @49:12
             - Trace @50:2-50:7
             - Simp @51:2-51:11
+                Star: 0:0
                 At: Location @51:7-51:11
                   All: true
             - Rewrite @52:2-52:21
@@ -422,6 +424,56 @@ SourceFile @1:1-58:1
                         Colon: 55:18
                         Body:
                           - Omega @55:20-55:25
+    - TheoremDecl @60:1-64:2
+        Doc: CommentGroup @59:1-59:33
+          List:
+            - Comment @59:1-59:33
+                Text: "// The automation of M17 (§7.8)."
+        Name: A @60:9
+        Sig: Signature
+          Rbrack: 0:0
+          Explicit:
+            - ParamDecl
+                Names:
+                  - x @60:11
+                Type: Name @60:13-60:16
+                  Name: "Nat"
+          Rparen: 60:16
+        Statement: Name @60:18-60:19
+          Name: "P"
+        Body: TacticBlock @60:20-64:2
+          Tactics:
+            - Simp @61:2-61:22
+                Suggest: true
+                Only: true
+                Star: 61:13
+                Lemmas:
+                  - Name @61:16-61:17
+                      Name: "f"
+                At: Location @61:18-61:22
+                  Items:
+                    - LocationItem @61:21-61:22
+                        Name: h @61:21
+            - Ring @62:2-62:6
+            - Linarith @62:8-62:16
+            - Linarith @62:18-62:33
+                Facts:
+                  - Name @62:27-62:29
+                      Name: "h1"
+                  - Name @62:31-62:33
+                      Name: "h2"
+            - Auto @63:2-63:21
+                Options:
+                  - AutoOption @63:7-63:15
+                      Key: depth @63:7
+                      Value: IntLit @63:14-63:15
+                        Text: "8"
+                        Value: 8
+                Lemmas:
+                  - Name @63:17-63:18
+                      Name: "f"
+                  - Name @63:20-63:21
+                      Name: "g"
   Comments:
     - CommentGroup @31:1-31:49
         List:
@@ -431,3 +483,7 @@ SourceFile @1:1-58:1
         List:
           - Comment @41:1-41:57
               Text: "// The tactics of M14 (§7.4, §7.5) and locations (§7.8)."
+    - CommentGroup @59:1-59:33
+        List:
+          - Comment @59:1-59:33
+              Text: "// The automation of M17 (§7.8)."

@@ -905,20 +905,43 @@ type (
 		Span
 		Block *TacticBlock
 	}
+	// Simp is "simp", "simp?", with "only", "*", lemmas, and a location
+	// (§7.8). Star is the position of "*", which the formatter prints
+	// first.
 	Simp struct {
 		Span
-		Only   bool
-		Lemmas []Expr
-		At     *Location // or nil
+		Suggest bool // simp?
+		Only    bool
+		Star    Pos // or NoPos
+		Lemmas  []Expr
+		At      *Location // or nil
 	}
 	Decide struct{ Span }
 	Omega  struct{ Span }
-	// Auto is "auto" or "auto f, g": a search (§7.8).
+	Ring   struct{ Span }
+	// Linarith is "linarith" or "linarith h1, h2" (§7.8).
+	Linarith struct {
+		Span
+		Facts []Expr
+	}
+	// Auto is "auto", "auto f, g", or "auto(depth: 8) f, g": a search
+	// (§7.8).
 	Auto struct {
 		Span
-		Lemmas []Expr
+		Options []*AutoOption
+		Lemmas  []Expr
 	}
 )
+
+// AutoOption is an option of auto: "depth: 8".
+type AutoOption struct {
+	Span
+	Key   *Ident
+	Value Expr
+}
+
+// AutoOptions are the keys of auto's options.
+var AutoOptions = []string{"depth"}
 
 func (*Local) tactic()         {}
 func (*Intro) tactic()         {}
@@ -956,6 +979,8 @@ func (*All) tactic()           {}
 func (*Simp) tactic()          {}
 func (*Decide) tactic()        {}
 func (*Omega) tactic()         {}
+func (*Ring) tactic()          {}
+func (*Linarith) tactic()      {}
 func (*Auto) tactic()          {}
 
 // RewriteRule is "rule" or "<-rule".

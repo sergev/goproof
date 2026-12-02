@@ -55,3 +55,10 @@ theorem m14(x Nat) P {
 	case step(n, ih): omega
 	}
 }
+
+// The automation of M17 (§7.8).
+theorem A(x Nat) P {
+	simp? only *, f at h
+	ring; linarith; linarith h1, h2
+	auto(depth: 8) f, g
+}
