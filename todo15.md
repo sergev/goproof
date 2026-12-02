@@ -42,11 +42,6 @@ Design decisions, in the spec since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T2. Library guide
-- [ ] `std/README.md`: what goes in the prelude and what in packages; one package per topic; naming of functions, theorems, and their receivers; `@simp` on statements that rewrite towards a simpler form; the axioms each package may use; and how to test a package.
-- [ ] Check the existing `std/` against it, and rename what does not follow, with the examples that use it.
-- Done when: the guide is written, and `goproof check std/...` and the examples pass.
-
 ## T3. Data types
 - [ ] `std/option`: `Option[A]` with `None` and `Some`, `Map`, `Bind`, `GetD`, `IsSome`, and their lemmas.
 - [ ] `std/sum`: `Sum[A, B]` with `Inl` and `Inr`, `Elim`, `Swap`, and lemmas. `std/subtype`: `Subtype[A, p]`, with `Val` and `Property`, and extensionality.
