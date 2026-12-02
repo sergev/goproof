@@ -20,6 +20,7 @@ import (
 var documents = []string{
 	"../../doc/Language_Specification.md",
 	"../../doc/Tutorial.md",
+	"../../doc/Terminology.md",
 }
 
 // A specBlock is a ```go block of a document, with the package

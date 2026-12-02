@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="410" viewBox="0 0 940 410">
+<rect width="940" height="410" fill="white"/>
+<rect x="10" y="10" width="190" height="36" fill="#f5f5f5" stroke="#999999" stroke-width="1.2" rx="3"/>
+<text x="105" y="33.95" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle" font-weight="bold">logic</text>
+<rect x="210" y="10" width="210" height="36" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2" rx="3"/>
+<text x="315" y="33.95" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle" font-weight="bold">proposition</text>
+<rect x="430" y="10" width="500" height="36" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2" rx="3"/>
+<text x="680" y="33.95" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#333333" text-anchor="middle" font-weight="bold">a proof of it is</text>
+<rect x="10" y="60" width="920" height="34" fill="#f2f2f2" stroke="none" stroke-width="1"/>
+<text x="20" y="83" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">A implies B</text>
+<text x="220" y="83" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">A -&gt; B</text>
+<text x="440" y="83" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="start">a function from proofs of A to proofs of B</text>
+<text x="20" y="117" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">A and B</text>
+<text x="220" y="117" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">A &amp;&amp; B</text>
+<text x="440" y="117" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="start">a pair: a proof of A and a proof of B</text>
+<rect x="10" y="128" width="920" height="34" fill="#f2f2f2" stroke="none" stroke-width="1"/>
+<text x="20" y="151" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">A or B</text>
+<text x="220" y="151" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">A || B</text>
+<text x="440" y="151" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="start">a tagged union: Inl(a) or Inr(b)</text>
+<text x="20" y="185" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">not A</text>
+<text x="220" y="185" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">!A</text>
+<text x="440" y="185" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="start">a function A -&gt; False</text>
+<rect x="10" y="196" width="920" height="34" fill="#f2f2f2" stroke="none" stroke-width="1"/>
+<text x="20" y="219" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">false</text>
+<text x="220" y="219" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">False</text>
+<text x="440" y="219" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="start">a type with no constructors: no proof</text>
+<text x="20" y="253" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">true</text>
+<text x="220" y="253" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">True</text>
+<text x="440" y="253" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="start">a type with one constructor, True.Intro</text>
+<rect x="10" y="264" width="920" height="34" fill="#f2f2f2" stroke="none" stroke-width="1"/>
+<text x="20" y="287" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">for every x, P(x)</text>
+<text x="220" y="287" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">forall(x T) P(x)</text>
+<text x="440" y="287" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="start">a dependent function: x to a proof of P(x)</text>
+<text x="20" y="321" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">some x has P(x)</text>
+<text x="220" y="321" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">exists(x T) P(x)</text>
+<text x="440" y="321" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="start">a dependent pair: a witness and a proof</text>
+<rect x="10" y="332" width="920" height="34" fill="#f2f2f2" stroke="none" stroke-width="1"/>
+<text x="20" y="355" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">A if and only if B</text>
+<text x="220" y="355" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">A &lt;-&gt; B</text>
+<text x="440" y="355" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="start">a pair of functions, mp and mpr</text>
+<text x="20" y="389" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#808080" text-anchor="start">a equals b</text>
+<text x="220" y="389" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16.15" fill="#333333" text-anchor="start">a == b</text>
+<text x="440" y="389" font-family="Helvetica, Arial, sans-serif" font-size="16.15" fill="#333333" text-anchor="start">Eq.Refl(a), so a and b must be the same</text>
+</svg>
