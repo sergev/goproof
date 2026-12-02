@@ -8,7 +8,7 @@ The elaborator turns the syntax tree of a package into core terms, and adds them
 
 - resolves names, imports, methods, and selectors;
 - infers implicit arguments and universe levels, by unification;
-- finds instances of classes, and inserts coercions;
+- finds instances of classes, and inserts coercions in conversions;
 - translates operators, literals, `if`, and `switch`;
 - compiles recursion into eliminators;
 - runs tactics;

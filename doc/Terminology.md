@@ -344,9 +344,9 @@ A closed term means the same in every context: `2 + 2`, `func(x Nat) { x }`. A t
 
 ### Coercion
 
-An automatic conversion from one type to another, as from `Nat` to `Int` (§5.6).
+A conversion from one type to another, as from `Nat` to `Int`, inserted by a conversion `T(e)` (§5.6).
 
-Go has no implicit conversions. Goproof has those declared by instances of the class `Coe[S, T]`; the prelude declares one, from `Nat` to `Int`. A conversion `T(e)`, where `e` has type `S`, inserts `Coe.coe(e)` when `S` and `T` differ:
+The coercions are those declared by instances of the class `Coe[S, T]`; the prelude declares one, from `Nat` to `Int`. A conversion `T(e)`, where `e` has type `S`, inserts `Coe.coe(e)` when `S` and `T` differ. As in Go, conversions are explicit: using a `Nat` where an `Int` is expected, without `Int(…)`, is a type mismatch. So a statement shows where each coercion applies, which matters: `Int(a - b)` subtracts natural numbers, truncating at `0`, while `Int(a) - Int(b)` subtracts integers.
 
 ```go
 func neg(n Nat) Int { -Int(n) }

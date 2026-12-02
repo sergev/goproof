@@ -409,7 +409,7 @@ Nat(5)              // the literal 5 at Nat
 
 The elaborator tells conversion from application by the type of `T`: a universe makes a conversion, which takes one argument; a function type makes an application.
 
-**Coercions.** Where a term of type `S` is used at type `T`, and they do not unify, the elaborator inserts `Coe.coe(e)` through an instance of `Coe[S, T]` (§6.13). The prelude coerces `Nat` to `Int`.
+**Coercions.** In a conversion `T(e)`, where `e` has type `S` and `S` does not unify with `T`, the elaborator inserts `Coe.coe(e)` through an instance of `Coe[S, T]` (§6.13). The prelude coerces `Nat` to `Int`. As in Go, conversions are explicit: a coercion is inserted only by a conversion, never where a term is merely used at another type, so the reader sees where each one is applied. `Int(a - b)` subtracts natural numbers, truncating, and `Int(a) - Int(b)` subtracts integers.
 
 ### 5.7 Operators
 
@@ -2087,6 +2087,7 @@ The examples in `examples/testdata/errors/` show the diagnostics for each kind o
 
 - The syntax is Go's, with a fixed set of operators and no user notation or macros. List literals are `{a, b}`, not `[a, b]` (§5.9).
 - Every variable is declared; there are no auto-bound implicits (§5.3). `var` replaces `variable`.
+- There are no implicit coercions: a coercion is inserted only by a conversion `T(e)` (§5.6).
 - Declarations may appear in any order; mutual recursion is found from references (§6.2).
 - Theorems unfold only to compute, in ι-reduction (§8.3).
 - Instances are ordered by priority, specificity, and package dependencies, never by source position (§6.8).
