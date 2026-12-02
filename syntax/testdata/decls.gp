@@ -63,3 +63,7 @@ theorem LitEnd(p Point) p == Point{0, 0} -> p.x == 0 { intro h; rewrite h }
 theorem LitAnon(xs List[Nat]) xs == {} || xs != {} { auto }
 
 theorem LitBody(p Point) p.x == p.x { rfl } // comment
+
+func litMeasure(m, n Nat) Nat decreasing {m, n} { 0 }
+
+func litMeasureProof(m, n Nat) Nat decreasing Pair{m, n} proof { omega } { 0 }

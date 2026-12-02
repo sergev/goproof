@@ -33,7 +33,7 @@ func two(n Nat) Nat { one(n) } // ERROR "two needs a decreasing clause"
 // The measures of mutually recursive declarations have the same type.
 func three(n Nat) Nat decreasing n { four(n, n) }
 
-func four(m, n Nat) Nat decreasing ({m, n}) { three(n) } // ERROR "the same type"
+func four(m, n Nat) Nat decreasing {m, n} { three(n) } // ERROR "the same type"
 
 // The explicit proof fails: k < k + 1 does not compute.
 func g(n Nat) Nat decreasing n proof { exact Eq.Refl } {

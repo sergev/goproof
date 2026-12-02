@@ -42,7 +42,7 @@ func even(n Nat) Bool decreasing n {
 	}
 }
 
-func odd(m, n Nat) Bool decreasing ({m, n}) { // ERROR "the same type"
+func odd(m, n Nat) Bool decreasing {m, n} { // ERROR "the same type"
 	switch n {
 	case Zero:    false
 	case Succ(k): even(k)

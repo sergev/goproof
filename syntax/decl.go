@@ -279,7 +279,7 @@ func (p *parser) theoremDecl() *TheoremDecl {
 	}
 	d.Name = p.ident()
 	d.Sig = p.signature()
-	p.litHeader(stmtLits, func() { d.Statement = p.expr() })
+	p.litHeader(bodyLits, func() { d.Statement = p.expr() })
 	d.Decreasing = p.decreasing()
 	if p.tok != LBRACE {
 		p.missingBody()
@@ -302,7 +302,8 @@ func (p *parser) decreasing() *Decreasing {
 	}
 	pos := p.pos
 	p.next()
-	d := &Decreasing{Measure: p.headerExpr()}
+	d := &Decreasing{}
+	p.litHeader(bodyLits, func() { d.Measure = p.expr() })
 	if p.got(PROOF) {
 		d.Proof = p.tacticBlock()
 	}
@@ -474,8 +475,8 @@ func (p *parser) peek() Token {
 
 // isLit reports whether the braces at the current token, in a header
 // context, are a composite literal rather than the block after it:
-//   - in a theorem statement, the body ends a line, and a literal is
-//     followed by more of the statement;
+//   - in a theorem statement or a measure, the body ends a line, and a
+//     literal is followed by more of the header;
 //   - in if, the block is followed by else;
 //   - in switch and cases, the block holds clauses.
 func (p *parser) isLit() bool {
@@ -510,9 +511,9 @@ func (p *parser) isLit() bool {
 	switch next := scan(); p.lits {
 	case ifLits:
 		return next != ELSE
-	default: // a theorem statement, or {} in switch or cases
+	default: // before a body, or {} in switch or cases
 		switch next {
-		case PERIOD, LBRACK, LBRACE, COMMA, DECREASING:
+		case PERIOD, LBRACK, LBRACE, COMMA, DECREASING, PROOF:
 			return true
 		}
 		return next.Precedence() >= 0

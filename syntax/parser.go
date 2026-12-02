@@ -234,7 +234,7 @@ type litHeader int
 
 const (
 	noLits     litHeader = iota
-	stmtLits             // a theorem statement
+	bodyLits             // a theorem statement or a measure, before a body
 	ifLits               // the condition of if
 	switchLits           // the scrutinees of switch
 	casesLits            // the scrutinee of cases

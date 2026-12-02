@@ -12,7 +12,7 @@ func half(n Nat) Nat decreasing n {
 
 // A lexicographic measure. It is parenthesized because the measure is a
 // header context.
-func ack(m, n Nat) Nat decreasing ({m, n}) {
+func ack(m, n Nat) Nat decreasing {m, n} {
 	switch m, n {
 	case Zero, _:          n + 1
 	case Succ(i), Zero:    ack(i, 1)
