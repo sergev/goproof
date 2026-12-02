@@ -299,7 +299,7 @@ func (e *elab) runClauses(st *proofState, block *syntax.CaseBlock, clauses []*ca
 		}
 		st.goals = slices.Delete(st.goals, i, i+1)
 		sub := &proofState{goals: []*goal{cc.goal}}
-		e.tactics(sub, cc.tactics)
+		e.runRecorded(syntax.Span{From: cc.pos, To: cc.end}, sub, cc.tactics)
 		if len(sub.goals) > 0 && cc.branch != "" {
 			d := e.c.errorf(cc.branchEnd, "unsolved goals in %s", cc.branch)
 			e.noteGoals(d, cc.branchEnd, sub.goals)

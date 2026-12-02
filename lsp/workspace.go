@@ -34,9 +34,11 @@ type workspace struct {
 	quit chan struct{}
 	done chan struct{}
 
-	mu    sync.Mutex      // guards dirty and guard
-	dirty map[string]bool // paths of documents whose packages to check
-	guard *limit.Guard    // of the check running, or nil
+	mu    sync.Mutex               // guards what follows
+	dirty map[string]bool          // paths of documents whose packages to check
+	guard *limit.Guard             // of the check running, or nil
+	busy  bool                     // checks are scheduled or running
+	snaps map[string]*fileSnapshot // by path
 
 	// Owned by the worker goroutine.
 	fset      *syntax.FileSet
@@ -104,6 +106,7 @@ func (w *workspace) schedule(paths ...string) {
 	if w.guard != nil {
 		w.guard.Cancel()
 	}
+	w.busy = true
 	w.mu.Unlock()
 	select {
 	case w.wake <- struct{}{}:
@@ -158,6 +161,7 @@ func (w *workspace) checkDirty() {
 	defer func() {
 		w.mu.Lock()
 		w.guard = nil
+		w.busy = len(w.dirty) > 0
 		w.mu.Unlock()
 	}()
 
@@ -293,6 +297,7 @@ func (w *workspace) check(path string, overlay map[string][]byte, guard *limit.G
 		}
 		checked = append(checked, more...)
 		w.result = checkResult{diags, pkg, w.end()}
+		w.setSnapshots(snapshot(w.fset, p.Files, pkg.Info))
 	} else {
 		w.result = checkResult{diags, nil, w.end()}
 	}
@@ -390,7 +395,7 @@ func (w *workspace) elaborate(l *module.Loader, p *module.Package, diags *diag.L
 		w.stack = append(w.stack, &checkedPkg{path: q.Path, key: keys[q.Path], pkg: pkg, end: len(w.env.Records())})
 	}
 	c, _ := conf(p, io.Discard)
-	c.Prev = prev
+	c.Prev, c.Info = prev, &elab.Info{}
 	pkg := elab.Check(w.fset, p.Files, w.env, c, diags)
 	if canceled(guard) {
 		// The records checked so far, and the proofs of pkg, serve the

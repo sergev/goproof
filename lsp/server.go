@@ -50,6 +50,10 @@ type handler func(s *Server, params json.RawMessage) (any, error)
 // handlers are the methods the server implements.
 var handlers map[string]handler
 
+// async are the requests answered in a goroutine of their own: they may
+// wait for a check, which must not stop the reading of changes.
+var async = map[string]bool{"goproof/goals": true}
+
 func init() {
 	handlers = map[string]handler{
 		"initialize":                      (*Server).initialize,
@@ -62,6 +66,7 @@ func init() {
 		"textDocument/didClose":           (*Server).didClose,
 		"textDocument/didSave":            (*Server).didSave,
 		"workspace/didChangeWatchedFiles": (*Server).didChangeWatchedFiles,
+		"goproof/goals":                   (*Server).goals,
 	}
 }
 
@@ -167,12 +172,23 @@ func (s *Server) handle(body []byte) (exit bool) {
 		}
 		return false
 	}
+	if async[m.Method] && isRequest {
+		go s.answer(m, h)
+		return false
+	}
+	s.answer(m, h)
+	return false
+}
+
+// answer runs the handler of a message, and replies if it is a request.
+func (s *Server) answer(m message, h handler) {
+	isRequest := len(m.ID) > 0 && string(m.ID) != "null"
 	result, err := s.call(h, m.Params)
 	if !isRequest {
 		if err != nil {
 			s.log.Printf("%s: %v", m.Method, err)
 		}
-		return false
+		return
 	}
 	if err != nil {
 		var re *rpcError
@@ -180,10 +196,9 @@ func (s *Server) handle(body []byte) (exit bool) {
 			re = errorf(codeInternalError, "%v", err)
 		}
 		s.replyError(m.ID, re)
-		return false
+		return
 	}
 	s.reply(m.ID, result)
-	return false
 }
 
 // call runs a handler, turning a panic into an internal error: a bug in
@@ -418,6 +433,24 @@ func (s *Server) didChangeWatchedFiles(params json.RawMessage) (any, error) {
 	}
 	s.schedule(paths...)
 	return nil, nil
+}
+
+// workspace returns the workspace, or nil before initialize and after
+// shutdown.
+func (s *Server) workspace() *workspace {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.ws
+}
+
+// documentText returns the text of an open document.
+func (s *Server) documentText(uri string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if d := s.docs[uri]; d != nil {
+		return d.Text
+	}
+	return ""
 }
 
 // document returns the open document of uri, or nil.

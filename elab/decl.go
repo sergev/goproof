@@ -272,10 +272,12 @@ func (c *checker) defBody(m *member) bool {
 					e.pop(len(m.xs))
 					m.val = val
 					c.pkg.proofs[m.di.obj.KName] = key
+					c.reuseInfo(m.di)
 					return
 				}
 			}
 			body = e.proof(d.Body, m.r)
+			c.recordProof(m.di)
 		}
 		e.pop(len(m.xs))
 		ts := e.finish(e.piOver(m.binders, m.r), e.lamOver(m.binders, body))

@@ -42,6 +42,13 @@ func newDocument(uri string, version int, text string) *Document {
 	return d
 }
 
+// textDocument returns a document of text, for positions in it.
+func textDocument(text string) *Document {
+	d := &Document{}
+	d.setText(text)
+	return d
+}
+
 func (d *Document) setText(text string) {
 	d.Text = text
 	d.lines = append(d.lines[:0], 0)

@@ -112,26 +112,28 @@ Diagnostics are published per file, after the check of the package, for its file
 
 ### 7.1 Info records
 
-With `Config.Info` set, the elaborator records, for each declaration it elaborates:
-- each tactic, by its span, with the goals before and after it;
-- each name, by its span, with the object it denotes;
-- each elaborated subterm, by its span, with its type.
+With `Config.Info` set, the elaborator records in it (`elab/info.go`), for each declaration it elaborates:
+- each tactic it runs, by its span, with the goals before and after it;
+- the tactic block of each proof, and the clause of each case of `cases`, `induction`, and `if`, as tactics too;
+- each name, by its span, with the object it denotes, and each elaborated subterm, by its span, with its type (§8).
 
-The goals of a tactic are printed when it is recorded, since the tactics after it assign their metavariables. Each goal is printed as the notes of a tactic error print it (`noteTacticGoals`): its locals and its target. Types of names and subterms are printed when asked for, after the declaration is finished, when the metavariables in them are assigned.
+The goals of a tactic are printed when it is recorded, since the tactics after it assign their metavariables. Each goal is printed as the notes of a tactic error print it (`goalString`): its hypotheses, one per line, and its target after `|-`. A tactic that stopped with an error has no goals after it; one that reported an error and went on, as `exact` with an unknown name, is marked as failed too. A proof taken over from the previous check (§5) runs no tactics: its records are those of the previous check, moved to its new position.
 
-With `Config.Info` nil, nothing is recorded or printed, and the check costs what it did before.
+With `Config.Info` nil, nothing is recorded or printed, and the check costs what it did before. Recording costs little: `BenchmarkEdit` takes the same time with it.
 
 ### 7.2 Goals at a position
 
 The request `goproof/goals` takes a document and a position, and returns:
 
 ```json
-{"before": ["n m : Nat\nh : n < m\n⊢ n + 1 <= m"], "after": [], "range": {...}}
+{"before": ["n Nat\nm Nat\nh n < m\n|- n + 1 <= m"], "after": [], "failed": false, "range": {...}}
 ```
 
-`before` and `after` are the goals before and after the tactic at the position, one string per goal; `range` is the tactic's span. The tactic at a position is the innermost one whose span contains it. Between two tactics, it is the one that ends before the position, with its goals after. A block `{ … }`, `for`, `try`, and `if` count as tactics, so a position inside a block that has no tactic yet shows the block's goals. Outside a proof, the result is `null`.
+`before` and `after` are the goals before and after the tactic at the position, one string per goal; `range` is the tactic's span. The tactic at a position is the innermost one whose span contains it, ends included. In a block, at a position after one of its tactics and not in another, it is the last tactic before the position, whose goals after it are the state there. So a position inside a block or a case that has no tactic yet shows the goals of the block or case. Outside a proof, the result is `null`.
 
-A declaration with an error still has records for the tactics that ran. A tactic that failed has goals before it, and its error.
+A declaration with an error still has records for the tactics that ran.
+
+The worker keeps, for each file of the package checked, the text it checked and the spans of its tactics with their goals, in byte offsets. Requests read this snapshot, not the checker's state. A request about the proof state runs in a goroutine of its own, and waits up to two seconds for the checks scheduled, so that right after an edit it answers for the new text. If the text has changed since the snapshot, positions are mapped through the change: before and after the part that changed they move with the text, and in it they go to its start. A package with a syntax error keeps the snapshot of its last check.
 
 ## 8. Hover, definition, and completion
 

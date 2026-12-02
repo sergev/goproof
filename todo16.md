@@ -37,14 +37,6 @@ Design decisions, in `doc/Editor.md` since T1:
 
 Do the tasks in order. Each one ends with something tested.
 
-## T5. Proof state
-- [ ] `elab/`: `Config.Info`, with the tactic, name, and subterm records described above. Recording costs nothing when it is nil: check this with the benchmarks of `cmd/goproof`.
-- [ ] A proof taken over from the previous check (`elab/reuse.go`) runs no tactics: keep its records from the previous check, moved to its new position.
-- [ ] Goals are printed as the error notes print them (`noteTacticGoals`), one string per goal, with the locals and the target.
-- [ ] `goproof/goals`: the goals before and after the tactic at a position, or `null` outside a proof. A tactic block `{ … }`, `for`, and `try` count as tactics, so the cursor inside a block shows the block's goals.
-- [ ] Tests in `elab/`: golden files of the goals at each tactic of `elab/testdata/tactics.gp`, and in `lsp/`: the request at positions inside, between, and after tactics, and in a declaration with an error.
-- Done when: every tactic of `examples/` and `examples/exercises/` has goals before and after it, and no position inside a proof returns an error.
-
 ## T6. Hover and definition
 - [ ] Hover over a name: its kind, its full name, its type as `elab/print.go` prints it, and its doc comment. Over another subterm: its type. Over a tactic: the goals, as in the goal panel.
 - [ ] Positions in views: objects of cached packages keep their file and position, through `cache/`.

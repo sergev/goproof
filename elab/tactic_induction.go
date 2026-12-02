@@ -199,16 +199,16 @@ func (e *elab) inductionCases(st *proofState, t *syntax.Induction, clauses []*in
 		return
 	}
 	for _, cl := range clauses {
-		tactics, p := []syntax.Tactic(nil), t.Pos()
+		tactics, p, span := []syntax.Tactic(nil), t.Pos(), syntax.Span{}
 		if cl.written != nil {
-			tactics, p = cl.written.Body, cl.written.Ctor.Pos()
+			tactics, p, span = cl.written.Body, cl.written.Ctor.Pos(), syntax.Span{From: cl.written.Pos(), To: cl.written.End()}
 		} else {
-			tactics, p = def.Body, def.Pos()
+			tactics, p, span = def.Body, def.Pos(), syntax.Span{From: def.Pos(), To: def.End()}
 		}
 		i := slices.Index(st.goals, cl.goal)
 		st.goals = slices.Delete(st.goals, i, i+1)
 		sub := &proofState{goals: []*goal{cl.goal}}
-		e.tactics(sub, tactics)
+		e.runRecorded(span, sub, tactics)
 		if len(sub.goals) > 0 {
 			d := e.c.errorf(p, "unsolved goals in case %s", cl.ctor.Last())
 			e.noteGoals(d, p, sub.goals)

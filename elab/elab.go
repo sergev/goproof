@@ -45,6 +45,9 @@ type Config struct {
 	// did not change are put back instead of being checked again
 	// (doc/Editor.md §5).
 	Prev *Package
+	// Info, if set, collects the proof states at the tactics, for an
+	// editor (doc/Editor.md §7). The package keeps it.
+	Info *Info
 
 	builtins []kernel.Name // kernel declarations in the package block
 }
@@ -72,6 +75,8 @@ type Package struct {
 	// Interrupted is set if Config.Interrupt stopped the check: the
 	// package has the declarations checked until then.
 	Interrupted bool
+	// Info is Config.Info.
+	Info *Info
 
 	proofs map[kernel.Name]string // proofKey of the theorems proved without diagnostics
 
@@ -138,7 +143,7 @@ type declInfo struct {
 // adds their declarations to env. It reports problems to diags.
 func Check(fset *syntax.FileSet, files []*syntax.SourceFile, env *kernel.Env, conf *Config, diags *diag.List) (pkg *Package) {
 	c := &checker{fset: fset, files: files, env: env, conf: conf, diags: diags}
-	c.pkg = &Package{Scope: map[string]*Object{}, Nested: map[kernel.Name]*kernel.Expr{}, proofs: map[kernel.Name]string{}}
+	c.pkg = &Package{Scope: map[string]*Object{}, Nested: map[kernel.Name]*kernel.Expr{}, proofs: map[kernel.Name]string{}, Info: conf.Info}
 	if conf.Prev != nil {
 		_, c.reusing = env.Next()
 	}

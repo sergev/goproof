@@ -46,7 +46,7 @@ func (e *elab) newGoal(target *kernel.Expr, scope []binding, pos syntax.Pos) *go
 func (e *elab) proof(b *syntax.TacticBlock, target *kernel.Expr) *kernel.Expr {
 	g := e.newGoal(e.instantiate(target), e.scope, b.Pos())
 	st := &proofState{goals: []*goal{g}}
-	e.tactics(st, b.Tactics)
+	e.runRecorded(b.Span, st, b.Tactics)
 	if len(st.goals) > 0 {
 		d := e.c.errorf(b.End()-1, "unsolved goals")
 		e.noteGoals(d, b.End()-1, st.goals)
@@ -95,6 +95,16 @@ func (e *elab) tfail(st *proofState, pos syntax.Pos, format string, args ...any)
 // tactic runs one tactic on the proof state.
 func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 	defer e.c.at(t.Pos())()
+	if e.c.conf.Info != nil {
+		done := e.recordTactic(syntax.Span{From: t.Pos(), To: t.End()}, st)
+		defer func() {
+			if r := recover(); r != nil {
+				done(nil)
+				panic(r)
+			}
+			done(st)
+		}()
+	}
 	defer e.noteTacticGoals(slices.Clone(st.goals), e.c.diags.Len())
 	g := st.goals[0]
 	switch t := t.(type) {
