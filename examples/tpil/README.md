@@ -14,6 +14,7 @@ goproof check examples/tpil/...
 |:---|:---|
 | [props](props) | Propositions and Proofs, with all exercises |
 | [quant](quant) | Quantifiers and Equality, with all exercises |
+| [axioms](axioms) | Axioms and Computation, with the axioms of the standard library |
 | [classes](classes) | Type Classes |
 | [indtypes](indtypes) | Inductive Types, with all exercises (`inductive` is a keyword) |
 | [recursion](recursion) | Induction and Recursion, with all exercises |
@@ -65,3 +66,7 @@ These are the examples that are left out or written differently, because Goproof
 | `default` as a member name | `default` is a keyword | `Default` | — |
 | `CoeSort`, `CoeFun`, `CoeDep`, `Coe Bool Prop` | coercions are inserted only by conversions | `S.carrier`, `f.mor` | — |
 | `outParam`, `@[default_instance]`, `priority`, `local`/`scoped` instances, `ToString`, `OfNat` for user types, `Float` | — | left out; a named instance passed by key stands for a local one | — |
+| `rw [e.left]` with `e.left : p₁.1 = p₂.2` | **bug**: `rewrite` with a rule whose left side is a projection, as `p1.snd`, also matches the same projection of another value, `p2.snd`; the goal is wrong, and a finished proof is ill-typed, which the kernel rejects | chain the equations with `Trans` | — |
+| `{ refl := eqv.refl, symm := eqv.symm, … }` with `symm : ∀ {a b}, …` | a theorem with implicit parameters, given where a type with implicit binders is expected, is not instantiated to it | eta-expand: `func[x, y T](h …) { EqvSymm(h) }` | — |
+| `funext fun a => …` with a function literal in a statement | a function literal in a header context must be parenthesized (spec §5.12) | `(func(x A) { … }) == …` | — |
+| `open Classical` for `if` on any proposition | `std/classical` has no `Decidable` instance for every proposition | a local instance of priority 0 | M15 |
