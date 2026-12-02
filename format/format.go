@@ -235,7 +235,20 @@ func alwaysMultiLine(n syntax.Node) bool {
 func (p *printer) file(f *syntax.SourceFile) {
 	p.lineStart = true
 	p.linebreak(f.Package, false)
-	p.write("package " + f.Name.Name)
+	if p.commentsIn(f.Package, f.Name.Pos()) {
+		// Comments between the keyword and the name stay there, so
+		// that they keep their grouping.
+		p.write("package")
+		p.mark(f.Package)
+		p.flush(f.Name.Pos())
+		if b := p.buf.Bytes(); p.lineStart || p.pendingNL || b[len(b)-1] == ' ' {
+			p.write(f.Name.Name)
+		} else {
+			p.write(" " + f.Name.Name)
+		}
+	} else {
+		p.write("package " + f.Name.Name)
+	}
 	p.mark(f.Name.End())
 	for _, d := range f.Imports {
 		p.linebreak(d.Pos(), false)
