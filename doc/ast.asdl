@@ -42,7 +42,7 @@ module AST {
          | TypeDecl(Ident name, ParamDecl* params, TypeSpec spec)     -- §6.7
          | InstanceDecl(Ident name, ParamDecl* params, Expr type,
                         Pos lbrace, Element* members)                 -- §6.8
-         | Directive(Ident name, Expr? arg)         -- #check e (§6.11)
+         | Directive(Ident name, Expr? arg)         -- #check e (§6.11); arg nil if missing
          | BadDecl                                  -- skipped after an error
          attributes (Pos pos, Pos end, CommentGroup? doc, Attribute* attrs)
 
@@ -116,7 +116,7 @@ module AST {
          | Bracket(Expr x, Pos lbrack, TypeArg* args)  -- f[A], xs[i] (§5.6)
          | Call(Expr fun, Pos lparen, Expr* args)   -- f(a, b), T(e)
          | CompositeLit(Expr? type, Pos lbrace, Element* elems)
-                                                    -- Point{1, 2}, {h1, h2}
+                                                    -- Point{1, 2}, {h1, h2} (§5.9)
          | Unary(UnaryOp op, Expr x)                -- §5.7
          | Binary(BinaryOp op, Pos opPos, Expr x, Expr y)
          | FuncType(Signature sig, Expr result)     -- func(n Nat) P(n) (§5.3)
@@ -155,7 +155,7 @@ module AST {
 
     Element = (Ident? key, Expr value)              -- x: 1, or 1
 
-    Else = ElseIf(Expr if)                          -- else if …; an *If in Go
+    Else = ElseIf(Expr if)                          -- else if …; an If
          | ElseBlock(Block block)                   -- else { … }
 
     -- Blocks (§5.10). A case body of switch is a Block without braces.

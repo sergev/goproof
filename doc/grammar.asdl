@@ -28,8 +28,9 @@ module Grammar {
     -- [A Type](x, y Nat): bracket parameters are implicit (§5.3).
     Signature = (ParamDecl* implicit, ParamDecl* explicit)
 
-    -- x, y Nat, or Nat with no names. In brackets, u, v Level declares
-    -- level parameters: level is set, and there is no type (§5.2).
+    -- x, y Nat, or Nat with no names; a lone identifier is a name in
+    -- quantifiers and function literals (§5.3–§5.5). In brackets, u, v Level
+    -- declares level parameters: level is set, and there is no type (§5.2).
     ParamDecl = (identifier* names, Expr? type, bool level)
 
     -- Declarations (§6)
@@ -81,7 +82,7 @@ module Grammar {
          | Select(Expr x, identifier sel)           -- x.f (§5.1)
          | Bracket(Expr x, TypeArg* args)           -- f[A], xs[i] (§5.6)
          | Call(Expr fun, Expr* args)               -- f(a, b), T(e)
-         | CompositeLit(Expr? type, Element* elems) -- Point{1, 2}, {h1, h2}; type is a type name
+         | CompositeLit(Expr? type, Element* elems) -- Point{1, 2}, {h1, h2} (§5.9)
          | Unary(UnaryOp op, Expr x)                -- §5.7
          | Binary(BinaryOp op, Expr x, Expr y)
          | FuncType(Signature sig, Expr result)     -- func(n Nat) P(n) (§5.3)
@@ -92,8 +93,8 @@ module Grammar {
          | Switch(Expr* scrutinees, SwitchClause* clauses)
          | ProofExpr(TacticBlock block)             -- proof { } (§5.13)
 
-    Literal = IntLit(int value)                     -- 42, 0xFF
-            | CharLit(int value)                    -- 'a': a code point
+    Literal = IntLit(bigint value)                  -- 42, 0xFF
+            | CharLit(rune value)                   -- 'a'
             | StringLit(string value)               -- "abc", `raw`
 
     Level = LevelNum(int value)                     -- 0, 1
@@ -106,6 +107,7 @@ module Grammar {
             | Not                                   -- !
             | Compl                                 -- ~
 
+    -- In order of precedence (§5.7).
     BinaryOp = Pow                                  -- ^
              | Mul | Div | Mod | Shl | Shr | BitAnd -- * / % << >> &
              | Add | Sub | BitOr | Xor              -- + - | ~
@@ -115,11 +117,12 @@ module Grammar {
              | Implies                              -- ->
              | Iff                                  -- <->
 
+    -- All keyed or all positional; a key is not _ (§5.6).
     TypeArg = (identifier? key, Expr value)         -- A, or B: Nat, or v: 2
 
     Element = (identifier? key, Expr value)         -- x: 1, or 1
 
-    Else = ElseIf(Expr ifExpr)                      -- else if …; always an If
+    Else = ElseIf(Expr if)                          -- else if …; an If
          | ElseBlock(Block block)                   -- else { … }
 
     -- Blocks (§5.10). A case body of switch is a block without braces.
@@ -142,9 +145,9 @@ module Grammar {
             | NamePat(Path name, PatternArg* implicit, Pattern* args)
                                                     -- x, Zero, Cons[k](x, t)
             | AnonPat(Pattern* elems)               -- {p, q}
-            | AddPat(Pattern base, int offset)      -- n + 1
+            | AddPat(Pattern base, bigint offset)   -- n + 1
 
-    -- A key only with a single-part name and no arguments.
+    -- A key only before a simple name (§5.11).
     PatternArg = (identifier? key, Pattern pattern) -- [k] or [n: k]
 
     -- Tactics (§7)
