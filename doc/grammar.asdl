@@ -1,28 +1,11 @@
--- Abstract syntax of Goproof source files (*.gp), in Zephyr ASDL.
+-- Abstract syntax of Goproof source files (*.gp), following the EBNF of
+-- doc/Language_Specification.md, whose section numbers are cited below.
+-- Tokens, layout, comments, parentheses, and the spelling of operators
+-- and literals are abstracted away.
 --
--- It describes the constructs a source file can contain, following the
--- concrete grammar of doc/Language_Specification.md (EBNF in §5–§7), whose section numbers are
--- cited below. It abstracts away the concrete syntax:
---  * tokens, layout, semicolons, and comments (§4);
---  * parentheses, since grouping is given by the tree;
---  * Unicode spellings of operators (§4.6);
---  * the spelling of literals: they are given by value. Integers have no
---    bound (§4.7).
---
--- Some forms have several meanings that only elaboration can tell apart:
---  * e[…] is explicit instantiation or index notation (§5.6);
---  * T(e) is application or conversion (§5.6);
---  * the value of a keyed bracket argument may be a level, as in
---    ULift[v: 2] (§5.2);
---  * a pattern name is a constructor or a variable (§5.11);
---  * keys are identifiers, not _, and the arguments of one bracket are
---    either all keyed or all positional (§5.6, §5.9);
---  * a parameter given only by an expression is an unnamed parameter in a
---    function type, but a name in a quantifier or function literal
---    (§5.3–§5.5).
---
--- The compiler's internal representation of a program is the AST, defined
--- in doc/ast.asdl.
+-- Elaboration tells apart forms with several meanings: e[…] (instantiation
+-- or index, §5.6), T(e) (application or conversion), keyed bracket values
+-- (terms or levels, §5.2), and pattern names (constructor or variable, §5.11).
 
 module Grammar {
 

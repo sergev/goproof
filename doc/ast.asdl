@@ -1,42 +1,12 @@
--- The AST: how the compiler represents a Goproof program internally, in the
--- Go package syntax/. The parser builds it, the formatter prints it, and the
--- elaborator translates it into kernel terms. The syntax it represents is
--- defined in doc/grammar.asdl; section numbers refer to doc/Language_Specification.md.
+-- The AST of package syntax/, as built by the parser. Unlike
+-- doc/grammar.asdl, it keeps positions, comments, parentheses, and the
+-- spelling of literals, for diagnostics and the formatter. Section numbers
+-- refer to doc/Language_Specification.md.
 --
--- It differs from doc/grammar.asdl as follows:
---  * The program is a package of parsed files, in order of their names.
---  * Every node has a source position. Some nodes also record the position
---    of a token inside them, for diagnostics.
---  * Comments are kept for the formatter, and doc comments are attached to
---    the declarations they document (§4.1).
---  * What the formatter must reproduce is kept: parentheses, the spelling of
---    literals, and grouped import and var declarations.
---  * Literals are decoded by the lexer and stored with their text.
---  * A declaration skipped after a syntax error is a BadDecl (Appendix B).
---  * Directives are declarations, and attributes and doc comments are
---    common to all declarations.
---  * The parser resolves what the syntax allows it to:
---      - In quantifiers and function literals, a parameter given only by an
---        identifier is a name with no type (§5.3–§5.5).
---      - Bracket arguments in patterns are patterns, binding implicit
---        constructor parameters (§5.11).
---      - Embedded fields are kept as expressions.
---
--- Mapping to Go, by hand (nothing is generated):
---  * A sum type is an interface with an unexported marker method. Each of
---    its constructors is a struct, used through a pointer: *Name, *Call.
---    A sum of constructors without fields (UnaryOp, BinaryOp) is an int
---    enumeration instead.
---  * A product type is a struct, used through a pointer: *Ident, *Block.
---  * The attributes pos and end are an embedded Span, which provides the
---    methods Pos() and End(). The attributes of Decl are an embedded
---    DeclCommon. Nodes without attributes compute Pos() and End() from
---    their parts, if they are nodes at all.
---  * T? is a pointer, or an interface, that may be nil. T* is a slice.
---  * Field names map to exported Go names: recv → Recv, else → Else.
---  * Pos is a builtin here: syntax.Pos, an int32 offset into the file set; 0 means no
---    position. "pos" is the first byte of a node, "end" the byte after it.
---  * bigint is *big.Int, and rune is rune.
+-- Mapping to Go: a sum is an interface, a constructor or product a struct
+-- pointer; a sum of constructors without fields is an int enumeration.
+-- Attributes pos and end are an embedded Span. T? may be nil, T* is a
+-- slice. Pos is syntax.Pos, bigint is *big.Int.
 
 module AST {
 

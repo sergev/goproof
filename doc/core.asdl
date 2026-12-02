@@ -1,32 +1,11 @@
--- The core language: what the elaborator (elab/) sends to the kernel
--- (kernel/), what the kernel gives back, and what the cache stores. The
--- kernel checks every term it receives, so this is the trust boundary.
--- Section numbers refer to doc/Language_Specification.md (§8); the kernel
--- is described in doc/Kernel.md.
+-- The core language: terms the elaborator gives the kernel, and the
+-- kernel's answers (doc/Kernel.md). Everything is explicit, names are
+-- qualified, bound variables are de Bruijn indices, and recursion is
+-- compiled to eliminators (doc/Language_Specification.md §8).
 --
--- It differs from doc/grammar.asdl as follows:
---  * Everything is explicit: implicit arguments, instances, coercions,
---    level arguments, and notation are resolved (§8.5).
---  * There is no recursion, pattern matching, or tactics. Recursive
---    functions arrive compiled to eliminators, switches to CasesOn, and
---    proofs as proof terms (§8.6).
---  * Names are fully qualified (§8.9), and bound variables are de Bruijn
---    indices.
---
--- Mapping to Go (kernel/expr.go, level.go, name.go, env.go, inductive.go,
--- record.go, api.go):
---  * Expr is one struct, *kernel.Expr, with a kind (KBVar, KFVar, …), built
---    by the functions BVar, NewFVar/NewLocal, Sort, Const, App, Lam, Pi,
---    Let, NatLit, StrLit, Proj. Level is *kernel.Level, built by LZero,
---    LSucc, LMax, LIMax, LParam. Both are immutable.
---  * Name is kernel.Name, an interned string "pkg".A.B, built by MkName.
---  * Commands are the methods of *kernel.Env; their result is error,
---    either nil or *kernel.Error. Lookup is Env.Lookup. Decl is
---    *kernel.Decl, read through its accessors and Inductive(), Ctor(),
---    Rec(). A Query is a method of a *kernel.TypeChecker made by
---    Env.NewTypeChecker(lparams).
---  * Record is kernel.Record, one struct with a kind (RecAxiom, …).
---  * T? is a pointer that may be nil, T* is a slice. bigint is *big.Int.
+-- Mapping to Go: Expr, Level, Decl, and Record are structs of package
+-- kernel; commands are methods of *kernel.Env, queries of
+-- *kernel.TypeChecker. T? may be nil, T* is a slice, bigint is *big.Int.
 
 module Core {
 
