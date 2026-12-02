@@ -114,6 +114,7 @@ type Term inductive {
 	Minus(a, b Term)
 	Opp(a Term)
 	Times(c Int, a Term)
+	TimesR(a Term, c Int)
 }
 
 func GetInt(xs List[Int], i Nat) Int {
@@ -126,12 +127,13 @@ func GetInt(xs List[Int], i Nat) Int {
 
 func (t Term) Denote(xs List[Int]) Int {
 	switch t {
-	case Atom(i):     GetInt(xs, i)
-	case Lit(c):      c
-	case Plus(a, b):  a.Denote(xs) + b.Denote(xs)
-	case Minus(a, b): a.Denote(xs) - b.Denote(xs)
-	case Opp(a):      -a.Denote(xs)
-	case Times(c, a): c * a.Denote(xs)
+	case Atom(i):      GetInt(xs, i)
+	case Lit(c):       c
+	case Plus(a, b):   a.Denote(xs) + b.Denote(xs)
+	case Minus(a, b):  a.Denote(xs) - b.Denote(xs)
+	case Opp(a):       -a.Denote(xs)
+	case Times(c, a):  c * a.Denote(xs)
+	case TimesR(a, c): a.Denote(xs) * c
 	}
 }
 
@@ -144,12 +146,13 @@ func UnitCs(i Nat) List[Int] {
 
 func (t Term) Linear() Lin {
 	switch t {
-	case Atom(i):     Lin{0, UnitCs(i)}
-	case Lit(c):      Lin{c, Nil}
-	case Plus(a, b):  a.Linear().Add(b.Linear())
-	case Minus(a, b): a.Linear().Add(b.Linear().Scale(-1))
-	case Opp(a):      a.Linear().Scale(-1)
-	case Times(c, a): a.Linear().Scale(c)
+	case Atom(i):      Lin{0, UnitCs(i)}
+	case Lit(c):       Lin{c, Nil}
+	case Plus(a, b):   a.Linear().Add(b.Linear())
+	case Minus(a, b):  a.Linear().Add(b.Linear().Scale(-1))
+	case Opp(a):       a.Linear().Scale(-1)
+	case Times(c, a):  a.Linear().Scale(c)
+	case TimesR(a, c): a.Linear().Scale(c)
 	}
 }
 
@@ -193,6 +196,9 @@ theorem (t Term) DenoteLinear(xs List[Int]) t.Denote(xs) == t.Linear().Eval(xs) 
 	case Times(c, a):
 		show c * a.Denote(xs) == a.Linear().Scale(c).Eval(xs)
 		rewrite a.Linear().EvalScale(c, xs), a.DenoteLinear(xs)
+	case TimesR(a, c):
+		show a.Denote(xs) * c == a.Linear().Scale(c).Eval(xs)
+		rewrite a.Linear().EvalScale(c, xs), a.DenoteLinear(xs), a.Linear().Eval(xs).MulComm(c)
 	}
 }
 
@@ -421,4 +427,125 @@ theorem CheckSound(steps List[Step], fs List[Lin], xs List[Int], hc Check(fs, st
 			exact CheckSound(r, List.Cons(s.Fact(fs), fs), xs, rest, And.Mk(s.StepSound(fs, xs, ok, h), h))
 		}
 	}
+}
+
+// The lemmas with which the tactic states its facts.
+var [p, q Prop]
+
+// A decidable target is proved by refuting its negation.
+theorem ByContra[d Decidable[p]](h !p -> False) p {
+	exact switch d {
+	case IsFalse(n): False.Rec[motive: func(_ False) { p }](h(n))
+	case IsTrue(y):  y
+	}
+}
+
+theorem OrElim(h p || q, f p -> False, g q -> False) False {
+	exact Or.Rec[motive: func(_ p || q) { False }](f, g, h)
+}
+
+theorem NotAndOr[d Decidable[p]](h !(p && q)) !p || !q {
+	exact switch d {
+	case IsFalse(n): Or.Inl(n)
+	case IsTrue(y):  Or.Inr(func(z q) { h(And.Mk(y, z)) })
+	}
+}
+
+theorem NotOrAnd(h !(p || q)) !p && !q {
+	exact And.Mk(func(y p) { h(Or.Inl(y)) }, func(z q) { h(Or.Inr(z)) })
+}
+
+theorem ImpCases[d Decidable[p]](h p -> q) !p || q {
+	exact switch d {
+	case IsFalse(n): Or.Inl(n)
+	case IsTrue(y):  Or.Inr(h(y))
+	}
+}
+
+theorem NotNotElim[d Decidable[p]](h !!p) p { exact ByContra(h) }
+
+// Integers: not z >= 0 is -z - 1 >= 0, and equations and their negations.
+theorem (z Int) NotNonNeg(h !NonNeg(z)) NonNeg(-z - 1) {
+	cases z {
+	case OfNat(n): exact False.Rec[motive: func(_ False) { NonNeg(-Int.OfNat(n) - 1) }](h(NonNeg.Mk(n)))
+	case NegSucc(k):
+		show NonNeg(Int.OfNat(k + 1) - Int.OfNat(1))
+		rewrite <-(k + 1).OfNatSub(1, Nat.ZeroLe(k))
+		exact NonNeg.Mk(k)
+	}
+}
+
+theorem (a Int) EqNonNeg(b Int, h a == b) NonNeg(b - a) {
+	rewrite h, b.SubEq(b), b.AddNeg()
+	exact NonNeg.Mk(0)
+}
+
+theorem (a Int) AddSubSelf(b Int) a + (b-a) == b {
+	rewrite b.SubEq(a), <-a.AddAssoc(b, -a), a.AddComm(b), b.AddAssoc(a, -a), a.AddNeg(), b.AddZero()
+}
+
+theorem (a Int) EqOfSubZero(b Int, h b - a == 0) a == b {
+	calc {
+		a == a + 0     : a.AddZero().Symm()
+		_ == a + (b-a) : proof { rewrite h }
+		_ == b         : a.AddSubSelf(b)
+	}
+}
+
+// a != b: b - a - 1 >= 0, or a - b - 1 >= 0, as -(b - a) - 1 >= 0.
+theorem (a Int) NeCases(b Int, h !(a == b)) NonNeg(b - a - 1) || NonNeg(-(b - a)-1) {
+	exact (b - a).NeZeroCases(func(e b - a == 0) { h(a.EqOfSubZero(b, e)) })
+}
+
+theorem (z Int) NeZeroCases(h !(z == 0)) NonNeg(z - 1) || NonNeg(-z-1) {
+	cases z {
+	case OfNat(n):
+		cases n {
+		case Zero: exact False.Rec[motive: func(_ False) { NonNeg(Int.OfNat(0) - 1) || NonNeg(-Int.OfNat(0)-1) }](h(Eq.Refl))
+		case Succ(k):
+			left
+			show NonNeg(Int.OfNat(k + 1) - Int.OfNat(1))
+			rewrite <-(k + 1).OfNatSub(1, Nat.ZeroLe(k))
+			exact NonNeg.Mk(k)
+		}
+	case NegSucc(k):
+		right
+		show NonNeg(Int.OfNat(k + 1) - Int.OfNat(1))
+		rewrite <-(k + 1).OfNatSub(1, Nat.ZeroLe(k))
+		exact NonNeg.Mk(k)
+	}
+}
+
+// Natural numbers, as integers.
+theorem (x Nat) NatLtOfNotLe(y Nat, h !(x <= y)) y < x {
+	cases y.LtOrGe(x) {
+	case Inl(l): exact l
+	case Inr(g): exact False.Rec[motive: func(_ False) { y < x }](h(g))
+	}
+}
+
+theorem (x Nat) NatNeCases(y Nat, h !(x == y)) x < y || y < x {
+	cases x.LtOrGe(y) {
+	case Inl(l): left; exact l
+	case Inr(g):
+		cases y.LtOrGe(x) {
+		case Inl(l):  right; exact l
+		case Inr(g2): exact False.Rec[motive: func(_ False) { x < y || y < x }](h(x.LeAntisymm(y, g2, g)))
+		}
+	}
+}
+
+theorem (m Nat) NatSubCases(n Nat) n <= m && Int.OfNat(m-n) == Int.OfNat(m) - Int.OfNat(n) || m < n && Int.OfNat(m-n) == 0 {
+	cases m.LtOrGe(n) {
+	case Inl(l):
+		right
+		exact And.Mk(l, CongrArg(Int.OfNat, m.SubEqZero(n, m.LeOfLt(n, l))))
+	case Inr(g):
+		left
+		exact And.Mk(g, m.OfNatSub(n, g))
+	}
+}
+
+theorem (x Nat) NatDivMod(k Nat, hk 0 < k) Int.OfNat(x) == Int.OfNat(k)*Int.OfNat(x/k) + Int.OfNat(x%k) && Int.OfNat(x%k) < Int.OfNat(k) {
+	exact And.Mk(CongrArg(Int.OfNat, x.DivAddMod(k).Symm()), (x % k).OfNatLt(k, x.ModLt(k, hk)))
 }

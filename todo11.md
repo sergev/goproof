@@ -100,14 +100,14 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test files refute small systems with hand-written certificates by `Eq.Refl`, and the kernel evaluates the checker on them.
 
 ## T7. The omega tactic
-- [ ] **Translation.**
+- [x] **Translation.**
   - Find the atoms of the hypotheses and the negated target, over `Nat` and `Int`: `+`, `-`, `*` by a literal, `/` and `%` by a literal, `<`, `<=`, `==`, `!=`, `!`, `&&`, `||`, and `->`.
   - Cast `Nat` atoms to `Int`, with their non-negativity.
   - Split `Nat` subtraction by cases.
   - Give `/` and `%` by a literal new atoms, with their bounds.
   - Split disjunctions by cases.
-- [ ] **Search.** Fourier–Motzkin with exact elimination of equations and tightening, which records a certificate. Report a failure, with the facts used.
-- [ ] **Proof.**
+- [x] **Search.** Fourier–Motzkin with exact elimination of equations and tightening, which records a certificate. Report a failure, with the facts used.
+- [x] **Proof.**
   - Each hypothesis is converted to its constraint by conversion or by the cast laws.
   - The certificate's soundness theorem is applied with `Eq.Refl`.
   - The cases are combined.

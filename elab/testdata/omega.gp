@@ -1,0 +1,34 @@
+package p
+
+// omega (§7.8).
+
+// Nat and Int goals.
+theorem natLt(a, b Nat, h a < b) a + 1 <= b { omega }
+
+theorem intLt(a, b Int, h a < b) a + 1 <= b { omega }
+
+theorem system(x, y Int, h1 x + y == 5, h2 x - y == 1) x == 3 { omega }
+
+theorem scaled(a, b Nat, h 3*a + 2 <= b*2) a < b { omega }
+
+// Tightening: no integer x has 2x == 1.
+theorem parity(x Int, h1 2 * x >= 1, h2 2 * x <= 1) False { omega }
+
+// Truncated subtraction, by cases.
+theorem sub(m, n Nat) m - n <= m { omega }
+
+theorem subAdd(m, n Nat, h n <= m) m - n + n == m { omega }
+
+// Division and remainder by literals.
+theorem half(n Nat, h !(n < 2)) n / 2 < n { omega }
+
+theorem mod(n Nat) n%3 < 3 && n == 3*(n/3) + n%3 { omega }
+
+// The connectives.
+theorem disj(a, b Nat, h a < b || b < a) a != b { omega }
+
+theorem imp(a, b Nat, h a < 5 -> b < 5, ha a == 2) b <= 4 { omega }
+
+theorem notAnd(a Int, h !(a < 0 && a > 0)) a != 0 || a == 0 { omega }
+
+theorem neg(x Int, h !(x <= 3)) x >= 4 { omega }
