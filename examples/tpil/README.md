@@ -15,6 +15,7 @@ goproof check examples/tpil/...
 | [props](props) | Propositions and Proofs, with all exercises |
 | [quant](quant) | Quantifiers and Equality, with all exercises |
 | [indtypes](indtypes) | Inductive Types, with all exercises (`inductive` is a keyword) |
+| [recursion](recursion) | Induction and Recursion, with all exercises |
 
 ## Gaps
 
@@ -38,3 +39,11 @@ These are the examples that are left out or written differently, because Goproof
 | `match b with \| false => …` with a user `Bool` whose constructors are `False` and `True` | in a result, unqualified `False` and `True` name the prelude's propositions, not the constructors of the expected type | `MyBool.False` | — |
 | `Nat.max`, `if` lemmas (`if_pos`, `if_neg`) | library | local `max`, `IteSame`, `IteNeg` | M15 |
 | `Hidden.Nat` with numerals (`OfNat`) | — | `MyNat`, without numerals | — |
+| `map f (cons a as) (cons b bs)` on two `Vect α n` | **bug**: a `switch` on two values of one indexed family does not solve the index equation between them; the error shows both types as `Vect[C](_ + 1)` | a nested `switch` | — |
+| `#reduce fib 50` | the kernel does not share the values that `BRecOn` stores, so `Fib` takes exponential time: `Fib(25)` takes seconds | `#reduce Fib(20)` | long term (kernel sharing) |
+| `#eval natToBin 1234567`, `ack 3 3` | evaluation through `WellFounded.Fix` unfolds the accessibility proof, in steps that grow with the measure | `NatToBin(1000)`, `Ack(2, 5)` | — |
+| `simp [h]` on `if h : c then … else …` with `h : c` | `simp` does not rewrite the condition of a dependent `if` | a local lemma `DitePos` | M17 |
+| `simp [even]` to unfold one step | `unfold` does not close the goal with `rfl` afterwards | `simp Even` | — |
+| `fun_induction ack`, `fun_cases f` | functional induction | nested `induction`, or `cases` on each argument | — |
+| `where`, `let rec` | local recursive functions | top-level functions | — |
+| `termination_by`, `decreasing_by` | — | `decreasing {x, y}`; the default proof handles the book's obligations | — |
