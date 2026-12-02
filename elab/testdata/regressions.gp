@@ -55,3 +55,38 @@ func L() List[Nat] { List[Nat](Nil) }
 
 #eval Prod[Nat, Bool](Dflt)
 #eval Two[A: Bool, B: Nat]
+
+// contradiction with different literals.
+theorem Lits(n Nat, h 2 + 5 == 4) n == 9 { contradiction }
+
+// simp takes the branch of an if whose condition is a hypothesis.
+func g1(x Nat) Nat { if x > 0 { x + 1 } else { x + 2 } }
+
+theorem IfHyp(x Nat, h x > 0) g1(x) == x + 1 {
+	unfold g1
+	simp h
+}
+
+theorem IfNotHyp(x Nat, h !(x > 0)) g1(x) == x + 2 {
+	unfold g1
+	simp h
+}
+
+// Directives see the variables they mention.
+var [p, q Prop]
+
+theorem T1[a, b Prop](ha a, hb b) a { exact ha }
+
+#check T1[p, q]
+
+// A theorem with implicit parameters is a value of a type written with
+// them.
+type Symmetric[T Type, r func(T, T) Prop] struct Prop {
+	symm forall[x, y T]() r(x, y) -> r(y, x)
+}
+
+theorem EqSymm[A Type, a, b A](h a == b) b == a { exact h.Symm() }
+
+theorem EqSymmetric[A Type]() Symmetric[A, func(x, y A) { x == y }] {
+	exact {EqSymm}
+}

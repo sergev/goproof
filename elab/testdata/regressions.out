@@ -1,3 +1,4 @@
 Vect.Cons(11, Vect.Cons(22, Vect.Nil))
 Prod.Mk(0, true)
 Prod.Mk(true, 0)
+T1 : p -> q -> p
