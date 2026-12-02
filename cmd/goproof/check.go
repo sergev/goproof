@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	iofs "io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,6 +13,8 @@ import (
 	"goproof/diag"
 	"goproof/elab"
 	"goproof/kernel"
+	"goproof/module"
+	"goproof/std"
 	"goproof/syntax"
 )
 
@@ -21,7 +24,7 @@ func check(args []string, stdout, stderr io.Writer) int {
 	var color diag.ColorMode
 	fs.Var(&color, "color", "colorize diagnostics: auto, always, or never")
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "usage: goproof check [-color=auto|always|never] [files or directories]")
+		fmt.Fprintln(stderr, "usage: goproof check [-color=auto|always|never] [files, directories, or dir/...]")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -31,31 +34,12 @@ func check(args []string, stdout, stderr io.Writer) int {
 	if len(paths) == 0 {
 		paths = []string{"."}
 	}
-	type pkg struct {
-		path  string // its import path, or "" for its name
-		files []string
-	}
-	var pkgs []pkg
-	var loose []string // files named on the command line: one package
-	for _, path := range paths {
-		files, err := sourceFiles([]string{path}, false)
-		if err != nil {
-			fmt.Fprintf(stderr, "goproof: %v\n", err)
-			return 1
-		}
-		if info, _ := os.Stat(path); info != nil && info.IsDir() {
-			pkgs = append(pkgs, pkg{importPath(path), files})
-		} else {
-			loose = append(loose, files...)
-		}
-	}
-	if len(loose) > 0 {
-		pkgs = append(pkgs, pkg{"", loose})
-	}
 	fset := syntax.NewFileSet()
 	diags := diag.NewList(fset)
-	for _, p := range pkgs {
-		checkPackage(fset, p.path, p.files, stdout, diags)
+	code := 0
+	if err := checkPaths(fset, paths, stdout, diags); err != nil {
+		fmt.Fprintf(stderr, "goproof: %v\n", err)
+		code = 1
 	}
 	useColor := false
 	if f, ok := stderr.(*os.File); ok {
@@ -67,52 +51,122 @@ func check(args []string, stdout, stderr io.Writer) int {
 	if diags.ErrorCount() > 0 {
 		return 1
 	}
-	return 0
+	return code
 }
 
-// checkPackage checks the files of one package, and reports to diags. The
-// package is elaborated only if it parses without errors. Directives
-// print to stdout.
-func checkPackage(fset *syntax.FileSet, importPath string, paths []string, stdout io.Writer, diags *diag.List) {
-	var files []*syntax.SourceFile
-	errors := diags.ErrorCount()
-	for _, name := range paths {
-		f, err := syntax.ReadFile(fset, name)
-		if err != nil {
-			diags.Errorf(syntax.NoPos, "%v", err)
+// checkPaths checks the packages that paths name: directories, trees as
+// dir/..., or files, which form one package. The packages they import are
+// checked first, in the same environment (spec §6.1). Only the packages
+// named print the output of their directives.
+func checkPaths(fset *syntax.FileSet, paths []string, stdout io.Writer, diags *diag.List) error {
+	var dirs, files []string
+	for _, p := range paths {
+		if tree, ok := strings.CutSuffix(p, "..."); ok {
+			tree = filepath.Clean(strings.TrimSuffix(tree, "/"))
+			if tree == "" {
+				tree = "."
+			}
+			more, err := packageDirs(tree)
+			if err != nil {
+				return err
+			}
+			dirs = append(dirs, more...)
 			continue
 		}
-		sf, errs := syntax.Parse(f)
-		diags.AddSyntax(errs)
-		files = append(files, sf)
+		info, err := os.Stat(p)
+		if err != nil {
+			return err
+		}
+		if info.IsDir() {
+			dirs = append(dirs, p)
+		} else {
+			files = append(files, p)
+		}
 	}
-	if diags.ErrorCount() > errors || len(files) == 0 {
-		return
+	start := "."
+	if len(dirs) > 0 {
+		start = dirs[0]
+	} else if len(files) > 0 {
+		start = filepath.Dir(files[0])
+	}
+	mod, err := module.FindModule(start)
+	if err != nil {
+		return err
+	}
+	l := &module.Loader{Fset: fset, Diags: diags, Module: mod, Std: stdFS(append(slices.Clone(dirs), files...))}
+	named := map[*module.Package]bool{}
+	for _, d := range dirs {
+		if p := l.LoadDir(d); p != nil {
+			named[p] = true
+		}
+	}
+	if len(files) > 0 {
+		if p := l.LoadFiles(files); p != nil {
+			named[p] = true
+		}
+	}
+	if diags.ErrorCount() > 0 {
+		return nil
 	}
 	env := kernel.NewEnv()
 	prelude, err := elab.LoadPrelude(fset, env)
 	if err != nil {
-		diags.Errorf(syntax.NoPos, "%v", err)
-		return
+		return err
 	}
-	elab.Check(fset, files, env, &elab.Config{Path: importPath, Universe: prelude, Out: stdout}, diags)
-}
-
-// importPath returns the import path of the package in the directory
-// dir: for a directory of the standard library, its path from std/ on, as
-// "std/nat"; otherwise "", and the package name serves.
-func importPath(dir string) string {
-	abs, err := filepath.Abs(dir)
-	if err != nil {
-		return ""
-	}
-	parts := strings.Split(filepath.ToSlash(abs), "/")
-	for i := len(parts) - 1; i >= 0; i-- {
-		if parts[i] == "std" && i < len(parts)-1 {
-			return strings.Join(parts[i:], "/")
+	checked := map[string]*elab.Package{}
+	for _, p := range l.Order() {
+		imports := map[string]*elab.Package{}
+		for _, imp := range p.Imports {
+			imports[imp.Path] = checked[imp.Path]
+		}
+		conf := &elab.Config{Path: p.Path, Universe: prelude, Imports: imports}
+		if named[p] {
+			conf.Out = stdout
+		}
+		pkg := elab.Check(fset, p.Files, env, conf, diags)
+		if p.Path != "" {
+			checked[p.Path] = pkg
 		}
 	}
-	return ""
+	return nil
+}
+
+// packageDirs returns the directories in the tree at root that hold .gp
+// files, in order, but not the prelude, which every package sees.
+func packageDirs(root string) ([]string, error) {
+	var out []string
+	err := filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() {
+			return nil
+		}
+		if abs, _ := filepath.Abs(p); d.Name() == "prelude" && module.StdRoot(filepath.Dir(abs)) == filepath.Dir(abs) {
+			return filepath.SkipDir
+		}
+		if m, _ := filepath.Glob(filepath.Join(p, "*.gp")); len(m) > 0 {
+			out = append(out, p)
+		}
+		return nil
+	})
+	return out, err
+}
+
+// stdFS returns the standard library to import from: the one on disk if
+// a path lies in it, so that a change to it is seen; otherwise the one
+// built into the checker.
+func stdFS(paths []string) iofs.FS {
+	for _, p := range paths {
+		abs, err := filepath.Abs(p)
+		if err != nil {
+			continue
+		}
+		if root := module.StdRoot(abs); root != "" {
+			return os.DirFS(root)
+		}
+	}
+	return std.FS
 }
 
 // sourceFiles expands directories into the .gp files they contain, in

@@ -36,9 +36,9 @@ Do the tasks in order. Each one ends with something tested.
 - Done when: test modules declare methods on prelude types in several packages and use them, and the ambiguity is reported.
 
 ## T4. Checking a tree
-- [ ] `goproof check` loads through `module/`: `goproof check dir` checks one package, `goproof check ./...` every package below the current directory, `goproof check std/...` the standard library.
-- [ ] Directives print their output in package order.
-- [ ] Add `examples/errors/modules.gp` to the list in `cmd/goproof/errorcheck_test.go`. Check the cases that need several packages: an unexported name, an import cycle, and an ambiguous method. Add them, as small modules, to `examples/errors`, and update its README.
+- [x] `goproof check` loads through `module/`: `goproof check dir` checks one package, `goproof check ./...` every package below the current directory, `goproof check std/...` the standard library.
+- [x] Directives print their output in package order.
+- [x] Add `examples/errors/modules.gp` to the list in `cmd/goproof/errorcheck_test.go`. Check the cases that need several packages: an unexported name, an import cycle, and an ambiguous method. Add them, as small modules, to `examples/errors`, and update its README.
 - Done when: `goproof check ./std/...` passes, and the new negative examples report their errors.
 
 ## T5. The standard library as one library

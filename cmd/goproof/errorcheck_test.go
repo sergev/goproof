@@ -3,8 +3,10 @@ package main
 import (
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 
 	"goproof/diag"
@@ -22,6 +24,7 @@ var errorFiles = []string{
 	"names.gp",
 	"sorry.gp",
 	"switch.gp",
+	"modules.gp",
 	"tactics.gp",
 	"syntax.gp",
 	"termination.gp",
@@ -29,15 +32,36 @@ var errorFiles = []string{
 	"universe.gp",
 }
 
+// The packages of examples/errors/multi to check, each with the tree
+// whose ERROR comments its diagnostics must match.
+var errorDirs = []struct{ dir, tree string }{
+	{"multi/unexported", "multi/unexported"},
+	{"multi/ambiguous", "multi/ambiguous"},
+	{"multi/cycle/a", "multi/cycle"},
+}
+
 var marker = regexp.MustCompile(`// (ERROR|WARNING) "(.*)"`)
 
-// TestErrorCheck runs the checker on each file of errorFiles, and matches
-// its diagnostics against the ERROR and WARNING comments, line by line:
-// each marked line must have a matching diagnostic of that severity, and
-// no other line may have one (examples/errors/README.md).
+// TestErrorCheck runs the checker on each file of errorFiles, and on each
+// package of errorDirs, and matches its diagnostics against the ERROR and
+// WARNING comments, line by line: each marked line must have a matching
+// diagnostic of that severity, and no other line may have one
+// (examples/errors/README.md).
 func TestErrorCheck(t *testing.T) {
+	root := "../../examples/errors"
 	for _, name := range errorFiles {
-		errorCheck(t, filepath.Join("../../examples/errors", name))
+		path := filepath.Join(root, name)
+		errorCheck(t, path, []string{path})
+	}
+	for _, d := range errorDirs {
+		var files []string
+		filepath.WalkDir(filepath.Join(root, d.tree), func(p string, _ os.DirEntry, _ error) error {
+			if strings.HasSuffix(p, ".gp") {
+				files = append(files, p)
+			}
+			return nil
+		})
+		errorCheck(t, filepath.Join(root, d.dir), files)
 	}
 }
 
@@ -46,46 +70,60 @@ type expectation struct {
 	re       *regexp.Regexp
 }
 
-func errorCheck(t *testing.T, path string) {
+type fileLine struct {
+	file string
+	line int
+}
+
+// errorCheck checks path, and matches its diagnostics against the marks
+// of files.
+func errorCheck(t *testing.T, path string, files []string) {
 	fset := syntax.NewFileSet()
 	list := diag.NewList(fset)
-	checkPackage(fset, "", []string{path}, io.Discard, list)
-	diags := list.Diagnostics()
-	if len(diags) == 0 {
-		t.Errorf("%s: no diagnostics", path)
-		return
+	if err := checkPaths(fset, []string{path}, io.Discard, list); err != nil {
+		t.Fatalf("%s: %v", path, err)
 	}
-	f := fset.File(diags[0].Pos)
-	if f == nil {
-		t.Fatalf("%s: %s", path, diags[0].Msg)
+	abs := func(p string) string {
+		a, _ := filepath.Abs(p)
+		return a
 	}
-	want := map[int]expectation{}
-	for n := 1; n <= f.LineCount(); n++ {
-		if m := marker.FindSubmatch(f.Line(n)); m != nil {
-			sev := diag.Error
-			if string(m[1]) == "WARNING" {
-				sev = diag.Warning
+	want := map[fileLine]expectation{}
+	for _, name := range files {
+		src, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for n, line := range strings.Split(string(src), "\n") {
+			if m := marker.FindStringSubmatch(line); m != nil {
+				sev := diag.Error
+				if m[1] == "WARNING" {
+					sev = diag.Warning
+				}
+				want[fileLine{abs(name), n + 1}] = expectation{sev, regexp.MustCompile(m[2])}
 			}
-			want[n] = expectation{sev, regexp.MustCompile(string(m[2]))}
 		}
 	}
-	got := map[int][]*diag.Diagnostic{}
-	for _, d := range diags {
-		line := fset.Position(d.Pos).Line
-		got[line] = append(got[line], d)
+	got := map[fileLine][]*diag.Diagnostic{}
+	for _, d := range list.Diagnostics() {
+		p := fset.Position(d.Pos)
+		k := fileLine{abs(p.Filename), p.Line}
+		got[k] = append(got[k], d)
 	}
-	for line, w := range want {
+	if len(got) == 0 {
+		t.Errorf("%s: no diagnostics", path)
+	}
+	for k, w := range want {
 		found := false
-		for _, d := range got[line] {
+		for _, d := range got[k] {
 			found = found || d.Severity == w.severity && w.re.MatchString(d.Msg)
 		}
 		if !found {
-			t.Errorf("%s:%d: no %s matching %q; got %s", path, line, w.severity, w.re, describe(got[line]))
+			t.Errorf("%s:%d: no %s matching %q; got %s", k.file, k.line, w.severity, w.re, describe(got[k]))
 		}
 	}
-	for line, ds := range got {
-		if _, ok := want[line]; !ok || len(ds) > 1 {
-			t.Errorf("%s:%d: unexpected %s", path, line, describe(ds))
+	for k, ds := range got {
+		if _, ok := want[k]; !ok || len(ds) > 1 {
+			t.Errorf("%s:%d: unexpected %s", k.file, k.line, describe(ds))
 		}
 	}
 }
