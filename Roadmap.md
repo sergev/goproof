@@ -9,7 +9,7 @@ Goproof is a proof assistant in the spirit of Lean 4, with Go syntax. The langua
 | Kernel (`kernel/`, ~3.7k lines) | Universe levels, Π, `Prop`, inductive families, generated eliminators, η, proof irrelevance, `Quot`, `Nat` literals with fast arithmetic, K-like reduction, interruption, `Readd` of the declarations of a previous check, and records of every declaration, built-ins included, that rebuild the environment. Fuzzed, with must-reject tests. |
 | Frontend (`syntax/`, `format/`, `diag/`) | Scanner with semicolon insertion and look-alike checks, parser, AST in `doc/ast.asdl`, an idempotent formatter, and GCC-style diagnostics. |
 | Elaborator (`elab/`, ~22k lines) | Metavariables, unification, implicit and instance arguments, `switch` through case trees, structural, well-founded, and mutual recursion, nested inductive types, equation lemmas, structures with embedding, classes and instances, notation through classes, list literals, and `@derive`. |
-| Tactics | `intro`, `exact`, `apply`, `rfl`, `rewrite`, `unfold`, `show`, `revert`, `clear`, `rename`, `specialize`, `generalize`, `subst`, `injection`, `funext`, `cases`, `if`, `induction` (also `using` an eliminator), `calc`, `constructor`, `exists`, `left`, `right`, `exfalso`, `assumption`, `contradiction`, `trace`, the combinators `{}`, `try`, `for`, and `all`, and the automation `simp` (also under binders, with `simp *`, `simp?`, and a normal form of sums), `decide`, `omega` (complete, by the Omega test), `ring`, `linarith`, and `auto` (with a depth, `@auto` hints, and a failure cache); locations `at h, \|-` and `at *`. Errors show the goals, where types differ, the origin of what cannot be inferred, and suggestions for misspelled names; `-v` shows what automation tried. |
+| Tactics | `intro`, `exact`, `apply`, `rfl`, `rewrite`, `unfold`, `show`, `revert`, `clear`, `rename`, `specialize`, `generalize`, `subst`, `injection`, `funext`, `cases`, `if`, `induction` (also `using` an eliminator), `calc`, `constructor`, `exists`, `left`, `right`, `exfalso`, `assumption`, `contradiction`, `trace`, the combinators `{}`, `try`, `for`, and `all`, and the automation `simp` (also under binders, with `simp *`, `simp?`, and a normal form of sums), `decide`, `omega` (complete, by the Omega test), `ring`, `linarith`, `auto` (with a depth, `@auto` hints, and a failure cache), and `saturate` (forward reasoning with `@forward` rules, which also proves the holes of `f(a, ...)`); locations `at h, \|-` and `at *`. Errors show the goals, where types differ, the origin of what cannot be inferred, and suggestions for misspelled names; `-v` shows what automation tried. |
 | Modules (`module/`, `cache/`, `cmd/goproof`) | `goproof.mod`, import cycles, a `.gpo` cache replayed through the kernel, `goproof check` with memory and time limits and `-stats`, `goproof fmt`, benchmarks, and CI on GitHub Actions. |
 | Export (`export/`, `cmd/gpverify`) | `goproof export` writes the kernel's records of packages and their imports as text; `gpverify`, with only the kernel and the reader, checks them again, lists axioms, prints statements, and compares them with a reference. CI verifies the exports of `std/...` and the examples. |
 | Editor (`lsp/`, `vscode/`) | `goproof lsp`, a language server: diagnostics as you type, the goals at the cursor, hover, go to definition, completion, and formatting, with incremental checking that answers in tens of milliseconds. A VS Code extension with a goal panel. |
@@ -19,7 +19,7 @@ A cold check of `std/...` or of `examples` takes about three seconds; in the edi
 
 The main gaps are these:
 - **A first library.** Lists, numbers, rationals, orders, and sets have their basic laws, but there are no reals, finite sets, or big operators.
-- **Automation within its theories.** `simp`, `omega`, `ring`, `linarith`, and `auto` cover rewriting and linear and polynomial arithmetic; there is no `field`, `positivity`, or congruence closure (§4).
+- **Automation within its theories.** `simp`, `omega`, `ring`, `linarith`, `auto`, and `saturate` cover rewriting, linear and polynomial arithmetic, and forward reasoning in axiomatic theories; there is no `field`, `positivity`, or congruence closure (§4).
 
 ## 2. Principles
 
@@ -32,20 +32,7 @@ These hold for every milestone below:
 
 ## 3. Short-term milestones
 
-### M19. Forward reasoning
-**Goal:** an axiomatic development is as short as its Lean original. Euclid I.1 (`examples/euclid`) takes five lines, as `euclid_apply` and `euclid_finish` make it in Lean. Its tasks are in `todo19.md`.
-- **`...` in a call**, `f(a, ...)`, leaves the remaining arguments as holes, and proves those that are propositions.
-- **`...` in destructuring**, `c, ... := e`, puts the remaining parts into the context under fresh names.
-- **`@forward` and `saturate`.** Theorems and axioms marked `@forward` are Horn rules, without existential conclusions. `saturate` fires them on the hypotheses to a fixpoint, with these steps:
-  - premises proved by `linarith` or by refutation;
-  - case splits on disjunctions;
-  - a proof term for the kernel.
-
-  This is the forward half of the Aesop item below.
-- **Receivers on axiomatized sorts**, and on `axiom` itself: `axiom (p Point) OnLine(L Line) Prop`.
-- **Small fixes:** the symmetry of `!=` in automation, and numerals typed by the later arguments of a call.
-
-**Done when** I.1 and I.1′ are proved in five lines each, and CI passes with no regression of the benchmarks.
+None are planned now. The next ones will be chosen from the long-term list below, by what the library and its users need.
 
 ## 4. Long-term improvements (nice to have)
 
@@ -71,7 +58,7 @@ These have no fixed order, and are picked up when they serve a concrete need.
   - `field`, now that `Rat` exists;
   - `positivity`;
   - `conv` blocks, to rewrite at a chosen position.
-- **A rule-based search in the style of Aesop**, with user rule sets: backward rules and normalization, after the forward rules of M19's `saturate`.
+- **A rule-based search in the style of Aesop**, with user rule sets: backward rules and normalization, after the forward rules of `saturate`.
 - **A hammer.** An external SMT or ATP solver finds the facts a proof needs, and the proof is rebuilt by `auto` or `simp`. The solver stays untrusted.
 
 **Language**
