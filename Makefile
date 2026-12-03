@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Serge Vakulenko
 # SPDX-License-Identifier: MIT
 
-.PHONY: all build install test lint check golden asdl fuzz bench docs docs-pdf vscode clean
+.PHONY: all build install test lint check verify golden asdl fuzz bench docs docs-pdf vscode clean
 
 BINDIR ?= $(HOME)/.local/bin
 
@@ -13,10 +13,11 @@ all: build
 
 build:
 	go build -o goproof ./cmd/goproof
+	go build -o gpverify ./cmd/gpverify
 
 install: build
 	install -d $(BINDIR)
-	install -m 755 goproof $(BINDIR)/goproof
+	install -m 755 goproof gpverify $(BINDIR)
 
 test:
 	($(LIMIT) env GOMEMLIMIT=2GiB go test ./...)
@@ -33,6 +34,17 @@ check: build
 	($(LIMIT) ./goproof check examples)
 	($(LIMIT) ./goproof check examples/tpil/...)
 	($(LIMIT) ./goproof check examples/exercises)
+
+# Export what check checks, into .verify/, and check the exports again
+# with gpverify, which trusts only the kernel (doc/Export.md).
+VERIFY = std/... examples examples/exercises examples/tpil/...
+verify: build
+	@mkdir -p .verify
+	@for t in $(VERIFY); do \
+		f=".verify/$$(echo $$t | sed 's|/\.\.\.$$||; s|/|_|g').gpx"; \
+		($(LIMIT) ./goproof export -o "$$f" $$t) || exit 1; \
+		($(LIMIT) ./gpverify "$$f") || exit 1; \
+	done
 
 # Regenerate the golden files of the parser, formatter, and elaborator;
 # review the diff.

@@ -29,6 +29,8 @@ jobs:
         run: make test
       - name: Check std and examples
         run: make check
+      - name: Export and verify them with gpverify
+        run: make verify
 
   # Packages the VS Code extension.
   vscode:

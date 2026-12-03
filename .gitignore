@@ -1,3 +1,5 @@
 /goproof
+/gpverify
+/.verify
 *.pdf
 /bench.txt

@@ -46,14 +46,6 @@ Design decisions, in `doc/Export.md` and the spec (§6.1, §8.2, §8.8) since T1
 
 Do the tasks in order. Each one ends with something tested.
 
-## T7. CI and the Makefile
-
-- Add `make verify`, which exports `std/...`, the examples, and the exercises, and runs `gpverify` on them under the limits of `make check`.
-- Make it part of `make check`, if the time allows, or add a CI step of its own.
-- Add `gpverify` to `make build` and `make install`.
-- `make fuzz` runs `FuzzExport`.
-- **Test:** CI passes on a branch. Report the time of `make verify`.
-
 ## T8. Review
 
 - Update `CLAUDE.md`:
