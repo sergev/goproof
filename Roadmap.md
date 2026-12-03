@@ -33,28 +33,6 @@ These hold for every milestone below:
 
 These are ordered by importance. Each one makes the prover more usable on its own.
 
-### M17. Stronger automation
-**Goal:** the routine algebra and arithmetic of the library is automatic, over the integers and the rationals.
-- **`simp`:**
-  - rewriting under binders, through `Funext` for terms and through `forall`/`exists` congruence for propositions; `Funext` moves into the prelude, its one theorem that depends on `Quot.Sound`;
-  - `simp *`, which uses all hypotheses;
-  - `simp?`, which prints the `simp only` call that would suffice;
-  - arithmetic normalization of linear terms, reusing the normal form of `omega`.
-- **`ring`**, which normalizes commutative (semi)ring expressions by reflection, as `omega` does:
-  - a polynomial normal form in the prelude, with `Check` and `CheckSound`;
-  - it works for `Nat`, `Int`, and the `std/algebra` instances;
-  - its classes `CommSemiring` and `CommRing`, over the operator classes, are in the prelude, and `std/algebra`'s are connected with them.
-- **`omega`:** dark and grey shadows, or the Omega test proper, so that it is complete for linear integer arithmetic. Hypotheses under `exists` and `forall` are out of scope.
-- **Rationals.** `std/rat`: `Rat` as a normalized fraction, a structure of a numerator, a positive denominator, and a proof that they are coprime, so that equality is structural and decidable, with no quotient. `rat.Frac(n, d)` builds a fraction. Arithmetic, order, and their laws; the classes of fields and ordered fields, in the prelude, with `Rat` as their instance; `ring` on `Rat`.
-- **`linarith`**, which proves linear goals over ordered fields, as `Rat`, by the Fourier–Motzkin core it shares with `omega`, without tightening, and a certificate with integer coefficients checked by reflection in the prelude.
-- **`auto`:**
-  - configurable depth (`auto(depth: 8)`);
-  - hint sets through an attribute `@auto` on theorems and inductive types;
-  - `simp` as a step;
-  - a cache of failed goals, to cut repeated search.
-
-**Done when** the `std/algebra`, `std/rat`, and M15 lemmas need no manual arithmetic steps that `ring`, `omega`, or `linarith` would prove.
-
 ### M18. Proof export and a standalone verifier
 **Goal:** a proof can be checked again by a small program that trusts only the kernel. The elaborator's queries to the kernel (`Infer`, `WHNF`, `IsDefEq`) need no trust. Only the `Add` calls do, and they already flow one way as records, so the records of a package are a complete certificate of it.
 - **Records for the built-ins.** `InitNat`, `InitString`, and `AddQuot` become record kinds, so that a stream of records rebuilds the whole environment, prelude included. `Replay` checks them as their methods do, including what `AddQuot` requires of `Eq`.
@@ -134,7 +112,7 @@ These have no fixed order, and are picked up when they serve a concrete need.
 - **Resource exhaustion.** Kernel reduction is unbounded by nature. `goproof check` stops at its memory limit (M13), and at a time limit per declaration with `-timeout` (M16), but tests and fuzzers bypass them, so they still run under `timeout` and `ulimit`.
 - **The prelude's growth.** Tactics need their library in the prelude, so the prelude grows with automation (`omega`, then `ring`). Keep it to what tactics need, and put everything else in `std/<name>`.
 - **Responsiveness of the editor** depends on incremental checking, which reuses the declarations before the first change in the elaborator's order. An edit early in a large package checks the rest again; the goals at the cursor come first, but the diagnostics wait. If that becomes too slow, the per-declaration cache of the long-term list is the answer.
-- **The library's size versus a single maintainer.** Breadth comes only from conventions and automation that make each lemma cheap. M15 and M17 should land before a large library push.
+- **The library's size versus a single maintainer.** Breadth comes only from conventions and automation that make each lemma cheap. M15 and M17 made routine lemmas cheap; keep it so before a large library push.
 
 ## 6. Testing
 
