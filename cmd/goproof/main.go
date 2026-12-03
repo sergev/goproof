@@ -3,6 +3,7 @@
 // Usage:
 //
 //	goproof check [-color=auto|always|never] [files or directories]
+//	goproof export [-o file] [files or directories]
 //	goproof fmt [-l] [-w] [-d] [files or directories]
 //	goproof lsp [-log=file] [-maxmem=size] [-timeout=duration]
 //
@@ -21,6 +22,7 @@ const usage = `usage: goproof <command> [arguments]
 
 Commands:
 	check   check packages
+	export  check packages and write their kernel records for gpverify
 	fmt     format source files
 	lsp     run the language server on standard input and output
 
@@ -41,6 +43,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "check":
 		return check(args[1:], stdout, stderr)
+	case "export":
+		return exportCmd(args[1:], stdout, stderr)
 	case "fmt":
 		return format(args[1:], stdin, stdout, stderr)
 	case "lsp":

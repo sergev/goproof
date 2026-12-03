@@ -46,18 +46,6 @@ Design decisions, in `doc/Export.md` and the spec (§6.1, §8.2, §8.8) since T1
 
 Do the tasks in order. Each one ends with something tested.
 
-## T4. `goproof export`
-
-- In `cmd/goproof/export.go`, share the loading and checking of `check.go`, factored as needed, with the cache, `-maxmem`, and `-timeout`.
-  - It writes to `-o file`, or to standard output.
-  - It takes packages, `dir/...`, and files, as `check` does.
-- It exits with status 1, with no output file, if any package has errors or was interrupted.
-- **Tests (`export_test.go`):**
-  - The export of a small module in `testdata` reads back to records that replay into a new environment.
-  - A package with a `sorry` exports, with the warning.
-  - A package with an error writes nothing.
-  - Exports from the cache and from elaboration are the same, byte for byte.
-
 ## T5. `gpverify`
 
 - In `cmd/gpverify`, read the file and replay its records into `kernel.NewEnv()`, with an interrupt from `limit/`.

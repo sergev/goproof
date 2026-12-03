@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
-	"goproof/limit"
 	"io"
 	iofs "io/fs"
 	"os"
@@ -18,6 +17,7 @@ import (
 	"goproof/diag"
 	"goproof/elab"
 	"goproof/kernel"
+	"goproof/limit"
 	"goproof/module"
 	"goproof/std"
 	"goproof/syntax"
@@ -83,12 +83,14 @@ func check(args []string, stdout, stderr io.Writer) int {
 }
 
 // checkOptions are the settings of a check: the cache directory, or ""
-// for none; the memory guard and the statistics, or nil; and -v.
+// for none; the memory guard and the statistics, or nil; -v; and where to
+// put the environment's records at the end, or nil.
 type checkOptions struct {
 	cacheDir string
 	guard    *limit.Guard
 	stats    *stats
 	verbose  bool
+	records  *[]kernel.Record
 }
 
 // checkPaths checks the packages that paths name: directories, trees as
@@ -221,6 +223,9 @@ func checkPaths(fset *syntax.FileSet, paths []string, opts checkOptions, stdout 
 			}
 			st.pkgs = append(st.pkgs, ps)
 		}
+	}
+	if opts.records != nil {
+		*opts.records = env.Records()
 	}
 	return nil
 }
