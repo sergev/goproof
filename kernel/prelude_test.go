@@ -118,3 +118,14 @@ func TestPreludePrint(t *testing.T) {
 		t.Errorf("checked %d of %d declarations", seen, len(want))
 	}
 }
+
+// TestQualifiedString: names outside the prelude keep their package.
+func TestQualifiedString(t *testing.T) {
+	e := app(Const(MkName("p", "F"), LZero()), cn("Nat.Zero"))
+	if got := e.QualifiedString(); got != `"p".F[0] Nat.Zero` {
+		t.Errorf("got %s", got)
+	}
+	if got := e.String(); got != `F[0] Nat.Zero` {
+		t.Errorf("got %s", got)
+	}
+}

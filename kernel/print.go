@@ -15,9 +15,18 @@ func (e *Expr) String() string {
 	return p.b.String()
 }
 
+// QualifiedString prints e as String does, but with the names of
+// constants qualified by their package, except those of std/prelude.
+func (e *Expr) QualifiedString() string {
+	p := printer{qualified: true}
+	p.expr(e, false)
+	return p.b.String()
+}
+
 type printer struct {
-	b     strings.Builder
-	names []string // bound variable names, innermost last
+	b         strings.Builder
+	names     []string // bound variable names, innermost last
+	qualified bool
 }
 
 func (p *printer) str(s string) { p.b.WriteString(s) }
@@ -51,7 +60,11 @@ func (p *printer) expr(e *Expr, arg bool) {
 	case KSort:
 		p.sort(e.level)
 	case KConst:
-		p.str(shortName(e.cname))
+		if p.qualified && e.cname.Pkg() != "std/prelude" {
+			p.str(e.cname.String())
+		} else {
+			p.str(shortName(e.cname))
+		}
 		if len(e.levels) > 0 {
 			ls := make([]string, len(e.levels))
 			for i, l := range e.levels {

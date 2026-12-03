@@ -46,21 +46,6 @@ Design decisions, in `doc/Export.md` and the spec (§6.1, §8.2, §8.8) since T1
 
 Do the tasks in order. Each one ends with something tested.
 
-## T5. `gpverify`
-
-- In `cmd/gpverify`, read the file and replay its records into `kernel.NewEnv()`, with an interrupt from `limit/`.
-  - On success, print the summary; on a rejection, print the declaration and the kernel's message, and exit with status 1. A read error exits with status 2.
-- Add `-axioms`, `-show`, and `-expect` as in the design.
-  - Names are written as the kernel prints them, `"pkg".A.B`.
-  - An unknown name is an error.
-- The kernel's printer gets an option for qualified names (all but those of `std/prelude`). It stays a printer, and does nothing else.
-- **Tests (`cmd/gpverify/main_test.go`):**
-  - The exports of `std/...` and the examples verify.
-  - For each package of `std/`, `-axioms` over its declarations gives the axioms that `std/std_test.go` allows, and no others.
-  - `-show` of a few theorems, as golden output.
-  - `-expect` against a statements file with `sorry`, accepted. A changed statement is rejected, and so are a changed definition and a missing theorem.
-  - `go list -deps ./cmd/gpverify` contains no module package but `kernel`, `export`, and `limit`: no `syntax`, `elab`, `cache`, `module`, `diag`, or `std`.
-
 ## T6. Tampered exports
 
 Each of these is a test in `cmd/gpverify`, on the export of a small package, edited as text or as records. Each must be rejected, with the right declaration named:
