@@ -381,7 +381,9 @@ func (p *printer) decl(d syntax.Decl) {
 		p.write(" ")
 		p.tacticBlock(d.Body)
 	case *syntax.AxiomDecl:
-		p.write("axiom " + d.Name.Name)
+		p.write("axiom ")
+		p.recv(d.Recv)
+		p.write(d.Name.Name)
 		p.signature(d.Sig)
 		p.write(" ")
 		p.expr(d.Type)

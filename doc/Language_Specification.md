@@ -826,6 +826,7 @@ func zero() Nat { List.len(List.Nil[Nat]) }                    // method express
 ```
 
 - **Namespace.** A method lives in the namespace of its receiver type's head, after unfolding aliases: `List.len`. The receiver is its first explicit parameter.
+- **Receiver types.** The receiver type's head is a type declared with `type` (§6.7), or an axiom whose type is a sort after its parameters, as `axiom Point() Type`: an axiomatized sort, whose methods are often axioms themselves (§6.6).
 - **Receiver type parameters.** As in Go, identifiers that appear as bracket arguments of the receiver type and are not in scope become implicit parameters, with inferred types, before the method's own. If such a type is universe-polymorphic, as for `List`, its level must be determined; declaring the variable, as above, does that.
 - **Other packages' types.** Unlike Go, a method may be declared for a type of another package, such as a lemma about `Nat`. It is visible in packages that import the declaring package. Two visible methods of one name on one type make `x.f` ambiguous; write `pkg.T.f` instead.
 
@@ -833,7 +834,7 @@ func zero() Nat { List.len(List.Nil[Nat]) }                    // method express
 
 ```
 TheoremDecl = "theorem" [ Receiver ] identifier Signature Expr [ Decreasing ] TacticBlock .
-AxiomDecl   = "axiom" identifier Signature Expr .
+AxiomDecl   = "axiom" [ Receiver ] identifier Signature Expr .
 ```
 
 ```go
@@ -867,6 +868,18 @@ axiom Magic(p Prop) p
 theorem Everything() 1 == 2 { exact Magic(1 == 2) }
 
 #axioms Everything // prints: Everything depends on axioms: Magic
+```
+
+An axiom may have a receiver, as a theorem may, and is then a method (§6.5). A theory over axiomatized sorts states its relations so:
+
+```go
+axiom Point() Type
+
+axiom Line() Type
+
+axiom (p Point) OnLine(l Line) Prop
+
+axiom (p Point) Stays(l Line, h p.OnLine(l)) p.OnLine(l) // p.Stays(l, h)
 ```
 
 ### 6.7 Type declarations
@@ -1274,7 +1287,7 @@ Declaration   = VarDecl | FuncDecl | TheoremDecl | AxiomDecl | TypeDecl | Instan
 VarDecl       = "var" ( VarSpec | "(" { VarSpec ";" } ")" ) .
 FuncDecl      = "func" [ Receiver ] identifier Signature Expr [ Decreasing ] Block .
 TheoremDecl   = "theorem" [ Receiver ] identifier Signature Expr [ Decreasing ] TacticBlock .
-AxiomDecl     = "axiom" identifier Signature Expr .
+AxiomDecl     = "axiom" [ Receiver ] identifier Signature Expr .
 TypeDecl      = "type" identifier [ TypeParams ] TypeSpec .
 InstanceDecl  = "instance" identifier [ TypeParams ] Expr LiteralValue .
 
@@ -2142,7 +2155,7 @@ VarDecl        = "var" ( VarSpec | "(" { VarSpec ";" } ")" ) .
 VarSpec        = IdentifierList Expr | TypeParams .
 FuncDecl       = "func" [ Receiver ] identifier Signature Expr [ Decreasing ] Block .
 TheoremDecl    = "theorem" [ Receiver ] identifier Signature Expr [ Decreasing ] TacticBlock .
-AxiomDecl      = "axiom" identifier Signature Expr .
+AxiomDecl      = "axiom" [ Receiver ] identifier Signature Expr .
 Receiver       = "(" identifier Expr ")" .
 Decreasing     = "decreasing" Expr [ ProofExpr ] .
 TypeDecl       = "type" identifier [ TypeParams ] TypeSpec .

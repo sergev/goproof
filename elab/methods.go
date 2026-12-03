@@ -71,11 +71,51 @@ func (c *checker) typeObject(n string) *Object {
 			return obj
 		case ObjAlias:
 			n = c.aliasHead(obj)
+		case ObjAxiom:
+			if c.sortAxiom(obj) {
+				return obj
+			}
+			return nil
 		default:
 			return nil
 		}
 	}
 	return nil
+}
+
+// sortAxiom reports whether obj is an axiom whose result is a sort, as
+// axiom Point() Type: a type that methods can be declared on (§6.5).
+func (c *checker) sortAxiom(obj *Object) bool {
+	for _, d := range c.decls {
+		if d.obj == obj {
+			ad, ok := d.decl.(*syntax.AxiomDecl)
+			return ok && ad.Recv == nil && isSortExpr(ad.Type)
+		}
+	}
+	d, ok := c.env.Lookup(obj.KName)
+	if !ok || d.Kind() != kernel.DAxiom {
+		return false
+	}
+	t := d.Type()
+	for t.Kind() == kernel.KPi {
+		t = t.Body()
+	}
+	return t.Kind() == kernel.KSort
+}
+
+// isSortExpr reports whether x is syntactically a universe: Prop, Type,
+// Type(u), or Sort(u).
+func isSortExpr(x syntax.Expr) bool {
+	for {
+		switch y := x.(type) {
+		case *syntax.Paren:
+			x = y.X
+		case *syntax.Prop, *syntax.Type, *syntax.Sort:
+			return true
+		default:
+			return false
+		}
+	}
 }
 
 // aliasHead returns the head name of the type an alias of this package

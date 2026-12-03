@@ -26,3 +26,5 @@ instance I M[ℕ] {a: 1, b: 2}
 #eval f(1, 2) // 7
 /* a general
    comment */
+
+axiom (p Point) OnLine(L Line) Prop

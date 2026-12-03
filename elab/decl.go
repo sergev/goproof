@@ -422,7 +422,7 @@ func (c *checker) elabAxiom(di *declInfo) bool {
 	e, ok := c.declElab(di, own)
 	return ok && e.protect(func() {
 		e.pushVars()
-		xs := e.signature(implicit, d.Sig.Explicit)
+		xs := e.declSignature(d.Recv, implicit, d.Sig.Explicit)
 		t, _ := e.typ(d.Type)
 		e.pop(len(xs))
 		ty := e.finish(e.piOver(xs, t))[0]

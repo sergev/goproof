@@ -14,6 +14,10 @@ func (p Point) f() Nat { 1 } // ERROR "f redeclared in Point"
 
 func (n Undefined) g() Nat { 0 } // ERROR "invalid receiver type Undefined"
 
+axiom notSort() Nat
+
+func (n notSort) g() Nat { 0 } // ERROR "invalid receiver type notSort"
+
 func h() Nat { Point{1, 2}.nothing() } // ERROR "Point has no field or method nothing"
 
 func (p Point) self() Nat { p.self() } // ERROR "cannot prove termination of self"

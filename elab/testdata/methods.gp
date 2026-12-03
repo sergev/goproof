@@ -75,3 +75,22 @@ func (q Q2) f() Nat { toP(q).f() }
 func toP(q Q2) P2 { P2{q.n} }
 
 #eval Q2{3}.f()
+
+// Methods on an axiomatized sort, declared as axioms or definitions.
+axiom Pt() Type
+
+axiom Ln() Type
+
+axiom (p Pt) On(l Ln) Prop
+
+func (p Pt) Off(l Ln) Prop { !p.On(l) }
+
+axiom (p Pt) Keep(l Ln, h p.On(l)) p.On(l)
+
+theorem NotOff(p Pt, l Ln, h p.On(l)) !p.Off(l) {
+	intro k
+	exact k(p.Keep(l, h))
+}
+
+#check Pt.On
+#check Pt.Keep

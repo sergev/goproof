@@ -33,7 +33,7 @@ The elaborator is about 17,000 lines of Go, in 49 files. The largest parts are t
 
 1. **Package clause.** All files name the same package.
 2. **Built-ins.** In the prelude only, the kernel's built-in `Nat`, `Bool`, and their operations are declared as objects, and get their derived constants.
-3. **Collect** (`collect.go`). Every top-level declaration becomes an `Object` in the package scope, with its namespace: constructors, fields, members, methods. Duplicates are reported here.
+3. **Collect** (`collect.go`). Every top-level declaration becomes an `Object` in the package scope, with its namespace: constructors, fields, members, methods. Duplicates are reported here. A method, `func`, `theorem`, or `axiom` with a receiver, is bound to its receiver type once all types are declared (`bindMethod` in `methods.go`): a type, or an axiom whose type is a sort (`sortAxiom`), judged by its syntax in the package and by its kernel type when imported.
 4. **Imports** (`imports.go`). Each file's imports are declared in the file's scope.
 5. **Look-alikes** (`lookalike.go`). Confusable identifiers are reported (spec §4.4.1).
 6. **Order** (`order.go`). The declarations are split into groups that refer to each other, and the groups are sorted by their dependencies (§4).

@@ -41,7 +41,7 @@ module Grammar {
          | TheoremDecl(Receiver? recv, identifier name, Signature sig,
                        Expr statement, Decreasing? decreasing,
                        TacticBlock body)                              -- §6.6
-         | AxiomDecl(identifier name, Signature sig, Expr type)
+         | AxiomDecl(Receiver? recv, identifier name, Signature sig, Expr type)
          | TypeDecl(identifier name, ParamDecl* params, TypeSpec spec) -- §6.7
          | InstanceDecl(identifier name, ParamDecl* params, Expr type,
                         Element* members)                             -- §6.8

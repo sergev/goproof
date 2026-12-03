@@ -27,6 +27,8 @@ theorem (h a == b) Symm() b == a { rfl }
 
 axiom Choice[A Sort(u)](h Nonempty(A)) A
 
+axiom (p Point) OnLine(L Line) Prop
+
 type Set[A Type] = func(A) Prop
 
 type Vec[A Type] inductive(n Nat) {

@@ -515,7 +515,7 @@ func (e *elab) namespace(x syntax.Expr) *Object {
 		if n, ok := e.isImportName(s.X); ok {
 			// pkg.T, a type of an imported package.
 			pkg := e.c.importNamed(n.Name)
-			if obj := pkg.Scope[s.Sel.Name]; obj != nil && isExported(s.Sel.Name) && (isInductive(obj) || obj.Members != nil) {
+			if obj := pkg.Scope[s.Sel.Name]; obj != nil && isExported(s.Sel.Name) && (isInductive(obj) || obj.Members != nil || obj.Kind == ObjAxiom && e.c.sortAxiom(obj)) {
 				return obj
 			}
 			return nil
@@ -553,7 +553,7 @@ func (e *elab) selector(x *syntax.Select) *head {
 	f, _ := kernel.AppArgs(e.whnf(x.Pos(), ty))
 	if f.Kind() == kernel.KConst {
 		if t := e.c.object(f.ConstName()); t != nil {
-			if m := e.c.method(t, x.Sel.Name); m != nil && (m.Kind == ObjFunc || m.Kind == ObjTheorem) && e.c.visible(m) {
+			if m := e.c.method(t, x.Sel.Name); m != nil && (m.Kind == ObjFunc || m.Kind == ObjTheorem || m.Kind == ObjAxiom) && e.c.visible(m) {
 				e.unambiguous(x.Sel.Pos(), t, x.Sel.Name)
 				h := e.constant(x, m)
 				h.recv, h.recvTy = v, ty

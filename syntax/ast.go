@@ -121,6 +121,7 @@ type (
 
 	AxiomDecl struct {
 		DeclCommon
+		Recv *Receiver // or nil
 		Name *Ident
 		Sig  *Signature
 		Type Expr

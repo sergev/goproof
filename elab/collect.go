@@ -160,7 +160,11 @@ func (c *checker) collectDecl(f *syntax.SourceFile, d syntax.Decl, vars []*varia
 			obj = c.declare(ObjTheorem, d.Name)
 		}
 	case *syntax.AxiomDecl:
-		obj = c.declare(ObjAxiom, d.Name)
+		if d.Recv != nil {
+			obj = c.declareMethod(ObjAxiom, d.Recv, d.Name)
+		} else {
+			obj = c.declare(ObjAxiom, d.Name)
+		}
 	case *syntax.InstanceDecl:
 		obj = c.declare(ObjInstance, d.Name)
 	case *syntax.TypeDecl:

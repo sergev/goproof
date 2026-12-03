@@ -7,3 +7,5 @@ theorem Point.SwapSum(p Point) Point.sum(Point.swap(p)) == p.y + p.x
 func Vec.cons[A Type, n Nat](v Vec[A](n), x A) Vec[A](n + 1) { Vec.Cons(x, v) }
 func two() Vec[Nat](2) { Vec.cons(Vec.cons(Vec.Nil, 1), 2) }
 3
+Pt.On(p Pt, l Ln) Prop
+Pt.Keep(p Pt, l Ln, h Pt.On(p, l)) Pt.On(p, l)

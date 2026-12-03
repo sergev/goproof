@@ -280,7 +280,7 @@ func (c *checker) refs(di *declInfo) []*Object {
 		w.tactics(d.Body)
 		w.pop(n)
 	case *syntax.AxiomDecl:
-		n := w.sig(d.Sig)
+		n := w.recv(d.Recv) + w.sig(d.Sig)
 		w.expr(d.Type)
 		w.pop(n)
 	case *syntax.TypeDecl:

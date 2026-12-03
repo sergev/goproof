@@ -39,7 +39,7 @@ module AST {
          | TheoremDecl(Receiver? recv, Ident name, Signature sig,
                        Expr statement, Decreasing? decreasing,
                        TacticBlock body)                              -- §6.6
-         | AxiomDecl(Ident name, Signature sig, Expr type)
+         | AxiomDecl(Receiver? recv, Ident name, Signature sig, Expr type)  -- §6.6
          | TypeDecl(Ident name, ParamDecl* params, Pos rbrack,
                     TypeSpec spec)                                    -- §6.7
          | InstanceDecl(Ident name, ParamDecl* params, Pos rbrack,

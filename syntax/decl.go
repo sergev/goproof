@@ -311,10 +311,15 @@ func (p *parser) decreasing() *Decreasing {
 	return d
 }
 
-// axiomDecl parses "axiom name sig type".
+// axiomDecl parses "axiom [recv] name sig type".
 func (p *parser) axiomDecl() *AxiomDecl {
 	p.expect(AXIOM)
-	d := &AxiomDecl{Name: p.ident(), Sig: p.signature()}
+	d := &AxiomDecl{}
+	if p.tok == LPAREN {
+		d.Recv = p.receiver()
+	}
+	d.Name = p.ident()
+	d.Sig = p.signature()
 	d.Type = p.expr()
 	return d
 }

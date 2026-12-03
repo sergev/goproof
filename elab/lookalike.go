@@ -64,6 +64,9 @@ func declaredIdents(n syntax.Node, f func(*syntax.Ident)) {
 			sig(n.Sig)
 		case *syntax.AxiomDecl:
 			f(n.Name)
+			if n.Recv != nil {
+				f(n.Recv.Name)
+			}
 			sig(n.Sig)
 		case *syntax.TypeDecl:
 			f(n.Name)

@@ -1,4 +1,4 @@
-SourceFile @1:1-70:1
+SourceFile @1:1-72:1
   Filename: "testdata/decls.gp"
   Doc: CommentGroup @1:1-1:51
     List:
@@ -170,460 +170,476 @@ SourceFile @1:1-70:1
           Rparen: 28:38
         Type: Name @28:40-28:41
           Name: "A"
-    - TypeDecl @30:1-30:32
-        Name: Set @30:6
-        Params:
-          - ParamDecl
-              Names:
-                - A @30:10
-              Type: Type @30:12-30:16
-        Rbrack: 30:16
-        Spec: Alias @30:18-30:32
-          Type: FuncType @30:20-30:32
-            Sig: Signature
-              Rbrack: 0:0
-              Explicit:
-                - ParamDecl
-                    Type: Name @30:25-30:26
-                      Name: "A"
-              Rparen: 30:26
-            Result: Prop @30:28-30:32
-    - TypeDecl @32:1-35:2
-        Name: Vec @32:6
+    - AxiomDecl @30:1-30:36
+        Recv: Receiver
+          Name: p @30:8
+          Type: Name @30:10-30:15
+            Name: "Point"
+        Name: OnLine @30:17
+        Sig: Signature
+          Rbrack: 0:0
+          Explicit:
+            - ParamDecl
+                Names:
+                  - L @30:24
+                Type: Name @30:26-30:30
+                  Name: "Line"
+          Rparen: 30:30
+        Type: Prop @30:32-30:36
+    - TypeDecl @32:1-32:32
+        Name: Set @32:6
         Params:
           - ParamDecl
               Names:
                 - A @32:10
               Type: Type @32:12-32:16
         Rbrack: 32:16
-        Spec: Inductive @32:18-35:2
+        Spec: Alias @32:18-32:32
+          Type: FuncType @32:20-32:32
+            Sig: Signature
+              Rbrack: 0:0
+              Explicit:
+                - ParamDecl
+                    Type: Name @32:25-32:26
+                      Name: "A"
+              Rparen: 32:26
+            Result: Prop @32:28-32:32
+    - TypeDecl @34:1-37:2
+        Name: Vec @34:6
+        Params:
+          - ParamDecl
+              Names:
+                - A @34:10
+              Type: Type @34:12-34:16
+        Rbrack: 34:16
+        Spec: Inductive @34:18-37:2
           Indices:
             - ParamDecl
                 Names:
-                  - n @32:28
-                Type: Name @32:30-32:33
+                  - n @34:28
+                Type: Name @34:30-34:33
                   Name: "Nat"
-          Rparen: 32:33
+          Rparen: 34:33
           Ctors:
-            - Ctor @33:2-33:37
-                Name: Nil @33:2
+            - Ctor @35:2-35:37
+                Name: Nil @35:2
                 Rbrack: 0:0
                 Rparen: 0:0
-                Result: Call @33:28-33:37
-                  Fun: Bracket @33:28-33:34
-                    X: Name @33:28-33:31
+                Result: Call @35:28-35:37
+                  Fun: Bracket @35:28-35:34
+                    X: Name @35:28-35:31
                       Name: "Vec"
-                    Lbrack: 33:31
+                    Lbrack: 35:31
                     Args:
                       - TypeArg
-                          Value: Name @33:32-33:33
+                          Value: Name @35:32-35:33
                             Name: "A"
-                  Lparen: 33:34
+                  Lparen: 35:34
                   Args:
-                    - IntLit @33:35-33:36
+                    - IntLit @35:35-35:36
                         Text: "0"
                         Value: 0
-            - Ctor @34:2-34:41
-                Name: Cons @34:2
+            - Ctor @36:2-36:41
+                Name: Cons @36:2
                 Rbrack: 0:0
                 Fields:
                   - ParamDecl
                       Names:
-                        - x @34:7
-                      Type: Name @34:9-34:10
+                        - x @36:7
+                      Type: Name @36:9-36:10
                         Name: "A"
                   - ParamDecl
                       Names:
-                        - xs @34:12
-                      Type: Call @34:15-34:24
-                        Fun: Bracket @34:15-34:21
-                          X: Name @34:15-34:18
+                        - xs @36:12
+                      Type: Call @36:15-36:24
+                        Fun: Bracket @36:15-36:21
+                          X: Name @36:15-36:18
                             Name: "Vec"
-                          Lbrack: 34:18
+                          Lbrack: 36:18
                           Args:
                             - TypeArg
-                                Value: Name @34:19-34:20
+                                Value: Name @36:19-36:20
                                   Name: "A"
-                        Lparen: 34:21
+                        Lparen: 36:21
                         Args:
-                          - Name @34:22-34:23
+                          - Name @36:22-36:23
                               Name: "n"
-                Rparen: 34:24
-                Result: Call @34:28-34:41
-                  Fun: Bracket @34:28-34:34
-                    X: Name @34:28-34:31
+                Rparen: 36:24
+                Result: Call @36:28-36:41
+                  Fun: Bracket @36:28-36:34
+                    X: Name @36:28-36:31
                       Name: "Vec"
-                    Lbrack: 34:31
+                    Lbrack: 36:31
                     Args:
                       - TypeArg
-                          Value: Name @34:32-34:33
+                          Value: Name @36:32-36:33
                             Name: "A"
-                  Lparen: 34:34
+                  Lparen: 36:34
                   Args:
-                    - Binary @34:35-34:40
+                    - Binary @36:35-36:40
                         Op: +
-                        OpPos: 34:37
-                        X: Name @34:35-34:36
+                        OpPos: 36:37
+                        X: Name @36:35-36:36
                           Name: "n"
-                        Y: IntLit @34:39-34:40
+                        Y: IntLit @36:39-36:40
                           Text: "1"
                           Value: 1
-    - TypeDecl @37:1-40:2
-        Name: Pos @37:6
+    - TypeDecl @39:1-42:2
+        Name: Pos @39:6
         Rbrack: 0:0
-        Spec: Struct @37:10-40:2
+        Spec: Struct @39:10-42:2
           Fields:
-            - NamedField @38:2-38:7
+            - NamedField @40:2-40:7
                 Names:
-                  - n @38:2
-                Type: Name @38:4-38:7
+                  - n @40:2
+                Type: Name @40:4-40:7
                   Name: "Nat"
-            - NamedField @39:2-39:9
+            - NamedField @41:2-41:9
                 Names:
-                  - h @39:2
-                Type: Binary @39:4-39:9
+                  - h @41:2
+                Type: Binary @41:4-41:9
                   Op: >
-                  OpPos: 39:6
-                  X: Name @39:4-39:5
+                  OpPos: 41:6
+                  X: Name @41:4-41:5
                     Name: "n"
-                  Y: IntLit @39:8-39:9
+                  Y: IntLit @41:8-41:9
                     Text: "0"
                     Value: 0
-    - TypeDecl @42:1-46:2
-        Name: Monoid @42:6
+    - TypeDecl @44:1-48:2
+        Name: Monoid @44:6
         Params:
           - ParamDecl
               Names:
-                - M @42:13
-              Type: Type @42:15-42:19
-        Rbrack: 42:19
-        Spec: Interface @42:21-46:2
+                - M @44:13
+              Type: Type @44:15-44:19
+        Rbrack: 44:19
+        Spec: Interface @44:21-48:2
           Members:
-            - FieldMember @43:2-43:14
-                Field: EmbeddedField @43:2-43:14
-                  Type: Bracket @43:2-43:14
-                    X: Name @43:2-43:11
+            - FieldMember @45:2-45:14
+                Field: EmbeddedField @45:2-45:14
+                  Type: Bracket @45:2-45:14
+                    X: Name @45:2-45:11
                       Name: "Semigroup"
-                    Lbrack: 43:11
+                    Lbrack: 45:11
                     Args:
                       - TypeArg
-                          Value: Name @43:12-43:13
+                          Value: Name @45:12-45:13
                             Name: "M"
-            - FieldMember @44:2-44:7
-                Field: NamedField @44:2-44:7
+            - FieldMember @46:2-46:7
+                Field: NamedField @46:2-46:7
                   Names:
-                    - one @44:2
-                  Type: Name @44:6-44:7
+                    - one @46:2
+                  Type: Name @46:6-46:7
                     Name: "M"
-            - Method @45:2-45:30
-                Name: mulOne @45:2
+            - Method @47:2-47:30
+                Name: mulOne @47:2
                 Sig: Signature
                   Rbrack: 0:0
                   Explicit:
                     - ParamDecl
                         Names:
-                          - a @45:9
-                        Type: Name @45:11-45:12
+                          - a @47:9
+                        Type: Name @47:11-47:12
                           Name: "M"
-                  Rparen: 45:12
-                Result: Binary @45:14-45:30
+                  Rparen: 47:12
+                Result: Binary @47:14-47:30
                   Op: ==
-                  OpPos: 45:26
-                  X: Call @45:14-45:25
-                    Fun: Name @45:14-45:17
+                  OpPos: 47:26
+                  X: Call @47:14-47:25
+                    Fun: Name @47:14-47:17
                       Name: "mul"
-                    Lparen: 45:17
+                    Lparen: 47:17
                     Args:
-                      - Name @45:18-45:19
+                      - Name @47:18-47:19
                           Name: "a"
-                      - Name @45:21-45:24
+                      - Name @47:21-47:24
                           Name: "one"
-                  Y: Name @45:29-45:30
+                  Y: Name @47:29-47:30
                     Name: "a"
-    - InstanceDecl @48:1-52:2
+    - InstanceDecl @50:1-54:2
         Attrs:
-          - Attribute @48:1-48:14
-              Name: priority @48:2
+          - Attribute @50:1-50:14
+              Name: priority @50:2
               Args:
-                - IntLit @48:11-48:13
+                - IntLit @50:11-50:13
                     Text: "50"
                     Value: 50
-        Name: ListMonoid @49:10
+        Name: ListMonoid @51:10
         Params:
           - ParamDecl
               Names:
-                - A @49:21
-              Type: Type @49:23-49:27
-        Rbrack: 49:27
-        Type: Bracket @49:29-49:44
-          X: Name @49:29-49:35
+                - A @51:21
+              Type: Type @51:23-51:27
+        Rbrack: 51:27
+        Type: Bracket @51:29-51:44
+          X: Name @51:29-51:35
             Name: "Monoid"
-          Lbrack: 49:35
+          Lbrack: 51:35
           Args:
             - TypeArg
-                Value: Bracket @49:36-49:43
-                  X: Name @49:36-49:40
+                Value: Bracket @51:36-51:43
+                  X: Name @51:36-51:40
                     Name: "List"
-                  Lbrack: 49:40
+                  Lbrack: 51:40
                   Args:
                     - TypeArg
-                        Value: Name @49:41-49:42
+                        Value: Name @51:41-51:42
                           Name: "A"
-        Lbrace: 49:45
+        Lbrace: 51:45
         Members:
           - Element
-              Key: Semigroup @50:2
-              Value: Name @50:13-50:14
+              Key: Semigroup @52:2
+              Value: Name @52:13-52:14
                 Name: "s"
           - Element
-              Key: one @51:2
-              Value: Name @51:13-51:16
+              Key: one @53:2
+              Value: Name @53:13-53:16
                 Name: "Nil"
-    - Directive @54:1-54:11
-        Name: check @54:2
-        Arg: Name @54:8-54:11
+    - Directive @56:1-56:11
+        Name: check @56:2
+        Arg: Name @56:8-56:11
           Name: "add"
-    - TheoremDecl @57:1-57:52
-        Doc: CommentGroup @56:1-56:45
+    - TheoremDecl @59:1-59:52
+        Doc: CommentGroup @58:1-58:45
           List:
-            - Comment @56:1-56:45
+            - Comment @58:1-58:45
                 Text: "// Composite literals in theorem statements."
-        Name: LitStart @57:9
+        Name: LitStart @59:9
         Sig: Signature
           Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
-                  - x @57:18
-                Type: Name @57:20-57:23
+                  - x @59:18
+                Type: Name @59:20-59:23
                   Name: "Nat"
-          Rparen: 57:23
-        Statement: Binary @57:25-57:43
+          Rparen: 59:23
+        Statement: Binary @59:25-59:43
           Op: !=
-          OpPos: 57:38
-          X: CompositeLit @57:25-57:37
-            Type: Bracket @57:25-57:34
-              X: Name @57:25-57:29
+          OpPos: 59:38
+          X: CompositeLit @59:25-59:37
+            Type: Bracket @59:25-59:34
+              X: Name @59:25-59:29
                 Name: "List"
-              Lbrack: 57:29
+              Lbrack: 59:29
               Args:
                 - TypeArg
-                    Value: Name @57:30-57:33
+                    Value: Name @59:30-59:33
                       Name: "Nat"
-            Lbrace: 57:34
+            Lbrace: 59:34
             Elems:
               - Element
-                  Value: Name @57:35-57:36
+                  Value: Name @59:35-59:36
                     Name: "x"
-          Y: CompositeLit @57:41-57:43
-            Lbrace: 57:41
-        Body: TacticBlock @57:44-57:52
+          Y: CompositeLit @59:41-59:43
+            Lbrace: 59:41
+        Body: TacticBlock @59:44-59:52
           Tactics:
-            - Simp @57:46-57:50
+            - Simp @59:46-59:50
                 Star: 0:0
-    - TheoremDecl @59:1-59:44
-        Name: LitSel @59:9
+    - TheoremDecl @61:1-61:44
+        Name: LitSel @61:9
         Sig: Signature
           Rbrack: 0:0
-          Rparen: 59:16
-        Statement: Binary @59:18-59:36
+          Rparen: 61:16
+        Statement: Binary @61:18-61:36
           Op: ==
-          OpPos: 59:32
-          X: Select @59:18-59:31
-            X: CompositeLit @59:18-59:29
-              Type: Name @59:18-59:23
+          OpPos: 61:32
+          X: Select @61:18-61:31
+            X: CompositeLit @61:18-61:29
+              Type: Name @61:18-61:23
                 Name: "Point"
-              Lbrace: 59:23
+              Lbrace: 61:23
               Elems:
                 - Element
-                    Value: IntLit @59:24-59:25
+                    Value: IntLit @61:24-61:25
                       Text: "1"
                       Value: 1
                 - Element
-                    Value: IntLit @59:27-59:28
+                    Value: IntLit @61:27-61:28
                       Text: "2"
                       Value: 2
-            Sel: x @59:30
-          Y: IntLit @59:35-59:36
+            Sel: x @61:30
+          Y: IntLit @61:35-61:36
             Text: "1"
             Value: 1
-        Body: TacticBlock @59:37-59:44
+        Body: TacticBlock @61:37-61:44
           Tactics:
-            - Rfl @59:39-59:42
-    - TheoremDecl @61:1-61:76
-        Name: LitEnd @61:9
+            - Rfl @61:39-61:42
+    - TheoremDecl @63:1-63:76
+        Name: LitEnd @63:9
         Sig: Signature
           Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
-                  - p @61:16
-                Type: Name @61:18-61:23
+                  - p @63:16
+                Type: Name @63:18-63:23
                   Name: "Point"
-          Rparen: 61:23
-        Statement: Binary @61:25-61:53
+          Rparen: 63:23
+        Statement: Binary @63:25-63:53
           Op: ->
-          OpPos: 61:42
-          X: Binary @61:25-61:41
+          OpPos: 63:42
+          X: Binary @63:25-63:41
             Op: ==
-            OpPos: 61:27
-            X: Name @61:25-61:26
+            OpPos: 63:27
+            X: Name @63:25-63:26
               Name: "p"
-            Y: CompositeLit @61:30-61:41
-              Type: Name @61:30-61:35
+            Y: CompositeLit @63:30-63:41
+              Type: Name @63:30-63:35
                 Name: "Point"
-              Lbrace: 61:35
+              Lbrace: 63:35
               Elems:
                 - Element
-                    Value: IntLit @61:36-61:37
+                    Value: IntLit @63:36-63:37
                       Text: "0"
                       Value: 0
                 - Element
-                    Value: IntLit @61:39-61:40
+                    Value: IntLit @63:39-63:40
                       Text: "0"
                       Value: 0
-          Y: Binary @61:45-61:53
+          Y: Binary @63:45-63:53
             Op: ==
-            OpPos: 61:49
-            X: Select @61:45-61:48
-              X: Name @61:45-61:46
+            OpPos: 63:49
+            X: Select @63:45-63:48
+              X: Name @63:45-63:46
                 Name: "p"
-              Sel: x @61:47
-            Y: IntLit @61:52-61:53
+              Sel: x @63:47
+            Y: IntLit @63:52-63:53
               Text: "0"
               Value: 0
-        Body: TacticBlock @61:54-61:76
+        Body: TacticBlock @63:54-63:76
           Tactics:
-            - Intro @61:56-61:63
+            - Intro @63:56-63:63
                 Patterns:
-                  - NamePat @61:62-61:63
+                  - NamePat @63:62-63:63
                       Name: h
-            - Rewrite @61:65-61:74
+            - Rewrite @63:65-63:74
                 Rules:
-                  - RewriteRule @61:73-61:74
-                      Rule: Name @61:73-61:74
+                  - RewriteRule @63:73-63:74
+                      Rule: Name @63:73-63:74
                         Name: "h"
-    - TheoremDecl @63:1-63:60
-        Name: LitAnon @63:9
+    - TheoremDecl @65:1-65:60
+        Name: LitAnon @65:9
         Sig: Signature
           Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
-                  - xs @63:17
-                Type: Bracket @63:20-63:29
-                  X: Name @63:20-63:24
+                  - xs @65:17
+                Type: Bracket @65:20-65:29
+                  X: Name @65:20-65:24
                     Name: "List"
-                  Lbrack: 63:24
+                  Lbrack: 65:24
                   Args:
                     - TypeArg
-                        Value: Name @63:25-63:28
+                        Value: Name @65:25-65:28
                           Name: "Nat"
-          Rparen: 63:29
-        Statement: Binary @63:31-63:51
+          Rparen: 65:29
+        Statement: Binary @65:31-65:51
           Op: ||
-          OpPos: 63:40
-          X: Binary @63:31-63:39
+          OpPos: 65:40
+          X: Binary @65:31-65:39
             Op: ==
-            OpPos: 63:34
-            X: Name @63:31-63:33
+            OpPos: 65:34
+            X: Name @65:31-65:33
               Name: "xs"
-            Y: CompositeLit @63:37-63:39
-              Lbrace: 63:37
-          Y: Binary @63:43-63:51
+            Y: CompositeLit @65:37-65:39
+              Lbrace: 65:37
+          Y: Binary @65:43-65:51
             Op: !=
-            OpPos: 63:46
-            X: Name @63:43-63:45
+            OpPos: 65:46
+            X: Name @65:43-65:45
               Name: "xs"
-            Y: CompositeLit @63:49-63:51
-              Lbrace: 63:49
-        Body: TacticBlock @63:52-63:60
+            Y: CompositeLit @65:49-65:51
+              Lbrace: 65:49
+        Body: TacticBlock @65:52-65:60
           Tactics:
-            - Auto @63:54-63:58
-    - TheoremDecl @65:1-65:44
-        Name: LitBody @65:9
+            - Auto @65:54-65:58
+    - TheoremDecl @67:1-67:44
+        Name: LitBody @67:9
         Sig: Signature
           Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
-                  - p @65:17
-                Type: Name @65:19-65:24
+                  - p @67:17
+                Type: Name @67:19-67:24
                   Name: "Point"
-          Rparen: 65:24
-        Statement: Binary @65:26-65:36
+          Rparen: 67:24
+        Statement: Binary @67:26-67:36
           Op: ==
-          OpPos: 65:30
-          X: Select @65:26-65:29
-            X: Name @65:26-65:27
+          OpPos: 67:30
+          X: Select @67:26-67:29
+            X: Name @67:26-67:27
               Name: "p"
-            Sel: x @65:28
-          Y: Select @65:33-65:36
-            X: Name @65:33-65:34
+            Sel: x @67:28
+          Y: Select @67:33-67:36
+            X: Name @67:33-67:34
               Name: "p"
-            Sel: x @65:35
-        Body: TacticBlock @65:37-65:44
+            Sel: x @67:35
+        Body: TacticBlock @67:37-67:44
           Tactics:
-            - Rfl @65:39-65:42
-    - FuncDecl @67:1-67:54
-        Name: litMeasure @67:6
+            - Rfl @67:39-67:42
+    - FuncDecl @69:1-69:54
+        Name: litMeasure @69:6
         Sig: Signature
           Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
-                  - m @67:17
-                  - n @67:20
-                Type: Name @67:22-67:25
+                  - m @69:17
+                  - n @69:20
+                Type: Name @69:22-69:25
                   Name: "Nat"
-          Rparen: 67:25
-        Result: Name @67:27-67:30
+          Rparen: 69:25
+        Result: Name @69:27-69:30
           Name: "Nat"
-        Decreasing: Decreasing @67:31-67:48
-          Measure: CompositeLit @67:42-67:48
-            Lbrace: 67:42
+        Decreasing: Decreasing @69:31-69:48
+          Measure: CompositeLit @69:42-69:48
+            Lbrace: 69:42
             Elems:
               - Element
-                  Value: Name @67:43-67:44
+                  Value: Name @69:43-69:44
                     Name: "m"
               - Element
-                  Value: Name @67:46-67:47
+                  Value: Name @69:46-69:47
                     Name: "n"
-        Body: Block @67:49-67:54
-          Value: IntLit @67:51-67:52
+        Body: Block @69:49-69:54
+          Value: IntLit @69:51-69:52
             Text: "0"
             Value: 0
-    - FuncDecl @69:1-69:79
-        Name: litMeasureProof @69:6
+    - FuncDecl @71:1-71:79
+        Name: litMeasureProof @71:6
         Sig: Signature
           Rbrack: 0:0
           Explicit:
             - ParamDecl
                 Names:
-                  - m @69:22
-                  - n @69:25
-                Type: Name @69:27-69:30
+                  - m @71:22
+                  - n @71:25
+                Type: Name @71:27-71:30
                   Name: "Nat"
-          Rparen: 69:30
-        Result: Name @69:32-69:35
+          Rparen: 71:30
+        Result: Name @71:32-71:35
           Name: "Nat"
-        Decreasing: Decreasing @69:36-69:73
-          Measure: CompositeLit @69:47-69:57
-            Type: Name @69:47-69:51
+        Decreasing: Decreasing @71:36-71:73
+          Measure: CompositeLit @71:47-71:57
+            Type: Name @71:47-71:51
               Name: "Pair"
-            Lbrace: 69:51
+            Lbrace: 71:51
             Elems:
               - Element
-                  Value: Name @69:52-69:53
+                  Value: Name @71:52-71:53
                     Name: "m"
               - Element
-                  Value: Name @69:55-69:56
+                  Value: Name @71:55-71:56
                     Name: "n"
-          Proof: TacticBlock @69:64-69:73
+          Proof: TacticBlock @71:64-71:73
             Tactics:
-              - Omega @69:66-69:71
-        Body: Block @69:74-69:79
-          Value: IntLit @69:76-69:77
+              - Omega @71:66-71:71
+        Body: Block @71:74-71:79
+          Value: IntLit @71:76-71:77
             Text: "0"
             Value: 0
   Comments:
@@ -635,11 +651,11 @@ SourceFile @1:1-70:1
         List:
           - Comment @18:1-18:13
               Text: "// Add adds."
-    - CommentGroup @56:1-56:45
+    - CommentGroup @58:1-58:45
         List:
-          - Comment @56:1-56:45
+          - Comment @58:1-58:45
               Text: "// Composite literals in theorem statements."
-    - CommentGroup @65:45-65:55
+    - CommentGroup @67:45-67:55
         List:
-          - Comment @65:45-65:55
+          - Comment @67:45-67:55
               Text: "// comment"
