@@ -46,21 +46,6 @@ Design decisions, in `doc/Export.md` and the spec (§6.1, §8.2, §8.8) since T1
 
 Do the tasks in order. Each one ends with something tested.
 
-## T6. Tampered exports
-
-Each of these is a test in `cmd/gpverify`, on the export of a small package, edited as text or as records. Each must be rejected, with the right declaration named:
-- a changed proof term, as one `Eq.Refl` changed to another theorem's proof;
-- a changed statement, with its proof unchanged;
-- records out of order, with a use before its declaration;
-- a name declared twice;
-- a built-in record moved or dropped: `RecQuot` before `Eq`, or no `RecInitNat`;
-- a record for a generated constant, such as a definition named `T.Rec` or `T.Mk`, which the kernel declares itself;
-- an axiom added, which the export accepts and `-axioms` lists;
-- an inductive type made non-positive;
-- a universe level changed so that it becomes inconsistent.
-
-Add the files that are not covered by the in-memory tests as seeds of `FuzzExport`.
-
 ## T7. CI and the Makefile
 
 - Add `make verify`, which exports `std/...`, the examples, and the exercises, and runs `gpverify` on them under the limits of `make check`.
