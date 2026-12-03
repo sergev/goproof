@@ -738,6 +738,8 @@ Packages and imports work as in Go:
 
 **The cache.** A package that checks with no diagnostic is cached, in `$GOPROOFCACHE` or in `goproof` under the user's cache directory. The entry holds the package's kernel declarations, its names, and the output of its directives, under a hash of its files and of its imports' keys. A later check replays the declarations through the kernel, which checks them again, so the cache is not trusted. An entry that fails is ignored, and the package is elaborated again. `-cache=false` turns the cache off.
 
+**Export.** `goproof export` checks its arguments as `goproof check` does, then writes the kernel's records of the named packages and of everything they import, prelude included, to an export file (`.gpx`), with `-o file`, or to standard output. Nothing is written if a package has errors. The standalone verifier `gpverify` reads an export and replays its records through the kernel, without the parser, the elaborator, or the cache. It lists the axioms of declarations with `-axioms`, prints their types with `-show`, and compares the statements and definitions with those of a reference export with `-expect`. The format and the commands are described in doc/Export.md (§8.8).
+
 **Formatting.** `goproof fmt` formats files as `gofmt` does: to standard output, or in place with `-w`. Directories are walked recursively, skipping those named `testdata` below the named ones. `-l` lists the files whose formatting differs, and `-d` shows the differences. The formatter keeps the line structure of the source, aligns cells in columns, and rewrites Unicode spellings of tokens to ASCII (§4.6).
 
 ### 6.2 Scope and declaration order
@@ -1910,6 +1912,8 @@ A declaration uses only declarations already in the environment. Recursive group
 - **Strings.** Before it accepts string literals, the kernel checks that the prelude's `List`, `Char`, `Char.OfNat`, `String`, and `String.Mk` have the expected types.
 - **Quotients.** The kernel declares the quotient primitives and `Quot.Sound`, after checking that `Eq` and `Eq.Refl` have the prelude's types.
 
+Each of the three is one step of the sequence of declarations, at its place in the prelude: the natural numbers first, strings after the prelude's `List`, `Char`, and `String`, and quotients after `Eq`. So the sequence, which `goproof export` writes, rebuilds the whole environment.
+
 ### 8.3 Typing rules
 
 The rules are those of the Calculus of Inductive Constructions with non-cumulative universes, as in Lean 4:
@@ -2066,6 +2070,8 @@ The trusted base of a proof is:
 3. the statements of the theorems relied on, as read by a person.
 
 The parser, elaborator, instance resolution, termination checking, tactics, automation, and cache are not trusted. A bug in any of them can only reject a correct proof, or build a term the kernel rejects.
+
+**Checking again.** The kernel's declarations, in order, are a complete certificate of a package and its imports: the elaborator's other calls to the kernel only ask questions, and need no trust. `goproof export` writes them, and `gpverify`, which contains only the kernel and a reader of the format, checks them again (§6.1). Its acceptance relies on the kernel, the reader, and the axioms it lists. The export carries its own definitions, so a statement means what they say: `gpverify -show` prints it, and `-expect` compares it with that of a reference.
 
 ### 8.9 Names in the core
 

@@ -839,6 +839,16 @@ Compare *implicit argument*, written in brackets and usually inferred. In `List.
 
 **See also:** [Implicit argument](#implicit-argument).
 
+### Export
+
+A file of a package's *kernel* declarations, with those of its imports, which a separate program checks again (§6.1, Export.md).
+
+When the checker accepts a declaration, the kernel adds it to the *environment* and keeps a record of it: its name, type, and value, or its inductive types. The records, in order, are all that the kernel was asked to believe; the elaborator's other calls only asked it questions. `goproof export` writes them to a text file, `.gpx`, prelude included. `gpverify` reads such a file and replays every record through the kernel. It has no parser, elaborator, or cache.
+
+So a proof can be shipped without its sources, and checked by a program that trusts only the kernel. A statement in an export means what the export's own definitions say. `gpverify -show` prints it, and `-expect` compares it with a reference: the export of the same statements, with `sorry` as their proofs.
+
+**See also:** [Kernel](#kernel), [Trusted base](#trusted-base), [Axiom](#axiom).
+
 ## F
 
 ### False
@@ -2029,9 +2039,9 @@ The proposition with a trivial proof, `True.Intro`.
 
 What one must trust for a proof to be correct: the *kernel*, the *axioms* used, and that the *statement* says what one means (§8.8).
 
-Everything else may have bugs without affecting correctness: the parser, the elaborator, instance resolution, termination checking, the tactics, the cache. They produce terms, and the kernel checks them. `#axioms` lists the axioms a theorem depends on, `sorry` included. The third item is the human part: a correct proof of the wrong statement proves nothing useful. A definition with a subtle bug, or a theorem with a hypothesis that can never hold, passes the checker but does not mean what was intended. The figure under *Elaborator* shows where the boundary lies.
+Everything else may have bugs without affecting correctness: the parser, the elaborator, instance resolution, termination checking, the tactics, the cache. They produce terms, and the kernel checks them. `#axioms` lists the axioms a theorem depends on, `sorry` included. The third item is the human part: a correct proof of the wrong statement proves nothing useful. A definition with a subtle bug, or a theorem with a hypothesis that can never hold, passes the checker but does not mean what was intended. The figure under *Elaborator* shows where the boundary lies. An *export* lets a separate verifier, with the kernel alone, check the proof again.
 
-**See also:** [Kernel](#kernel), [Axiom](#axiom), [Soundness](#soundness), [Statement](#statement).
+**See also:** [Kernel](#kernel), [Axiom](#axiom), [Soundness](#soundness), [Statement](#statement), [Export](#export).
 
 ### Type
 

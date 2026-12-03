@@ -37,16 +37,16 @@ These are ordered by importance. Each one makes the prover more usable on its ow
 **Goal:** a proof can be checked again by a small program that trusts only the kernel. The elaborator's queries to the kernel (`Infer`, `WHNF`, `IsDefEq`) need no trust. Only the `Add` calls do, and they already flow one way as records, so the records of a package are a complete certificate of it.
 - **Records for the built-ins.** `InitNat`, `InitString`, and `AddQuot` become record kinds, so that a stream of records rebuilds the whole environment, prelude included. `Replay` checks them as their methods do, including what `AddQuot` requires of `Eq`.
 - **An export format**, described in `doc/Export.md`, with its records in `doc/core.asdl`:
-  - a text file with a version header, then numbered names, levels, and terms, shared as in `.gpo` files, then the records in order;
+  - a text file with a version header, then numbered names, levels, and terms, shared as in `.gpo` files, and the records in order, each after the entries it uses;
   - all the packages a target needs, in import order, with the prelude first;
   - nothing from the elaborator: no views, namespaces, instances, or output of directives.
 - **`goproof export`**, which writes the file for packages or `dir/...`, from the cache when it is up to date.
 - **A reader package `export/`**, which imports only `kernel/`. It is trusted, so it stays small and has its own fuzz target, `FuzzExport`.
-- **`gpverify`** (`cmd/gpverify`), which imports only `kernel/` and `export/`:
+- **`gpverify`** (`cmd/gpverify`), which imports only `kernel/`, `export/`, and `limit/`, whose guard can only make a check fail:
   - It replays every record and reports the first rejection by declaration name.
   - It lists the axioms that the named declarations depend on, including `sorry`.
-  - `-show name` prints a declaration's type in a minimal core syntax of the verifier's own, not with `elab/print.go`, so that what was proved can be read without trusting the elaborator.
-  - `-expect file` compares the types of the named declarations with those in a reference export.
+  - `-show name` prints a declaration's type in the kernel's core notation, not with `elab/print.go`, so that what was proved can be read without trusting the elaborator.
+  - `-expect file` compares the file with a reference export: the statements of its theorems, and its other declarations exactly, since the export's own definitions give the statements their meaning.
 - **`goproof check` is unchanged.** It still checks each declaration as it is elaborated, with source positions. The verifier gives extra assurance, for CI and for proofs shipped without their sources.
 - **CI** exports `std/...` and the examples and runs `gpverify` on them.
 - **Tests:**
@@ -54,7 +54,7 @@ These are ordered by importance. Each one makes the prover more usable on its ow
   - Tampered exports, which the verifier must reject: a changed proof term, records out of order, a name declared twice, a built-in record in the wrong place, and an entry for a generated constant such as `T.Rec`, which a record cannot supply.
   - A test of `go list -deps ./cmd/gpverify`, which must not include `syntax/`, `elab/`, `cache/`, or `module/`.
 
-**Done when** `gpverify` accepts the exports of `std/...` and the examples, rejects every tampered export in its tests, depends only on `kernel/` and `export/`, and lists for each package of `std/` the same axioms that `std/std_test.go` finds.
+**Done when** `gpverify` accepts the exports of `std/...` and the examples, rejects every tampered export in its tests, depends only on `kernel/`, `export/`, and `limit/`, and lists for each package of `std/` the same axioms that `std/std_test.go` finds.
 
 ## 4. Long-term improvements (nice to have)
 

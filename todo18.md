@@ -14,7 +14,7 @@ theorem "std/nat".GcdComm : (m : "std/prelude".Nat) → (n : "std/prelude".Nat) 
 
 The elaborator's queries to the kernel (`Infer`, `WHNF`, `IsDefEq`) need no trust; only the `Add` calls do, and they already flow one way, as records. So the records of a package and its imports are a complete certificate of it.
 
-Design decisions, in `doc/Export.md` and the spec since T1:
+Design decisions, in `doc/Export.md` and the spec (§6.1, §8.2, §8.8) since T1:
 - **Built-in records.**
   - `InitNat`, `InitString`, and `AddQuot` become record kinds: `RecInitNat`, `RecInitString`, and `RecQuot`.
   - `InitNat` records one `RecInitNat`, not the inductive types and definitions it adds inside.
@@ -23,8 +23,8 @@ Design decisions, in `doc/Export.md` and the spec since T1:
   - `Truncate` never goes below a built-in record: the language server truncates only to the end of the imports, which come after the prelude.
 - **The export format** (`.gpx`) is text, one entry per line, in the spirit of Lean 4's `lean4export`:
   - The header is `goproof-export 1`.
-  - Then come numbered entries: names (a package path and parts), levels, and terms. An entry refers to others only by smaller numbers, so terms are shared and the file is read in one pass.
-  - Then come the records, in the order the environment added them.
+  - Entries are names (a package path and parts), levels, and terms. They are numbered in one sequence, and each line starts with its own number. An entry refers to others only by smaller numbers, so terms are shared, and the file is read in one pass.
+  - Records come in the order the environment added them, and each comes after the entries it uses, so the writer writes record after record.
   - Strings are quoted as in Go (`strconv.Quote`), and natural numbers are written in decimal.
   - It holds all the packages a target needs, in import order, with the prelude first. It holds nothing from the elaborator: no views, namespaces, instances, `@simp` sets, or directive output.
   - The writer and the reader are both in `export/`. Only the reader is trusted, and the writer is small.
@@ -38,28 +38,17 @@ Design decisions, in `doc/Export.md` and the spec since T1:
 - **`gpverify [flags] file [names]`** (`cmd/gpverify`):
   - It replays every record into a new environment and reports the first rejection with the declaration's name and the kernel's message. It prints a summary line.
   - `-axioms` lists the axioms that each named declaration depends on, through types and values, as `elab.Axioms` does. It has its own copy of that walk, of about 40 lines, since it may not import `elab`.
-  - `-show` prints each named declaration's kind, name, level parameters, and type. It uses the kernel's core notation of spec §8.1, `Expr.String`, with names qualified by their package, so that what was proved can be read without trusting the elaborator's printer.
-  - `-expect ref.gpx` checks that every theorem and axiom in the reference export is a declaration of the same name and kind, with the same type and level parameters up to binder names. The use case: a reference made from a file of statements with `sorry` proofs, against the export of the real proofs. Then `gpverify -expect` shows that the real proofs prove those statements, with no axiom beyond those listed.
+  - `-show` prints each named declaration's kind, name, level parameters, and type, the value of a definition, and the constructors of an inductive type. It uses the kernel's core notation of spec §8.1 (`Expr.String`), with names qualified by their package, except those of `std/prelude`. So what was proved can be read without trusting the elaborator's printer.
+  - `-expect ref.gpx` checks that every declaration of the reference export is in the file, with the same name, kind, and level parameters, up to binder names. A theorem must have the same statement, and every other declaration must be the same: definitions, axioms, and inductive groups. The export carries its own prelude and definitions, which give its statements their meaning, so they are compared too. The use case: a reference made from a file of statements with `sorry` proofs, against the export of the real proofs.
   - `-maxmem` and `-timeout`, as in `goproof check`, through `limit/`.
   - It imports only `kernel/`, `export/`, and `limit/`. `limit/` can only make a check fail, so it adds nothing to trust; the Roadmap's "only `kernel/` and `export/`" is amended so.
 - **`goproof check` is unchanged.** The verifier is extra assurance, for CI and for proofs shipped without their sources.
 
 Do the tasks in order. Each one ends with something tested.
 
-## T1. Design
-
-- Write `doc/Export.md`:
-  - the format, with a grammar of its lines and an example: the export of a two-line package, after the prelude;
-  - the commands `goproof export` and `gpverify`, their flags, and their exit codes;
-  - what the verifier trusts (the kernel, `export/`'s reader, and the reference of `-expect`), and what it does not (the elaborator, the cache, `goproof export`).
-- Update `doc/core.asdl`, `doc/Kernel.md` (§ on records), and spec §8.2 and §8.8 for the built-in records.
-- Add `goproof export` to the spec's description of the command (§6.1).
-- Add `.gpx` to `doc/Terminology.md`.
-- Amend the Roadmap's dependency rule to allow `limit/`.
-- **Test:** `make asdl`; `TestSpecification` still passes.
-
 ## T2. Built-in records in the kernel
 
+- Update `doc/core.asdl` (the records, and the remark that built-ins are not recorded) and `doc/Kernel.md` (§6 and §8, and §9's "Not cached") with the code.
 - Add `RecInitNat`, `RecInitString`, and `RecQuot` to `record.go`.
   - `InitNat`, `InitString`, and `AddQuot` record themselves, and only themselves.
   - `Replay` calls them.
@@ -106,12 +95,12 @@ Do the tasks in order. Each one ends with something tested.
 - Add `-axioms`, `-show`, and `-expect` as in the design.
   - Names are written as the kernel prints them, `"pkg".A.B`.
   - An unknown name is an error.
-- The kernel's printer gets an option for qualified names, if T1 found it needs one. It stays a printer, and does nothing else.
+- The kernel's printer gets an option for qualified names (all but those of `std/prelude`). It stays a printer, and does nothing else.
 - **Tests (`cmd/gpverify/main_test.go`):**
   - The exports of `std/...` and the examples verify.
   - For each package of `std/`, `-axioms` over its declarations gives the axioms that `std/std_test.go` allows, and no others.
   - `-show` of a few theorems, as golden output.
-  - `-expect` against a statements file with `sorry`, accepted. A changed statement is rejected, and so is a missing theorem.
+  - `-expect` against a statements file with `sorry`, accepted. A changed statement is rejected, and so are a changed definition and a missing theorem.
   - `go list -deps ./cmd/gpverify` contains no module package but `kernel`, `export`, and `limit`: no `syntax`, `elab`, `cache`, `module`, `diag`, or `std`.
 
 ## T6. Tampered exports
