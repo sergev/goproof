@@ -46,19 +46,6 @@ Design decisions, in `doc/Export.md` and the spec (§6.1, §8.2, §8.8) since T1
 
 Do the tasks in order. Each one ends with something tested.
 
-## T3. The package `export/`
-
-- `export.Write(w io.Writer, records []kernel.Record) error` writes the format of T1. It shares names, levels, and terms by pointer and by structure, so the output does not depend on how the terms were shared in memory.
-- `export.Read(r io.Reader) ([]kernel.Record, error)` reads a file in one pass and does nothing else.
-  - Nothing reaches the kernel but records.
-  - Bound-variable indices, projection indices, and binder infos are checked to be in range.
-  - Its errors give the line number.
-- **Tests:**
-  - A round trip, `Read(Write(rs))` equal to `rs` by `recordEqual`, over the records of `std/...` and the examples. Report the file size and the time of each step; if the export of `std/...` passes about 50 MB, share more before going on.
-  - Malformed inputs, one test each.
-  - `go list -deps ./export` contains no module package but `kernel`.
-- `FuzzExport` (`export/fuzz_test.go`): `Read` never panics, and what it reads writes back to an equal record list. The seeds are small exports and their mutations. It runs under the limits of CLAUDE.md.
-
 ## T4. `goproof export`
 
 - In `cmd/goproof/export.go`, share the loading and checking of `check.go`, factored as needed, with the cache, `-maxmem`, and `-timeout`.

@@ -111,7 +111,9 @@ An export holds nothing from the elaborator: no source positions, names in scope
 
 ### 3.5 Sharing
 
-Terms are shared heavily, as the tuples of `BRecOn` show. The writer gives each distinct name, level, and term one entry, comparing them by structure, up to binder names. Equal terms are written once, however they were shared in memory, so two exports of the same records are the same bytes.
+Terms are shared heavily, as the tuples of `BRecOn` show. The writer gives each distinct name, level, and term one entry, comparing them by structure, binder names included, since they are written. Equal terms are written once, however they were shared in memory, so two exports of the same records are the same bytes.
+
+The export of `std/...` and the examples, about 2,000 records, is 2.6 MB in 116,000 lines. Writing it takes 0.15 s, reading it 0.04 s, and replaying its records 2 s.
 
 ### 3.6 An example
 
