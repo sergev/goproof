@@ -93,4 +93,4 @@ vscode:
 	cd vscode && npm ci --no-audit --no-fund && npx vsce package
 
 clean:
-	rm -f goproof vscode/*.vsix
+	rm -f goproof vscode/*.vsix gpverify .verify/*.gpx
