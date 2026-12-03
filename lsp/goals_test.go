@@ -69,6 +69,7 @@ theorem D(p Prop, hp p) p {
 	c := newClient(t, Options{})
 	c.initialize()
 	uri := c.open(filepath.Join(root, "p", "p.gp"), text)
+	c.diagnostics(uri) // the first check, which may take longer than goals wait
 	last := func(gs []string) string {
 		if len(gs) == 0 {
 			return "none"
