@@ -10,11 +10,15 @@ const (
 	RecDefinition
 	RecTheorem
 	RecInductive
+	RecInitNat    // InitNat, first
+	RecInitString // InitString
+	RecQuot       // AddQuot
 )
 
 // Record is a declaration that an environment added: the arguments of the
-// Add call. Replay adds it to another environment, which checks it again,
-// so that a record from outside, as from a cache, is not trusted.
+// Add call, or a built-in, which has none. Replay adds it to another
+// environment, which checks it again, so that a record from outside, as
+// from a cache, is not trusted.
 type Record struct {
 	Kind        RecordKind
 	Name        Name // for an inductive group, its first type
@@ -40,6 +44,12 @@ func (env *Env) Replay(r Record) error {
 		return env.AddTheorem(r.Name, r.LevelParams, r.Type, r.Value)
 	case RecInductive:
 		return env.AddInductive(r.LevelParams, r.NumParams, r.Types)
+	case RecInitNat:
+		return env.InitNat()
+	case RecInitString:
+		return env.InitString()
+	case RecQuot:
+		return env.AddQuot()
 	}
 	return &Error{Decl: r.Name, Msg: "unknown kind of record"}
 }
@@ -49,10 +59,14 @@ func (env *Env) Replay(r Record) error {
 // the way, or a package checked again. Nothing left refers to them, since
 // they came last. It keeps them, with their declarations, until the next
 // Add: Readd puts them back in order. Those that an earlier Truncate kept
-// stay after them, since nothing was added in between but by Readd.
+// stay after them, since nothing was added in between but by Readd. It
+// panics below a built-in record, which cannot be undone.
 func (env *Env) Truncate(n int) {
 	var tail []tailRecord
 	for _, r := range env.records[n:] {
+		if r.Kind >= RecInitNat {
+			panic("kernel: Truncate below a built-in record")
+		}
 		names := []Name{r.Name}
 		for _, it := range r.Types {
 			names = append(names, it.Name, it.Name.Append("Rec"))

@@ -210,6 +210,8 @@ A structure is an inductive type with one constructor, no indices, and no recurs
 
 These names are fixed in the kernel, in the package `std/prelude`. The prelude declares the rest around them.
 
+Each built-in leaves one record of its own (§8): `InitNat` must come first, and its record stands for all it declares; `InitString` and `AddQuot` come where their checks pass. Each is accepted once.
+
 ## 7. Talking to the elaborator
 
 ![The kernel, the elaborator, and the cache.](figures/kernel_api.svg)
@@ -264,12 +266,12 @@ The second run finds the entry, replays both records through the kernel, which c
 
 ## 8. Records
 
-Every successful `Add` call appends a `Record` to the environment: the kind and the arguments of the call. `InitNat` records the declarations it makes through `AddInductive` and `AddDefinition`; `InitString` and `AddQuot` record nothing, which is one reason the prelude is never cached.
+Every successful `Add` call appends a `Record` to the environment: the kind and the arguments of the call. Each built-in appends a record of its own kind, with no arguments: `RecInitNat`, `RecInitString`, or `RecQuot`. `InitNat` records only itself, not the declarations it makes through `AddInductive` and `AddDefinition`. So the records rebuild the whole environment, prelude included, which is what an export holds (doc/Export.md).
 
 ```go
 // record.go
 type Record struct {
-	Kind        RecordKind // axiom, definition, theorem, or inductive group
+	Kind        RecordKind // axiom, definition, theorem, inductive group, or built-in
 	Name        Name       // for an inductive group, its first type
 	LevelParams []string
 	Type, Value *Expr
@@ -279,8 +281,8 @@ type Record struct {
 ```
 
 - **`Records()`** returns them in order. The records added while checking a package are exactly what the package contributes to the environment.
-- **`Replay(r)`** adds a record by calling its `Add` method, so it is checked again from scratch. A record from outside, as from the cache, is never trusted.
-- **`Truncate(n)`** removes the declarations of the records from `n` on. Nothing earlier refers to them, so the environment is as it was before them. It undoes a replay that failed part of the way, and tests use it to reuse a loaded prelude. It keeps the records it removed, with their declarations, until the next command, before those that an earlier `Truncate` kept, if any: the environment's records followed by those kept are always a sequence that the kernel checked in that order.
+- **`Replay(r)`** adds a record by calling its `Add` method, or its built-in, so it is checked again from scratch. A record from outside, as from the cache or an export, is never trusted.
+- **`Truncate(n)`** removes the declarations of the records from `n` on. Nothing earlier refers to them, so the environment is as it was before them. It undoes a replay that failed part of the way, and tests use it to reuse a loaded prelude. It panics below a built-in record, which cannot be undone; callers truncate only after the prelude. It keeps the records it removed, with their declarations, until the next command, before those that an earlier `Truncate` kept, if any: the environment's records followed by those kept are always a sequence that the kernel checked in that order.
 - **`Readd(r)`** puts back the first record that the last `Truncate` kept, without checking it, if it equals `r`, compared with `Equal` in every field. It is sound because nothing else can have been added since: every `Add` method, `Replay`, and the built-ins drop the records kept. So the environment is as it was when the record was checked, and the same check would succeed again. **`Next()`** returns the first record kept. The language server checks a package again this way after an edit (doc/Editor.md §5): the declarations that did not change are put back, and the first one that differs is checked, with all after it.
 
 ## 9. The cache and `.gpo` files
@@ -325,7 +327,7 @@ If any step fails, the environment is truncated back to before the entry, and th
 
 **Why it is untrusted.** A corrupt or forged entry can at worst fail to decode, fail the kernel's checks, or describe the package wrongly to the elaborator. The first two make the checker fall back to elaboration. The third can only make later elaboration fail or produce terms that the kernel rejects. No entry can put an unchecked declaration into the environment.
 
-**Not cached.** The prelude is elaborated at every start; it is small, and the built-ins must be initialized around it. Files checked outside a module, and packages with diagnostics, are not cached either.
+**Not cached.** The prelude is elaborated at every start; it is small, and the built-ins must be initialized around it. A cache entry never holds a built-in record, and the encoder refuses one. Files checked outside a module, and packages with diagnostics, are not cached either.
 
 ## 10. Testing the kernel
 

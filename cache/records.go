@@ -81,6 +81,9 @@ func EncodeRecords(recs []kernel.Record) ([]byte, error) { return encode(recs, n
 func encode(recs []kernel.Record, extra []*kernel.Expr) ([]byte, error) {
 	e := &encoder{names: map[kernel.Name]int{}, levels: map[*kernel.Level]int{}, exprs: map[*kernel.Expr]int{}}
 	for _, r := range recs {
+		if r.Kind > kernel.RecInductive {
+			return nil, fmt.Errorf("cache: a built-in record cannot be stored")
+		}
 		er := encRecord{Kind: uint8(r.Kind), Name: e.name(r.Name), LevelParams: r.LevelParams, Type: -1, Value: -1, NumParams: r.NumParams}
 		var err error
 		if r.Type != nil {

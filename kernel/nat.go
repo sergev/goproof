@@ -114,12 +114,22 @@ func natLitToCtor(e *Expr) *Expr {
 // InitNat declares Bool, Nat, and the operations on Nat that the kernel
 // computes on literals, then enables natural number literals. The
 // operations are ordinary definitions by Nat.Rec, checked like any other,
-// and literal arithmetic agrees with them (spec §8.3).
+// and literal arithmetic agrees with them (spec §8.3). It comes first, and
+// leaves one record, RecInitNat, for all it declares.
 func (env *Env) InitNat() (err error) {
 	env.tail = nil
 	if env.natReady {
 		return &Error{Msg: "Nat is already initialized"}
 	}
+	if len(env.records) > 0 || len(env.decls) > 0 {
+		return &Error{Msg: "Nat must be initialized first"}
+	}
+	defer func() {
+		if err != nil {
+			env.Truncate(0)
+			env.tail = nil
+		}
+	}()
 	typ := Sort(LNum(1))
 	boolT := Const(boolName)
 	if err := env.AddInductive(nil, 0, []IndType{{boolName, typ, []Ctor{
@@ -139,6 +149,8 @@ func (env *Env) InitNat() (err error) {
 		}
 	}
 	env.natReady = true
+	env.records = env.records[:0]
+	env.record(Record{Kind: RecInitNat})
 	return nil
 }
 

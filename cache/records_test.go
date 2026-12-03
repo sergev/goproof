@@ -101,3 +101,13 @@ func TestRecordsCorrupt(t *testing.T) {
 		t.Error("a truncated encoding decodes")
 	}
 }
+
+// TestRecordsBuiltin: a package's records come after the prelude's, so
+// built-in records are never stored.
+func TestRecordsBuiltin(t *testing.T) {
+	for _, k := range []kernel.RecordKind{kernel.RecInitNat, kernel.RecInitString, kernel.RecQuot} {
+		if _, err := EncodeRecords([]kernel.Record{{Kind: k}}); err == nil {
+			t.Errorf("kind %d encoded", k)
+		}
+	}
+}

@@ -71,6 +71,7 @@ func (env *Env) InitString() (err error) {
 		}
 	}
 	env.strReady = true
+	env.record(Record{Kind: RecInitString})
 	return nil
 }
 

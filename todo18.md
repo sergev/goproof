@@ -46,23 +46,6 @@ Design decisions, in `doc/Export.md` and the spec (§6.1, §8.2, §8.8) since T1
 
 Do the tasks in order. Each one ends with something tested.
 
-## T2. Built-in records in the kernel
-
-- Update `doc/core.asdl` (the records, and the remark that built-ins are not recorded) and `doc/Kernel.md` (§6 and §8, and §9's "Not cached") with the code.
-- Add `RecInitNat`, `RecInitString`, and `RecQuot` to `record.go`.
-  - `InitNat`, `InitString`, and `AddQuot` record themselves, and only themselves.
-  - `Replay` calls them.
-  - `recordEqual` compares kinds.
-  - `Truncate` panics below a built-in record; that would be a bug of the caller.
-- `cache/` never stores them, because a package's records come after the prelude's. Its encoder rejects them, and its tests say so.
-- **Must-reject tests:**
-  - `RecInitString` before `List` is declared, or with a `List` of the wrong type;
-  - `RecQuot` before `Eq`, or twice;
-  - `RecInitNat` twice, or after another record;
-  - an `AddDefinition` of `"std/prelude".Nat.Add` after `RecInitNat`.
-- **Test:** replaying the records of `LoadPrelude` into a new environment gives the same declarations, and literals and `Quot` reduce there. `FuzzReadd` and `FuzzKernel` still pass, with the new kinds among their inputs.
-- Keep the kernel's growth under 100 lines.
-
 ## T3. The package `export/`
 
 - `export.Write(w io.Writer, records []kernel.Record) error` writes the format of T1. It shares names, levels, and terms by pointer and by structure, so the output does not depend on how the terms were shared in memory.

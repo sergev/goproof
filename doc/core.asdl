@@ -78,7 +78,7 @@ module Core {
                          Expr type, Expr value)             -- type : Prop
             | AddInductive(identifier* lparams, int nparams,
                            IndType* types)                  -- a mutual group (§8.4)
-            | InitNat                                       -- declares Bool, Nat, Nat.Add, …
+            | InitNat                                       -- first; declares Bool, Nat, Nat.Add, …
             | InitString                                    -- checks List, Char, String
             | AddQuot                                       -- Quot, Quot.Mk/Lift/Ind/Sound
             | Replay(Record record)                         -- runs its Add command
@@ -137,11 +137,14 @@ module Core {
            | BoolAnswer(bool value)             -- IsDefEq
            | Failed(Error error)
 
-    -- Records: what the cache stores in a .gpo entry (doc/Kernel.md §8–9)
+    -- Records: what the cache stores in a .gpo entry (doc/Kernel.md §8–9),
+    -- and what an export file holds (doc/Export.md)
 
-    -- The arguments of one Add command, in the order of the calls.
-    -- Replaying a record runs the command again, with all its checks.
-    -- Built-ins are not recorded: the prelude, never cached, runs them.
+    -- The arguments of one Add command, or a built-in, in the order of the
+    -- calls. Replaying a record runs the command again, with all its
+    -- checks. A built-in leaves one record, and InitNat none for the
+    -- declarations it makes. The cache stores no built-in record: a
+    -- package's come after the prelude's. Truncate cannot remove them.
     Record = AxiomRecord(Name name, identifier* lparams, Expr type)
            | DefinitionRecord(Name name, identifier* lparams,
                               Expr type, Expr value)
@@ -149,4 +152,7 @@ module Core {
                            Expr type, Expr value)
            | InductiveRecord(Name name, identifier* lparams,
                              int nparams, IndType* types)   -- name of types[0]
+           | InitNatRecord                                  -- the first record
+           | InitStringRecord
+           | QuotRecord
 }

@@ -1,6 +1,9 @@
 package kernel
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // TestReplay replays the records of an environment into another, which
 // checks them again.
@@ -161,6 +164,7 @@ func FuzzReadd(f *testing.F) {
 	f.Add([]byte{0, 0, 0, 1, 1, 0, 2, 0, 2, 1})
 	f.Add([]byte{0, 0, 0, 1, 0, 2, 1, 0, 2, 2, 2, 0})
 	f.Add([]byte{0, 1, 3, 0, 1, 0, 2, 3, 1, 1, 2, 4})
+	f.Add([]byte{0, 0, 3, 4, 2, 7, 3, 9, 1, 0, 2, 15})
 	f.Fuzz(func(t *testing.T, data []byte) {
 		env := preludeEnv(t)
 		base := len(env.Records())
@@ -178,13 +182,24 @@ func FuzzReadd(f *testing.F) {
 				env.Truncate(base + arg%(len(env.Records())-base+1))
 			case 2:
 				var r Record
-				if len(seen) > 0 && arg%4 != 3 {
+				switch {
+				case arg%8 == 7:
+					r = Record{Kind: RecInitNat + RecordKind(arg/8%3)} // never kept
+				case len(seen) > 0 && arg%4 != 3:
 					r = seen[arg%len(seen)]
-				} else {
+				default:
 					r = Record{Kind: RecDefinition, Name: names[arg%3], Type: arrow(nat, nat), Value: vals[arg/3%3]}
 				}
 				env.Readd(r)
 			case 3:
+				if arg%5 == 4 {
+					// Out of place here: they fail, and change nothing.
+					n := len(env.Records())
+					if env.Replay(Record{Kind: RecInitNat + RecordKind(arg/5%2)}) == nil || len(env.Records()) != n {
+						t.Fatal("a built-in replayed out of place")
+					}
+					break
+				}
 				env.AddAxiom(names[arg%3], nil, prop)
 			}
 			seen = append(seen, env.Records()[base:]...)
@@ -206,4 +221,73 @@ func FuzzReadd(f *testing.F) {
 			}
 		}
 	})
+}
+
+// TestBuiltinRecords replays the records of the built-ins, which check
+// what their methods check, and only where those succeed.
+func TestBuiltinRecords(t *testing.T) {
+	env := strEnv(t)
+	for _, d := range preludeInductives() {
+		if d.types[0].Name == nm("Eq") {
+			must(t, env.AddInductive(d.lparams, d.nparams, d.types))
+		}
+	}
+	must(t, env.AddQuot())
+	recs := env.Records()
+	var kinds []RecordKind
+	for _, r := range recs {
+		kinds = append(kinds, r.Kind)
+	}
+	want := []RecordKind{RecInitNat, RecInductive, RecInductive, RecDefinition, RecInductive, RecInitString, RecInductive, RecQuot}
+	if !slices.Equal(kinds, want) {
+		t.Fatalf("kinds %v, want %v", kinds, want)
+	}
+	fresh := NewEnv()
+	for _, r := range recs {
+		must(t, fresh.Replay(r))
+	}
+	// Literals, strings, and quotients work after the replay.
+	r, err := fresh.Reduce(app(cn("Nat.Add"), NatLitU(2), NatLitU(3)))
+	must(t, err)
+	if !exprEqual(r, NatLitU(5)) {
+		t.Errorf("2 + 3 = %s", r)
+	}
+	_, err = fresh.Infer(StrLit("a"))
+	must(t, err)
+	if d, ok := fresh.Lookup(quotSound); !ok || d.Kind() != DAxiom {
+		t.Error("no Quot.Sound")
+	}
+
+	// Each at most once.
+	mustFail(t, fresh.Replay(Record{Kind: RecInitNat}), "already initialized")
+	mustFail(t, fresh.Replay(Record{Kind: RecInitString}), "already initialized")
+	mustFail(t, fresh.Replay(Record{Kind: RecQuot}), "already declared")
+	// What InitNat declared cannot be declared again.
+	add := lam("m", nat, func(m *Expr) *Expr { return lam("n", nat, func(*Expr) *Expr { return m }) })
+	mustFail(t, fresh.Replay(Record{Kind: RecDefinition, Name: nm("Nat", "Add"), Type: arrow(nat, arrow(nat, nat)), Value: add}), "already declared")
+
+	// Out of place: InitNat after another record, strings and quotients
+	// before what they check.
+	other := NewEnv()
+	must(t, other.AddAxiom(nm("A"), nil, prop))
+	mustFail(t, other.Replay(Record{Kind: RecInitNat}), "initialized first")
+	mustFail(t, NewEnv().Replay(Record{Kind: RecInitString}), "Nat must be initialized")
+	early := NewEnv()
+	must(t, early.Replay(Record{Kind: RecInitNat}))
+	mustFail(t, early.Replay(Record{Kind: RecInitString}), "must be declared")
+	mustFail(t, early.Replay(Record{Kind: RecQuot}), "Eq must be declared")
+	// A List of the wrong type.
+	list := func(a *Expr) *Expr { return app(cn("List"), a) }
+	must(t, early.AddInductive(nil, 1, []IndType{{nm("List"), arrow(typ, typ), []Ctor{
+		{nm("List", "Nil"), ipi("A", typ, func(a *Expr) *Expr { return list(a) })},
+	}}}))
+	mustFail(t, early.Replay(Record{Kind: RecInitString}), "level parameter")
+
+	// Truncate cannot undo a built-in.
+	defer func() {
+		if recover() == nil {
+			t.Error("Truncate below InitNat did not panic")
+		}
+	}()
+	fresh.Truncate(0)
 }

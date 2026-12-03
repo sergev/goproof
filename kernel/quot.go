@@ -116,6 +116,7 @@ func (env *Env) AddQuot() (err error) {
 		qc.ensureSort(qc.infer(q.ty), q.ty)
 		env.decls[q.name] = &Decl{kind: q.kind, name: q.name, lparams: q.lparams, ty: q.ty, quot: q.quot}
 	}
+	env.record(Record{Kind: RecQuot})
 	return nil
 }
 
