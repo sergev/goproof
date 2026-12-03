@@ -374,7 +374,7 @@ As in quantifiers, bare identifiers are parameter names. The block after the sig
 ### 5.6 Application and conversion
 
 ```
-Arguments = "(" [ ExprList [ "," ] ] ")" .
+Arguments = "(" [ ExprList [ "," ] ] ")" | "(" [ ExprList "," ] "..." [ "," ] ")" .
 TypeArgs  = "[" TypeArg { "," TypeArg } [ "," ] "]" .
 TypeArg   = [ identifier ":" ] Expr .
 ExprList  = Expr { "," Expr } .
@@ -386,6 +386,22 @@ ExprList  = Expr { "," Expr } .
 
 - **Positional** arguments match the implicit parameters in order, skipping level parameters. `_` leaves one to inference, and trailing ones may be left out.
 - **Keyed** arguments `name: e` name an implicit, level, or instance parameter. For a level parameter, `e` is a level. A key is an identifier, not `_`.
+
+**The rest of the arguments.** `...` as the last argument, `f(a, b, ...)`, stands for the remaining explicit parameters of `f`'s type, as written: a result type that only unfolds to a function type is not taken apart.
+- **Holes.** Each remaining parameter becomes a hole, as `_`.
+- **Proofs.** Once the call's arguments are elaborated and its type has met the type expected, each hole whose type is a proposition is proved. A proof is a hypothesis in scope or a part of one, its conjunctions taken apart after unfolding, or the symmetric form of a hypothesis `a == b` or `a != b`. Of several, the latest is taken.
+- **Other holes** must be determined by then, by unification or by those proofs.
+- **Errors** are reported at the `...`: a proposition that has no such proof, or a hole left undetermined.
+
+```go
+axiom Pt() Type
+
+axiom Mid(a, b Pt, h a != b) exists(m Pt) m != a && m != b
+
+theorem Some(a, b Pt, h b != a) exists(m Pt) m != a && m != b {
+	exact Mid(a, b, ...) // h is NeSymm(h)
+}
+```
 
 ```go
 import "std/list"
@@ -532,7 +548,7 @@ A block is a list of local definitions followed by an expression, its value. The
 ```
 Block     = "{" BlockBody "}" .
 BlockBody = { LocalDecl ";" } Expr [ ";" ] .
-LocalDecl = IdentifierList ":=" ExprList
+LocalDecl = IdentifierList [ "," "..." ] ":=" ExprList
           | "var" IdentifierList Expr "=" ExprList .
 ```
 
@@ -546,7 +562,7 @@ func f(n Nat) Nat {
 
 - **Let.** `x := e` and `var x T = e` define local names: `let` in the core. The value is visible to the type checker, so `x` unfolds to `e`.
 - **Several names.** `a, b := e1, e2` defines both.
-- **Destructuring.** Several names with *one* value take it apart, as Go's multi-value calls do. The value has a single-constructor type; each name gets a field, and the last name the rest, nested. Destructuring is a one-case `switch` (§5.11), so an existential is taken apart only when the block's value is a proof (§8.4).
+- **Destructuring.** Several names with *one* value take it apart, as Go's multi-value calls do. The value has a single-constructor type; each name gets a field, and the last name the rest, nested. Destructuring is a one-case `switch` (§5.11), so an existential is taken apart only when the block's value is a proof (§8.4). In a tactic block, `a, ... := e` names the rest too (§7.3).
 
 ```go
 theorem Swap(a, b Prop, h a && b) b && a {
@@ -1393,6 +1409,19 @@ theorem Split(p func(Nat) Prop, h exists(n Nat) p(n) && n > 0) exists(n Nat) p(n
 - **Proofs.** A definition of a proof adds a hypothesis; its value is forgotten.
 - **Other terms.** A definition of any other term adds a `let`, whose value stays visible.
 - **Destructuring** replaces the main goal with one in which the parts are named. It is case analysis (§7.5), so an existential is taken apart only when the target is a proposition. A local destructured by name leaves the context, as with `cases`: what depends on it sees the parts instead.
+- **The rest.** `a, b, ... := e` takes `e` apart all the way. The names go to the components along nested `&&` and `exists`, after unfolding, in order. What remains is taken apart into its conjunctions and existentials, at every depth. A witness keeps the name of its bound variable, with primes if it is taken, and the other parts are named `h1`, `h2`, … in order, skipping names in the context. Nothing is inaccessible: the names show in the goals. A value with nothing to take apart is named by the first name, and more names are an error. Together with `...` in calls (§5.6), this states a construction without naming its facts:
+
+```go
+axiom Pt() Type
+
+axiom Mid(a, b Pt, h a != b) exists(m Pt) m != a && m != b
+
+theorem Third(a, b Pt, h a != b) exists(m Pt) m != b {
+	m, ... := Mid(a, b, ...) // h1: m != a, h2: m != b
+	exists m
+	exact h2
+}
+```
 
 ### 7.4 Basic tactics
 
@@ -2203,7 +2232,7 @@ Level          = int_lit | identifier | Level "+" int_lit
 FuncType       = "func" Signature Expr .
 QuantExpr      = "forall" Signature Expr | "exists" Parameters Expr .
 FuncLit        = "func" Signature [ Expr ] Block .
-Arguments      = "(" [ ExprList [ "," ] ] ")" .
+Arguments      = "(" [ ExprList [ "," ] ] ")" | "(" [ ExprList "," ] "..." [ "," ] ")" .
 TypeArgs       = "[" TypeArg { "," TypeArg } [ "," ] "]" .
 TypeArg        = [ identifier ":" ] Expr .
 ExprList       = Expr { "," Expr } .
@@ -2213,7 +2242,7 @@ ElementList    = Element { "," Element } .
 Element        = [ identifier ":" ] Expr .
 Block          = "{" BlockBody "}" .
 BlockBody      = { LocalDecl ";" } Expr [ ";" ] .
-LocalDecl      = IdentifierList ":=" ExprList
+LocalDecl      = IdentifierList [ "," "..." ] ":=" ExprList
                | "var" IdentifierList Expr "=" ExprList .
 IfExpr         = "if" [ identifier ":=" ] Expr Block "else" ( IfExpr | Block ) .
 SwitchExpr     = "switch" ExprList "{" { CaseClause } "}" .

@@ -34,3 +34,8 @@ theorem A(x Nat) P {
 	linarith h1, h2
 	auto(depth: 8) f
 }
+
+theorem Rest(a, b Pt, h a != b) Q(a) {
+	c, ... := Mk(a, b, ...)
+	exact Use(c, ...)
+}

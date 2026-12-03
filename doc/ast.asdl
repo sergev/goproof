@@ -118,6 +118,7 @@ module AST {
          | Select(Expr x, Ident sel)                -- x.f (§5.1)
          | Bracket(Expr x, Pos lbrack, TypeArg* args)  -- f[A], xs[i] (§5.6)
          | Call(Expr fun, Pos lparen, Expr* args)   -- f(a, b), T(e)
+         | Ellipsis                               -- ..., the last argument of a call
          | CompositeLit(Expr? type, Pos lbrace, Element* elems)
                                                     -- Point{1, 2}, {h1, h2} (§5.9)
          | Unary(UnaryOp op, Expr x)                -- §5.7
@@ -166,7 +167,7 @@ module AST {
     Block = (LocalDecl* decls, Expr value)
             attributes (Pos pos, Pos end)
 
-    LocalDecl = Define(Ident* names, Expr* values)            -- a, b := e1, e2
+    LocalDecl = Define(Ident* names, Pos rest, Expr* values)  -- a, b := e1, e2; rest at "..." in a, ... := e
               | VarDef(Ident* names, Expr type, Expr* values) -- var x T = e
               attributes (Pos pos, Pos end)
 

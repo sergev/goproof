@@ -113,6 +113,12 @@ func (p *parser) primaryExpr() Expr {
 			p.nested(func() {
 				p.next()
 				for p.tok != RPAREN {
+					if p.tok == ELLIPSIS {
+						args = append(args, &Ellipsis{Span: Span{p.pos, p.pos + 3}})
+						p.next()
+						p.got(COMMA)
+						break
+					}
 					args = append(args, p.expr())
 					if !p.got(COMMA) {
 						break

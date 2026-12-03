@@ -271,6 +271,7 @@ SourceFile @1:1-43:1
                 Names:
                   - m @18:2
                   - k @18:5
+                Rest: 0:0
                 Values:
                   - Name @18:10-18:11
                       Name: "n"

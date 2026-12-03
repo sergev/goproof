@@ -95,7 +95,7 @@ Notes:
 - **`apply`** adds arguments one by one, as metavariables, until the type of `f(?a1, …)` unifies with the target. Implicit arguments it cannot determine are an error; explicit ones become goals, in order.
 - **`constructor`** tries each constructor of the target's type, with `attempt`, and takes the first that applies.
 - **`contradiction`** looks through the hypotheses, last first, for `False`; a `!P` with a proof of `P` in context; `a != a`; or an equation of two different constructors, which `T.NoConfusion` refutes. A numeral counts as `Zero` or `Succ`.
-- **Local definitions** of proofs add a hypothesis whose value is forgotten; other terms add a `let`. Several names with one value destructure it, as `cases` does; a local of the context is destructured in place, and leaves it.
+- **Local definitions** of proofs add a hypothesis whose value is forgotten; other terms add a `let`. Several names with one value destructure it, as `cases` does; a local of the context is destructured in place, and leaves it. With `...`, `restPattern` (`rest.go`) builds one nested pattern from the value's type: the names along its `&&` and `exists`, then fresh names for every part of the rest, so a single `splitGoal` takes it apart.
 - **`clear`** only hides: the goal's metavariable keeps the locals in its context, and nothing in the context or the target may mention them (`tactic_context.go`). `specialize` hides the old hypothesis the same way, through `replaceHyp`.
 - **`rename`** reverts the local and what depends on it (`revertLocals`), then introduces them again, so that terms show the new name.
 - **`generalize`** replaces the occurrences of `e` in the target that are equal to it as terms (`replaceTerm`), and checks the result with the kernel.

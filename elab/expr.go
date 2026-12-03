@@ -397,6 +397,8 @@ func (e *elab) elab(x syntax.Expr, expected *kernel.Expr) (term, typ *kernel.Exp
 		return e.ifExpr(x, expected)
 	case *syntax.Switch:
 		return e.switchExpr(x, expected)
+	case *syntax.Ellipsis:
+		e.fail(x.Pos(), "... stands for the remaining arguments of a function, not for a value")
 	case *syntax.ProofExpr:
 		if expected == nil || e.isMetaHead(x.Pos(), expected) {
 			e.fail(x.Pos(), "cannot infer what the proof proves: its expected type is not known")
@@ -595,6 +597,9 @@ func (e *elab) block(b *syntax.Block, expected *kernel.Expr) *kernel.Expr {
 func (e *elab) blockInfer(b *syntax.Block, expected *kernel.Expr) (*kernel.Expr, *kernel.Expr) {
 	var lets []*kernel.Expr
 	for i, d := range b.Decls {
+		if d, ok := d.(*syntax.Define); ok && d.Rest.IsValid() {
+			e.fail(d.Rest, "... in a destructuring is allowed in tactic blocks only")
+		}
 		if d, ok := d.(*syntax.Define); ok && len(d.Values) == 1 && len(d.Names) > 1 {
 			t, ty := e.destructure(d, &syntax.Block{Span: syntax.Span{From: d.End(), To: b.End()}, Decls: b.Decls[i+1:], Value: b.Value}, expected)
 			e.pop(len(lets))

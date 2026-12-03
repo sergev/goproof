@@ -376,7 +376,14 @@ func (e *elab) localTactic(st *proofState, d syntax.LocalDecl) {
 	case *syntax.VarDef:
 		names, values, tyx = d.Names, d.Values, d.Type
 	}
-	destruct := len(names) > 1 && len(values) == 1
+	rest := false
+	if d, ok := d.(*syntax.Define); ok && d.Rest.IsValid() {
+		rest = true
+		if len(values) != 1 {
+			e.tfail(st, d.Rest, "... takes apart one value, not %d", len(values))
+		}
+	}
+	destruct := len(names) > 1 && len(values) == 1 || rest
 	if !destruct && len(values) != len(names) {
 		e.tfail(st, d.Pos(), "%d names but %d values", len(names), len(values))
 	}
@@ -404,8 +411,19 @@ func (e *elab) localTactic(st *proofState, d syntax.LocalDecl) {
 			x = e.have(st, "_", e.instantiate(tys[0]), x, d.Pos())
 		}
 		var pats []syntax.Pattern
-		for _, id := range names {
-			pats = append(pats, &syntax.NamePat{Span: syntax.Span{From: id.Pos(), To: id.End()}, Name: &syntax.Path{Parts: []*syntax.Ident{id}}})
+		if rest {
+			switch p := e.restPattern(st, g, e.instantiate(x.Type()), names, d.Pos()).(type) {
+			case *syntax.AnonPat:
+				pats = p.Elems
+			default:
+				// Nothing to take apart: the value is named.
+				e.have(st, names[0].Name, e.instantiate(tys[0]), e.instantiate(vals[0]), names[0].Pos())
+				return
+			}
+		} else {
+			for _, id := range names {
+				pats = append(pats, &syntax.NamePat{Span: syntax.Span{From: id.Pos(), To: id.End()}, Name: &syntax.Path{Parts: []*syntax.Ident{id}}})
+			}
 		}
 		e.destructLocal(st, x, pats, d.Pos())
 		return

@@ -363,6 +363,9 @@ type (
 	}
 	Hole  struct{ Span } // _
 	Sorry struct{ Span }
+	// Ellipsis is "...", the last argument of a call: the remaining
+	// arguments are holes, and those that are proofs are proved (§5.4).
+	Ellipsis struct{ Span }
 
 	IntLit struct {
 		Span
@@ -483,6 +486,7 @@ type (
 func (*Name) expr()         {}
 func (*Hole) expr()         {}
 func (*Sorry) expr()        {}
+func (*Ellipsis) expr()     {}
 func (*IntLit) expr()       {}
 func (*CharLit) expr()      {}
 func (*StringLit) expr()    {}
@@ -650,10 +654,11 @@ type LocalDecl interface {
 }
 
 type (
-	// Define is "a, b := e1, e2".
+	// Define is "a, b := e1, e2", or "a, ... := e" with Rest at "...".
 	Define struct {
 		Span
 		Names  []*Ident
+		Rest   Pos // or NoPos
 		Values []Expr
 	}
 	// VarDef is "var x T = e".

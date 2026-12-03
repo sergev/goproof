@@ -37,6 +37,7 @@ SourceFile @1:1-65:1
                 Decl: Define @5:2-5:15
                   Names:
                     - h @5:2
+                  Rest: 0:0
                   Values:
                     - Call @5:7-5:15
                         Fun: Name @5:7-5:12

@@ -75,12 +75,18 @@ func (p *parser) localDeclOrExpr() (LocalDecl, Expr) {
 		p.unexpected("end of block after its value")
 	}
 	names := []*Ident{id}
+	rest := NoPos
 	for p.got(COMMA) {
+		if p.tok == ELLIPSIS {
+			rest = p.pos
+			p.next()
+			break
+		}
 		names = append(names, p.ident())
 	}
 	p.expect(DEFINE)
 	values := p.exprList()
-	return &Define{Span: p.span(pos), Names: names, Values: values}, nil
+	return &Define{Span: p.span(pos), Names: names, Rest: rest, Values: values}, nil
 }
 
 // rejectGoKeyword reports Go statements, which Goproof does not have.

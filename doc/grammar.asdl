@@ -82,6 +82,7 @@ module Grammar {
          | Select(Expr x, identifier sel)           -- x.f (§5.1)
          | Bracket(Expr x, TypeArg* args)           -- f[A], xs[i] (§5.6)
          | Call(Expr fun, Expr* args)               -- f(a, b), T(e)
+         | Ellipsis                               -- ..., the last argument of a call
          | CompositeLit(Expr? type, Element* elems) -- Point{1, 2}, {h1, h2}, List[Nat]{1, 2} (§5.9)
          | Unary(UnaryOp op, Expr x)                -- §5.7
          | Binary(BinaryOp op, Expr x, Expr y)
@@ -129,7 +130,7 @@ module Grammar {
 
     Block = (LocalDecl* decls, Expr value)
 
-    LocalDecl = Define(identifier* names, Expr* values)   -- a, b := e1, e2
+    LocalDecl = Define(identifier* names, bool rest, Expr* values)  -- a, b := e1, e2; a, ... := e
               | VarDef(identifier* names, Expr type, Expr* values)
                                                     -- var x T = e
 

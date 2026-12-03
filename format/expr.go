@@ -20,6 +20,8 @@ func (p *printer) expr1(x syntax.Expr, depth int) {
 		p.write("_")
 	case *syntax.Sorry:
 		p.write("sorry")
+	case *syntax.Ellipsis:
+		p.write("...")
 	case *syntax.IntLit:
 		p.write(x.Text)
 	case *syntax.CharLit:
@@ -433,7 +435,11 @@ func (p *printer) lines2(items []item) {
 func (p *printer) localDecl(d syntax.LocalDecl) {
 	switch d := d.(type) {
 	case *syntax.Define:
-		p.write(idents(d.Names) + " := ")
+		if d.Rest.IsValid() {
+			p.write(idents(d.Names) + ", ... := ")
+		} else {
+			p.write(idents(d.Names) + " := ")
+		}
 		p.exprs(d.Values, 1)
 	case *syntax.VarDef:
 		p.write("var " + idents(d.Names) + " ")

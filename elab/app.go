@@ -151,12 +151,13 @@ func (e *elab) app1(x syntax.Expr, expected *kernel.Expr, prop bool) (*kernel.Ex
 	// The number of explicit arguments, for propagating the expected type.
 	nargs := 0
 	for _, g := range groups {
-		if !g.isParen {
-			nargs = -1 // bracket lists after arguments: do not propagate
+		if !g.isParen || hasEllipsis(g.paren) {
+			nargs = -1 // bracket lists after arguments, or ...: do not propagate
 		} else if nargs >= 0 {
 			nargs += len(g.paren)
 		}
 	}
+	var holes []hole
 	// Numerals whose type is not known yet wait for the other arguments.
 	type deferred struct {
 		a     syntax.Expr
@@ -173,6 +174,10 @@ func (e *elab) app1(x syntax.Expr, expected *kernel.Expr, prop bool) (*kernel.Ex
 			if nargs > 0 && prop {
 				e.propagate(hx.Pos(), fty, nargs, expected)
 				nargs = 0
+			}
+			if el, ok := a.(*syntax.Ellipsis); ok {
+				f, fty = e.restArgs(hx, h, el, f, fty, &holes)
+				continue
 			}
 			pi := e.whnf(a.Pos(), fty)
 			if pi.Kind() != kernel.KPi {
@@ -200,6 +205,13 @@ func (e *elab) app1(x syntax.Expr, expected *kernel.Expr, prop bool) (*kernel.Ex
 		}
 	}
 	f, fty = e.implicitArgs(hx, f, fty, expected)
+	if len(holes) > 0 {
+		if expected != nil {
+			e.unify(hx.Pos(), fty, expected) // a failure is reported by the caller
+		}
+		e.synthInstances(false)
+		e.proveHoles(holes)
+	}
 	e.synthInstances(false)
 	return e.instantiate(f), e.instantiate(fty)
 }
