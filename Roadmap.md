@@ -32,7 +32,20 @@ These hold for every milestone below:
 
 ## 3. Short-term milestones
 
-None are planned now. The next ones will be chosen from the long-term list below, by what the library and its users need.
+### M19. Forward reasoning
+**Goal:** an axiomatic development is as short as its Lean original. Euclid I.1 (`examples/euclid`) takes five lines, as `euclid_apply` and `euclid_finish` make it in Lean. Its tasks are in `todo19.md`.
+- **`...` in a call**, `f(a, ...)`, leaves the remaining arguments as holes, and proves those that are propositions.
+- **`...` in destructuring**, `c, ... := e`, puts the remaining parts into the context under fresh names.
+- **`@forward` and `saturate`.** Theorems and axioms marked `@forward` are Horn rules, without existential conclusions. `saturate` fires them on the hypotheses to a fixpoint, with these steps:
+  - premises proved by `linarith` or by refutation;
+  - case splits on disjunctions;
+  - a proof term for the kernel.
+
+  This is the forward half of the Aesop item below.
+- **Receivers on axiomatized sorts**, and on `axiom` itself: `axiom (p Point) OnLine(L Line) Prop`.
+- **Small fixes:** the symmetry of `!=` in automation, and numerals typed by the later arguments of a call.
+
+**Done when** I.1 and I.1′ are proved in five lines each, and CI passes with no regression of the benchmarks.
 
 ## 4. Long-term improvements (nice to have)
 
