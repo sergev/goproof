@@ -71,7 +71,7 @@ These have no fixed order, and are picked up when they serve a concrete need.
   - `field`, now that `Rat` exists;
   - `positivity`;
   - `conv` blocks, to rewrite at a chosen position.
-- **A rule-based search in the style of Aesop**, with user rule sets.
+- **A rule-based search in the style of Aesop**, with user rule sets: backward rules and normalization, after the forward rules of M19's `saturate`.
 - **A hammer.** An external SMT or ATP solver finds the facts a proof needs, and the proof is rebuilt by `auto` or `simp`. The solver stays untrusted.
 
 **Language**

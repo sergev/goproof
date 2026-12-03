@@ -52,7 +52,7 @@ An `Object` is a named entity: a function, theorem, axiom, type, interface, inst
 
 **Kernel names.** Each object has a kernel name: the package's import path, then the namespace path, then its name (spec §8.9). The elaborator maps between source names and kernel names; the kernel sees only the latter.
 
-**Views.** A checked package is summarized by a `View` (`view.go`): its objects, its methods on other packages' types, its nested auxiliary types, its instances, and its `@simp` theorems. Importers use the view to resolve names in the package. The cache stores the view, and `Restore` rebuilds the `Package` from it, without elaborating again (Kernel.md §9).
+**Views.** A checked package is summarized by a `View` (`view.go`): its objects, its methods on other packages' types, its nested auxiliary types, its instances, its `@simp` theorems, its `@auto` hints, and its `@forward` rules. Importers use the view to resolve names in the package. The cache stores the view, and `Restore` rebuilds the `Package` from it, without elaborating again (Kernel.md §9).
 
 ## 4. Declaration order
 
