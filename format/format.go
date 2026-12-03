@@ -574,6 +574,10 @@ func (p *printer) signature(sig *syntax.Signature) {
 // stay in it; a line comment before the closer needs a comma before it, or
 // the newline after it would end the last parameter.
 func (p *printer) params(open string, list []*syntax.ParamDecl, close string, end syntax.Pos) {
+	if len(list) > 0 && (!p.sameLine(paramPos(list[0]), end) || p.commentsIn(paramPos(list[0]), end)) {
+		p.paramLines(open, list, close, end)
+		return
+	}
 	p.write(open)
 	for i, d := range list {
 		if i > 0 {
@@ -605,6 +609,49 @@ func (p *printer) params(open string, list []*syntax.ParamDecl, close string, en
 	p.flush(end)
 	p.write(close)
 	p.mark(end)
+}
+
+// paramLines writes a parameter list that spans lines in the source as
+// gofmt does: a group of parameters per line, each with a comma, and the
+// closer on a line of its own.
+func (p *printer) paramLines(open string, list []*syntax.ParamDecl, close string, end syntax.Pos) {
+	p.write(open)
+	p.indent++
+	for i, d := range list {
+		p.linebreak(paramPos(d), i == 0)
+		for j, id := range d.Names {
+			if j > 0 {
+				p.write(", ")
+			}
+			p.at(id.Pos())
+			p.write(id.Name)
+		}
+		if d.Level {
+			p.write(" Level")
+		}
+		if d.Type != nil {
+			if d.Names != nil {
+				p.write(" ")
+			}
+			p.expr(d.Type)
+		}
+		p.write(",")
+	}
+	p.flush(end)
+	p.indent--
+	if !p.lineStart {
+		p.nl()
+	}
+	p.write(close)
+	p.mark(end)
+}
+
+// paramPos returns the position of a parameter group.
+func paramPos(d *syntax.ParamDecl) syntax.Pos {
+	if len(d.Names) > 0 {
+		return d.Names[0].Pos()
+	}
+	return d.Type.Pos()
 }
 
 // lineCommentBefore reports whether a line comment is still to be written

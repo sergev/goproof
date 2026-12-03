@@ -76,7 +76,7 @@ func (p *printer) expr1(x syntax.Expr, depth int) {
 		p.write(x.Op.String())
 		p.expr1(x.X, depth)
 	case *syntax.Binary:
-		p.binary(x, cutoff(x, depth), depth)
+		p.binary(x, cutoff(x, depth), depth, false)
 	case *syntax.FuncType:
 		p.write("func")
 		p.signature(x.Sig)
@@ -113,10 +113,12 @@ func (p *printer) expr1(x syntax.Expr, depth int) {
 }
 
 // binary writes a binary expression. Operators below cutoff get blanks;
-// ^ never does.
-func (p *printer) binary(x *syntax.Binary, cutoff, depth int) {
+// ^ never does. Line breaks after operators of one chain, as a && b && c,
+// indent its continuation lines once: cont reports that x continues a
+// chain whose lines are indented already.
+func (p *printer) binary(x *syntax.Binary, cutoff, depth int, cont bool) {
 	prec := x.Op.Precedence()
-	p.operand(x.X, prec, cutoff, depth)
+	p.operand(x.X, prec, cutoff, depth, cont)
 	blank := prec < cutoff && x.Op != syntax.Pow
 	if blank {
 		p.write(" ")
@@ -125,30 +127,32 @@ func (p *printer) binary(x *syntax.Binary, cutoff, depth int) {
 	if !p.sameLine(x.OpPos, x.Y.Pos()) {
 		// Keep a line break after the operator.
 		p.mark(x.OpPos)
-		p.indent++
+		if !cont {
+			p.indent++
+			defer func() { p.indent-- }()
+		}
 		p.linebreak(x.Y.Pos(), true)
-		p.operand(x.Y, prec, cutoff, depth+1)
-		p.indent--
+		p.operand(x.Y, prec, cutoff, depth+1, true)
 		return
 	}
 	if blank {
 		p.write(" ")
 	}
-	p.operand(x.Y, prec, cutoff, depth+1)
+	p.operand(x.Y, prec, cutoff, depth+1, cont)
 }
 
 // operand writes an operand of a binary operator of precedence prec. An
-// operand with the same cutoff continues the expression.
-func (p *printer) operand(x syntax.Expr, prec, cutoff, depth int) {
+// operand with the same cutoff continues the expression, and its chain.
+func (p *printer) operand(x syntax.Expr, prec, cutoff, depth int, cont bool) {
 	if b, ok := x.(*syntax.Binary); ok && b.Op.Precedence() == prec {
 		p.at(b.Pos())
-		p.binary(b, cutoff, depth)
+		p.binary(b, cutoff, depth, cont)
 		p.mark(b.End())
 		return
 	}
 	if b, ok := x.(*syntax.Binary); ok {
 		p.at(b.Pos())
-		p.binary(b, cutoff, depth+1)
+		p.binary(b, cutoff, depth+1, false)
 		p.mark(b.End())
 		return
 	}

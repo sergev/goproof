@@ -756,7 +756,19 @@ Packages and imports work as in Go:
 
 **Export.** `goproof export` checks its arguments as `goproof check` does, then writes the kernel's records of the named packages and of everything they import, prelude included, to an export file (`.gpx`), with `-o file`, or to standard output. Nothing is written if a package has errors. The standalone verifier `gpverify` reads an export and replays its records through the kernel, without the parser, the elaborator, or the cache. It lists the axioms of declarations with `-axioms`, prints their types with `-show`, and compares the statements and definitions with those of a reference export with `-expect`. The format and the commands are described in doc/Export.md (§8.8).
 
-**Formatting.** `goproof fmt` formats files as `gofmt` does: to standard output, or in place with `-w`. Directories are walked recursively, skipping those named `testdata` below the named ones. `-l` lists the files whose formatting differs, and `-d` shows the differences. The formatter keeps the line structure of the source, aligns cells in columns, and rewrites Unicode spellings of tokens to ASCII (§4.6).
+**Formatting.** `goproof fmt` formats files as `gofmt` does: to standard output, or in place with `-w`. Directories are walked recursively, skipping those named `testdata` below the named ones. `-l` lists the files whose formatting differs, and `-d` shows the differences. The formatter keeps the line structure of the source, aligns cells in columns, and rewrites Unicode spellings of tokens to ASCII (§4.6). As in Go, a long header is split after `(` and commas, or after a binary operator, since a line that ends in `)` ends the declaration's header there (§4.3). A parameter list whose first parameter and closer are on different lines, or which holds comments, is written as gofmt writes one: a group of parameters per line, each followed by a comma, and the closer at the start of a line, where the statement or result follows it. A chain of one operator broken after its operators, as `p &&` newline `q &&` newline `r`, indents its continuation lines one level, all of them:
+
+```go
+theorem Swap3(
+	p, q, r Prop,
+	h p && q && r,
+) r &&
+	q &&
+	p {
+	x, y, z := h
+	exact {z, y, x}
+}
+```
 
 ### 6.2 Scope and declaration order
 

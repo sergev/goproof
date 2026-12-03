@@ -19,3 +19,15 @@ type V inductive(Nat, // index
 
 theorem E() exists(x Nat, // witness
 ) x == 0 { exists 0 }
+
+// A list that spans lines has a parameter group per line, and a chain
+// broken after its operators indents its continuation lines once.
+theorem Long(a, b Nat,
+	h a == b, g b == a) a == b &&
+b == a &&
+	a == a {
+	exact {h, g, rfl}
+}
+
+func Short(
+	n Nat) Nat { n }

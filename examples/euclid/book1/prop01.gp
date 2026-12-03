@@ -21,7 +21,13 @@ import . "euclid/systeme"
 // The constructions name their points and circles, "..." leaves their
 // hypotheses to be proved and names their facts, and saturate derives
 // the rest, as euclid_finish does.
-theorem Proposition1(a, b Point, AB Line, h DistinctPointsOnLine(a, b, AB)) exists(c Point) Len(c, a) == Len(a, b) && Len(c, b) == Len(a, b) && !c.OnLine(AB) {
+theorem Proposition1(
+	a, b Point,
+	AB Line,
+	h DistinctPointsOnLine(a, b, AB),
+) exists(c Point) Len(c, a) == Len(a, b) &&
+	Len(c, b) == Len(a, b) &&
+	!c.OnLine(AB) {
 	BCD, ... := CircleFromPoints(a, b, ...)
 	ACE, ... := CircleFromPoints(b, a, ...)
 	c, ... := IntersectionCircles(BCD, ACE, ...)
@@ -35,7 +41,14 @@ theorem Proposition1(a, b Point, AB Line, h DistinctPointsOnLine(a, b, AB)) exis
 //	theorem proposition_1' : ∀ (a b x : Point) (AB : Line),
 //	  distinctPointsOnLine a b AB ∧ ¬(x.onLine AB) →
 //	  ∃ c : Point, |(c─a)| = |(a─b)| ∧ |(c─b)| = |(a─b)| ∧ (c.opposingSides x AB)
-theorem Proposition1'(a, b, x Point, AB Line, h DistinctPointsOnLine(a, b, AB), hx !x.OnLine(AB)) exists(c Point) Len(c, a) == Len(a, b) && Len(c, b) == Len(a, b) && c.OpposingSides(x, AB) {
+theorem Proposition1'(
+	a, b, x Point,
+	AB Line,
+	h DistinctPointsOnLine(a, b, AB),
+	hx !x.OnLine(AB),
+) exists(c Point) Len(c, a) == Len(a, b) &&
+	Len(c, b) == Len(a, b) &&
+	c.OpposingSides(x, AB) {
 	BCD, ... := CircleFromPoints(a, b, ...)
 	ACE, ... := CircleFromPoints(b, a, ...)
 	c, ... := IntersectionOppositeSide(BCD, ACE, x, a, b, AB, ...)
