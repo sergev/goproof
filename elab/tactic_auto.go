@@ -160,7 +160,8 @@ func (a *autoRun) search(g *goal, target *kernel.Expr, depth int) bool {
 		})
 	}
 	if closes("assumption", func() bool { return e.assumption(st, a.pos) }) || closes("rfl", func() bool { return e.rfl(st, a.pos) }) ||
-		closes("contradiction", func() bool { return e.contradiction(st, a.pos) }) {
+		closes("contradiction", func() bool { return e.contradiction(st, a.pos) }) ||
+		e.symmLemma(e.instantiate(target)) != "" && closes("symm", func() bool { return e.assumptionSymm(st, a.pos) }) {
 		return true
 	}
 	if target.Kind() == kernel.KPi {

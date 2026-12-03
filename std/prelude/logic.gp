@@ -87,6 +87,11 @@ theorem (h1 Eq[A, a](b)) Trans(h2 b == c) a == c {
 	}
 }
 
+// Inequality is symmetric.
+theorem NeSymm(h a != b) b != a {
+	exact func(e b == a) { h(e.Symm()) }
+}
+
 // Functions respect equality.
 theorem CongrArg(f func(x A) B, h a == b) f(a) == f(b) {
 	exact switch h {

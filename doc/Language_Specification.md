@@ -471,7 +471,7 @@ Differences from Go:
 Literal = int_lit | char_lit | string_lit .
 ```
 
-- **Integers.** An integer literal at type `Nat` is a `Nat` literal. At another type `T`, it is `OfNat.ofNat(n)` through an instance of `OfNat[T, n]`. With no expected type, it is a `Nat`. An expression made only of literals and operators takes the expected type for its operands, so `-2` and `2 + 3` at `Int` are integers.
+- **Integers.** An integer literal at type `Nat` is a `Nat` literal. At another type `T`, it is `OfNat.ofNat(n)` through an instance of `OfNat[T, n]`. With no expected type, it is a `Nat`. A literal argument of a call whose parameter's type is not known yet waits for the other arguments and the type expected of the call, so `AddComm(0, x)` takes the type of `x`. An expression made only of literals and operators takes the expected type for its operands, so `-2` and `2 + 3` at `Int` are integers.
 - **Characters and strings** have the prelude types `Char` and `String`.
 
 <!-- errors -->
@@ -1808,7 +1808,7 @@ theorem La(x, y rat.Rat, h1 x < y, h2 2 * y <= 3) x < 3 / 2 { linarith }
 
 **`auto`**: `auto`, `auto f, g`, `auto(depth: 8)`
 
-- **Effect.** A depth-first search with backtracking, to a depth of 5. Its steps are `assumption`, `rfl`, `contradiction`, `intro`, `decide` on closed targets, `omega`, `constructor` on `&&`, `<->`, and `True`, `left` and `right`, destructuring `&&` and `exists` hypotheses, and applying hypotheses, the listed lemmas, and the hints (§6.10). Last, it tries `simp`, if it closes the goal. A step that leaves goals must close them within the depth.
+- **Effect.** A depth-first search with backtracking, to a depth of 5. Its steps are `assumption`, `rfl`, `contradiction`, `assumption` up to the symmetry of `==` and `!=` (by `Eq.Symm` and the prelude's `NeSymm`), `intro`, `decide` on closed targets, `omega`, `constructor` on `&&`, `<->`, and `True`, `left` and `right`, destructuring `&&` and `exists` hypotheses, and applying hypotheses, the listed lemmas, and the hints (§6.10). Last, it tries `simp`, if it closes the goal. A step that leaves goals must close them within the depth.
 - **Options** are written as keyed arguments, before the lemmas. `depth: n` sets the depth, from 1 to 20. A parenthesis right after `auto` starts its options if a name and `:` follow it. An unknown option is an error.
 - **Repetition.** A goal that failed at a depth is not searched again at that depth or a smaller one, in the same call; goals are compared up to the names of their locals.
 - **Fails**, with the state unchanged, if it finds no proof. With `-v` (§6.1), its notes show the steps tried at each depth.

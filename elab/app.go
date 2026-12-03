@@ -157,6 +157,12 @@ func (e *elab) app1(x syntax.Expr, expected *kernel.Expr, prop bool) (*kernel.Ex
 			nargs += len(g.paren)
 		}
 	}
+	// Numerals whose type is not known yet wait for the other arguments.
+	type deferred struct {
+		a     syntax.Expr
+		m, ty *kernel.Expr
+	}
+	var later []deferred
 	for _, g := range groups {
 		if !g.isParen {
 			f, fty = e.bracketArgs(hx, g, f, fty)
@@ -172,8 +178,25 @@ func (e *elab) app1(x syntax.Expr, expected *kernel.Expr, prop bool) (*kernel.Ex
 			if pi.Kind() != kernel.KPi {
 				e.fail(a.Pos(), "too many arguments: %s is not a function", e.str(f))
 			}
-			arg := e.check(a, pi.Type())
+			var arg *kernel.Expr
+			if _, ok := a.(*syntax.IntLit); ok && e.isMetaHead(a.Pos(), pi.Type()) {
+				arg = e.newMeta(pi.Type(), a.Pos(), "_", "the value")
+				later = append(later, deferred{a, arg, pi.Type()})
+			} else {
+				arg = e.check(a, pi.Type())
+			}
 			f, fty = apply(f, arg), kernel.Instantiate(pi.Body(), arg)
+		}
+	}
+	if len(later) > 0 {
+		f, fty = e.implicitArgs(hx, f, fty, expected)
+		if expected != nil {
+			e.unify(hx.Pos(), fty, expected) // a failure is reported by the caller
+		}
+		for _, d := range later {
+			if !e.unify(d.a.Pos(), d.m, e.check(d.a, e.instantiate(d.ty))) {
+				e.fail(d.a.Pos(), "internal error: cannot assign a numeral argument")
+			}
 		}
 	}
 	f, fty = e.implicitArgs(hx, f, fty, expected)

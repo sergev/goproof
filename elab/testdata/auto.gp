@@ -46,3 +46,8 @@ theorem EvenFour() Even(4) { auto }
 func double(n Nat) Nat { n + n }
 
 theorem BySimp(n Nat, q Prop, hq q) q && double(n) + 0 == n + n { auto double }
+
+// Equations and inequations, in either order.
+theorem NeFlip[A Type](x, y A, h x != y) y != x { auto }
+
+theorem EqFlip[A Type](x, y A, h x == y) y == x { auto }

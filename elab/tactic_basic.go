@@ -212,6 +212,39 @@ func (e *elab) assumption(st *proofState, pos syntax.Pos) bool {
 	return false
 }
 
+// symmLemma returns Eq.Symm for a target a == b, NeSymm for a != b, or
+// "".
+func (e *elab) symmLemma(t *kernel.Expr) string {
+	lemma := "Eq.Symm"
+	if f, args := kernel.AppArgs(t); isPrelude(f, "Not") && len(args) == 1 {
+		t, lemma = args[0], "NeSymm"
+	} else if t.Kind() == kernel.KPi && isPrelude(t.Body(), "False") {
+		t, lemma = t.Type(), "NeSymm"
+	}
+	if f, _ := kernel.AppArgs(t); !isPrelude(f, "Eq") {
+		return ""
+	}
+	return lemma
+}
+
+// assumptionSymm closes a target a == b or a != b with a hypothesis
+// b == a or b != a, through Eq.Symm or NeSymm.
+func (e *elab) assumptionSymm(st *proofState, pos syntax.Pos) bool {
+	lemma := e.symmLemma(e.instantiate(e.target(st.goals[0])))
+	if lemma == "" {
+		return false
+	}
+	name := kernel.MkName(preludePath, splitName(lemma)...)
+	d, _ := e.c.env.Lookup(name)
+	var ls []*kernel.Level
+	for _, p := range d.LevelParams() {
+		ls = append(ls, e.newLevelMeta(pos, p, "a level of "+lemma))
+	}
+	c := kernel.Const(name, ls...)
+	e.applyExpr(st, c, e.typeOfConst(c), pos)
+	return e.assumption(st, pos)
+}
+
 // replaceGoal replaces the main goal by one with the target t, in the same
 // context. The old goal is the new one.
 func (e *elab) replaceGoal(st *proofState, t *kernel.Expr, pos syntax.Pos) {

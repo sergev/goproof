@@ -24,3 +24,8 @@ theorem Equal[K LinearOrderedField](x, y K, h1 x == 2*y, h2 !(y < 1)) x >= 2 { l
 
 // Extra facts, given as terms.
 theorem Given[K LinearOrderedField](x, y K, h x <= y) x - 1 < y { linarith h }
+
+// A numeral argument takes its type from the later arguments.
+theorem NumeralFirst[K LinearOrderedField](x K, h1 0 <= x, h2 0 != x) 0 < x { exact LtOfLeNe(0, x, h1, h2) }
+
+theorem NumeralComm[K LinearOrderedField](x K) 0 + x == x + 0 { exact AddComm(0, x) }

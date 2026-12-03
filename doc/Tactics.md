@@ -257,7 +257,7 @@ CheckSound(fuel, steps, facts, xs, Eq.Refl(true), holds)
 
 `auto` (`tactic_auto.go`) is a depth-first search with backtracking, to a depth of 5. At each goal it tries, in order:
 
-1. **Closing steps**, each with `attempt`: `assumption`, `rfl`, `contradiction`.
+1. **Closing steps**, each with `attempt`: `assumption`, `rfl`, `contradiction`, and, on a target `a == b` or `a != b`, `Eq.Symm` or `NeSymm` applied and closed by `assumption` (`assumptionSymm`).
 2. **`intro`**, if the target is a function type, then search on.
 3. **`decide`**, if the target has no locals; then **`omega`**.
 4. **By the target's shape**: `constructor` on `&&`, `<->`, and `True`; `left`, then `right`, on `||`.
