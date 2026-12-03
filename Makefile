@@ -19,7 +19,7 @@ install: build
 	install -m 755 goproof $(BINDIR)/goproof
 
 test:
-	($(LIMIT) go test ./...)
+	($(LIMIT) env GOMEMLIMIT=2GiB go test ./...)
 
 lint:
 	@out=$$(gofmt -l .); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
