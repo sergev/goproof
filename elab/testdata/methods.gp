@@ -94,3 +94,8 @@ theorem NotOff(p Pt, l Ln, h p.On(l)) !p.Off(l) {
 
 #check Pt.On
 #check Pt.Keep
+
+// An axiom method used before its declaration.
+theorem EarlyUse(p Pt, l Ln, h p.Late(l)) p.Late(l) { exact h }
+
+axiom (p Pt) Late(l Ln) Prop
