@@ -53,8 +53,12 @@ func (e *elab) proveHoles(holes []hole) {
 		if assigned(h) {
 			continue
 		}
-		if ty := e.instantiate(h.ty); e.isPropType(h.pos, ty) && !e.proveFromContext(h.pos, h.m, ty) {
-			e.fail(h.pos, "cannot prove %s, the %s, from the hypotheses", e.str(ty), h.what)
+		ty := e.instantiate(h.ty)
+		if !e.isPropType(h.pos, ty) || e.proveFromContext(h.pos, h.m, ty) {
+			continue
+		}
+		if p := e.saturateProve(h.pos, ty); p == nil || !e.unify(h.pos, h.m, p) {
+			e.fail(h.pos, "cannot prove %s, the %s, from the hypotheses with saturate", e.str(ty), h.what)
 		}
 	}
 	for _, h := range holes {

@@ -40,7 +40,7 @@ var TacticNames = []string{
 	"all", "apply", "assumption", "auto", "calc", "cases", "clear", "constructor",
 	"contradiction", "decide", "exact", "exfalso", "funext", "generalize",
 	"induction", "injection", "intro", "left", "linarith", "omega", "rename",
-	"revert", "rewrite", "rfl", "right", "ring", "show", "simp", "simp?",
+	"revert", "rewrite", "rfl", "right", "ring", "saturate", "show", "simp", "simp?",
 	"specialize", "subst", "trace", "try", "unfold",
 }
 
@@ -125,10 +125,20 @@ func (p *parser) tactic() Tactic {
 		}
 		t.Span = p.span(pos)
 		return t
+	case "saturate":
+		t := &Saturate{}
+		if p.tok == LPAREN && p.peek2(IDENT, COLON) {
+			t.Options = p.autoOptions("saturate")
+		}
+		if !p.atTacticEnd() {
+			t.Lemmas = p.exprList()
+		}
+		t.Span = p.span(pos)
+		return t
 	case "auto":
 		t := &Auto{}
 		if p.tok == LPAREN && p.peek2(IDENT, COLON) {
-			t.Options = p.autoOptions()
+			t.Options = p.autoOptions("auto")
 		}
 		if !p.atTacticEnd() {
 			t.Lemmas = p.exprList()
@@ -335,8 +345,8 @@ func (p *parser) peek2(a, b Token) bool {
 	return scan() == a && scan() == b
 }
 
-// autoOptions parses "(key: value, …)" after auto (§7.8).
-func (p *parser) autoOptions() []*AutoOption {
+// autoOptions parses "(key: value, …)" after auto or saturate (§7.8).
+func (p *parser) autoOptions(tactic string) []*AutoOption {
 	var opts []*AutoOption
 	p.nested(func() {
 		p.expect(LPAREN)
@@ -344,11 +354,11 @@ func (p *parser) autoOptions() []*AutoOption {
 			pos := p.pos
 			o := &AutoOption{Key: p.ident()}
 			if !slices.Contains(AutoOptions, o.Key.Name) {
-				p.errorf(o.Key.Pos(), "unknown option %s of auto", o.Key.Name)
+				p.errorf(o.Key.Pos(), "unknown option %s of %s", o.Key.Name, tactic)
 			}
 			for _, prev := range opts {
 				if prev.Key.Name == o.Key.Name {
-					p.errorf(o.Key.Pos(), "option %s of auto given twice", o.Key.Name)
+					p.errorf(o.Key.Pos(), "option %s of %s given twice", o.Key.Name, tactic)
 				}
 			}
 			p.expect(COLON)
@@ -359,7 +369,7 @@ func (p *parser) autoOptions() []*AutoOption {
 				break
 			}
 		}
-		p.expectClosing(RPAREN, "options of auto")
+		p.expectClosing(RPAREN, "options of "+tactic)
 	})
 	return opts
 }

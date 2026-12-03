@@ -241,6 +241,7 @@ module AST {
            | Ring
            | Linarith(Expr* facts)                  -- linarith h1, h2
            | Auto(AutoOption* options, Expr* lemmas)  -- auto(depth: 8) f, g
+           | Saturate(AutoOption* options, Expr* lemmas)  -- saturate(depth: 4) f, g
            attributes (Pos pos, Pos end)
 
     RewriteRule = (bool reverse, Expr rule)         -- h, or <-h

@@ -176,6 +176,8 @@ func (e *elab) tactic(st *proofState, t syntax.Tactic) {
 		e.omegaTactic(st, t.Pos())
 	case *syntax.Auto:
 		e.autoTactic(st, t)
+	case *syntax.Saturate:
+		e.saturateTactic(st, t)
 	case *syntax.Ring:
 		e.ringTactic(st, t.Pos())
 	case *syntax.Linarith:

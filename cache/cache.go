@@ -16,7 +16,7 @@ import (
 
 // Version changes whenever the format of entries, or what the elaborator
 // stores in a view, changes: entries of another version are not used.
-const Version = "goproof-cache-8"
+const Version = "goproof-cache-9"
 
 // Entry is a checked package: its kernel declarations, the elaborator's
 // view of it, and the output of its directives.
@@ -116,6 +116,7 @@ type encEntry struct {
 	Instances []encInstance
 	Simps     []encName
 	Autos     []encName
+	Forwards  []encName
 	Output    []byte
 }
 
@@ -160,6 +161,9 @@ func Store(dir, path string, e *Entry) error {
 	}
 	for _, n := range e.View.Simps {
 		ee.Simps = append(ee.Simps, nameOf(n))
+	}
+	for _, n := range e.View.Forwards {
+		ee.Forwards = append(ee.Forwards, nameOf(n))
 	}
 	for _, n := range e.View.Autos {
 		ee.Autos = append(ee.Autos, nameOf(n))
@@ -237,6 +241,9 @@ func decodeEntry(data []byte) (e *Entry, err error) {
 	}
 	for _, n := range ee.Simps {
 		e.View.Simps = append(e.View.Simps, kernel.MkName(n.Pkg, n.Parts...))
+	}
+	for _, n := range ee.Forwards {
+		e.View.Forwards = append(e.View.Forwards, kernel.MkName(n.Pkg, n.Parts...))
 	}
 	for _, n := range ee.Autos {
 		e.View.Autos = append(e.View.Autos, kernel.MkName(n.Pkg, n.Parts...))

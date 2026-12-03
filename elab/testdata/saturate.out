@@ -1,0 +1,2 @@
+Cases depends on axioms: BlueGreen, Order, Pt, Pt.Blue, Pt.Green, Pt.Red, RedBlue
+Refute depends on axioms: Apart, D, DPos, DSelf, Pt, Pt.Blue, Pt.Red, R, rf

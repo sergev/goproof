@@ -286,6 +286,15 @@ func (c *checker) checkAttrs(d syntax.Decl) {
 			} else if len(a.Args) > 0 {
 				c.errorf(a.Pos(), "@auto takes no arguments")
 			}
+		case "forward":
+			switch d.(type) {
+			case *syntax.TheoremDecl, *syntax.AxiomDecl:
+				if len(a.Args) > 0 {
+					c.errorf(a.Pos(), "@forward takes no arguments")
+				}
+			default:
+				c.errorf(a.Pos(), "@forward applies only to theorems and axioms")
+			}
 		case "class":
 			if td, ok := d.(*syntax.TypeDecl); !ok || !isInductiveDecl(td) {
 				c.errorf(a.Pos(), "@class applies only to inductive types")

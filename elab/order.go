@@ -415,7 +415,7 @@ func (w *refWalker) selector(e *syntax.Select) {
 	if n, ok := e.X.(*syntax.Name); ok && w.locals[n.Name] == 0 && w.vars[n.Name] == nil {
 		if t := w.c.typeObject(n.Name); t != nil {
 			w.name(n.Name)
-			if m := w.c.method(t, e.Sel.Name); m != nil && m.Parent == t && (m.Kind == ObjFunc || m.Kind == ObjTheorem) {
+			if m := w.c.method(t, e.Sel.Name); m != nil && m.Parent == t && (m.Kind == ObjFunc || m.Kind == ObjTheorem || m.Kind == ObjAxiom) {
 				w.ref(m)
 			}
 			return
@@ -439,7 +439,7 @@ func (w *refWalker) selector(e *syntax.Select) {
 		}
 	}
 	if t := w.c.typeObject(head); head != "" && t != nil {
-		if m := w.c.method(t, e.Sel.Name); m != nil && (m.Kind == ObjFunc || m.Kind == ObjTheorem) {
+		if m := w.c.method(t, e.Sel.Name); m != nil && (m.Kind == ObjFunc || m.Kind == ObjTheorem || m.Kind == ObjAxiom) {
 			w.ref(m)
 		}
 		return

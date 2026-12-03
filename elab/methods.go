@@ -252,7 +252,7 @@ func (e *elab) unambiguous(pos syntax.Pos, t *Object, f string) {
 func (c *checker) methodsNamed(f string) []*Object {
 	var out []*Object
 	for _, d := range c.decls {
-		if d.obj != nil && d.obj.Parent != nil && d.obj.Name == f && (d.obj.Kind == ObjFunc || d.obj.Kind == ObjTheorem) {
+		if d.obj != nil && d.obj.Parent != nil && d.obj.Name == f && (d.obj.Kind == ObjFunc || d.obj.Kind == ObjTheorem || d.obj.Kind == ObjAxiom) {
 			out = append(out, d.obj)
 		}
 	}

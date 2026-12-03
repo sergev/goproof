@@ -72,6 +72,36 @@ func (c *checker) registerAutos(g *group) {
 	}
 }
 
+// registerForwards adds the @forward theorems and axioms of a checked
+// group to the package's rules, once their statements are checked to be
+// rules (§6.10).
+func (c *checker) registerForwards(g *group) {
+	for _, d := range g.decls {
+		if !hasAttr(d.decl, "forward") || d.obj == nil || d.obj.state == stateFailed {
+			continue
+		}
+		decl, ok := c.env.Lookup(d.obj.KName)
+		if !ok {
+			continue
+		}
+		if msg := c.forwardRuleError(decl.Type()); msg != "" {
+			c.errorf(attrPos(d.decl, "forward"), "@forward: %s", msg)
+			continue
+		}
+		c.pkg.Forwards = append(c.pkg.Forwards, d.obj.KName)
+	}
+}
+
+// forwardSet returns the rules of saturate that the package sees: its
+// own, its imports' directly or not, and the prelude's.
+func (c *checker) forwardSet() []kernel.Name {
+	var out []kernel.Name
+	for _, p := range c.instancePackages() {
+		out = append(out, p.pkg.Forwards...)
+	}
+	return out
+}
+
 // autoSet returns the hints of auto that the package sees: its own, its
 // imports' directly or not, and the prelude's.
 func (c *checker) autoSet() []kernel.Name {

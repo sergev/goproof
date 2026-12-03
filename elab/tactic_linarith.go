@@ -39,7 +39,14 @@ type linRun struct {
 func (e *elab) linarithTactic(st *proofState, t *syntax.Linarith) {
 	g := st.goals[0]
 	var proof *kernel.Expr
-	e.inGoal(g, func() { proof = e.linarith(st, t, e.instantiate(e.target(g))) })
+	e.inGoal(g, func() {
+		var extra []*kernel.Expr
+		for _, x := range t.Facts {
+			h, _ := e.elab(x, nil)
+			extra = append(extra, e.instantiate(h))
+		}
+		proof = e.linarith(st, t.Pos(), e.instantiate(e.target(g)), extra)
+	})
 	e.close(st, proof)
 }
 
@@ -58,8 +65,9 @@ func (e *elab) cmp(p *kernel.Expr) (string, *kernel.Expr, *kernel.Expr, *kernel.
 	return "", nil, nil, nil
 }
 
-func (e *elab) linarith(st *proofState, t *syntax.Linarith, target *kernel.Expr) *kernel.Expr {
-	pos := t.Pos()
+// linarith proves target, or False, from the hypotheses in scope and the
+// proofs extra.
+func (e *elab) linarith(st *proofState, pos syntax.Pos, target *kernel.Expr, extra []*kernel.Expr) *kernel.Expr {
 	l := &linRun{e: e, st: st, pos: pos}
 	// The field: of the target, or of the first hypothesis that compares.
 	kind, K, a, b := e.cmp(target)
@@ -69,10 +77,7 @@ func (e *elab) linarith(st *proofState, t *syntax.Linarith, target *kernel.Expr)
 			hyps = append(hyps, x.fvar)
 		}
 	}
-	for _, x := range t.Facts {
-		h, _ := e.elab(x, nil)
-		hyps = append(hyps, e.instantiate(h))
-	}
+	hyps = append(hyps, extra...)
 	candidates := []*kernel.Expr{K}
 	for _, h := range hyps {
 		_, A, _, _ := e.cmp(e.negated(e.instantiate(e.inferType(pos, h))))

@@ -1,6 +1,6 @@
 # Goproof Tactics
 
-This document describes how the tactics of Goproof work: the proof state, how each tactic builds its part of the proof term, and the algorithms of the automation, `simp`, `decide`, `omega`, `ring`, `linarith`, and `auto`. The user's view of the tactics is in [Language_Specification.md](Language_Specification.md) §7 ("spec"). The tactics are part of the elaborator, described in [Elaborator.md](Elaborator.md), and the kernel, which checks their proofs, in [Kernel.md](Kernel.md).
+This document describes how the tactics of Goproof work: the proof state, how each tactic builds its part of the proof term, and the algorithms of the automation, `simp`, `decide`, `omega`, `ring`, `linarith`, `auto`, and `saturate`. The user's view of the tactics is in [Language_Specification.md](Language_Specification.md) §7 ("spec"). The tactics are part of the elaborator, described in [Elaborator.md](Elaborator.md), and the kernel, which checks their proofs, in [Kernel.md](Kernel.md).
 
 ## 1. Principles
 
@@ -24,7 +24,7 @@ The tactics are about 6,500 lines of Go, in `elab/tactic*.go`, `omega_search.go`
 | `tactic_cases.go`, `tactic_induction.go` | `cases`, `if`, destructuring, `induction` |
 | `tactic_calc.go` | `calc` |
 | `tactic_decide.go`, `tactic_simp.go`, `simp_ctor.go`, `simpset.go` | `decide`, `simp` and its rule sets |
-| `tactic_omega.go`, `omega_search.go`, `tactic_auto.go` | `omega` and its search, `auto` |
+| `tactic_omega.go`, `omega_search.go`, `tactic_auto.go`, `tactic_saturate.go` | `omega` and its search, `auto`, `saturate` |
 | `simp_linear.go` | the normal form of sums in `simp` |
 | `tactic_ring.go`, `tactic_linarith.go` | `ring` and `linarith` |
 
@@ -294,6 +294,18 @@ Then:
 - **Target.** `a < b` is `LtByContra(a, b, λ(h: b <= a). …)`, `a <= b` `LeByContra`, `a == b` `EqByContra` with two refutations, and `False` a refutation. `LeOrLt(a, b)`, `a <= b || b < a`, a law of the class, makes this constructive.
 - **Search.** Fourier–Motzkin elimination without tightening, as `omega`'s, choosing the atom with the fewest new facts; each fact keeps its multipliers of the original ones, non-negative, and whether it is strict. It ends at a fact with no atoms whose constant `c` is negative, or zero if it is strict; it fails after 2,000 facts, or when no atom is left.
 - **Proof.** With multipliers `m_i`, the sum `S = m_1*e_1 + (m_2*e_2 + …)` is non-negative, or positive, by `NumMulNonneg`, `NumMulPos`, `AddNonneg`, `AddPosNonneg`, and `AddNonnegPos`; `ring` proves `S == c`; and `NotNonnegNeg`, `NotPosNeg`, or `LtIrrefl` refutes `0 <= c` or `0 < c`. So no reflection of the field's arithmetic is needed beyond `ring`'s.
+
+### 7.7 saturate
+
+`saturate` (`tactic_saturate.go`) reasons forward, as the diagrammatic inferences of System E do, and proves the target from what it derives:
+
+- **State.** A `satRun` holds the facts of one case: proofs with their propositions, deduplicated by the printed proposition and indexed by head constant (`byHead`), and the disjunctions among them. `add` takes conjunctions apart after `whnf` and adds the symmetric forms of `==` and `!=` (`symmFact`, shared with the holes of `...`). A case split or an introduced hypothesis works on a `clone`. What all cases share, the rules, the budget of unifications, and the counts for `-v`, is in `satShared`.
+- **Rules.** The `@forward` theorems and axioms (`Package.Forwards`, in views and in `proofKey` as `@auto` hints are), the listed lemmas, and the hypotheses of function type. `open` applies a rule to fresh metavariables for every parameter of its type as written, with fresh level metavariables.
+- **Firing.** `fire` matches the premises, in order, against the facts with the head of each, by `unify`, undoing (`mark`, `undo`) after each candidate: a backtracking join. A premise that is an equation, an inequation, or a comparison may also be left for `complete`. That gives each parameter still open the locals of its type (`localsOf`), then proves the premises left (`discharge`): `rfl`, `linarith` over the comparisons among the facts (cached by target and the number of facts), or for `a != b` a refutation of `a == b` in a nested case with two rounds and no further refutations. The conclusion, closed, is added with its proof.
+- **Rounds** go on until no fact is new, or a bound: 2000 facts, 16 rounds, 200000 unifications.
+- **The target** (`prove`): a fact; `&&` by parts (`And.Mk`); a negation or implication under its hypothesis (`under`, which pushes the local so that metavariables may refer to it, and abstracts it); `||` by a side; `False` by a fact and its negation, or `linarith`; `rfl`; a comparison by `linarith`; else `cases`, which splits on a disjunction among the facts not split on the path, saturates each case, and combines them with `Or.Rec`.
+- **Holes of `...`** that no hypothesis proves go to `saturateProve`, at the default depth, in an `attempt`.
+- **Failure.** The notes list the derived facts, and with `-v` the facts each rule gave.
 
 ## 8. Errors and messages
 

@@ -137,6 +137,9 @@ func (c *checker) proofKey(di *declInfo) string {
 	for _, s := range c.pkg.Autos {
 		write("auto " + s.String())
 	}
+	for _, s := range c.pkg.Forwards {
+		write("forward " + s.String())
+	}
 	for _, in := range c.pkg.Instances {
 		write(fmt.Sprint(in.Obj.KName, in.Class, in.Priority))
 	}

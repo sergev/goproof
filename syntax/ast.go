@@ -937,9 +937,16 @@ type (
 		Options []*AutoOption
 		Lemmas  []Expr
 	}
+	// Saturate is "saturate", "saturate f, g", or "saturate(depth: 4)":
+	// forward reasoning with the @forward rules and the lemmas (§7.8).
+	Saturate struct {
+		Span
+		Options []*AutoOption
+		Lemmas  []Expr
+	}
 )
 
-// AutoOption is an option of auto: "depth: 8".
+// AutoOption is an option of auto or saturate: "depth: 8".
 type AutoOption struct {
 	Span
 	Key   *Ident
@@ -988,6 +995,7 @@ func (*Omega) tactic()         {}
 func (*Ring) tactic()          {}
 func (*Linarith) tactic()      {}
 func (*Auto) tactic()          {}
+func (*Saturate) tactic()      {}
 
 // RewriteRule is "rule" or "<-rule".
 // A Location is "at *", or "at" a list of hypotheses and |- (§7.8).

@@ -96,6 +96,7 @@ func LoadPrelude(fset *syntax.FileSet, env *kernel.Env) (*Package, error) {
 		}
 		pkg.Simps = append(pkg.Simps, more.Simps...)
 		pkg.Autos = append(pkg.Autos, more.Autos...)
+		pkg.Forwards = append(pkg.Forwards, more.Forwards...)
 		pkg.Instances = append(pkg.Instances, more.Instances...)
 	}
 	// true and false are predeclared in their own right (§6.13).

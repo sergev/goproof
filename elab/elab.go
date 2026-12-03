@@ -76,6 +76,9 @@ type Package struct {
 	// Autos are the hints of auto: the @auto theorems of the package, and
 	// the constructors of its @auto inductive types (§6.10).
 	Autos []kernel.Name
+	// Forwards are the rules of saturate: the @forward theorems and
+	// axioms of the package (§6.10).
+	Forwards []kernel.Name
 	// Readded counts the declarations put back from Config.Prev.
 	Readded int
 	// Interrupted is set if Config.Interrupt stopped the check: the
@@ -217,6 +220,7 @@ func (c *checker) checkGroup(g *group) {
 	c.elabGroup(g)
 	c.registerSimps(g)
 	c.registerAutos(g)
+	c.registerForwards(g)
 }
 
 // errorf reports an error. If the check was interrupted, the error may

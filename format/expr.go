@@ -612,22 +612,9 @@ func (p *printer) tactic(t syntax.Tactic) {
 			p.exprs(t.Facts, 1)
 		}
 	case *syntax.Auto:
-		p.write("auto")
-		if t.Options != nil {
-			p.write("(")
-			for i, o := range t.Options {
-				if i > 0 {
-					p.write(", ")
-				}
-				p.write(o.Key.Name + ": ")
-				p.expr(o.Value)
-			}
-			p.write(")")
-		}
-		if t.Lemmas != nil {
-			p.write(" ")
-			p.exprs(t.Lemmas, 1)
-		}
+		p.searchTactic("auto", t.Options, t.Lemmas)
+	case *syntax.Saturate:
+		p.searchTactic("saturate", t.Options, t.Lemmas)
 	case *syntax.SorryTactic:
 		p.write("sorry")
 	case *syntax.Rewrite:
@@ -810,4 +797,24 @@ func (p *printer) caseBlock(b *syntax.CaseBlock) {
 	}
 	p.indent++ // closing decrements
 	p.closing(b.End())
+}
+
+// searchTactic prints auto or saturate, with its options and lemmas.
+func (p *printer) searchTactic(name string, opts []*syntax.AutoOption, lemmas []syntax.Expr) {
+	p.write(name)
+	if opts != nil {
+		p.write("(")
+		for i, o := range opts {
+			if i > 0 {
+				p.write(", ")
+			}
+			p.write(o.Key.Name + ": ")
+			p.expr(o.Value)
+		}
+		p.write(")")
+	}
+	if lemmas != nil {
+		p.write(" ")
+		p.exprs(lemmas, 1)
+	}
 }

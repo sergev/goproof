@@ -38,3 +38,15 @@ theorem omegaNonlinear(x, y Int, h x * y == 1) x == 1 || x == -1 {
 theorem autoFails(a, b Prop, h a) b {
 	auto // ERROR "auto could not prove the goal"
 }
+
+// §7.8: saturate and its rules.
+axiom Pt() Type
+
+axiom (p Pt) Lit() Prop
+
+@forward // ERROR "conclusion of a rule may not be exists"
+axiom Spread(p Pt, h p.Lit()) exists(q Pt) q.Lit()
+
+theorem Dark(a, b Pt, h a.Lit()) b.Lit() {
+	saturate // ERROR "saturate could not prove"
+}

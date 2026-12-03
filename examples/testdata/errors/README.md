@@ -35,7 +35,7 @@ Most rejection rules of the spec ([doc/Language_Specification.md](../../../doc/L
 | [modules.gp](modules.gp) | unused import | M9 |
 | [multi/](multi) | a module of several packages: an unexported name of another package, an ambiguous method selector, an import cycle | M9 |
 | [instances.gp](instances.gp) | overlapping instances, instance of a non-interface, clashing interface members, clashing embedded fields, undecidable `if` condition, structures without decidable equality, recursion through an instance | M10 |
-| [automation.gp](automation.gp) | `@simp` on a theorem whose left side is a parameter, `simp` without progress and looping, `decide` on a false or open proposition, `omega` and `auto` failures | M11 |
+| [automation.gp](automation.gp) | `@simp` on a theorem whose left side is a parameter, `simp` without progress and looping, `decide` on a false or open proposition, `omega` and `auto` failures; `@forward` on a construction, `saturate` failure | M11, M19 |
 | [memory.gp](memory.gp), [memory_eval.gp](memory_eval.gp) | a `decide` and an `#eval` exceeding the memory limit, set by `// errorcheck -maxmem=size`; the rest of the package is not checked | M13 |
 | [timeout.gp](timeout.gp) | an `#eval` exceeding the time limit, set by `// errorcheck -timeout=duration` | M16 |
 

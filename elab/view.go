@@ -20,6 +20,7 @@ type View struct {
 	Instances  []InstanceView
 	Simps      []kernel.Name // the @simp theorems
 	Autos      []kernel.Name // the hints of auto
+	Forwards   []kernel.Name // the rules of saturate
 }
 
 // InstanceView is a declared instance (§6.8).
@@ -85,6 +86,7 @@ func (pkg *Package) View() View {
 	}
 	v.Simps = slices.Clone(pkg.Simps)
 	v.Autos = slices.Clone(pkg.Autos)
+	v.Forwards = slices.Clone(pkg.Forwards)
 	for _, n := range slices.SortedFunc(maps.Keys(pkg.Nested), func(a, b kernel.Name) int {
 		return compareStrings(a.String(), b.String())
 	}) {
@@ -135,6 +137,7 @@ func Restore(v View, universe *Package, imports []*Package) (*Package, bool) {
 	}
 	pkg.Simps = slices.Clone(v.Simps)
 	pkg.Autos = slices.Clone(v.Autos)
+	pkg.Forwards = slices.Clone(v.Forwards)
 	for _, iv := range v.Instances {
 		obj := findObject([]*Package{pkg}, iv.Name)
 		if obj == nil {
