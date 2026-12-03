@@ -31,7 +31,7 @@ theorem ZeroAdd(n Nat) add(Zero, n) == n {
 
 ## Status
 
-The checker works. A small trusted kernel, the elaborator, and tactics are in place, including the automation `simp`, `decide`, `omega`, and `auto`. A standard library is in [std/](std/): lists, options, finite numbers, orders, divisibility and primes, and sets, with the laws to prove textbook facts about them, as the [exercises](examples/exercises/) do. To start, read the [tutorial](doc/Tutorial.md). The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md), with examples in [examples/](examples/). The trusted kernel is described in [doc/Kernel.md](doc/Kernel.md), the elaborator in [doc/Elaborator.md](doc/Elaborator.md), the tactics in [doc/Tactics.md](doc/Tactics.md), and the language server in [doc/Editor.md](doc/Editor.md). Words that may be new to Go programmers are explained in [doc/Terminology.md](doc/Terminology.md). The next steps are in [Roadmap.md](Roadmap.md).
+The checker works. A small trusted kernel, the elaborator, and tactics are in place, including the automation `simp`, `decide`, `omega`, `ring`, `linarith`, and `auto`. A standard library is in [std/](std/): lists, options, finite numbers, orders, divisibility and primes, rationals, and sets, with the laws to prove textbook facts about them, as the [exercises](examples/exercises/) do. To start, read the [tutorial](doc/Tutorial.md). The language is specified in [doc/Language_Specification.md](doc/Language_Specification.md), with examples in [examples/](examples/). The trusted kernel is described in [doc/Kernel.md](doc/Kernel.md), the elaborator in [doc/Elaborator.md](doc/Elaborator.md), the tactics in [doc/Tactics.md](doc/Tactics.md), the language server in [doc/Editor.md](doc/Editor.md), and the export of proofs to a standalone verifier in [doc/Export.md](doc/Export.md). Words that may be new to Go programmers are explained in [doc/Terminology.md](doc/Terminology.md). The next steps are in [Roadmap.md](Roadmap.md).
 
 ## Building and installing
 
@@ -40,13 +40,13 @@ Goproof needs Go 1.24 or later, and nothing else. Get the source, then build and
 ```
 git clone https://github.com/sergev/goproof.git
 cd goproof
-make            # builds ./goproof
-make install    # installs it in ~/.local/bin
+make            # builds ./goproof and ./gpverify
+make install    # installs them in ~/.local/bin
 ```
 
 `make install BINDIR=/usr/local/bin` installs elsewhere; the directory should be in your `PATH`. Without `make`, `go install ./cmd/goproof` installs the binary in `$(go env GOPATH)/bin`.
 
-To check that everything works, `make test` runs the tests, and `make check` checks the standard library and the examples.
+To check that everything works, `make test` runs the tests, `make check` checks the standard library and the examples, and `make verify` checks them again with `gpverify`.
 
 ## Usage
 
@@ -55,7 +55,11 @@ goproof check file.gp       # check a single file
 goproof check examples      # check a package
 goproof fmt -w file.gp      # format
 goproof lsp                 # the language server, for editors
+goproof export -o p.gpx p   # write the kernel's declarations of p and its imports
+gpverify p.gpx              # check them again, with the kernel alone
 ```
+
+`gpverify` is a small program that contains only the kernel and a reader of the export format. It checks a proof again without the parser, the elaborator, or the tactics, lists the axioms a theorem depends on with `-axioms`, prints a statement with `-show`, and compares statements with those of a reference export with `-expect`.
 
 ## Editor support
 

@@ -682,7 +682,28 @@ Here `h` becomes `x == y && xs == xs`, then just `x == y`.
 
 Try automation first. When it fails, split the goal by hand with `cases`, `induction`, or a lemma, and try again on the smaller goals.
 
-## 9. Where next
+## 9. Checking a proof again
+
+`goproof check` gives every declaration to a small trusted kernel, but the kernel runs inside a large program. To check a proof with the kernel alone, export it and give the file to `gpverify`, a separate program that contains only the kernel and a reader of the file:
+
+```
+$ goproof export -o seq.gpx .
+$ gpverify seq.gpx
+seq.gpx: ok, 997 records
+```
+
+The export holds the kernel's declarations of the package and of everything it imports, prelude included, and nothing else: no source code, and no tactics. `gpverify` checks each declaration again, in order. With `-axioms`, it lists the axioms a theorem depends on, and with `-show`, it prints the theorem's statement as the kernel sees it:
+
+```
+$ gpverify -axioms -show seq.gpx '"seq".DoubleTwo'
+seq.gpx: ok, 997 records
+"seq".DoubleTwo: none
+theorem "seq".DoubleTwo : Eq[1] Nat ("seq".Double 2) 4
+```
+
+To ship a proof to someone who does not want to read it, write the statements alone, with `sorry` as their proofs, and export them too. `gpverify -expect statements.gpx seq.gpx` then checks that `seq.gpx` proves those statements, about the same definitions. [Export.md](Export.md) describes the format and the commands.
+
+## 10. Where next
 
 You have seen the core of Goproof: inductive types, recursive functions, `switch`, theorems, induction, rewriting, generalizing, structures, interfaces, and automation. To go further:
 

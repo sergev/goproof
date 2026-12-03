@@ -197,7 +197,7 @@ gpverify [-axioms] [-show] [-expect ref.gpx] [-maxmem=size] [-timeout=duration] 
 
 ### 6.1 Replaying
 
-The verifier reads the file, then replays every record, in order, into a new environment. It stops at the first rejection, and prints the declaration's name and the kernel's message. On success it prints one line, `file.gpx: ok, N records`, and goes on to the options.
+The verifier reads the file, then replays every record, in order, into a new environment. It stops at the first rejection, and prints the declaration's name and the kernel's message, as `file.gpx: rejected: "p".T: value has the wrong type`, followed by the term and the types that differ; a built-in record is named by its number and kind, as `record 2 (quot)`. On success it prints one line, `file.gpx: ok, N records`, and goes on to the options.
 
 `-maxmem` and `-timeout` work as in `goproof check`: the memory limit is 4GiB by default, and the time limit applies to each record. A limit can only make the verifier fail.
 
@@ -205,8 +205,8 @@ Names on the command line are written as the kernel prints them, `"std/nat".GcdC
 
 ### 6.2 Options
 
-- **`-axioms`** lists, for each named declaration, the axioms it depends on, through the types and values of every declaration it uses, as `#axioms` does (spec §6.11).
-  - With no names, it lists every axiom the file declares, `Quot.Sound` included.
+- **`-axioms`** lists, for each named declaration, the axioms it depends on, through the types and values of every declaration it uses, as `#axioms` does (spec §6.11): one line per name, `"p".T: "std/logic".Propext "std/prelude".Quot.Sound`, or `"p".T: none`.
+  - With no names, it lists every axiom the file declares, `Quot.Sound` included, one per line.
   - The verifier has its own copy of this walk, since it does not import the elaborator.
 - **`-show`** prints each named declaration in the kernel's core notation of spec §8.1:
   - its kind, name, and level parameters;
@@ -214,15 +214,19 @@ Names on the command line are written as the kernel prints them, `"std/nat".GcdC
   - the value of a definition, and the constructors of an inductive type, but not the proof of a theorem.
 
   Names are printed with their package, except those of `std/prelude`. The notation is the kernel's own printer, not the elaborator's, so what was proved can be read without trusting the elaborator.
-- **`-expect ref.gpx`** compares the file with a reference export, which is replayed first. Every declaration of the reference must be in the file, with the same kind and level parameters, and:
+- **`-expect ref.gpx`** compares the file with a reference export, which is replayed too. Every declaration of the reference must be in the file, with the same kind and level parameters, and:
   - a theorem must have the same statement; its proof may differ;
   - every other declaration must be the same: the type and value of a definition, the type of an axiom, and the types and constructors of an inductive group.
 
-  All comparisons are up to binder names. The usual reference is the export of a file of statements, whose proofs are `sorry`. `gpverify -expect` then shows that the real proofs prove those statements, about the same definitions.
+  All comparisons are up to binder names. Each difference is a line, as `file.gpx: "p".T: a different statement`; with none, the verifier prints `file.gpx: as ref.gpx`. The file may declare more than the reference. The usual reference is the export of a file of statements, whose proofs are `sorry`. `gpverify -expect` then shows that the real proofs prove those statements, about the same definitions.
 
 ### 6.3 Exit status
 
 0 if every record is accepted, and every comparison of `-expect` holds. 1 if a record is rejected, a comparison fails, or a name is unknown. 2 for a bad command line, or a file that cannot be read or is malformed.
+
+### 6.4 In the build
+
+`make verify` exports what `make check` checks (`std/...`, the examples, the exercises, and the ports of Theorem Proving in Lean 4) into `.verify/`, and runs `gpverify` on each file; CI runs it after `make check`. The tests of `cmd/gpverify` verify the export of `std/...` and the examples, find for each package of `std/` the axioms that the elaborator finds, and check that tampered exports are rejected at the right declaration (`tamper_test.go`): a changed proof or statement, records out of order, a name declared twice, built-in records out of place, generated constants declared by hand, a non-positive type, and `Type : Type`.
 
 ## 7. What is trusted
 

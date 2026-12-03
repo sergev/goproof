@@ -45,17 +45,3 @@ Design decisions, in `doc/Export.md` and the spec (§6.1, §8.2, §8.8) since T1
 - **`goproof check` is unchanged.** The verifier is extra assurance, for CI and for proofs shipped without their sources.
 
 Do the tasks in order. Each one ends with something tested.
-
-## T8. Review
-
-- Update `CLAUDE.md`:
-  - the architecture, with `export/`, `cmd/gpverify`, and the built-in records in the kernel's section;
-  - the commands;
-  - the fuzz targets.
-- Update `doc/Kernel.md`, `doc/Export.md` against the code, the README, the Tutorial (a short section on shipping a proof), and `Roadmap.md` §1.
-- Run every fuzz target for 3 minutes, under the limits.
-- Check the done criterion of the Roadmap:
-  - `gpverify` accepts the exports of `std/...` and the examples;
-  - it rejects every tampered export in its tests;
-  - it depends only on `kernel/`, `export/`, and `limit/`;
-  - it lists, for each package of `std/`, the axioms that `std/std_test.go` finds.
