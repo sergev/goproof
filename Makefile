@@ -28,16 +28,18 @@ lint:
 	@out=$$(go run ./cmd/goproof fmt -l examples std); if [ -n "$$out" ]; then echo "goproof fmt needed:"; echo "$$out"; exit 1; fi
 
 # The end-to-end check: the standard library with no sorry, the
-# examples as one package, and the ports of Theorem Proving in Lean 4.
+# examples as one package, and the ports of Theorem Proving in Lean 4
+# and of Euclid.
 check: build
 	($(LIMIT) ./goproof check std/...)
 	($(LIMIT) ./goproof check examples)
 	($(LIMIT) ./goproof check examples/tpil/...)
 	($(LIMIT) ./goproof check examples/exercises)
+	($(LIMIT) ./goproof check examples/euclid/...)
 
 # Export what check checks, into .verify/, and check the exports again
 # with gpverify, which trusts only the kernel (doc/Export.md).
-VERIFY = std/... examples examples/exercises examples/tpil/...
+VERIFY = std/... examples examples/exercises examples/tpil/... examples/euclid/...
 verify: build
 	@mkdir -p .verify
 	@for t in $(VERIFY); do \

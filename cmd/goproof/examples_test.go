@@ -27,6 +27,12 @@ func TestTPiL(t *testing.T) {
 	checkClean(t, "../../examples/tpil/...", false)
 }
 
+// TestEuclid checks the propositions of Euclid's Elements in System E:
+// no errors and no warnings.
+func TestEuclid(t *testing.T) {
+	checkClean(t, "../../examples/euclid/...", false)
+}
+
 // checkClean checks path and reports its diagnostics; sorry warnings
 // are allowed if allowSorry.
 func checkClean(t *testing.T, path string, allowSorry bool) {
